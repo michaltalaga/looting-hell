@@ -13,10 +13,10 @@ import { knownSheet } from "./knownSheet.ts";
 const GAME = join(import.meta.dirname, "..", "..");
 const PICTURES = join(GAME, "..", "pipeline", "sources", "hell-maps");
 const MAPS = join(GAME, "src", "themes", "lootingHell", "hellMap");
-const PEN = join(GAME, "src", "presentation", "dom", "map", "drawn");
+const TOOLS = join(GAME, "src", "presentation", "dom", "map", "drawn");
 const QUALITY = 84;
-/** So many points wide is the quill: about as many as it is ever shown with. */
-const QUILL_WIDE = 520;
+/** So many points wide are the quill and the brush: about as many as they are ever shown with. */
+const TOOL_WIDE = 520;
 
 /** One of the pictures: what it was drawn on, and what is done to it once it is cut out. */
 interface Drawn {
@@ -25,11 +25,14 @@ interface Drawn {
   readonly finished?: (picture: Sharp) => Sharp;
 }
 
-/** The roll is made as yellow as the map's parchment, and nothing is left round it and the quill, as each fills the room the map has for it. */
+const asTool = (picture: Sharp) => picture.trim({ background: "#0000" }).resize(TOOL_WIDE);
+
+/** The roll is made as yellow as the map's parchment, and nothing is left round it, the quill and the brush, as each fills the room the map has for it. */
 const DRAWN: Readonly<Record<string, Drawn>> = {
   "funnel.webp": { table: PALE_TABLE, into: MAPS },
   "roll.webp": { table: BLACK_TABLE, into: MAPS, finished: (picture) => picture.linear([0.93, 0.86, 0.72, 1], [0, 0, 0, 0]).trim({ background: "#0000" }) },
-  "quill.webp": { table: INK_TABLE, into: PEN, finished: (picture) => picture.trim({ background: "#0000" }).resize(QUILL_WIDE) },
+  "quill.webp": { table: INK_TABLE, into: TOOLS, finished: asTool },
+  "brush.webp": { table: INK_TABLE, into: TOOLS, finished: asTool },
 };
 
 for (const [file, { table, into, finished = (picture: Sharp) => picture }] of Object.entries(DRAWN)) await write(finished(asSharp(cutOut(await read(file), table))), into, file);

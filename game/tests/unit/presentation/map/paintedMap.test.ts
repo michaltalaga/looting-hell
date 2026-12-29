@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Intent } from "../../../../src/application/view/intent";
 import { mapModel } from "../../../../src/application/view/mapModel";
 import type { MapShown, SpreadMap } from "../../../../src/presentation/dom/map/hellMapView";
-import type { MapChange, NewOnMap } from "../../../../src/presentation/dom/map/mapHand";
+import type { MapChange, MapHand, NewOnMap } from "../../../../src/presentation/dom/map/mapHand";
 import { waysOn } from "../board/sheetFixtures";
 import { context, newCampaign, run } from "../../support/fixtures";
 
@@ -24,7 +24,16 @@ let laidOut: (() => void)[];
 /** What the hand that draws on the map was told to get ready, and to put on it. */
 let prepared: MapChange[];
 let put: NewOnMap[];
-const hand = { prepare: (_: unknown, change: MapChange) => void prepared.push(change), put: (what: NewOnMap) => void put.push(what) };
+let begun: number;
+/** Keeps that what is to come is hidden. */
+let hide: () => void;
+const hand: MapHand = {
+  prepare: (_, change) => void prepared.push(change),
+  put(what) {
+    put.push(what);
+    return { isHidden: new Promise((resolve) => (hide = resolve)), begin: () => (begun += 1) };
+  },
+};
 
 const show = (shown = model, before: MapShown | null = null) => {
   spread = waysOn(undefined, hand).map.spread(shown, (intent) => intents.push(intent), {
@@ -47,6 +56,7 @@ beforeEach(() => {
   laidOut = [];
   prepared = [];
   put = [];
+  begun = 0;
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -64,14 +74,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("the map of hell", () => {
-  it("names every level the band gets into, and every district there, each with how dangerous it is", () => {
+  it("names every level the band gets into, and marks every district there, which says its name and how dangerous it is", () => {
     show(inDis);
     expect(inDis.levels.map(({ levelId }) => level(levelId).textContent)).toEqual(inDis.levels.map(({ name }) => name));
     show();
     expect(model.levels.map(({ levelId }) => level(levelId).textContent)).toEqual(model.levels.map(({ name }) => name));
     expect([...spread.element.querySelectorAll<HTMLElement>("[data-district]")].map(({ dataset }) => dataset["district"])).toEqual(open.districts.map(({ districtId }) => districtId));
     for (const { districtId, name, danger } of open.districts) {
-      expect(district(districtId).textContent).toContain(name);
+      expect(district(districtId).textContent).toBe(name);
+      for (const words of [name, danger.label]) expect(district(districtId).getAttribute("aria-label")).toContain(words);
       expect(district(districtId).querySelectorAll(".danger-marks svg")).toHaveLength(danger.marks);
     }
   });
@@ -91,7 +102,7 @@ describe("the map of hell", () => {
     expect(intents).toEqual([{ type: "chooseMission", missionId: ferry.raid.missionId }]);
   });
 
-  it("looks at one thing at a time, by its name or by the thing itself", () => {
+  it("looks at one thing at a time, by its mark or by the thing itself", () => {
     district(ferry.districtId).click();
     at(`[data-covers="district ${pawnshops.districtId}"]`).click();
     expect(pressed()).toEqual([pawnshops.districtId]);
@@ -155,8 +166,22 @@ describe("the map of hell", () => {
     show(inDis, before);
     expect(put).toHaveLength(1);
     expect(put[0]?.names).toEqual([level("dis")]);
-    expect(put[0]?.strips).toEqual(inDis.levels[1]?.districts.map(({ districtId }) => district(districtId)));
+    expect(put[0]?.marks).toEqual(inDis.levels[1]?.districts.map(({ districtId }) => district(districtId)));
     expect(spread.element.contains(put[0]?.sheet ?? null)).toBe(true);
+  });
+
+  it("is whole once its pictures are there and nothing on it gives away what is to be drawn, and has nothing move before it begins", async () => {
+    const waits = () => at(".hell-map-sheet").classList.contains("waits");
+    let isWhole = false;
+    show(inDis, spread.shown());
+    void spread.isWhole.then(() => (isWhole = true));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect([isWhole, waits(), begun]).toEqual([false, true, 0]);
+    hide();
+    await spread.isWhole;
+    expect([waits(), begun]).toEqual([true, 0]);
+    spread.begin();
+    expect([waits(), begun]).toEqual([false, 1]);
   });
 
   it("has the next level got ready to be drawn only once its way can be opened", () => {

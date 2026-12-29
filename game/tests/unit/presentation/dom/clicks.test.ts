@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { listenForClicks } from "../../../../src/presentation/dom/clicks.ts";
+import { listenForClicks, RIGHT_BUTTON } from "../../../../src/presentation/dom/clicks.ts";
 
 let element: HTMLElement;
 let clicks: number;
@@ -32,6 +32,19 @@ describe("clicks on something that is also dragged", () => {
     send("pointerdown", 40, false);
     send("pointerup", 40, false);
     expect(clicks).toBe(0);
+  });
+
+  it("counts another button's alone where that is asked for", () => {
+    let others = 0;
+    listenForClicks(element, () => others++, RIGHT_BUTTON);
+    send("pointerdown", 10, true, RIGHT_BUTTON);
+    send("pointerup", 12, true, RIGHT_BUTTON);
+    expect([clicks, others]).toEqual([0, 1]);
+    send("pointerdown", 10, true, RIGHT_BUTTON);
+    send("pointerup", 60, true, RIGHT_BUTTON);
+    send("pointerdown", 10);
+    send("pointerup", 10);
+    expect([clicks, others]).toEqual([1, 1]);
   });
 
   it("doesn't count the buttons that look round", () => {

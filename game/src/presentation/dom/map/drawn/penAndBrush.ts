@@ -1,7 +1,7 @@
 import type { FramePace } from "../../../camp/framePace";
 import type { Picture } from "../../../picture";
 import type { PaintTools } from "../../board/sheetDrawing";
-import type { MapChange, MapHand, NewOnMap } from "../mapHand";
+import type { Coming, MapChange, MapHand, NewOnMap } from "../mapHand";
 import type { MapPicture } from "../mapPicture";
 import { LevelDrawing } from "./levelDrawing";
 import { Unfinished } from "./unfinished";
@@ -13,15 +13,16 @@ export interface HandTools extends PaintTools {
   readonly pace: FramePace;
   /** Whether the player wants nothing to move: then nothing is drawn before their eyes. */
   readonly isStill: () => boolean;
-  /** Told each time the quill goes over the parchment for a while. */
-  readonly scratches: () => void;
+  /** What each is heard with while it goes over the parchment, called again and again. */
+  readonly sounds: { readonly pen: () => void; readonly brush: () => void };
 }
 
+const SIMPLY_THERE: Coming = { isHidden: Promise.resolve(), begin: () => undefined };
 /** What comes next is worked out only once the map has been taken out, in milliseconds: until then the page has enough to do. */
 const ONCE_IT_LIES = 1100;
 
-/** Draws what the band has found out with a quill: the lines first, then the colours soak in, and last the level's name. A click or a key has it all there at once. */
-export class QuillHand implements MapHand {
+/** Puts on the map what the band has found out as whoever makes one does: all of it is drawn with a quill first and named, and then painted with a brush. A click or a key has it there at once. */
+export class PenAndBrush implements MapHand {
   private readonly tools: HandTools;
   /** What is ready to be drawn, by its pictures. */
   private readonly ready = new Map<string, Promise<Unfinished | null>>();
@@ -34,10 +35,9 @@ export class QuillHand implements MapHand {
     if (!this.tools.isStill()) setTimeout(() => void this.unfinished(picture, change), ONCE_IT_LIES);
   }
 
-  put(what: NewOnMap): void {
-    if (this.tools.isStill()) return;
-    const drawing = new LevelDrawing(what, this.tools);
-    this.unfinished(what.picture, what.change).then((unfinished) => drawing.begin(unfinished), () => drawing.finish());
+  put(what: NewOnMap): Coming {
+    if (this.tools.isStill()) return SIMPLY_THERE;
+    return new LevelDrawing(what, this.tools, this.unfinished(what.picture, what.change).catch(() => null));
   }
 
   private unfinished(picture: MapPicture, change: MapChange): Promise<Unfinished | null> {

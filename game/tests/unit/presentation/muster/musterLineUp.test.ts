@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FIRST_ROW } from "../../../../src/presentation/gate/gateGround";
 import { boxOf, overlap } from "../../../../src/presentation/gate/picture";
 import { musterLine as lineUp } from "../../../../src/presentation/muster/musterLineUp";
-import type { MusterLine, Mustered, Places, Room } from "../../../../src/presentation/muster/musterLineUp";
+import type { Apart, MusterLine, Mustered, Room } from "../../../../src/presentation/muster/musterLineUp";
 
 /** How far the picture's top edge is from its middle, for each metre away. */
 const HALF_UP = 0.35;
@@ -13,12 +13,12 @@ const LAPTOP = windowOf(1366, 633, { left: 18, right: 334, top: 12, bottom: 280 
 const PHONE: Room = { picture: { wide: 390, high: 800, halfUp: HALF_UP }, free: { left: 30, right: 360, top: 198, bottom: 582 }, sheet: { left: 10, right: 380, top: 66, bottom: 190 } };
 const WINDOWS = { LARGE, LAPTOP, PHONE };
 /** Looked down on, two who are in line but not equally far off are seen as good as at one place across the picture, in pixels. */
-const A_HAIR = 3;
+const A_HAIR = 4;
 /** Nobody comes nearer to another than this, in metres. */
 const ELBOWS = 0.6;
-/** So much room is needed to walk through between two of them, in metres. */
-const PASSAGE = 2.2;
-const musterLine = (mustered: readonly Mustered[], room: Room) => lineUp(mustered, room, PASSAGE);
+/** So far apart any two stand side by side, unless a test says otherwise, in metres. */
+const APART = 1;
+const musterLine = (mustered: readonly Mustered[], room: Room, apart: Apart = () => APART) => lineUp(mustered, room, apart);
 const FIGHTER = { tall: 1.85, wide: 0.7 } as const;
 const HURT = { tall: 1.3, wide: 0.7 } as const;
 
@@ -108,27 +108,35 @@ describe("lining up a band to pick from", () => {
     expect(Math.abs((left + right - room.picture.wide) / 2)).toBeLessThan(0.03 * room.picture.wide);
   });
 
-  it("makes more rows for a large band, seen from higher up", () => {
-    const [few, many] = [musterLine(band(6), LAPTOP), musterLine(band(20), LAPTOP)];
-    expect(few.rows).toBe(1);
-    expect(many.rows).toBeGreaterThan(1);
-    expect(many.raised).toBeGreaterThan(few.raised);
+  it("stands all who go in one line and all who stay in another, as far behind it for any band, wounded, window and sheet, so nobody has to wonder who goes", () => {
+    const behind = [1, 6, 9, 14, 20].flatMap((able) => [0, 3].flatMap((hurt) => [LARGE, LAPTOP, PHONE, windowOf(2284, 1230, { left: 28, right: 328, top: 12, bottom: 740 })].map((room) => {
+      const places = everybody(musterLine(band(able, hurt), room)).flatMap(({ stays, goes }) => (goes ? [{ stays, goes }] : []));
+      const [front, back] = [places.map(({ goes }) => goes.z), places.map(({ stays }) => stays.z)];
+      expect(Math.max(...front) - Math.min(...front)).toBeCloseTo(0, 5);
+      expect(Math.max(...back) - Math.min(...back)).toBeCloseTo(0, 5);
+      return back[0]! - front[0]!;
+    })));
+    expect(Math.min(...behind)).toBeGreaterThan(3 * APART);
+    expect(Math.max(...behind)).toBeCloseTo(Math.min(...behind), 5);
   });
 
-  it.each([18, 19, 20])("stands neighbours of a band of %i in different rows, so that there is room for each one's name", (able) => {
-    const line = musterLine(band(able), LAPTOP);
-    const ahead = everybody(line).map(({ stays }) => stays).toSorted((a, b) => seenAt(a, line, LAPTOP) - seenAt(b, line, LAPTOP)).map(({ z }) => z);
-    for (let place = 1; place < ahead.length; place++) expect(Math.abs(ahead[place]! - ahead[place - 1]!)).toBeGreaterThan(0.5);
+  it("stands two as far apart as these very two need, whoever is at the left", () => {
+    // Whatever they hold is on one side of them.
+    const wide: Readonly<Record<string, number>> = { "able 0": 0.9, "able 1": 0.4, "able 2": 0.7 };
+    const line = musterLine(band(3), LAPTOP, (left, right) => 0.5 + wide[left]! + 0.1 * wide[right]!);
+    const inOrder = [...line.places].map(([id, { goes }]) => ({ id, x: goes!.x })).toSorted((one, other) => one.x - other.x);
+    for (const [index, { id, x }] of inOrder.slice(1).entries()) expect(x - inOrder[index]!.x).toBeCloseTo(0.5 + wide[inOrder[index]!.id]! + 0.1 * wide[id]!, 5);
   });
 
-  it.each([14, 16, 21])("leaves whoever stands behind others room to come through between them: %i of them", (able) => {
-    const line = musterLine(band(able), LAPTOP);
-    for (const rowOf of [({ goes }: Places) => goes!, ({ stays }: Places) => stays]) {
-      const rows = [...Map.groupBy(everybody(line).map(rowOf), ({ z }) => z.toFixed(1))].map(([, row]) => row.map(({ x }) => x).toSorted((one, other) => one - other));
-      expect(rows).toHaveLength(line.rows);
-      expect(line.rows).toBeGreaterThan(1);
-      for (const row of rows) for (const [index, x] of row.slice(1).entries()) expect(x - row[index]!).toBeGreaterThan(PASSAGE * 0.99);
-    }
+  it("writes every other name lower where many stand closer than names are long", () => {
+    const lowerOf = (able: number) => {
+      const { places, crowded } = musterLine(band(able), LAPTOP);
+      return { crowded, lower: [...places.values()].toSorted((one, other) => one.stays.x - other.stays.x).map(({ named }) => named === "lower") };
+    };
+    expect(lowerOf(5)).toEqual({ crowded: false, lower: Array.from({ length: 5 }, () => false) });
+    const { crowded, lower } = lowerOf(18);
+    expect(crowded).toBe(true);
+    for (const [index, isLower] of lower.slice(1).entries()) expect(isLower).toBe(!lower[index]);
   });
 
   it("goes no further off than that for a room too low for anybody", () => {

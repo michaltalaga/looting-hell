@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SmoothSheets } from "../../../../src/presentation/dom/board/sheetDrawing";
-import type { HandTools } from "../../../../src/presentation/dom/map/drawn/quillHand";
-import { QuillHand } from "../../../../src/presentation/dom/map/drawn/quillHand";
+import type { HandTools } from "../../../../src/presentation/dom/map/drawn/penAndBrush";
+import { PenAndBrush } from "../../../../src/presentation/dom/map/drawn/penAndBrush";
 import type { MapPicture } from "../../../../src/presentation/dom/map/mapPicture";
 import type { Picture } from "../../../../src/presentation/picture";
 import { bare, finished, HIGH, WIDE } from "./inkedPictures";
@@ -18,11 +18,11 @@ const PICTURES: Readonly<Record<string, Picture>> = { [CHANGE.is]: finished, [CH
 let now: number;
 let frames: ((now: number) => void)[];
 let loaded: string[];
-let scratches: number;
+let heard: string[];
 let screen: HTMLElement;
 let sheet: HTMLElement;
 let name: HTMLElement;
-let strip: HTMLElement;
+let mark: HTMLElement;
 
 /** A canvas that knows only which picture was drawn on it. */
 function canvas(): HTMLCanvasElement {
@@ -45,13 +45,18 @@ const tools = (more: Partial<HandTools> = {}): HandTools => ({
   nextFrame: (callback) => frames.push(callback),
   pace: (apart) => [apart],
   isStill: () => false,
-  scratches: () => (scratches += 1),
+  sounds: { pen: () => heard.push("pen"), brush: () => heard.push("brush") },
   ...more,
 });
 
-const put = (own = tools()) => new QuillHand(own).put({ picture: PICTURE, change: CHANGE, drawing: new SmoothSheets(own), screen, sheet, spread: sheet.firstElementChild as HTMLElement, names: [name], strips: [strip] });
-/** Until the pictures are there and the pen is ready. */
-const begun = () => vi.waitFor(() => expect(frames).toHaveLength(1));
+const NEW = () => ({ picture: PICTURE, change: CHANGE, screen, sheet, spread: sheet.firstElementChild as HTMLElement, names: [name], marks: [mark] });
+const put = (own = tools()) => new PenAndBrush(own).put({ ...NEW(), drawing: new SmoothSheets(own) });
+/** Put on a map that lies before the player as soon as nothing on it gives away what is to come. */
+const begun = async (own = tools()) => {
+  const coming = put(own);
+  await coming.isHidden;
+  coming.begin();
+};
 /** Goes on by a frame; whether anything is still to come. */
 const goOn = () => {
   now += FRAME;
@@ -62,63 +67,74 @@ const goOn = () => {
 };
 const isHidden = (element: HTMLElement) => element.classList.contains("undrawn");
 const isBeingDrawn = () => sheet.classList.contains("being-drawn");
-const isAllThere = () => !isBeingDrawn() && !sheet.classList.contains("waits") && !isHidden(name) && !isHidden(strip) && name.style.clipPath === "" && sheet.querySelector(".hell-map-film, .hell-map-quill") === null;
+const isAllThere = () => !isBeingDrawn() && !isHidden(name) && !isHidden(mark) && name.style.clipPath === "" && sheet.querySelector(".hell-map-film, .hell-map-tool") === null;
+/** How much of a tool is seen. */
+const there = (tool: "quill" | "brush") => Number(sheet.querySelector<HTMLElement>(`.hell-map-${tool}`)?.style.opacity ?? 0);
 
 beforeEach(() => {
-  [now, frames, loaded, scratches] = [0, [], [], 0];
+  [now, frames, loaded, heard] = [0, [], [], []];
   document.body.innerHTML = '<div><div class="sheet"><div><canvas class="hell-map-picture"></canvas><button>Dis</button><button>Tax House</button></div></div></div>';
   screen = document.body.firstElementChild as HTMLElement;
   sheet = screen.firstElementChild as HTMLElement;
-  [name, strip] = sheet.querySelectorAll("button") as unknown as [HTMLElement, HTMLElement];
+  [name, mark] = sheet.querySelectorAll("button") as unknown as [HTMLElement, HTMLElement];
   // Nothing is laid out here: the words stand on one line of their own.
   Range.prototype.getClientRects = () => [{ left: 0, right: 60, top: 0, bottom: 20 }] as unknown as DOMRectList;
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe("a quill that draws what is new on the map", () => {
-  it("has none of it seen from the first moment on, and the map not unroll before it is ready to draw", async () => {
-    put();
-    expect([isHidden(name), isHidden(strip)]).toEqual([true, true]);
-    expect(sheet.classList).toContain("waits");
-    await begun();
-    expect(sheet.classList).not.toContain("waits");
+describe("a pen and a brush that put on the map what is new", () => {
+  it("has none of it seen from the first moment on, and says when a map can be shown that gives nothing away", async () => {
+    const coming = put();
+    expect([isHidden(name), isHidden(mark)]).toEqual([true, true]);
+    expect(sheet.querySelector(".hell-map-film")).toBeNull();
+    await coming.isHidden;
     expect(sheet.querySelector(".hell-map-picture + .hell-map-film")).not.toBeNull();
-    expect([isHidden(name), isHidden(strip)]).toEqual([true, true]);
+    expect([isHidden(name), isHidden(mark)]).toEqual([true, true]);
+    expect(frames, "nothing moves before the player sees the map").toEqual([]);
+    coming.begin();
+    expect(frames).toHaveLength(1);
   });
 
-  it("lays on the strips once their places are painted, writes the name after that, and leaves all of it there", async () => {
-    put();
+  it("draws and names all of it before any of it is painted, marks what is dry, and leaves all of it there", async () => {
     await begun();
     const came: string[] = [];
-    let shown = "";
+    const comes = (what: string, isThere: boolean) => {
+      if (isThere && !came.includes(what)) came.push(what);
+    };
+    const letters = new Set<string>();
+    let isNamedBefore = true;
     for (let frame = 0; frame < ENOUGH && goOn(); frame += 1) {
-      if (!isHidden(strip) && !came.includes("strip")) came.push("strip");
-      if (!isHidden(name) && !came.includes("name")) came.push("name");
-      if (name.style.clipPath !== shown && !isHidden(name)) came.push("letters");
-      shown = name.style.clipPath;
+      comes("quill", there("quill") > 0);
+      comes("name", !isHidden(name));
+      comes("brush", there("brush") > 0);
+      comes("mark", !isHidden(mark));
+      if (!isHidden(name)) letters.add(name.style.clipPath);
+      if (there("brush") === 1 && there("quill") > 0) isNamedBefore = false;
     }
-    expect(came.slice(0, 2)).toEqual(["strip", "name"]);
-    expect(came.filter((what) => what === "letters").length, "letter by letter").toBeGreaterThan(5);
+    expect(came).toEqual(["quill", "name", "brush", "mark"]);
+    expect(isNamedBefore, "the brush paints only once the quill is gone").toBe(true);
+    expect(letters.size, "letter by letter").toBeGreaterThan(5);
     expect(isAllThere()).toBe(true);
   });
 
-  it("scratches as it draws, not as it comes and goes", async () => {
-    put();
+  it("is heard as each works, the pen first and then the brush, not as they come and go", async () => {
     await begun();
     goOn();
-    expect(scratches).toBe(0);
+    expect(heard).toEqual([]);
     for (let frame = 0; frame < ENOUGH && goOn(); frame += 1);
-    expect(scratches).toBeGreaterThan(3);
+    expect(heard).toEqual(heard.toSorted((a, b) => Number(a === "brush") - Number(b === "brush")));
+    for (const tool of ["pen", "brush"]) expect(heard.filter((each) => each === tool).length).toBeGreaterThan(2);
   });
 
   it.each(["click", "keydown"])("has all of it there at once at a %s, whether it has begun or not", async (type) => {
-    put();
+    const coming = put();
     screen.dispatchEvent(new Event(type));
     expect(isAllThere()).toBe(true);
-    await vi.waitFor(() => expect(loaded).toHaveLength(2));
+    await coming.isHidden;
+    coming.begin();
+    expect(isAllThere()).toBe(true);
     expect(frames).toEqual([]);
 
-    put();
     await begun();
     goOn();
     screen.dispatchEvent(new Event(type));
@@ -152,7 +168,6 @@ describe("a quill that draws what is new on the map", () => {
   });
 
   it("stops once the map is put away", async () => {
-    put();
     await begun();
     goOn();
     screen.remove();
@@ -160,8 +175,8 @@ describe("a quill that draws what is new on the map", () => {
     expect(goOn()).toBe(false);
   });
 
-  it("simply has it there for whoever wants nothing to move", () => {
-    put(tools({ isStill: () => true }));
+  it("simply has it there for whoever wants nothing to move", async () => {
+    await begun(tools({ isStill: () => true }));
     expect(isAllThere()).toBe(true);
     expect(loaded).toEqual([]);
   });
@@ -170,22 +185,21 @@ describe("a quill that draws what is new on the map", () => {
     ["a picture is missing", { loadImage: () => Promise.reject(new Error("gone")) }],
     ["the browser draws none", { makeCanvas: () => Object.assign(document.createElement("canvas"), { getContext: () => null }) as unknown as HTMLCanvasElement }],
   ])("simply has it there where %s", async (_, more) => {
-    put(tools(more));
-    await vi.waitFor(() => expect(isAllThere()).toBe(true));
+    await begun(tools(more));
+    expect(isAllThere()).toBe(true);
     expect(frames).toEqual([]);
   });
 
   it("gets ready beforehand what is likely to come next, once", async () => {
     vi.useFakeTimers();
     const own = tools();
-    const hand = new QuillHand(own);
+    const hand = new PenAndBrush(own);
     hand.prepare(PICTURE, CHANGE);
     expect(loaded).toEqual([]);
     vi.runAllTimers();
     vi.useRealTimers();
     expect(loaded).toEqual([CHANGE.is, CHANGE.was]);
-    hand.put({ picture: PICTURE, change: CHANGE, drawing: new SmoothSheets(own), screen, sheet, spread: sheet.firstElementChild as HTMLElement, names: [name], strips: [strip] });
-    await begun();
+    await hand.put({ ...NEW(), drawing: new SmoothSheets(own) }).isHidden;
     expect(loaded).toHaveLength(2);
   });
 });

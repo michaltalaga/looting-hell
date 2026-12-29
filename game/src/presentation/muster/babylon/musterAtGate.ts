@@ -9,7 +9,7 @@ import type { CampSetting } from "../../camp/campScene";
 import { inPlace } from "../../camp/onFoot/going/goer";
 import { Goings } from "../../camp/onFoot/goings";
 import type { Stance } from "../../camp/onFoot/performer";
-import { passageFor } from "../../camp/onFoot/rooms";
+import { passageFor, sideBySide } from "../../camp/onFoot/rooms";
 import type { Rooms } from "../../camp/onFoot/rooms";
 import { isLow } from "../../camp/onFoot/upAndDown";
 import type { Arrangement, Placement } from "../../camp/road/arrangeBand";
@@ -21,7 +21,7 @@ import type { GatePlay } from "../../gate/babylon/gateStage";
 import { FIRST_ROW } from "../../gate/gateGround";
 import { boxOf } from "../../gate/picture";
 import { musterLine } from "../musterLineUp";
-import type { MusterLine, Places, Room } from "../musterLineUp";
+import type { Apart, MusterLine, Places, Room } from "../musterLineUp";
 import { MusterTag } from "../musterTag";
 import type { MusterPlace, MusterView, MusterViewMaker } from "../musterView";
 import { isFarEnough, lookedAfter, middleOf, placesInTheMouth } from "../settingOut";
@@ -31,7 +31,7 @@ const LAMP = { x: 0, z: FIRST_ROW - 1.6, high: 5.4 } as const;
 /** Little daylight, so that the lamp and Hell's own fire are what one steps into. */
 const DAYLIGHT = 0.4;
 /** How much of the light on them shows on whoever stands in the dark, and on one of those the player points at. */
-const LIT = { dark: 0.38, pointed: 0.85 } as const;
+const LIT = { dark: 0.25, pointed: 0.85 } as const;
 /** The room somebody takes to the pointer: how tall they are, in metres, and how wide, as a share of that. */
 const TAKES = { standing: { tall: 1.85, wide: 0.38 }, sitting: { tall: 1.3, wide: 0.6 } } as const;
 const BENCH = "camp/bench";
@@ -43,6 +43,8 @@ const RIGHT_AFTER = 0.1;
 const NAME_ROOM = 46;
 /** What is told of somebody under the mission's sheet stands so far beside it, in pixels, so that the bill stays in sight. */
 const BESIDE_SHEET = 12;
+/** How far apart any two stand until all of them are measured, before anybody is seen, in metres. */
+const UNMEASURED: Apart = () => 1.2;
 /** A view that isn't on the page yet, so nobody sees it. */
 const UNSEEN: Room = { picture: { wide: 1, high: 1, halfUp: 1 }, free: { left: 0, right: 1, top: 0, bottom: 1 }, sheet: null };
 
@@ -69,9 +71,10 @@ class MusterAtGate implements MusterView, GatePlay {
   private readonly rooms: Rooms;
   /** How far apart two of a row stand for others to come through between them, in metres; 0 until that is measured. */
   private passage = 0;
+  private apart: Apart = UNMEASURED;
   private band = new Map<string, Member>();
   private room = UNSEEN;
-  private line: MusterLine = musterLine([], this.room, 0);
+  private line: MusterLine = musterLine([], this.room, UNMEASURED);
   /** What the line-up was last laid out for. */
   private laidFor = "";
   /** Those who left the band since the picture was last drawn. */
@@ -152,6 +155,7 @@ class MusterAtGate implements MusterView, GatePlay {
     // How much room everybody takes is only known once their models are there.
     if (this.passage === 0 && !this.stage.isOpen && !this.stage.band.loading) {
       this.passage = passageFor(this.rooms, [...this.band.values()].flatMap(({ choice: { fighterId, note } }) => (note === null ? [fighterId] : [])));
+      this.apart = (left, right) => sideBySide(this.rooms, left, right);
       this.layOut();
     }
     this.goings.pass(seconds);
@@ -255,8 +259,8 @@ class MusterAtGate implements MusterView, GatePlay {
     const key = JSON.stringify([mustered, this.room, this.passage]);
     if (key === this.laidFor) return false;
     this.laidFor = key;
-    this.line = musterLine(mustered, this.room, this.passage);
-    this.element.classList.toggle("crowded", this.line.rows > 1);
+    this.line = musterLine(mustered, this.room, this.apart);
+    this.element.classList.toggle("crowded", this.line.crowded);
     for (const [id, { tag }] of this.band) {
       const { stays, named } = this.placesOf(id);
       tag.button.classList.toggle("named-lower", named === "lower");

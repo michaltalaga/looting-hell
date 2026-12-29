@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TacticalBattle } from "../../../../src/application/battle/tactics/tacticalBattle";
 import { TacticalSession } from "../../../../src/application/battle/tactics/tacticalSession";
+import { describeTacticalRefusal } from "../../../../src/application/battle/tactics/whyNot";
 import { battleAfter } from "../../../../src/domain/battle/applyTacticalEvent";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../../src/domain/battle/battleState";
@@ -199,7 +200,7 @@ describe("ordering what comes next while a fighter still walks", () => {
     expect(heard).toEqual(["activated a", "walked a", "tacticalRefused", "activationEnded a", "activated z", "activationEnded z", "activated b"]);
   });
 
-  it("takes orders back: with Escape all that wait, by choosing somebody again theirs and all after", () => {
+  it("takes orders back: by letting go all that wait, by choosing somebody again theirs and all after", () => {
     const { battle, choose, go, space, standing, wait, isAt } = fightOf({ a: [8, 4], b: [12, 4], c: [16, 4], z: [12, 32] });
     choose("a");
     go(8, 6);
@@ -217,11 +218,53 @@ describe("ordering what comes next while a fighter still walks", () => {
     choose("c");
     go(16, 6);
     expect(battle.isOrderedAhead).toBe(true);
-    battle.handle({ type: "callOff" });
+    battle.handle({ type: "letGo" });
     expect(battle.isOrderedAhead).toBe(false);
     wait(WALKED);
     expect(battle.state.activation?.fighterId).toBe("a");
     expect(isAt("c", 16, 4)).toBe(true);
+  });
+
+  it("lets go of one thing at a time: whoever was only chosen, then all orders that wait, and never of somebody who has begun", () => {
+    const { battle, view, choose, go, standing, wait, isAt, heard } = fightOf({ a: [8, 4], b: [12, 4], c: [16, 4], z: [12, 32] });
+    const letGo = () => battle.handle({ type: "letGo" });
+    choose("a");
+    go(8, 6);
+    choose("b");
+    go(12, 6);
+    choose("c");
+    letGo();
+    expect(["a", "b", "c"].map(standing)).toEqual(["underWay", "acting", "ready"]);
+    letGo();
+    expect(["a", "b", "c"].map(standing)).toEqual(["acting", "ready", "ready"]);
+    expect(view.last.notice).toBeNull();
+    letGo();
+    expect(view.last.notice).toBe(describeTacticalRefusal({ code: "alreadyBegun", fighterId: "a" }));
+    wait(WALKED);
+    expect(battle.state.activation?.fighterId).toBe("a");
+    expect([isAt("a", 8, 6), isAt("b", 12, 4)]).toEqual([true, true]);
+    expect(heard).not.toContain("deactivated a");
+  });
+
+  it("lets go of the one acting who has done nothing, or of one chosen once more with Shift: another may be chosen, or they again", () => {
+    const { battle, session, view, choose, end, standing, heard, wait } = fightOf({ a: [8, 4], b: [16, 4], z: [12, 32] });
+    choose("a");
+    battle.handle({ type: "letGo" });
+    expect([standing("a"), standing("b")]).toEqual(["ready", "ready"]);
+    expect(battle.highlights).toMatchObject({ acting: null, walks: [], targets: [] });
+    expect([battle.active.size, battle.selection.size]).toEqual([0, 0]);
+    expect(view.last.yourTurn).toBe(true);
+    // With nobody chosen there is nobody to let go of, and nothing to say.
+    battle.handle({ type: "letGo" });
+    expect(view.last.notice).toBeNull();
+    choose("b");
+    battle.handle({ type: "chooseFighter", fighterId: "b", add: true });
+    expect(standing("b")).toBe("ready");
+    expect(told(session)).toEqual(howItStands(session.state));
+    choose("a");
+    end();
+    wait(WALKED);
+    expect(heard).toEqual(["activated a", "deactivated a", "activated b", "deactivated b", "activated a", "activationEnded a", "activated z", "activationEnded z"]);
   });
 
   it("gives nobody orders who was only chosen: they give way to the next one chosen", () => {
