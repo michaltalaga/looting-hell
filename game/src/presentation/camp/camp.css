@@ -92,10 +92,10 @@
   z-index: 2000 !important;
 }
 /* What covers a thing that is picked by a click takes the pointer within the thing's own outline. */
-.covering[data-covers] {
+.view-overlay .covering[data-covers] {
   cursor: var(--cursor-lit, pointer);
 }
-.covering[data-covers]::before {
+.view-overlay .covering[data-covers]::before {
   pointer-events: auto;
 }
 /* The way to another part of the camp: an arrow at the edge of the picture it is off, clear of the card open there. */
