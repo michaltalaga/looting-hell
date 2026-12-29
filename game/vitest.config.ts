@@ -20,7 +20,8 @@ export default defineConfig({
     setupFiles: ["tests/unit/support/steadyClock.ts", "tests/unit/support/pageSizes.ts", "tests/unit/support/stillPage.ts"],
     environment: "node",
     coverage: {
-      provider: "v8",
+      // Notes what ran for less than V8's does here (2026-12-29): two slow files took 23 s with neither, 36 s with it, 49 s with V8's.
+      provider: "istanbul",
       include: ["src/**/*.ts", "admin/**/*.ts", "balance/**/*.ts", "tools/**/*.ts"],
       // The entry points only wire real objects together; the end-to-end tests, and for the simulator tests/infra, cover them.
       exclude: ["src/main.ts", "src/title.ts", "src/games.ts", "src/tacticsOverlay.ts", "src/trial.ts", "src/siteMoves.ts", "src/recordingThread.ts", "admin/main.ts", "admin/galleryMain.ts", "admin/balanceMain.ts", "admin/balanceWorker.ts", "admin/vite.config.ts", "admin/game.vite.config.ts", "admin/editorServer.ts", "balance/run.ts", "balance/program.ts", "balance/crew/threads.ts", "tools/textures/bake.ts", "tools/campPictures/bake.ts", "tools/campPictures/studio.ts", "tools/missionPictures/bake.ts", "tools/hellMap/bake.ts", "tools/figures/outfits.ts", "tools/sounds/make.ts"],
