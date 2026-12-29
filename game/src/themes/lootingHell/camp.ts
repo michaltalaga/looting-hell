@@ -15,6 +15,10 @@ export const CEMETERY_LIFE = cemetery;
 /** The model of each relic that is only ever paid out, by the loot's id (`pipeline/camp/shapes.py`): what is found in battles is brought home as the prop it lies there as. Coin has none: it falls as coins. */
 export const LOOT_MODELS: Readonly<Record<string, string>> = {
   "toe-of-st-servatius": "toe-reliquary",
+  "arrow-of-st-sebastian": "arrow-reliquary",
+  "bell-of-st-anthony": "bell-reliquary",
+  "candle-of-st-gudula": "candle-reliquary",
+  "tongs-of-st-dunstan": "tongs-reliquary",
   "arm-of-st-christopher": "arm-reliquary",
   "feather-of-gabriel": "feather-reliquary",
   "coals-of-st-lawrence": "coals-reliquary",

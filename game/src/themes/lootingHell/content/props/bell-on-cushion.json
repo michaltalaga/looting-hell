@@ -1,0 +1,16 @@
+{
+  "id": "bell-on-cushion",
+  "name": "Bell of St. Anthony's pig on its cushion",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_bell_on_cushion",
+  "size": {
+    "width": 0.62,
+    "depth": 0.36,
+    "height": 0.65
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

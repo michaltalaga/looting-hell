@@ -1,0 +1,16 @@
+{
+  "id": "arrow-on-cushion",
+  "name": "Arrow of St. Sebastian on its cushion",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_arrow_on_cushion",
+  "size": {
+    "width": 0.62,
+    "depth": 0.36,
+    "height": 0.7
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}
