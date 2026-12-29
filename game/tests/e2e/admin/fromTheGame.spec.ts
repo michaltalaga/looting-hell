@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "../fixtures.ts";
-import { chooseMission, scene, setOut } from "../campPage.ts";
+import { chooseMission, goDown, scene } from "../campPage.ts";
 import { WHOLE } from "../inSight.ts";
 import { startGame } from "../newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "../patience.ts";
@@ -114,7 +114,7 @@ test("a mission starts in a game left open while a pull changed its code", async
     // Until the server has seen the change, the page would get the old code from it either way.
     await expect.poll(async () => (await page.request.get(`/${path}`)).text()).toContain(otherVersion);
     await chooseMission(page);
-    await setOut(page).click();
+    await goDown(page);
     await expect(page.getByTestId("hex-battle")).toBeVisible(DRAWN);
   } finally {
     await writeFile(file, before);
