@@ -28,6 +28,12 @@
   /* Heads rather than hems. */
   object-position: 50% 10%;
 }
+/* So that all of the options fit a low window. */
+@media (max-height: 720px) {
+  .look-panel .look-picture {
+    aspect-ratio: 11 / 4;
+  }
+}
 /* At its own size, so that the pixels are seen as large as they will be. */
 .look-panel [data-look^="pixel"] .look-picture {
   object-fit: none;
