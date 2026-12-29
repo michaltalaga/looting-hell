@@ -21,6 +21,9 @@ export const looks = (options: Page | Locator): Locator => options.getByRole("gr
 /** Chooses how the whole game is drawn, from the options behind their button. */
 export const chooseLook = (within: Page | Locator, id: string): Promise<void> => choose(within, (options) => options.locator(`[data-look="${id}"]`));
 
+/** Has the game open in a look, as for a player who chose it before: nothing of another one is loaded and drawn first. */
+export const openInLook = (page: Page, id: string): Promise<unknown> => page.addInitScript((look) => window.localStorage.setItem("looting-hell.look", look), id);
+
 /** The ids of all the looks that the options offer. */
 export async function everyLook(within: Page | Locator): Promise<readonly string[]> {
   const options = await openOptions(within);

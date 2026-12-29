@@ -7,7 +7,7 @@ import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
-import { chooseLook } from "./optionsTray.ts";
+import { chooseLook, openInLook } from "./optionsTray.ts";
 import { goAt } from "./pace.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
@@ -703,7 +703,7 @@ test.describe("pictures on cards, in pixel art, which are taken live", () => {
   // On a machine with a graphics card, that is: hardly anything is drawn, and nobody looks at what is in the pictures.
   test.beforeEach(async ({ page }) => {
     await goAt("quick", page);
-    await page.addInitScript((look) => window.localStorage.setItem("looting-hell.look", look), `pixel-${PIXEL}`);
+    await openInLook(page, `pixel-${PIXEL}`);
   });
 
   test("are all there in the first frame of a card, as the camp takes them while the player looks about", async ({ page }) => {
