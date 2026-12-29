@@ -336,7 +336,7 @@
   display: contents;
 }
 /* The camp goes on round the board, but nothing in it asks to be read beside the missions: names show only for whoever looks for them. A click on the planks leads nowhere. */
-.camp.reading .camp-overlay:not(.all-lit) > :not(.coverings, .pointed:not(.selected), :focus-visible) {
+.camp.reading .view-overlay:not(.all-lit) > :not(.coverings, .pointed:not(.selected), :focus-visible) {
   opacity: 0;
   pointer-events: none;
 }
