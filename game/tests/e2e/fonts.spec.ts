@@ -9,7 +9,7 @@ test.use({ draws3d: false });
 
 test("the missions in pixel art are written in the game's own fonts, from afar and from near", async ({ page }) => {
   await startGame(page);
-  await chooseLook(page, "pixel-3");
+  await chooseLook(page, "pixel-2");
   await missions(page);
   await expectOwnFonts(page, "the missions");
   await readMission(page);

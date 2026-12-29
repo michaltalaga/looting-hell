@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { GAME_LOOKS } from "../../../src/composition/gameLooks";
 import { looksByMood } from "../../../src/composition/looksByMood";
-import type { FigureSource } from "../../../src/presentation/battle/figureSource";
 import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { shownBoard } from "../support/battleShown";
@@ -15,11 +14,10 @@ const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recru
 describe("the looks of a battle, in each mood", () => {
   it("draws every look with the figures made for each, opening in ordinary 3D", () => {
     const { bright: looks, grimdark } = looksByMood({ read: readModel, modelUrl: () => null }, openingOnBand(1280, 800));
-    expect(looks.map((look) => look.id)).toEqual([OPENS_IN, "pixel-2", "pixel-3", "drawn"]);
-    const others: Readonly<Record<string, FigureSource>> = { [OPENS_IN]: FIGURE_SETS.smooth, drawn: FIGURE_SETS.drawn };
+    expect(looks.map((look) => look.id)).toEqual([OPENS_IN, "pixel-2"]);
     for (const look of looks) {
       expect(look.picture, look.id).toContain(`/${look.id}.webp`);
-      for (const recruitId of KINDS) expect(look.figureOf({ warbandTypeId: "trial-band", recruitId, figure: recruitId, look: null, lastingInjuries: [], fitOf: () => null })).toBe((others[look.id] ?? FIGURE_SETS.pixel)(recruitId));
+      for (const recruitId of KINDS) expect(look.figureOf({ warbandTypeId: "trial-band", recruitId, figure: recruitId, look: null, lastingInjuries: [], fitOf: () => null })).toBe((look.id === OPENS_IN ? FIGURE_SETS.smooth : FIGURE_SETS.pixel)(recruitId));
     }
     // The same looks in both moods, but for the ground and the light.
     expect(grimdark.map(({ id }) => id)).toEqual(looks.map(({ id }) => id));

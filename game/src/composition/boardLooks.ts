@@ -15,7 +15,7 @@ import type { ModelUrl } from "../presentation/battle/modelCatalogue";
 import { pixelFigureOf } from "../presentation/battle/pixelFigure";
 import { BattleStage } from "../presentation/battle/stage/battleStage";
 import { lookPicture } from "./lookPictures";
-import { DRAWN_ID, DRAWN_SQUARES, PIXEL_SIZES, pixelStyleId } from "./pixelSizes";
+import { PIXEL_SIZES, pixelStyleId } from "./pixelSizes";
 
 /** What the looks are drawn with: the made models. */
 export interface LookSources extends ModelSource {
@@ -30,8 +30,6 @@ export interface LookChoices {
   readonly setting: Setting3D;
   /** What boards are set in in every pixel look. */
   readonly pixelSetting: PixelSetting;
-  /** The setting of the look with fighters that an AI drew, which is offered only with one. */
-  readonly drawnSetting?: Setting3D;
   /** How the pixel looks see depth: with perspective, as the camp always is, unless a page says otherwise. */
   readonly lens?: PixelLens | undefined;
   /** Shared by all the looks, so changing the look keeps the view. */
@@ -47,19 +45,18 @@ export function boardLookIn(looks: readonly BoardLook[], { id }: { readonly id: 
   return look;
 }
 
-/** The ways the hex battle can be drawn: smooth 3D, pixel art in each pixel size, and smooth 3D with fighters that an AI drew. The first is the one for whoever chose none, or one there is no more. */
-export function boardLooks(sources: LookSources, { setting, pixelSetting, drawnSetting, sights = new SightKeeper(), lens = PERSPECTIVE, smoothModels = (same) => same }: LookChoices): readonly BoardLook[] {
+/** The ways the hex battle can be drawn: smooth 3D, and pixel art in each pixel size. The first is the one for whoever chose none, or one there is no more. */
+export function boardLooks(sources: LookSources, { setting, pixelSetting, sights = new SightKeeper(), lens = PERSPECTIVE, smoothModels = (same) => same }: LookChoices): readonly BoardLook[] {
   const { modelUrl } = sources;
-  const in3D = (id: string, name: string, dressedAs: Setting3D): BoardLook => ({
-    id,
-    name,
-    picture: lookPicture(`boards/${id}`),
-    stage: (canvas) => new BattleStage(new SmoothBoard(engineOf(canvas), sources, { surfaces: (scene) => new TexturedSurfaces(scene, new FlatSurfaces(scene)), ...dressedAs }), smoothModels(modelUrl), sights),
-    figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
-    propModel: (propId) => smoothModels(modelUrl)("props", propId),
-  });
   return [
-    in3D("3d", "3D", setting),
+    {
+      id: "3d",
+      name: "3D",
+      picture: lookPicture("boards/3d"),
+      stage: (canvas) => new BattleStage(new SmoothBoard(engineOf(canvas), sources, { surfaces: (scene) => new TexturedSurfaces(scene, new FlatSurfaces(scene)), ...setting }), smoothModels(modelUrl), sights),
+      figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
+      propModel: (propId) => smoothModels(modelUrl)("props", propId),
+    },
     ...PIXEL_SIZES.map((pixelSize): BoardLook => ({
       id: pixelStyleId(pixelSize),
       name: `Pixel ${pixelSize}`,
@@ -69,6 +66,5 @@ export function boardLooks(sources: LookSources, { setting, pixelSetting, drawnS
       figureOf: (order) => pixelFigureOf(order, modelUrl),
       propModel: (propId) => modelUrl("props", propId),
     })),
-    ...(drawnSetting ? [{ ...in3D(DRAWN_ID, "Drawn", drawnSetting), squares: DRAWN_SQUARES }] : []),
   ];
 }

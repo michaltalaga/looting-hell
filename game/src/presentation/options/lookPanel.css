@@ -1,10 +1,11 @@
-/* The looks in the options: small cards in two rows, each a picture with its name under it. */
+/* The looks in the options: cards in a row, as wide as each other, each a picture with its name under it. */
 .look-panel {
   text-align: left;
 }
 .look-panel-cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   gap: 6px;
   margin-top: 6px;
 }
@@ -20,12 +21,12 @@
   text-align: center;
   white-space: nowrap;
 }
-/* The same fighter standing in camp. */
+/* The same fighter standing in camp. The pictures are a little wider than any card, 160 by 100, so that one shown at its own size fills it. */
 .look-panel .look-picture {
   aspect-ratio: 8 / 5;
   object-fit: cover;
   /* Heads rather than hems. */
-  object-position: 50% 30%;
+  object-position: 50% 10%;
 }
 /* So that all of the options fit a low window. */
 @media (max-height: 720px) {

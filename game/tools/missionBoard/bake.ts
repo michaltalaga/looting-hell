@@ -12,8 +12,8 @@ const QUALITY = 82;
 const BOARD_SEED = 7;
 const PARCHMENT_SEEDS = [11, 29, 47];
 
-/** The planks as pixel art: for each width of its pixels on the page, how many points of the painted ones go into one, so that they are as wide in all. */
-const PIXEL_BOARDS = [{ pixel: 2, across: 4 }, { pixel: 3, across: 6 }];
+/** So many points of the painted planks go into a pixel of those in pixel art, which is 2 wide on the page, so that they are as wide in all. */
+const IN_A_PIXEL = 4;
 const WOOD = ["#100a07", "#1d130c", "#312217", "#3f2c1c", "#4a3321", "#553924", "#614229"].map(rgbOf);
 
 async function save({ width, height, pixels }: Picture, file: string, lossless = false): Promise<void> {
@@ -22,5 +22,5 @@ async function save({ width, height, pixels }: Picture, file: string, lossless =
 
 const board = planks(BOARD_SEED);
 await save(board, "board.webp");
-for (const { pixel, across } of PIXEL_BOARDS) await save(pixelled(board, across, { colours: WOOD }), `board-pixel-${pixel}.webp`, true);
+await save(pixelled(board, IN_A_PIXEL, { colours: WOOD }), "board-pixel-2.webp", true);
 for (const [index, seed] of PARCHMENT_SEEDS.entries()) await save(parchment(seed), `parchment-${index + 1}.webp`);

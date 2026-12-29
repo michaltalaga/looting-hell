@@ -4,7 +4,7 @@ import { VertexBuffer } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { MusterChoiceModel } from "../../../../src/application/view/viewModel";
 import { babylonCamps } from "../../../../src/presentation/camp/babylon/babylonCamp";
-import { drawnArt, pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { neverJumps } from "../../../../src/presentation/camp/framePace";
 import { musterAtGate } from "../../../../src/presentation/muster/musterAtGate";
 import type { MusterView } from "../../../../src/presentation/muster/musterView";
@@ -77,7 +77,7 @@ afterEach(async () => {
   await stage.leave();
 });
 
-describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)], ["squares, drawn by an AI", drawnArt(2)]])("picking a team before the gate in %s", (_, drawnIn) => {
+describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("picking a team before the gate in %s", (_, drawnIn) => {
   beforeAll(() => {
     art = drawnIn;
   });

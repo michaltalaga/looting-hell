@@ -40,6 +40,7 @@ describe("the cursor of a page", () => {
       options.look.choose(id);
       expectWorn(manner === "pixel art" ? inPixels : painted, USUAL_CURSOR_SIZE.pixels);
     }
+    options.look.choose(GAME_LOOKS[0]!.id);
     for (const { id, pixels } of CURSOR_SIZES) {
       options.cursorSize.choose(id);
       expectWorn(painted, pixels);

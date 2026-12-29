@@ -16,13 +16,10 @@ import { FIGURE_SETS } from "./figureSets";
 
 /** The 3D engine and what the camp draws with it, loaded when first needed. */
 const campIn3D = () => import("./campIn3D");
-type Camp = Pick<Awaited<ReturnType<typeof campIn3D>>, "smoothArt" | "pixelArt" | "drawnArt">;
+type Camp = Pick<Awaited<ReturnType<typeof campIn3D>>, "smoothArt" | "pixelArt">;
 
 /** What draws the camp in a look, and takes the pictures of who is in it. */
-export const artOf = (look: DrawnLook) => ({ smoothArt, pixelArt, drawnArt }: Camp): CampArt => {
-  if (look.manner === "3d") return smoothArt;
-  return look.manner === "drawn" ? drawnArt(look.squares) : pixelArt(look.squares);
-};
+export const artOf = (look: DrawnLook) => ({ smoothArt, pixelArt }: Camp): CampArt => (look.manner === "3d" ? smoothArt : pixelArt(look.squares));
 
 /** How the camp is drawn in each of the game's looks. The pictures taken for it are kept in `store` between visits, where there is one. */
 export function campStyles(models: ModelSource, store: PictureStore | null = null): readonly CampStyle[] {

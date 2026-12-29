@@ -34,7 +34,7 @@ import { hashPlaces } from "./editor/view/hashPlaces.ts";
 import { Workspace } from "./editor/workspace.ts";
 import { lootingHellContent } from "./lootingHell/content.ts";
 import { drawnDesign } from "./lootingHell/fighters/drawn/drawnDesign.ts";
-import { GAME_VERSIONS, PLACE_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
+import { GAME_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { fighterPictures } from "./lootingHell/looks/pictures.ts";
 import { IN_GAME_MADE_FROM, MadePixelFigures } from "./lootingHell/looks/pixelFigures.ts";
@@ -63,9 +63,9 @@ const battlefields = battlefieldPanel({
   make: (terrain, props, number, size) => composeBattlefield(terrain, props, new SeededRandom(number), size),
   looks: (modelUrl, opening) => {
     const looks = looksByMood({ read: loadModel, modelUrl }, opening).grimdark;
-    return (version) => startingChoice(looks, version === PLACE_VERSIONS[0] ? GAME_LOOKS[0].id : version.id, null);
+    return (version) => startingChoice(looks, version === GAME_VERSIONS[0] ? GAME_LOOKS[0].id : version.id, null);
   },
-  versions: PLACE_VERSIONS,
+  versions: GAME_VERSIONS,
 });
 /** What the game's own models of dressed figures for pixel art were made from. */
 const madeInGame = (await (await fetch(IN_GAME_MADE_FROM)).json()) as Json;

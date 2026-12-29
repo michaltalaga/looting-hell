@@ -13,7 +13,7 @@ test.use({ draws3d: false });
 /** A phone's window, less its browser's address bar. */
 const PHONE = { width: 390, height: 700 };
 /** The size of pixel art looked at: so many page pixels to an art pixel. */
-const PIXEL = 3;
+const PIXEL = 2;
 /** So many districts the first level of hell has. */
 const DISTRICTS = 5;
 /** How many page pixels across a district's mark is at most, with the room round it that is clicked too. */

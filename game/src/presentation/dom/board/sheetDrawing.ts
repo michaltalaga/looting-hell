@@ -1,7 +1,7 @@
 import type { MissionCardModel } from "../../../application/view/missionCardModel";
 import type { Picture } from "../../picture";
 import { fontReady, pageFont } from "../fonts/pageFont";
-import { goldPicture } from "../paintedIcons";
+import { GOLD_PICTURES } from "../paintedIcons";
 import { layPicture } from "./layPicture";
 import type { MissionPictures, SheetStrip } from "../../board/missionBoardView";
 import type { SheetHang } from "./sheetHang";
@@ -116,7 +116,7 @@ const SMOOTH: Unwritten = {
   nail: { down: 20, size: 14 },
   name: { margin: 25, size: 30, step: 31, colour: INK.black },
   prize: { margin: 25, size: 23, step: 25, colour: INK.red },
-  sign: { picture: goldPicture("3d"), high: 24, gap: 6 },
+  sign: { picture: GOLD_PICTURES.painted, high: 24, gap: 6 },
 };
 
 /** The sheets side by side, painted from their own parchments and prints as `style` says, `finish` changing each picture first. */

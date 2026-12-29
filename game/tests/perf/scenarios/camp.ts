@@ -21,4 +21,4 @@ const campIn = (name: string, look: string): PerfScenario => ({
 });
 
 export const campIn3d = campIn("camp-3d", "3d");
-export const campInPixels = campIn("camp-pixel", "pixel-3");
+export const campInPixels = campIn("camp-pixel", "pixel-2");

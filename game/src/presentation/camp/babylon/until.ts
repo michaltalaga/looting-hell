@@ -1,5 +1,4 @@
 import type { Scene } from "@babylonjs/core";
-import { linesReady } from "../../battle/babylon/drawnWhole";
 
 /** How long something may take before it is given up, and how often it is looked at, in ms: often, as several such waits go into each picture. */
 const PATIENCE = { atMost: 30_000, every: 4 } as const;
@@ -18,6 +17,6 @@ export function sceneReady(scene: Scene): Promise<void> {
   return until(() => {
     // Babylon remembers what it found of a material for as long as nothing new is drawn.
     scene.incrementRenderId();
-    return scene.isReady() && linesReady(scene);
+    return scene.isReady();
   });
 }

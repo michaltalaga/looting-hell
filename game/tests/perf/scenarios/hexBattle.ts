@@ -27,7 +27,6 @@ const missionIn = (name: string, look: string): PerfScenario => ({
   },
 });
 
-export const missionInPixels = missionIn("hex-battle-pixel", "pixel-3");
+export const missionInPixels = missionIn("hex-battle-pixel", "pixel-2");
 /** The look a mission opens in. */
 export const missionIn3d = missionIn("mission-3d", "3d");
-export const missionDrawn = missionIn("mission-drawn", "drawn");

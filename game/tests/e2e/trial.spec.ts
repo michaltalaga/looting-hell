@@ -437,7 +437,7 @@ test("another place is chosen from pictures of them, keeping the bands' size", a
 
 test("every look opens on the same view", async ({ page }) => {
   const spots: Spot[] = [];
-  for (const look of ["3d", "pixel-3"]) {
+  for (const look of ["3d", "pixel-2"]) {
     await openTrial(page, `&look=${look}`);
     spots.push(await middleOf(await tagOfMiddle(page)));
   }
@@ -452,8 +452,8 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
   await holdUntilMoved(page, "KeyE", tag, PERSPECTIVE);
   await holdUntilMoved(page, "Minus", tag, 0);
   const moved = await whereItStops(page, tag);
-  const allowed = { "pixel-3": PERSPECTIVE, "pixel-2": PERSPECTIVE, "3d": 1 };
-  for (const look of ["pixel-3", "pixel-2", "3d"] as const) {
+  const allowed = { "pixel-2": PERSPECTIVE, "3d": 1 };
+  for (const look of ["pixel-2", "3d"] as const) {
     await page.getByRole("button", { name: /^Look/ }).click();
     await expectPicturesShown(page.locator("[data-look] img"));
     await page.locator(`[data-look="${look}"]`).click();

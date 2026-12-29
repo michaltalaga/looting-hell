@@ -101,15 +101,15 @@ describe("the game's look in the options", () => {
     const tray = shown(options);
     expect(cards(document.body).map((card) => card.dataset["look"])).toEqual(GAME_LOOKS.map(({ id }) => id));
     expect(lit(document.body)).toEqual(["3d"]);
-    cards(document.body)[2]!.click();
-    expect(options.look.chosen.id).toBe("pixel-3");
-    expect(lit(document.body)).toEqual(["pixel-3"]);
-    options.look.choose("pixel-2");
+    cards(document.body)[1]!.click();
+    expect(options.look.chosen.id).toBe("pixel-2");
     expect(lit(document.body)).toEqual(["pixel-2"]);
+    options.look.choose("3d");
+    expect(lit(document.body)).toEqual(["3d"]);
     const gone = cards(document.body);
     tray.remove();
-    options.look.choose("3d");
-    expect(gone.map((card) => card.getAttribute("aria-pressed")), "they listen to nothing once they are gone").toEqual(["false", "true", "false", "false"]);
+    options.look.choose("pixel-2");
+    expect(gone.map((card) => card.getAttribute("aria-pressed")), "they listen to nothing once they are gone").toEqual(["true", "false"]);
   });
 
   it("is not offered on a page with looks of its own", () => {

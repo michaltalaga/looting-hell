@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { goldPicture } from "../../../../src/presentation/dom/paintedIcons";
+import { GOLD_PICTURES } from "../../../../src/presentation/dom/paintedIcons";
 import { hangOf } from "../../../../src/presentation/dom/board/sheetHang";
 import { wrapped } from "../../../../src/presentation/dom/board/sheetPainter";
 import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
@@ -19,12 +19,12 @@ describe("the missions' sheets as a board in a scene shows them", () => {
     const { context, drawn, written } = recordingContext();
     const { paint, asked, made } = recordingTools(context);
     const strip = await parchments(new Map([["vault", "vault.webp"]]), paint).strip(MISSIONS);
-    expect(asked).toEqual([hangOf(0).paper, hangOf(1).paper, "vault.webp", goldPicture("3d")]);
+    expect(asked).toEqual([hangOf(0).paper, hangOf(1).paper, "vault.webp", GOLD_PICTURES.painted]);
     expect(strip?.hangs).toEqual([hangOf(0), hangOf(1)]);
     const alone = recordingTools(recordingContext().context);
     await parchments(new Map(), alone.paint).strip(MISSIONS.slice(0, 1));
     expect(made[0]?.width).toBe(2 * (alone.made[0]?.width ?? Number.NaN));
-    expect(drawn.filter((image) => image instanceof HTMLImageElement).map((image) => image.alt)).toEqual([hangOf(0).paper, goldPicture("3d"), hangOf(1).paper, goldPicture("3d"), "vault.webp"]);
+    expect(drawn.filter((image) => image instanceof HTMLImageElement).map((image) => image.alt)).toEqual([hangOf(0).paper, GOLD_PICTURES.painted, hangOf(1).paper, GOLD_PICTURES.painted, "vault.webp"]);
     const words = written.map((line) => line.words).join(" ");
     for (const said of ["mill", "vault", "10"]) expect(words).toContain(said);
     expect(words).not.toContain("Guarded");

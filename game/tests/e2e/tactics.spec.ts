@@ -20,13 +20,13 @@ import { signInAs } from "./signInPage.ts";
 import type { Mine, Spot } from "./whereToWalk.ts";
 import { whereBothWalk, whereToWalk } from "./whereToWalk.ts";
 
-/** The page's pixels an art pixel, or a square of the picture, takes, by look. */
-const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-3": 3 } as const;
+/** The page's pixels an art pixel takes. */
+const PIXEL = 2;
 
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 70, width: 670, height: 380 };
-/** The part of that board looked at for its pixels: whole art pixels of every size, clear of the panels. */
+/** The part of that board looked at for its pixels: whole art pixels, clear of the panels. */
 const PATCH = { x: 300, y: 96, width: 480, height: 360 };
 /** Turns the player takes at most until the sides have met and drawn blood. */
 const MOST_TURNS = 40;
@@ -195,28 +195,26 @@ test("the details of a fighter open over the board, as on their card in camp, an
 /** The board alone, without what is written and marked over it. */
 const BARE_BOARD = { style: ".fighter-tag, .fighter-mark, .goal-sign { visibility: hidden }", ...DRAWN };
 
-/** How much of a patch of the board is whole squares of this size. */
-const boardInSquaresOf = async (page: Page, size: number) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...BARE_BOARD })), size);
+/** How much of a patch of the board is whole art pixels. */
+const boardInPixels = async (page: Page) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...BARE_BOARD })), PIXEL);
 
 test("a mission is drawn in the game's look, which the options change in the middle of it, and so is what follows it", async ({ page }) => {
   const battle = await openBoard(page);
   const band = await chips(page, "waiting").count();
   // Pixel art is as many page pixels wide in any window, and a small one is drawn faster.
   await page.setViewportSize(SMALL_WINDOW);
-  for (const [id, size] of Object.entries(PIXEL_SIZES)) {
-    await chooseLook(battle, id);
-    await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
-    // The battle goes on as it was: only its look changes.
-    await expect(chips(page, "waiting")).toHaveCount(band);
-    // The new look is drawn a frame or two after the board reports ready, so wait for its pixels.
-    await expect.poll(() => boardInSquaresOf(page, size), { message: id, timeout: DRAWN.timeout }).toBe(1);
-  }
+  await chooseLook(battle, `pixel-${PIXEL}`);
+  await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
+  // The battle goes on as it was: only its look changes.
+  await expect(chips(page, "waiting")).toHaveCount(band);
+  // The new look is drawn a frame or two after the board reports ready, so wait for its pixels.
+  await expect.poll(() => boardInPixels(page), DRAWN).toBe(1);
 
   await page.getByRole("button", { name: "Retreat" }).click();
   await page.getByTestId("banner").getByRole("button").click(DRAWN);
   const gate = page.getByTestId("after-battle").locator('[data-view="gate"]');
   await expect(gate).toHaveAttribute("data-state", "ready", DRAWN);
-  const gateInSquares = async () => inSquaresOf(page, shownAs(await gate.locator("canvas").screenshot({ style: ".view-overlay, .hud, .after-battle > :not(.after-battle-stage) { visibility: hidden }", ...DRAWN })), PIXEL_SIZES["pixel-3"]);
+  const gateInSquares = async () => inSquaresOf(page, shownAs(await gate.locator("canvas").screenshot({ style: ".view-overlay, .hud, .after-battle > :not(.after-battle-stage) { visibility: hidden }", ...DRAWN })), PIXEL);
   await expect.poll(gateInSquares, DRAWN).toBe(1);
 });
 
@@ -448,18 +446,19 @@ test.describe("in a small window, which is drawn faster", () => {
 
     test("a fighter strikes the enemy beside it, what it came to is shown beside them, a wound leaves blood on the ground, and the enemies in sight stay as the last of the band falls", async ({ page }) => {
       const battle = await openBoard(page);
-      await chooseLook(battle, "pixel-3");
+      await moveVeryFast(battle);
+      await chooseLook(battle, "pixel-2");
       await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
       await meetTheEnemy(page);
       const clean = await bloodOnGround(page);
       await noteMarkedBlows(page);
 
       // The band stands still until the enemy comes to them, then strikes back, until a blow of either side has wounded and
-      // its blood is in sight: the view goes along with whoever acts, so it may leave the first blood behind.
+      // its blood has been seen: the view goes along with whoever acts, so it may leave the first blood behind.
       let [strikes, wounded, blood] = [0, false, clean];
       const look = async () => {
         wounded ||= (await markedBlows(page)).some(({ says }) => WOUNDED.test(says));
-        if (wounded) blood = await bloodOnGround(page);
+        if (wounded && blood <= clean) blood = await bloodOnGround(page);
       };
       for (let turn = 0; turn < MOST_TURNS && !(strikes > 0 && blood > clean); turn += 1) {
         const name = await chooseNext(page);

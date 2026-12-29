@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { InternalTexture, InternalTextureSource, NullEngine, OutlineRenderer } from "@babylonjs/core";
+import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StudioCanvasFactory } from "../../../../src/presentation/battle/babylon/studioCanvas";
-import { drawnArt, pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { CampStudio } from "../../../../src/presentation/camp/babylon/campStudio";
 import { CampBand } from "../../../../src/presentation/camp/people/campBand";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
@@ -30,7 +30,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)], ["squares, drawn by an AI", drawnArt(PIXEL)]])("the camp's studio in %s", (_, { studio: studioArt }) => {
+describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)]])("the camp's studio in %s", (_, { studio: studioArt }) => {
   it("takes tall pictures of fighters, whole or wounded, one after another in one place, until it rests", async () => {
     const studio = new CampStudio(makeCanvas, read, studioArt);
     const take = (wounded: boolean) => studio.fighter(LOOK, { recruitId: "rioter" }, wounded, null);
@@ -106,17 +106,6 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)], ["squ
   });
 });
 
-it("waits for the line round fighters drawn by an AI, whose shader Babylon makes later than all others", async () => {
-  const lineReady = vi.spyOn(OutlineRenderer.prototype, "isReady").mockReturnValue(false);
-  const studio = new CampStudio(makeCanvas, read, drawnArt(PIXEL).studio);
-  let taken = false;
-  const picture = studio.fighter(LOOK, { recruitId: "rioter" }, false, null).then(() => (taken = true));
-  await expect.poll(() => lineReady.mock.calls.length).toBeGreaterThan(2);
-  expect(taken).toBe(false);
-  lineReady.mockRestore();
-  await picture;
-});
-
 describe("how large the studio's pictures are", () => {
   const ROOM = { width: 301, height: 200 };
   const USUAL = { width: 480, height: 340 };
@@ -131,13 +120,6 @@ describe("how large the studio's pictures are", () => {
     vi.stubGlobal("devicePixelRatio", 2);
     expect(studio.sizeFor(USUAL, ROOM)).toEqual({ width: 600, height: 396 });
     vi.unstubAllGlobals();
-  });
-
-  it("is as many points as the room has where the picture is drawn in squares, or the page would blur them", () => {
-    vi.stubGlobal("devicePixelRatio", 2);
-    expect(drawnArt(PIXEL).studio.sizeFor(USUAL, ROOM)).toEqual({ width: 602, height: 400 });
-    vi.unstubAllGlobals();
-    expect(drawnArt(PIXEL).studio.sizeFor(USUAL, null)).toEqual(USUAL);
   });
 
   it("keeps enough pixels in a low room to tell what is shown", () => {

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import type { Mesh } from "@babylonjs/core";
-import { CreateBox, InternalTexture, InternalTextureSource, NullEngine, PBRMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
+import { InternalTexture, InternalTextureSource, NullEngine, Vector3, VertexBuffer } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { GAME_VERSIONS, PLACE_VERSIONS } from "../../../admin/lootingHell/looks/gameLooks.ts";
+import { GAME_VERSIONS } from "../../../admin/lootingHell/looks/gameLooks.ts";
 import { liquidsOf } from "../../../admin/lootingHell/looks/liquids.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../admin/stage/modelStage.ts";
@@ -51,28 +51,15 @@ describe("the versions the editor shows things in", () => {
     expect(new Set(GAME_VERSIONS.map(({ id }) => id)).size).toBe(GAME_VERSIONS.length);
   });
 
-  it("are for a place full quality first, then each of the battle's pixel looks under its own id and name", () => {
+  it("are, after full quality, each of the battle's pixel looks under its own id and name", () => {
     const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null }, { setting: { ground: slabGround(hexesOver), atmosphere: stillAir }, pixelSetting: PIXEL_SETTING });
     const inPixels = looks.filter((look) => {
       const stage = look.stage(new BabylonCanvas(engine)) as BattleStage;
       stage.dispose();
       return stage["engine"] instanceof PixelBoard;
     });
-    const [best, ...places] = PLACE_VERSIONS;
-    expect(best.id).toBe(GAME_VERSIONS[0].id);
-    expect(places.map(({ id, label }) => [id, label])).toEqual(inPixels.map(({ id, name }) => [id, name]));
-  });
-});
-
-describe("figures as an AI drew them", () => {
-  it("are shown as bright as they were drawn, as this picture isn't graded", () => {
-    open(GAME_VERSIONS.find(({ shows }) => shows === "drawn")!);
-    const body = CreateBox("body", {}, stage.scene);
-    const paint = new PBRMaterial("paint", stage.scene);
-    paint.unlit = true;
-    body.material = paint;
-    stage["look"].body(body);
-    expect((body.material as PBRMaterial).albedoColor.r).toBe(1);
+    expect(PIXELS).toEqual(GAME_VERSIONS.slice(1));
+    expect(PIXELS.map(({ id, label }) => [id, label])).toEqual(inPixels.map(({ id, name }) => [id, name]));
   });
 });
 
