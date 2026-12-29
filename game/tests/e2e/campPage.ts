@@ -100,6 +100,16 @@ export const musterView = (page: Page) => page.getByTestId("muster-screen").loca
 export const lineUp = (page: Page) => musterView(page).locator("button[data-fighter]");
 /** What sends the team off, into the battle on the board. */
 export const setOut = (page: Page) => page.getByRole("button", { name: "Through the gate" });
+/**
+ * Sends the team off into its battle and skips its walk into Hell by a key, as a player may: drawn on the CPU that walk takes
+ * half a minute, and once took 90 s beside two other tests. The walk itself is looked at in `muster3d.spec.ts`, and played to its
+ * end by the speed check.
+ */
+export async function goDown(page: Page) {
+  await setOut(page).click();
+  await expect(setOut(page)).toBeHidden();
+  await page.keyboard.press("Space");
+}
 
 /** Opens the map of hell in the camp, unless it is open already: by the gate of Hell, or by the button a browser that draws no 3D has instead. */
 export async function hellMap(page: Page) {
