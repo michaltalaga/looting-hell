@@ -27,6 +27,7 @@ import gun
 import loot
 import markers
 import one_hand
+import peel
 import pole
 import smithy
 from body import HIPS, SOCKETS, Body
@@ -78,7 +79,7 @@ def with_camp_moves(library: Glb, camp: Glb) -> GlbWriter:
     body.learned[chores.KNEEL] = theirs.clip(chores.KNEEL)
     writer = GlbWriter()
     writer.json |= {key: value for key, value in camp.json.items() if key in ("scene", "scenes", "nodes")}
-    moves = CAMP_MOVES | climb.moves(body) | {name: move for name, move in loot.moves(body).items() if name in loot.AFTERWARDS}
+    moves = CAMP_MOVES | climb.moves(body) | peel.moves(body) | {name: move for name, move in loot.moves(body).items() if name in loot.AFTERWARDS}
     clips = [(clip["name"], theirs.clip(clip["name"])) for clip in camp.json["animations"] if clip["name"] not in (*moves, FOLD_ARMS)]
     times, pose = folded_arms.arms_folded(body)
     clips.append((FOLD_ARMS, pose.keys(times)))

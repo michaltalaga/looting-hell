@@ -49,7 +49,7 @@ export const STOCK: CemeteryLife["stock"] = { cross: { x: -23, z: 7, turn: 0 }, 
 export const LOOK: CampLook = {
   gathering: YARD,
   roadside: [{ model: "props/rock", x: 8, z: 20, turn: 0 }],
-  models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", stretcher: "/stretcher.glb", rope: "/rope.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb", chest: "/chest.glb" },
+  models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", stretcher: "/stretcher.glb", rope: "/rope.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb", chest: "/chest.glb", peel: "/peel.glb", peelBoard: "/peel-board.glb" },
   pack: "/pack.glb",
   cemetery: { gate: "/lychgate.glb", fence: "/fence.glb", pit: "/pit.glb", heap: "/heap.glb", earth: "/earth.glb", cross: "/cross.glb", stake: "/stake.glb", board: "/board.glb", stone: "/stone.glb", tomb: "/tomb.glb" },
   anvilWork: { hot: ["/hot-blade.glb", "/hot-shoe.glb"], cold: ["/cold-blade.glb"] },

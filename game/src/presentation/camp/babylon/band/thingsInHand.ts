@@ -1,24 +1,19 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
+import type { Matrix } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core";
 import type { HeldModel } from "../../../battle/babylon/heldModel";
 import type { HeldModels } from "../../../battle/babylon/heldModels";
 import { socketAt } from "../../../battle/babylon/heldModels";
-import { boxOf } from "../../../battle/babylon/onBody/corners";
 import type { FittedThings } from "../../../battle/babylon/onBody/fittedThings";
 import type { HeldPart } from "../../../battle/fighterFigure";
 import type { Borne } from "../../onFoot/bearing";
-import type { SetIn } from "../../onFoot/home/relicWindow";
 import { inHands } from "../../road/campLook";
 import type { CampFigure } from "../../road/campLook";
-import type { Marker } from "../../road/cemetery";
-import { besideOf } from "../../road/ground";
-import type { Pose } from "../../road/poses";
-import { placeMatrix, scaleFor, SUNK } from "../campModels";
+import type { Burden, Pose } from "../../road/poses";
 import type { LaidDown, MoveOf } from "../laidDown";
 import type { CampPose, HeldThing, Placed } from "./campPose";
 import type { CastMember } from "./cast";
-
-/** A thing made upright, with no root to mirror it as its own copy in a scene has, stands as made once it is mirrored so. */
-export const MIRRORED = Matrix.Scaling(-1, 1, 1);
+import { onItsWayIn, onItsWayUp } from "./onTheWay";
+import { PeelInHand } from "./peelInHand";
 
 /** A thing that somebody holds, bears or left somewhere, and where it is. */
 export interface ThingPlaced extends HeldThing {
@@ -44,11 +39,13 @@ export interface HeldWith {
 export class ThingsInHand {
   private readonly by: HeldWith;
   private readonly borne: Borne | null;
+  private readonly peel: PeelInHand | null;
 
   /** `borne`: what anybody may bear here; null where nobody does. */
   constructor(by: HeldWith, borne: Borne | null) {
     this.by = by;
     this.borne = borne;
+    this.peel = borne && new PeelInHand(by.models, by.moveOf, borne);
   }
 
   /** How a figure holds a thing, or has it laid against it; nothing while its model isn't at hand. */
@@ -57,6 +54,10 @@ export class ThingsInHand {
     const model = models.get(part.model);
     if (!model) return [];
     if (!part.fitted) return [{ model, bone: part.bone, fit: models.fit(part, model) }];
+    if (part.fitted === "aloft") {
+      const fit = this.peel?.atRest(figure, part);
+      return fit ? [{ model, bone: part.bone, fit }] : [];
+    }
     // It is laid between whatever else is there, so all of that has to be at hand.
     if (figure.held.some((other) => !models.get(other.model))) return [];
     return fitted.of(figure, (clip) => moveOf(figure, clip)?.body ?? null).filter((laid) => laid.part === part);
@@ -68,26 +69,26 @@ export class ThingsInHand {
   }
 
   /** Whether something that is borne is at hand; it is made ready if not. */
-  hasBorne(marker: Marker): boolean {
-    return !this.borne || this.by.models.ask(this.borne[marker].model) !== "waiting";
+  hasBorne(burden: Burden): boolean {
+    return this.partsOf(burden).map(({ model }) => this.by.models.ask(model) !== "waiting").every(Boolean);
   }
 
   /** What somebody holds, or has laid down before them, or is setting into its place, who holds their body so. */
-  held({ figure, pose, putDown, setIn }: CastMember, body: Placed): readonly ThingPlaced[] {
-    return inHands(figure, pose).flatMap((part) =>
+  held(member: CastMember, body: Placed): readonly ThingPlaced[] {
+    const { figure, pose, putDown, setIn } = member;
+    const inTheirs = inHands(figure, pose).filter(({ fitted }) => fitted !== "aloft").flatMap((part) =>
       this.placed(figure, part, body, (inHand, model) => {
         if (setIn && part.fitted === "hugged") return onItsWayIn(inHand, model, setIn);
         return putDown ? this.by.laidDown.onItsWay(figure, part, inHand, putDown) : inHand;
       })
     );
+    return pose.bears === "peel" && this.peel ? [...inTheirs, ...this.peel.held(member, body)] : inTheirs;
   }
 
-  /** What somebody left somewhere, or bears, who holds their body so. */
+  /** What somebody left somewhere, or bears to where it is to mark a grave, who holds their body so. */
   besides({ figure, pose, left, setUp }: CastMember, body: Placed): readonly ThingPlaced[] {
     const leftThere = left ? figure.held.flatMap((part) => this.placed(figure, part, body, (inHand) => this.by.laidDown.left(figure, part, left) ?? inHand)) : [];
-    const borne = this.borneIn(pose).flatMap((part) => {
-      return this.placed(figure, part, body, (inHand) => (setUp && setUp.share > 0 ? Matrix.DecomposeLerp(inHand, MIRRORED.multiply(placeMatrix(setUp)), setUp.share) : inHand));
-    });
+    const borne = (pose.bears === "peel" ? [] : this.borneIn(pose)).flatMap((part) => this.placed(figure, part, body, (inHand) => onItsWayUp(inHand, setUp)));
     return [...leftThere, ...borne];
   }
 
@@ -116,7 +117,12 @@ export class ThingsInHand {
 
   /** What somebody bears in a pose. */
   private borneIn({ bears }: Pose): readonly HeldPart[] {
-    return bears && this.borne ? [this.borne[bears]] : [];
+    return bears ? this.partsOf(bears) : [];
+  }
+
+  private partsOf(burden: Burden): readonly HeldPart[] {
+    if (burden === "peel") return this.peel?.itself ?? [];
+    return this.borne ? [this.borne[burden]] : [];
   }
 
   /** A thing where it is, going by where it would be in the hand; none while its model isn't at hand. */
@@ -126,14 +132,4 @@ export class ThingsInHand {
       return socket ? [{ part, model, at: where(fit.multiply(socketAt(socket, row, placement)), model) }] : [];
     });
   }
-}
-
-/** Where a thing is on its way from somebody's hands into its place, as large there as goes in. */
-function onItsWayIn(inHand: Matrix, model: HeldModel, { fits, height, clears, juts, risen, share, ...window }: SetIn): Matrix {
-  const { min, max } = boxOf(model.corners);
-  // It stands on a floor there, so it doesn't sink into it as things sink into the ground.
-  const place = MIRRORED.multiply(placeMatrix({ ...besideOf(window, { x: 0, out: juts, turn: 0 }), height: height + clears + SUNK, scale: scaleFor(fits, max.subtract(min)) }));
-  const [from, to] = [inHand, place].map((matrix) => matrix.getTranslation()) as [Vector3, Vector3];
-  const { x, z } = Vector3.Lerp(from, to, share);
-  return Matrix.DecomposeLerp(inHand, place, risen).setTranslationFromFloats(x, from.y + (to.y - from.y) * risen, z);
 }

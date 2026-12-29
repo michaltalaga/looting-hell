@@ -1,11 +1,14 @@
 import type { PartFit } from "../../../domain/model/look";
 import type { HeldPart } from "../../battle/fighterFigure";
+import { SOCKET_HAND } from "../../battle/fighterFigure";
+import type { CampLook } from "../road/campLook";
 import type { Marker } from "../road/cemetery";
-import type { Pose } from "../road/poses";
+import type { Burden, Pose } from "../road/poses";
+import { PEEL } from "./home/peel";
 import type { Gait } from "./rooms";
 import { STROLL } from "./rooms";
 
-/** How something that marks a grave is borne, and set up where it is to stand. */
+/** How something is borne that takes both hands, and set up where it is to stand. */
 export interface Bearing {
   readonly gait: Gait;
   /** The move it is set up with, and taken up with played backwards. */
@@ -35,9 +38,9 @@ const OVER_THE_SHOULDER: Way = { stands: "shoulder", walk: "shoulder-walk", sets
 const inBothArms = (move: string, high: number): Way => ({ stands: move, walk: `${move}-walk`, sets: { clip: `${move}-set`, takes: 4.4, rests: [2.85, 3.1] }, fit: handAt(0.35, -high, 0) });
 const STONE_IN_ARMS = inBothArms("hug", 0.66);
 const BOARD_IN_ARMS = inBothArms("hug-board", 0.94);
+/** Upright in both hands; made in `pipeline/handling/peel.py`. */
+const ALOFT: Way = { stands: "aloft", walk: "aloft-walk", sets: { clip: "aloft-plant", takes: 1.9, rests: [0.75, 1.15] }, fit: handAt(0, -PEEL.heldAt, 0) };
 
-/** The bone that whoever bears something holds it by. */
-const BEARING_HAND = "socket_hand_r";
 /** How far behind something whoever sets it up stands, in metres, facing the way it does. */
 export const BEHIND_IT = 0.56;
 
@@ -45,24 +48,40 @@ const emptyHanded: Pose = { ...STROLL.stands, holds: false };
 /** How somebody goes about who has left what they hold somewhere. */
 export const EMPTY_HANDED: Gait = { ...STROLL, stands: emptyHanded };
 
-const borne = (bears: Marker, { stands, walk, ...way }: Way, rounds: number): Bearing => ({ ...way, gait: { stands: { ...emptyHanded, clip: stands, bears }, walk, rounds } });
+const borne = (bears: Burden, { stands, walk, ...way }: Way, rounds: number): Bearing => ({ ...way, gait: { stands: { ...emptyHanded, clip: stands, bears }, walk, rounds } });
 
-/** How everything that marks a grave is borne: the heavier it is, the slower. */
-export const BEARINGS: Readonly<Record<Marker, Bearing>> = {
+/** How everything is borne that marks a grave, the heavier the slower, and the long shovel, with nothing on it. */
+export const BEARINGS: Readonly<Record<Burden, Bearing>> = {
   cross: borne("cross", OVER_THE_SHOULDER, 1.1),
   stake: borne("stake", OVER_THE_SHOULDER, 1.1),
   board: borne("board", BOARD_IN_ARMS, 1),
   stone: borne("stone", STONE_IN_ARMS, 0.75),
   tomb: borne("tomb", OVER_THE_SHOULDER, 0.95),
+  peel: borne("peel", ALOFT, 1),
 };
 
-/** How each of the things that mark graves is held by whoever bears it. */
-export type Borne = Readonly<Record<Marker, HeldPart>>;
+const { stands: bare, ...bareGait } = BEARINGS.peel.gait;
+/** How somebody goes about with a relic on the long shovel, whatever they hold otherwise on their back. */
+export const LADEN_ALOFT: Gait = { ...bareGait, stands: { ...bare, holds: true, loaded: true } };
+/** The same once it is off it. */
+export const UNLADEN_ALOFT: Gait = { ...bareGait, stands: { ...bare, holds: true } };
 
-/** The same, of these models. */
-export function borneAs(models: Readonly<Record<Marker, string>>): Borne {
-  const held = (marker: Marker): HeldPart => ({ model: models[marker], bone: BEARING_HAND, fit: BEARINGS[marker].fit });
-  return { cross: held("cross"), stake: held("stake"), board: held("board"), stone: held("stone"), tomb: held("tomb") };
+/** How each of these things is held by whoever bears it, and the board on the long shovel's end. */
+export type Borne = Readonly<Record<Burden | "peelBoard", HeldPart>>;
+
+/** The same, of this camp's models. */
+export function borneAs({ markers, models: { peel, peelBoard } }: Pick<CampLook, "markers" | "models">): Borne {
+  const held = (burden: Burden, model: string): HeldPart => ({ model, bone: SOCKET_HAND, fit: BEARINGS[burden].fit });
+  const marking = (marker: Marker) => held(marker, markers[marker]);
+  return {
+    cross: marking("cross"),
+    stake: marking("stake"),
+    board: marking("board"),
+    stone: marking("stone"),
+    tomb: marking("tomb"),
+    peel: held("peel", peel),
+    peelBoard: { model: peelBoard, bone: SOCKET_HAND, fit: null, fitted: "aloft" },
+  };
 }
 
 /** The walks of those who bear such things. */

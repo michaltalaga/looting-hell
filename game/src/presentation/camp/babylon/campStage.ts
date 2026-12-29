@@ -45,6 +45,7 @@ import { People } from "./stage/people";
 import type { PersonsPlace } from "./stage/people";
 import { PlacesToVisit, planksOf, visitedAs } from "./stage/placesToVisit";
 import { Relics } from "./stage/relics";
+import { shovelFor, Shovels } from "./stage/shovels";
 import { Returns } from "./stage/returns";
 import { ThingsInUse } from "./stage/thingsInUse";
 import { ThingRooms } from "./thingRooms";
@@ -95,6 +96,7 @@ export class CampStage implements Curtained {
   private readonly furnishings: Furnishings;
   private readonly buildings: Buildings;
   readonly relics: Relics;
+  private readonly shovels: Shovels;
   private readonly cemetery: Cemetery;
   private readonly dug: OpenGraves;
   private readonly figures: CampFigures;
@@ -133,7 +135,7 @@ export class CampStage implements Curtained {
     this.sites = this.sitesFor(rested);
     const board = missionBoardOf(look.gathering);
     this.onlooker = new Onlooker(this.camera, new PlacesToVisit(this.sites, board ? planksOf(board, groundUnderfoot(plan, board)) : []), whereabouts, clear);
-    this.band = new CampBand(scene, library, this.drawing, borneAs(look.markers));
+    this.band = new CampBand(scene, library, this.drawing, borneAs(look));
     this.figures = new CampFigures(look);
     this.helpers = new HelpersThere(look, this.figures);
     this.paths = this.pathsHere();
@@ -149,6 +151,7 @@ export class CampStage implements Curtained {
     this.furnishings = new Furnishings(models, plan, look);
     this.buildings = new Buildings(models, plan, look, this.sites);
     this.relics = new Relics(models, plan, look, this.buildings);
+    this.shovels = new Shovels({ models, plan, look, buildings: this.buildings, relics: this.relics });
     this.cemetery = new Cemetery(models, plan, look, this.dug, burials);
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
     this.sheets = board ? new MissionSheets(scene, this.drawing, board, groundUnderfoot(plan, board), restood) : null;
@@ -267,6 +270,7 @@ export class CampStage implements Curtained {
     // Once for everything that came since the last frame: while the camp loads, that is many things.
     if (this.stale) {
       this.relics.put();
+      this.shovels.put();
       this.drawing.stand(this.models.drawn, this.sheets?.meshes ?? []);
       this.tall = [...this.furnishings.tall, ...this.buildings.tall];
       this.camera.stand();
@@ -300,6 +304,7 @@ export class CampStage implements Curtained {
     const model = bringer && this.look.relicModel(bringer.lootId);
     this.figures.bring(bringer && model ? { id: bringer.bearerId, model } : null);
     this.relics.keepOut(relicOut);
+    this.shovels.bear(bringer && shovelFor(this.relics.windowOf(bringer.lootId)) ? this.relics.buildingOf(bringer.lootId) : null);
   }
 
   /** Moves the earth of the graves along with the spade, once whoever holds it is where they are now. */
@@ -358,7 +363,7 @@ export class CampStage implements Curtained {
       look,
       band,
       figures,
-      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names]),
+      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names]),
       fences: () => [...stream, ...this.cemetery.inTheWay],
       onLoft: (ladder) => this.buildings.onLoft(ladder),
     });

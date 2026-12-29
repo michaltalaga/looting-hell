@@ -3,7 +3,7 @@ import { campLooks } from "../../../src/composition/campLooks";
 import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { BEARINGS, borneAs } from "../../../src/presentation/camp/onFoot/bearing";
-import type { Marker } from "../../../src/presentation/camp/road/cemetery";
+import type { Burden } from "../../../src/presentation/camp/road/poses";
 import { settle } from "../presentation/camp/campFixtures";
 import { Overlaps } from "../support/overlaps";
 import { sceneOfModels } from "../support/sceneOfModels";
@@ -14,14 +14,14 @@ const BELOW_THE_HEAD = /^(?!head)/;
 /** At how many moments of each move they are looked at: every tenth of a second or so. */
 const MOMENTS = 40;
 
-it.each(Object.keys(BEARINGS) as Marker[])("keeps the head clear of a %s, borne or set up", async (marker) => {
+it.each(Object.keys(BEARINGS) as Burden[])("keeps the head clear of a %s, borne or set up", async (burden) => {
   const { scene, library } = sceneOfModels(onTestFinished);
   const look = campLooks().lookFor("mad-megs-mob");
-  const borne = borneAs(look.markers);
+  const borne = borneAs(look);
   const band = new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: null }, borne);
   const drawn = new DrawnBand(library);
-  await drawn.load([borne[marker]]);
-  const { gait, sets } = BEARINGS[marker];
+  await drawn.load([borne[burden]]);
+  const { gait, sets } = BEARINGS[burden];
   const figure = look.figureOf({ villagerId: "undertaker" })!;
   const overlaps = new Overlaps();
   for (const clip of [gait.stands.clip, gait.walk, sets.clip]) {
@@ -34,9 +34,9 @@ it.each(Object.keys(BEARINGS) as Marker[])("keeps the head clear of a %s, borne 
       } while (band.loading || band.poses.length === 0);
       const pose = band.poses[0]!;
       const stands = clip === sets.clip && (moment / MOMENTS) * sets.takes > sets.rests[1];
-      if (!stands) thing = drawn.inHands([borne[marker]], pose);
+      if (!stands) thing = drawn.inHands([borne[burden]], pose);
       const head = solidOf(bodyPointsOf(pose.body, figure.show, BELOW_THE_HEAD).as(pose.body.rows.read(pose.row)), pose.placement);
-      overlaps.look(`${clip} at ${moment / MOMENTS}`, [{ name: "their head", body: head }], [{ name: marker, body: thing }]);
+      overlaps.look(`${clip} at ${moment / MOMENTS}`, [{ name: "their head", body: head }], [{ name: burden, body: thing }]);
     }
   }
   expect(overlaps.all).toEqual([]);

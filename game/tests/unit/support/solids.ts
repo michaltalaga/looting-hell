@@ -81,6 +81,11 @@ export function awayFrom(solid: Solid, spots: readonly Vector3[], far: number): 
   }));
 }
 
+/** What of something isn't at this height: whatever lies on a floor or is drawn over it is in the same cubes as that floor. */
+export function offFloor(solid: Solid, height: number): Solid {
+  return new Set([...solid].filter((cube) => Math.abs(((cube % HIGHEST) - 8 + 0.5) * CUBE - height) > CUBE));
+}
+
 /** Points all over the faces of these meshes, as they are placed: at every place, where one stands in several. */
 export function surfaceOf(meshes: readonly AbstractMesh[], placesOf: (mesh: AbstractMesh) => readonly Matrix[] = everyPlaceOf): readonly number[] {
   return meshes.flatMap((mesh) => {

@@ -122,9 +122,10 @@ export interface Keeper extends Job {
   readonly atGraves?: Job;
 }
 
-/** What goes on at one building: who keeps it, which of the band work or idle there, and, at a healer's, where the wounded lie. */
+/** What goes on at one building: who keeps it, which of the band work or idle there, at a healer's where the wounded lie, and where relics are kept, the place of the long shovel they are lifted into windows with that no hand reaches. */
 export interface BuildingLife {
   readonly keepers?: readonly Keeper[];
   readonly posts?: readonly Post[];
   readonly beds?: readonly Beside[];
+  readonly peel?: Beside;
 }
