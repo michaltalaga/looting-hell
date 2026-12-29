@@ -70,7 +70,7 @@ beforeEach(() => {
 /** Opens a stage that draws like this, its boards on the game's own ground, whose cells a test may look at. */
 function open(view: PixelView, readModel = read, setting: Partial<PixelSetting> = {}): BattleStage {
   const onSlab: PixelSetting["ground"] = (scene, materials) => (ground = new PixelGround(scene, materials, hexesOver));
-  drawnBy = new PixelBoard(engine, readModel, { ...PIXEL_SETTING, ground: onSlab, ...setting, ...view });
+  drawnBy = new PixelBoard(engine, { read: readModel }, { ...PIXEL_SETTING, ground: onSlab, ...setting, ...view });
   return new BattleStage(drawnBy, modelUrl, sights);
 }
 

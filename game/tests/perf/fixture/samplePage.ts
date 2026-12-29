@@ -16,10 +16,16 @@ export const SAMPLE = {
   shaderDefine: "PLAIN 1",
   /** A file the page loads besides itself. */
   payloadBytes: 20_000,
+  /** One that only a thread beside it loads. */
+  threadPayloadBytes: 30_000,
 } as const;
 
 const PATH = "/perf-sample/";
 const PAYLOAD = `${PATH}payload.bin`;
+const THREAD = `${PATH}thread.js`;
+const THREAD_PAYLOAD = `${PATH}thread-payload.bin`;
+
+const THREAD_CODE = `fetch("${THREAD_PAYLOAD}").then((response) => response.arrayBuffer()).then(() => postMessage("loaded"));`;
 
 const HTML = `<!doctype html>
 <html><body data-state="loading"><canvas width="64" height="64"></canvas><script>
@@ -42,7 +48,8 @@ const frame = () => {
   requestAnimationFrame(frame);
 };
 requestAnimationFrame(frame);
-fetch("${PAYLOAD}").then((response) => response.arrayBuffer()).then(() => { document.body.dataset.state = "ready"; });
+const inThread = new Promise((resolve) => { new Worker("${THREAD}").onmessage = resolve; });
+fetch("${PAYLOAD}").then((response) => response.arrayBuffer()).then(() => inThread).then(() => { document.body.dataset.state = "ready"; });
 </script></body></html>`;
 
 /** A bare WebGL page, served by the test itself, that draws a known amount: the probe's own test. */
@@ -51,6 +58,8 @@ export const samplePage: PerfScenario = {
   async open(page: Page) {
     await page.route(`**${PATH}`, (route) => route.fulfill({ contentType: "text/html", body: HTML }));
     await page.route(`**${PAYLOAD}`, (route) => route.fulfill({ contentType: "application/octet-stream", body: Buffer.alloc(SAMPLE.payloadBytes) }));
+    await page.route(`**${THREAD}`, (route) => route.fulfill({ contentType: "text/javascript", body: THREAD_CODE }));
+    await page.route(`**${THREAD_PAYLOAD}`, (route) => route.fulfill({ contentType: "application/octet-stream", body: Buffer.alloc(SAMPLE.threadPayloadBytes) }));
     await page.goto(PATH);
     await page.locator('body[data-state="ready"]').waitFor();
   },

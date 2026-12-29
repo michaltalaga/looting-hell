@@ -45,9 +45,18 @@ export const campSounds = (player: SoundPlayer): CampSounds => new CampSounds(pl
 /** Gives each battle, as it is asked for, what its splashes are heard by, as it opens and as it ends. */
 export const battleSplashes = (player: SoundPlayer) => splashSounds(player, SOUNDS, SHOW_DICE);
 
-/** Shows a battle on its screen, heard from here on. Returns what silences it, once it is over. */
-export function hearBattle(screen: TacticsScreen, tactics: ComposedTactics, player: SoundPlayer): () => void {
+/** Shows a battle on its screen, heard from here on, or from when it `opens`. Returns what silences it, once it is over. */
+export function hearBattle(screen: TacticsScreen, tactics: ComposedTactics, player: SoundPlayer, opens?: Promise<void>): () => void {
   const sounds = new BattleSounds(player, SOUNDS, tactics.heard);
   screen.connect({ ...tactics.shown, follow: () => sounds.follow(tactics.heard.battle.shown) });
-  return sounds.start();
+  if (!opens) return sounds.start();
+  let isOver = false;
+  let silence = () => {};
+  void opens.then(() => {
+    if (!isOver) silence = sounds.start();
+  });
+  return () => {
+    isOver = true;
+    silence();
+  };
 }

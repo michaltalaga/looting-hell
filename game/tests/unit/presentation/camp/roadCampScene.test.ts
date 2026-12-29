@@ -72,7 +72,7 @@ const GOES = 400;
 const FUNERAL = { frames: 700, each: 200 } as const;
 /** Faster than anybody walks, in metres a second. */
 const FASTEST = 2.5;
-const makeScene = () => roadCampScene({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: (apart) => pace(apart) })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
+const makeScene = () => roadCampScene({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read }, drawn: art.camp }), still: () => still, pace: (apart) => pace(apart) })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
 
 const draw = (frames = FRAMES) => stage.draw(frames, FRAME_TIME);
 const drawn = () => stage.scene;

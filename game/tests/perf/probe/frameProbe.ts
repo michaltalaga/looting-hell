@@ -23,6 +23,8 @@ export interface FrameProbe {
    * on its way to its own. What those screens' canvases still link later, as they are put away, isn't counted either.
    */
   forgetLoading(): void;
+  /** When that was last done, in ms since 1970, for what threads beside the page have loaded: 0 if it never was. */
+  loadingSince(): number;
 }
 
 declare global {
@@ -57,6 +59,7 @@ export function installFrameProbe(): void {
   let current = empty();
   let currentTick = -1;
   let programs: string[][] = [];
+  let forgottenAt = 0;
   const sources = new WeakMap<object, string>();
   const shadersOf = new WeakMap<object, object[]>();
   let drawnIn = new Set<unknown>();
@@ -168,10 +171,12 @@ export function installFrameProbe(): void {
     makingReadyMs: () => performance.getEntriesByType("measure").reduce((sum, { duration }) => sum + duration, 0),
     forgetLoading: () => {
       programs = [];
+      forgottenAt = performance.timeOrigin + realNow();
       leftBehind = new Set([...leftBehind, ...drawnIn]);
       drawnIn = new Set();
       performance.clearResourceTimings();
       performance.clearMeasures();
     },
+    loadingSince: () => forgottenAt,
   };
 }

@@ -1,9 +1,10 @@
 import type { Mesh } from "@babylonjs/core";
 import { CreateGround, Scene } from "@babylonjs/core";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { campLooks } from "../../../../src/composition/campLooks";
 import { BabylonFigures } from "../../../../src/presentation/battle/babylon/babylonFigures";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
+import { RecordingDesk } from "../../../../src/presentation/battle/babylon/moves/recordingDesk";
 import { BEARINGS, borneAs } from "../../../../src/presentation/camp/onFoot/bearing";
 import { FROM_ITS_MIDDLE, movesOf } from "../../../../src/presentation/camp/onFoot/carrying";
 import { WALKS } from "../../../../src/presentation/camp/onFoot/rooms";
@@ -15,8 +16,10 @@ import { SPADEFUL } from "../../../../src/presentation/camp/road/graveWork";
 import type { Pose } from "../../../../src/presentation/camp/road/poses";
 import { movesIn, POSES } from "../../../../src/presentation/camp/road/poses";
 import type { ClipRows } from "../../../../src/presentation/figures/body";
+import type { MovesAsked } from "../../../../src/presentation/figures/moves/recordedMove";
 import { Matrix, spotIn, wayIn } from "../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../src/presentation/space/vector3";
+import { readModel } from "../../support/publicFiles";
 import { sceneOfModels } from "../../support/sceneOfModels";
 import { settle } from "./campFixtures";
 
@@ -38,7 +41,7 @@ let band: CampBand;
 beforeEach(() => {
   ({ scene, library } = sceneOfModels(onTestFinished));
   spot = CreateGround("spot", { width: SPOT, height: SPOT }, scene);
-  figures = new BabylonFigures(scene, library, undefined, spot);
+  figures = new BabylonFigures(scene, library, { footSpot: spot });
   band = new CampBand(figures);
 });
 
@@ -68,6 +71,37 @@ async function rowsOf(poses: Readonly<Record<string, Pose>>, seconds = 0, flows 
 }
 
 describe("the band's fighters", () => {
+  it("are made ready sooner while nothing is seen before they are", async () => {
+    const moves = new RecordingDesk(readModel);
+    /** In how many frames all of it is ready, each step of the work taking as long. */
+    const framesUntilReady = async (isAwaited: boolean) => {
+      const asked: Promise<unknown>[] = [];
+      const source = {
+        recorded: (each: MovesAsked) => {
+          const recorded = moves.record(each);
+          asked.push(recorded);
+          return recorded;
+        },
+        ahead: () => {},
+      };
+      const waiting = new CampBand(new BabylonFigures(scene, library, { footSpot: spot, moves: source }));
+      for (const clip of ["walk", "tend", "unpack", "exult", "talk", "get-up"]) waiting.makeReady(RIOTER, { clip, holds: true, raised: 0 });
+      await Promise.all(asked);
+      await settle();
+      let now = performance.now();
+      const clock = vi.spyOn(performance, "now").mockImplementation(() => (now += 5));
+      let frames = 0;
+      for (; waiting.loading; frames += 1) {
+        waiting.update(0, isAwaited);
+        await settle();
+      }
+      clock.mockRestore();
+      return frames;
+    };
+    expect(await framesUntilReady(true)).toBeLessThan((await framesUntilReady(false)) / 2);
+    moves.dispose();
+  });
+
   it("stand about each in their own time, doing more than breathing", async () => {
     const seen = new Set<string>();
     for (const seconds of [0, 1, 7, 30]) {

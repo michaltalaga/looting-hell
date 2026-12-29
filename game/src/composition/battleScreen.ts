@@ -10,15 +10,16 @@ import { PageBlows } from "../presentation/dom/battle/blows/pageBlows";
 import { PageSurface } from "../presentation/dom/ui/pageSurface";
 import { pageView } from "../presentation/dom/ui/pageView";
 import { optionsTray } from "../presentation/options/optionsTray";
+import type { MoveSource } from "../presentation/figures/moves/recordedMove";
 import type { SplashListener } from "../presentation/sound/splashSounds";
 import { browserSplash } from "./browserSplash";
 import type { BoardDrawing, Mood } from "./looksByMood";
 import { looksByMood } from "./looksByMood";
 import { dressBattle } from "./uiKits";
 
-/** The ways a battle in the browser's window can be drawn, in each mood, of the models read from here. `lens`: how the pixel looks see depth, where not as the game's battles do. */
-export async function battleLooks(files: ModelFiles, how?: BoardDrawing): Promise<Readonly<Record<Mood, readonly BoardLook[]>>> {
-  return looksByMood({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight), how);
+/** The ways a battle in the browser's window can be drawn, in each mood, of the models read from here and moved as `moves` has them. `how`: what isn't drawn as the game's battles are. */
+export async function battleLooks(files: ModelFiles, moves: MoveSource, how?: BoardDrawing): Promise<Readonly<Record<Mood, readonly BoardLook[]>>> {
+  return looksByMood({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files), moves }, openingOnBand(window.innerWidth, window.innerHeight), how);
 }
 
 /** What one battle's screen differs in from another's. */
@@ -32,14 +33,16 @@ export interface BattleScreenParts {
   readonly announce: SplashListener;
   /** The options in its bar. */
   readonly options: OfferedOptions;
+  /** When the battle opens; until then it is made ready out of sight. At once, unless said. */
+  readonly opens?: Promise<void> | undefined;
 }
 
 /** The screen a battle is fought on, shown in this element with its titles and its options, whoever fights and whatever for. */
-export function battleScreen(host: HTMLElement, { look, warbandTypeId, place, announce, options }: BattleScreenParts): { readonly screen: TacticsScreen; readonly dispose: () => void } {
+export function battleScreen(host: HTMLElement, { look, warbandTypeId, place, announce, options, opens }: BattleScreenParts): { readonly screen: TacticsScreen; readonly dispose: () => void } {
   dressBattle(host, warbandTypeId);
   const screen = new TacticsScreen(new PageSurface(host), { seenIn: pageView, drawOn: babylonCanvases(webglEngine), blows: new PageBlows() }, look);
   const splash = { ...browserSplash(window), announce };
-  screen.openWith({ place, ...splash });
+  screen.openWith({ place, ...splash }, opens);
   screen.endWith(splash);
   screen.offerOptions(optionsTray(options));
   return { screen, dispose: () => screen.dispose() };

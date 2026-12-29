@@ -517,7 +517,7 @@ describe("the battle stage", () => {
   }
 
   let board: SmoothBoard;
-  const newStage = (readModel = read) => new BattleStage(board = new SmoothBoard(engine, readModel, { surfaces: (scene) => new FlatSurfaces(scene), ground, atmosphere: stillAir }), modelUrl);
+  const newStage = (readModel = read) => new BattleStage(board = new SmoothBoard(engine, { read: readModel }, { surfaces: (scene) => new FlatSurfaces(scene), ground, atmosphere: stillAir }), modelUrl);
 
   async function readyStage() {
     const stage = newStage();

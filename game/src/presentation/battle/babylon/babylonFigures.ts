@@ -5,11 +5,14 @@ import type { Steps } from "../../figures/bitByBit";
 import type { Body } from "../../figures/body";
 import type { HeldModel, HeldPiece } from "../../figures/heldModel";
 import { Matrix } from "../../space/matrix";
+import type { MoveSource, RecordedMoves } from "../../figures/moves/recordedMove";
+import type { BakedBody } from "./bakedBody";
 import { bakeBody } from "./bakedBody";
 import { HeldMesh, heldModelOf } from "./heldMeshes";
 import { InstanceBatch } from "./instanceBatch";
 import { InstanceBatches } from "./instanceBatches";
 import type { ModelLibrary } from "./modelLibrary";
+import { recordedBody } from "./moves/recordedBody";
 
 /** Gives figures' meshes materials of its own, once each as its model loads: a body's, and what figures hold. */
 export interface FighterDress {
@@ -17,6 +20,15 @@ export interface FighterDress {
   held(mesh: Mesh): void;
   /** What is made while the game runs; as what is held, unless said. */
   made?(mesh: Mesh): void;
+}
+
+/** How figures are drawn where not as their models are. */
+export interface FiguresDrawn {
+  readonly dress?: FighterDress | undefined;
+  /** The spot of shadow laid under each figure; null where their shadows fall by themselves. */
+  readonly footSpot?: Mesh | null;
+  /** Where their moves come from: recorded in the page itself, step by step, where there is no such source or it fails. */
+  readonly moves?: MoveSource | null | undefined;
 }
 
 const AS_THE_MODEL: FighterDress = { body: () => {}, held: () => {} };
@@ -27,14 +39,15 @@ export class BabylonFigures implements FigureEngine {
   private readonly scene: Scene;
   private readonly library: ModelLibrary;
   private readonly dress: FighterDress;
+  private readonly moves: MoveSource | null;
   private readonly batches = new InstanceBatches();
   private readonly spots: InstanceBatch | null;
 
-  /** `footSpot`: the spot of shadow laid under each figure; null where their shadows fall by themselves. */
-  constructor(scene: Scene, library: ModelLibrary, dress: FighterDress = AS_THE_MODEL, footSpot: Mesh | null = null) {
+  constructor(scene: Scene, library: ModelLibrary, { dress = AS_THE_MODEL, footSpot = null, moves = null }: FiguresDrawn = {}) {
     this.scene = scene;
     this.library = library;
     this.dress = dress;
+    this.moves = moves;
     const spots = footSpot && new InstanceBatch(footSpot, { colours: false, settings: false });
     this.spots = spots;
     this.footSpot = spots && { wide: spots.mesh.getBoundingInfo().boundingBox.extendSize.x * 2, draw: (at) => spots.add(at) };
@@ -47,8 +60,10 @@ export class BabylonFigures implements FigureEngine {
 
   async bodyOf(asked: BodyAsked): Promise<Steps<Body>> {
     const { model, lent } = asked;
-    const [container, lender] = await Promise.all([this.library.get(model), lent && this.library.get(lent.model)]);
-    return this.baked(container, asked, lender);
+    // Whatever keeps the moves from coming, they can still be recorded here.
+    const [container, moves] = await Promise.all([this.library.get(model), this.moves?.recorded(asked).catch(() => null)]);
+    if (moves) return this.shown(container, asked, moves);
+    return this.recordedHere(container, asked, lent && (await this.library.get(lent.model)));
   }
 
   async heldOf(model: string): Promise<HeldModel> {
@@ -91,8 +106,17 @@ export class BabylonFigures implements FigureEngine {
     this.batches.dispose();
   }
 
-  private *baked(container: AssetContainer, { model, clips, lent, rates, leftOut, spare, still }: BodyAsked, lender: AssetContainer | null): Steps<Body> {
-    const body = yield* bakeBody(model, container, this.scene, clips, { lent: lent && lender && { groups: lender.animationGroups, after: lent.after }, rates, leftOut, spare, still, batches: this.batches });
+  private *shown(container: AssetContainer, { model, spare }: BodyAsked, moves: RecordedMoves): Steps<Body> {
+    // It is made in one go, but not necessarily in the frame its moves come in.
+    yield;
+    return this.dressed(recordedBody(model, container, this.scene, { moves, spare, batches: this.batches }));
+  }
+
+  private *recordedHere(container: AssetContainer, { model, clips, lent, leftOut, spare, still }: BodyAsked, lender: AssetContainer | null): Steps<Body> {
+    return this.dressed(yield* bakeBody(model, container, this.scene, new Set(clips.keys()), { lent: lent && lender && { groups: lender.animationGroups, after: lent.after }, rates: clips, leftOut, spare, still, batches: this.batches }));
+  }
+
+  private dressed(body: BakedBody): Body {
     for (const { mesh } of body.parts) this.dress.body(mesh);
     return body;
   }

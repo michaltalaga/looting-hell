@@ -169,7 +169,7 @@ export class GateStage {
 
   private moveOn(play: GatePlay, seconds: number): void {
     this.band.show(play.cast(seconds));
-    this.band.update(seconds);
+    this.band.update(seconds, this.curtain.isClosed);
     play.moved?.(seconds);
     this.engine.update(seconds);
     this.viewer.update(seconds, this.canvas.aspect, this.still || this.curtain.isClosed);

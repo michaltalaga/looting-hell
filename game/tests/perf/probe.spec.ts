@@ -19,7 +19,7 @@ test("the probe counts what a page draws in a frame, the time its frames take an
   expect(shaders).toEqual([[SAMPLE.shaderDefine]]);
   expect(measured.frameCpuMs).toBeGreaterThanOrEqual(SAMPLE.busyMs);
   expect(measured.makingReadyMs).toBeCloseTo(SAMPLE.makingReadyMs);
-  expect(measured.bytesLoaded).toBeGreaterThan(SAMPLE.payloadBytes);
+  expect(measured.bytesLoaded).toBeGreaterThan(SAMPLE.payloadBytes + SAMPLE.threadPayloadBytes);
   expect(measured.speedTestMs).toBeGreaterThan(0);
 });
 

@@ -1,6 +1,7 @@
 import type { GameLook } from "../../application/view/offeredOptions";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { AfterBattleViewMaker } from "../afterBattle/afterBattleView";
+import type { MovesAsked } from "../figures/moves/recordedMove";
 import type { MusterViewMaker } from "../muster/musterView";
 import type { CampPictures, CampSceneMaker, CampSetting } from "./campScene";
 import { asOne } from "./pictures/asOne";
@@ -19,6 +20,8 @@ export interface CampStyle {
   muster(): Promise<MusterViewMaker>;
   /** Loads what draws the band once a battle is over. */
   afterBattle(): Promise<AfterBattleViewMaker>;
+  /** Has moves worked out that one of these will need later, beside whatever goes on until then. */
+  ahead(moves: readonly MovesAsked[]): void;
 }
 
 /** What each screen that shows the band shows in place of a style's own view where that can't be drawn. */

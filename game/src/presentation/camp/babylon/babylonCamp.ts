@@ -5,8 +5,9 @@ import { BabylonCanvas } from "../../battle/babylon/babylonCanvas";
 import type { FighterDress } from "../../battle/babylon/babylonFigures";
 import { BabylonFigures } from "../../battle/babylon/babylonFigures";
 import { BabylonThings } from "../../battle/babylon/babylonThings";
-import type { ReadModel } from "../../battle/babylon/modelLibrary";
+import type { ModelSource } from "../../battle/babylon/modelLibrary";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
+import type { MoveSource } from "../../figures/moves/recordedMove";
 import type { Vector3 } from "../../space/vector3";
 import type { CampCanvas, CampCanvasMaker, CampEngine, CampPlace, Opening, Ringed, Shaft, Spotlight, Vapour } from "../campEngine";
 import type { CampPose } from "../people/campPose";
@@ -15,7 +16,7 @@ import type { CampDrawing, CampDrawingMaker } from "./campDrawing";
 /** What Babylon draws a camp with. */
 export interface CampDrawnBy {
   readonly makeEngine: EngineFactory;
-  readonly readModel: ReadModel;
+  readonly models: ModelSource;
   readonly drawn: CampDrawingMaker;
 }
 
@@ -28,18 +29,20 @@ export const babylonCamps = (by: CampDrawnBy): CampCanvasMaker => (canvas) => ne
 class BabylonCampCanvas extends BabylonCanvas implements CampCanvas {
   private readonly scene: Scene;
   private readonly library: ModelLibrary;
+  private readonly moves: MoveSource | undefined;
   private readonly drawn: CampDrawingMaker;
 
-  constructor(engine: AbstractEngine, { readModel, drawn }: CampDrawnBy) {
+  constructor(engine: AbstractEngine, { models, drawn }: CampDrawnBy) {
     super(engine);
     this.scene = new Scene(engine);
     this.scene.skipPointerMovePicking = true;
-    this.library = new ModelLibrary(this.scene, readModel);
+    this.library = new ModelLibrary(this.scene, models.read);
+    this.moves = models.moves;
     this.drawn = drawn;
   }
 
   camp(place: CampPlace): CampEngine {
-    return new BabylonCamp(this.scene, this.library, this.drawn(this.scene, place));
+    return new BabylonCamp(this.scene, this.library, this.drawn(this.scene, place), this.moves);
   }
 
   get aspect(): number {
@@ -58,10 +61,10 @@ export class BabylonCamp implements CampEngine {
   readonly things: BabylonThings;
   private readonly drawing: CampDrawing;
 
-  constructor(scene: Scene, library: ModelLibrary, drawing: CampDrawing) {
+  constructor(scene: Scene, library: ModelLibrary, drawing: CampDrawing, moves?: MoveSource) {
     this.drawing = drawing;
-    this.figures = new BabylonFigures(scene, library, drawing.fighters, drawing.footSpot);
-    this.loose = new BabylonFigures(scene, library, dimmed(drawing.fighters));
+    this.figures = new BabylonFigures(scene, library, { dress: drawing.fighters, footSpot: drawing.footSpot, moves });
+    this.loose = new BabylonFigures(scene, library, { dress: dimmed(drawing.fighters), moves });
     this.things = new BabylonThings(scene, library, drawing);
   }
 

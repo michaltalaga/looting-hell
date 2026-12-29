@@ -3,6 +3,8 @@ import type { FigureEngine } from "../../engine/figureEngine";
 import { ASIDE, BitByBit, IN_A_HURRY } from "../../figures/bitByBit";
 import type { Body } from "../../figures/body";
 import { ARMS_FULL } from "../../figures/clips";
+import type { MovesAsked } from "../../figures/moves/recordedMove";
+import { atRates } from "../../figures/moves/recordedMove";
 import { Readied } from "../../figures/readied";
 import { STANDING, STANDING_RATES } from "../../figures/standing";
 import { STEPS_RATE } from "../../figures/stride";
@@ -18,6 +20,20 @@ const HANDS_CLOSED = "idle";
 const RATES = new Map([...STANDING_RATES, ...["walk", ARMS_FULL.walking, ...BEARERS_WALKS, ...MARKERS_WALKS].map((clip) => [clip, STEPS_RATE] as const)]);
 /** So many of one figure may be seen at once with each move flowing into the next; any more show the move that shows the most. */
 const FLOWING = 32;
+
+/** The moves that a figure needs to do this in camp. `still`: only how each begins. */
+export const movesDoing = (clip: string, figure: CampFigure, still = false): MovesAsked => ({
+  model: figure.body,
+  lent: OWN_CLIPS.has(clip) || !figure.campClips ? null : { model: figure.campClips, after: HANDS_CLOSED },
+  clips: atRates(isStanding(clip) ? STANDING : [clip], RATES),
+  leftOut: injuryMeshes(figure),
+  still,
+});
+
+/** Whether a figure can do this at all. */
+export const canDo = ({ campClips }: CampFigure, clip: string): boolean => OWN_CLIPS.has(clip) || campClips !== null;
+
+const isStanding = (clip: string): boolean => clip === POSES.stand.clip;
 
 /**
  * The moves that figures have at hand. Each figure doing each thing is made ready once, for everybody who does it, a
@@ -41,19 +57,8 @@ export class BandMoves {
     const name = `${figure.body} ${clip}`;
     return this.bodies.ask(name, async () => {
       try {
-        const stands = clip === POSES.stand.clip;
-        return await this.work.add(
-          name,
-          await this.engine.bodyOf({
-            model: figure.body,
-            clips: new Set(stands ? STANDING : [clip]),
-            lent: OWN_CLIPS.has(clip) || !figure.campClips ? null : { model: figure.campClips, after: HANDS_CLOSED },
-            rates: RATES,
-            leftOut: injuryMeshes(figure),
-            spare: stands && !this.still ? FLOWING : 0,
-            still: this.still,
-          }),
-        );
+        const spare = isStanding(clip) && !this.still ? FLOWING : 0;
+        return await this.work.add(name, await this.engine.bodyOf({ ...movesDoing(clip, figure, this.still), spare }));
       } catch (error) {
         console.warn(`${name} couldn't be drawn`, error);
         throw error;
@@ -69,7 +74,7 @@ export class BandMoves {
 
   /** Whether a figure can do this at all. */
   has(figure: CampFigure, clip: string): boolean {
-    return OWN_CLIPS.has(clip) || figure.campClips !== null;
+    return canDo(figure, clip);
   }
 
   /** A move of a figure, once it is ready: for whoever works out how its steps go. */

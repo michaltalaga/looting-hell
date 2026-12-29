@@ -4,9 +4,10 @@ import { gameRelease } from "./tools/site/gameRelease.ts";
 import { headStart } from "./tools/site/headStart.ts";
 import { keptFiles } from "./tools/site/keptFiles.ts";
 import { scriptEdition } from "./tools/site/scriptEdition.ts";
+import { threadBeside } from "./tools/site/threadBeside.ts";
 
 export default defineConfig({
-  plugins: [gameRelease(import.meta.dirname), keptFiles("models"), engineShaders(), headStart({ pages: ["index.html", "games.html"], scripts: ["camp", "campIn3D"] }), scriptEdition({ pages: ["games.html", "camp.html"], script: "campIn3D", name: "camp-edition" })],
+  plugins: [gameRelease(import.meta.dirname), keptFiles("models"), engineShaders(), threadBeside("src/recordingThread.ts"), headStart({ pages: ["index.html", "games.html"], scripts: ["camp", "campIn3D"] }), scriptEdition({ pages: ["games.html", "camp.html"], script: "campIn3D", name: "camp-edition" })],
   preview: { port: 4174, strictPort: true },
   build: {
     // One file of several megabytes on purpose: see the 3D engine below.

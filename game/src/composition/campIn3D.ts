@@ -1,6 +1,6 @@
 import type { AfterBattleViewMaker } from "../presentation/afterBattle/afterBattleView";
 import { bandAtGate } from "../presentation/afterBattle/atGate/bandAtGate";
-import type { ReadModel } from "../presentation/battle/babylon/modelLibrary";
+import type { ModelSource, ReadModel } from "../presentation/battle/babylon/modelLibrary";
 import { webglStudioCanvas } from "../presentation/battle/babylon/studioCanvas";
 import { finestWebglEngine } from "../presentation/battle/babylon/webglEngine";
 import { babylonCamps } from "../presentation/camp/babylon/babylonCamp";
@@ -21,26 +21,26 @@ import type { MusterViewMaker } from "../presentation/muster/musterView";
 export { drawnArt, pixelArt, smoothArt } from "../presentation/camp/babylon/campArt";
 
 /** What the camp, and a view before the gate of Hell, is drawn with. */
-const drawnWith = (readModel: ReadModel, drawn: CampDrawingMaker): CampDrawnWith => ({
+const drawnWith = (models: ModelSource, drawn: CampDrawingMaker): CampDrawnWith => ({
   seenIn: pageView,
-  drawOn: babylonCamps({ makeEngine: finestWebglEngine, readModel, drawn }),
+  drawOn: babylonCamps({ makeEngine: finestWebglEngine, models, drawn }),
   still: () => prefersStillness(window),
   pace: (apart) => (isAutomated(window.navigator) ? keepsTime : neverJumps)(apart),
 });
 
 /** The 3D camp drawn with WebGL in this art, loaded only when the player looks at it. */
-export function webglRoadCamp(readModel: ReadModel, { camp }: CampArt): CampSceneMaker {
-  return roadCampScene(drawnWith(readModel, camp));
+export function webglRoadCamp(models: ModelSource, { camp }: CampArt): CampSceneMaker {
+  return roadCampScene(drawnWith(models, camp));
 }
 
 /** The band before the gate of Hell once a battle is over, drawn with WebGL in this art. */
-export function webglAfterBattle(readModel: ReadModel, { camp }: CampArt): AfterBattleViewMaker {
-  return bandAtGate(drawnWith(readModel, camp));
+export function webglAfterBattle(models: ModelSource, { camp }: CampArt): AfterBattleViewMaker {
+  return bandAtGate(drawnWith(models, camp));
 }
 
 /** The band before the gate of Hell while a team is picked from it, drawn with WebGL in this art. */
-export function webglMuster(readModel: ReadModel, { camp }: CampArt): MusterViewMaker {
-  return musterAtGate(drawnWith(readModel, camp));
+export function webglMuster(models: ModelSource, { camp }: CampArt): MusterViewMaker {
+  return musterAtGate(drawnWith(models, camp));
 }
 
 /** Pictures of the camp's models taken with WebGL in this art, on a canvas of their own that nobody sees. */

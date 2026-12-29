@@ -10,13 +10,16 @@ import type { StatisticsModel, StatisticsSheetModel } from "../../../src/applica
 import type { HistoryModel, StrategicViewModel } from "../../../src/application/view/viewModel";
 import { PLAIN_VIEWS } from "../../../src/composition/plainViews";
 import type { CampaignState } from "../../../src/domain/model/campaign";
+import { movesOnceOver } from "../../../src/presentation/afterBattle/movesOnceOver";
+import type { CampSceneMaker } from "../../../src/presentation/camp/campScene";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
+import { CampStyles } from "../../../src/presentation/camp/campStyles";
 import { plainCampScene } from "../../../src/presentation/dom/camp/plainCampScene";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { context, d100, fighterNamed, mustered, needing, newCampaign, NOW, report, run, ScriptedRandom, updateFighter, withFunds, withLevels } from "../support/fixtures";
 import { parchments, waysOn } from "./board/sheetFixtures";
-import { campStyles, settle, twoLooks } from "./camp/campFixtures";
+import { campStyles, PICTURES, settle, style, twoLooks } from "./camp/campFixtures";
 import { sumsInWords } from "./dom/asSeen";
 
 const ctx = context();
@@ -643,6 +646,36 @@ describe("DOM strategic view: debug mode", () => {
     expect(tray()?.hidden).toBe(false);
     testId("muster-screen").dispatchEvent(new Event("pointerdown", { bubbles: true }));
     expect(tray()?.hidden).toBe(true);
+  });
+});
+
+describe("DOM strategic view: setting out", () => {
+  it("puts the camp away, and has the moves worked out ahead that those who go need after the battle, once they are out of sight", async () => {
+    const ahead = vi.fn();
+    const putAway = vi.fn();
+    const watched = async (): Promise<CampSceneMaker> => {
+      const make = await plainly();
+      return (...given) => {
+        const scene = make(...given);
+        vi.spyOn(scene, "dispose").mockImplementation(putAway);
+        return scene;
+      };
+    };
+    const styles = new CampStyles(["3d", "pixel"].map((id) => ({ ...style(id, PICTURES, watched), ahead })), twoLooks());
+    root.replaceChildren();
+    view = new DomStrategicView(root, { ...CAMP, styles }, QUESTS);
+    await show(modelOf(camp));
+    const state = mustered(ctx, camp);
+    await show(modelOf(state));
+    expect(ahead).not.toHaveBeenCalled();
+    expect(putAway).not.toHaveBeenCalled();
+    await view.setOut();
+    expect(putAway).toHaveBeenCalledTimes(1);
+    expect(ahead).toHaveBeenCalledTimes(1);
+    const look = styles.settingFor(state.warband.typeId).look;
+    const going = state.warband.fighters.filter(({ id }) => state.musterSelection.includes(id));
+    expect(going.length).toBeGreaterThan(0);
+    expect(ahead.mock.calls[0]?.[0]).toEqual(movesOnceOver(look, going.map(({ recruitId, lastingInjuries }) => ({ recruitId, lastingInjuries }))));
   });
 });
 

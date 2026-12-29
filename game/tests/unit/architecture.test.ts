@@ -38,7 +38,7 @@ const DRAWN_ON_A_PAGE = /^presentation\/dom\//;
 /** What only a browser has: its window and not a house's, which has none of this. */
 const OF_A_BROWSER = /\b(HTML\w*Element|SVG\w*Element|Audio(Context|Node|Param|Buffer)|document\.\w|window\.(add|remove|dispatch|inner|outer|scroll|screen|visual|match|get|set|clear|open|close|location|history|document|performance|device)|[nN]avigator|(local|session)Storage|requestAnimationFrame)/;
 /** Entry points wire real objects together, so they may import anything. */
-const ENTRY_POINTS = ["page.ts", "siteFiles.ts", "main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];
+const ENTRY_POINTS = ["page.ts", "siteFiles.ts", "main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts", "siteMoves.ts", "recordingThread.ts"];
 
 /** A file by its path from `src/`, without its ending, as the lists above name it. */
 function nameOf(path: string): string {

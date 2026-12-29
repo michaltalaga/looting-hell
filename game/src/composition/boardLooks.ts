@@ -1,6 +1,6 @@
 import { engineOf } from "../presentation/battle/babylon/babylonCanvas";
 import { FlatSurfaces } from "../presentation/battle/babylon/flatSurfaces";
-import type { ReadModel } from "../presentation/battle/babylon/modelLibrary";
+import type { ModelSource } from "../presentation/battle/babylon/modelLibrary";
 import { PixelBoard } from "../presentation/battle/babylon/pixel/pixelBoard";
 import type { PixelLens } from "../presentation/battle/babylon/pixel/pixelLens";
 import { PERSPECTIVE } from "../presentation/battle/babylon/pixel/pixelLens";
@@ -18,8 +18,7 @@ import { lookPicture } from "./lookPictures";
 import { DRAWN_ID, DRAWN_SQUARES, PIXEL_SIZES, pixelStyleId } from "./pixelSizes";
 
 /** What the looks are drawn with: the made models. */
-export interface LookSources {
-  readonly read: ReadModel;
+export interface LookSources extends ModelSource {
   readonly modelUrl: ModelUrl;
 }
 
@@ -49,12 +48,13 @@ export function boardLookIn(looks: readonly BoardLook[], { id }: { readonly id: 
 }
 
 /** The ways the hex battle can be drawn: smooth 3D, pixel art in each pixel size, and smooth 3D with fighters that an AI drew. The first is the one for whoever chose none, or one there is no more. */
-export function boardLooks({ read, modelUrl }: LookSources, { setting, pixelSetting, drawnSetting, sights = new SightKeeper(), lens = PERSPECTIVE, smoothModels = (same) => same }: LookChoices): readonly BoardLook[] {
+export function boardLooks(sources: LookSources, { setting, pixelSetting, drawnSetting, sights = new SightKeeper(), lens = PERSPECTIVE, smoothModels = (same) => same }: LookChoices): readonly BoardLook[] {
+  const { modelUrl } = sources;
   const in3D = (id: string, name: string, dressedAs: Setting3D): BoardLook => ({
     id,
     name,
     picture: lookPicture(`boards/${id}`),
-    stage: (canvas) => new BattleStage(new SmoothBoard(engineOf(canvas), read, { surfaces: (scene) => new TexturedSurfaces(scene, new FlatSurfaces(scene)), ...dressedAs }), smoothModels(modelUrl), sights),
+    stage: (canvas) => new BattleStage(new SmoothBoard(engineOf(canvas), sources, { surfaces: (scene) => new TexturedSurfaces(scene, new FlatSurfaces(scene)), ...dressedAs }), smoothModels(modelUrl), sights),
     figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
     propModel: (propId) => smoothModels(modelUrl)("props", propId),
   });
@@ -65,7 +65,7 @@ export function boardLooks({ read, modelUrl }: LookSources, { setting, pixelSett
       name: `Pixel ${pixelSize}`,
       picture: lookPicture(`boards/${pixelStyleId(pixelSize)}`),
       squares: pixelSize,
-      stage: (canvas) => new BattleStage(new PixelBoard(engineOf(canvas), read, { ...pixelSetting, pixelSize, lens }), modelUrl, sights),
+      stage: (canvas) => new BattleStage(new PixelBoard(engineOf(canvas), sources, { ...pixelSetting, pixelSize, lens }), modelUrl, sights),
       figureOf: (order) => pixelFigureOf(order, modelUrl),
       propModel: (propId) => modelUrl("props", propId),
     })),

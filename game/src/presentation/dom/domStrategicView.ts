@@ -4,6 +4,7 @@ import type { AftermathScreenModel, ScreenModel, StrategicViewModel } from "../.
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { AfterBattleListener } from "../afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../afterBattle/afterBattleScreen";
+import { movesOnceOver } from "../afterBattle/movesOnceOver";
 import { detailsSheet } from "../afterBattle/detailsSheet";
 import type { PaceChoice } from "../afterBattle/tellingPaces";
 import { USUAL_PACE } from "../afterBattle/tellingPaces";
@@ -84,8 +85,13 @@ export class DomStrategicView implements StrategicView {
     if (focused !== null && this.page.focused === null) this.page.focusOn(focused);
   }
 
-  setOut(): Promise<void> {
-    return this.muster.setOut();
+  async setOut(): Promise<void> {
+    const screen = this.shown?.model.screen;
+    // Nobody goes back to the camp from here, and the battle that is made ready meanwhile needs the room it takes.
+    this.camp.dispose();
+    await this.muster.setOut();
+    // By now the battle has asked for what it needs itself.
+    if (screen?.kind === "muster") this.styles.chosen.ahead(movesOnceOver(this.styles.settingFor(screen.warbandType).look, screen.choices.filter(({ checked }) => checked)));
   }
 
   onIntent(listener: Emit): Unsubscribe {

@@ -8,5 +8,6 @@ import type { BattleReport } from "../contracts/battleReport";
  * to, against its guards; without one, the source finds a rival itself.
  */
 export interface BattleReportSource {
-  fight(roster: BattleReadyRoster, encounter?: BattleEncounter): Promise<BattleReport>;
+  /** `opens`: when the player has seen all that comes before the battle; one they see is made ready meanwhile, out of sight. At once where there is nothing before it. */
+  fight(roster: BattleReadyRoster, encounter?: BattleEncounter, opens?: Promise<void>): Promise<BattleReport>;
 }

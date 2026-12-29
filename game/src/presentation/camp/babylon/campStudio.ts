@@ -184,7 +184,7 @@ export class CampStudio implements PictureTaker, PortraitTaker, WeaponIconTaker 
     const canvas = this.makeCanvas(width, height);
     const scene = new Scene(canvas.engine);
     const [drawing, library] = [this.art.on(scene), new ModelLibrary(scene, this.readModel)];
-    const figures = new BabylonFigures(scene, library, drawing.fighters, drawing.footSpot);
+    const figures = new BabylonFigures(scene, library, { dress: drawing.fighters, footSpot: drawing.footSpot });
     return { canvas, scene, drawing, library, figures, band: new CampBand(figures, null, true), things: new Map() };
   }
 }

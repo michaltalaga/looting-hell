@@ -37,6 +37,7 @@ import { optionsTray } from "./presentation/options/optionsTray";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { buildingSounds } from "./presentation/sound/buildingSounds";
 import { servedAt, siteFiles } from "./siteFiles";
+import { siteMoves } from "./siteMoves";
 
 /** The setting that keeps how fast what follows a battle is told. */
 const PACE_AFTER_BATTLE = "after-battle-pace";
@@ -61,10 +62,10 @@ function boardBattles(random: RepeatableRandom, { injuries, goesBack, fighterInB
     const fighter = fighterInBattle(fighterId);
     return fighter && fighterCard(fighter, styles.settingFor(warbandTypeId), { actions: [] });
   };
-  return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, options, sounds, announce: splashesOfNext(), injuries, goesBack, cardOf: cardOf(roster.warbandTypeId) })).finally(onReturn) };
+  return { fight: (roster, encounter, opens) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { opens, random, options, sounds, announce: splashesOfNext(), injuries, goesBack, cardOf: cardOf(roster.warbandTypeId) })).finally(onReturn) };
 }
 
-const styles = new CampStyles(campStyles((url) => siteFiles.read(url), campPictureStore(window, servedAt)), options.look);
+const styles = new CampStyles(campStyles({ read: (url) => siteFiles.read(url), moves: siteMoves }, campPictureStore(window, servedAt)), options.look);
 // The engine is the camp's largest file: sent for at once, it comes while the game itself is being looked up.
 // The battles' code comes right after, not as a mission starts: on one's own computer a pull may have changed it by then,
 // and code of two versions doesn't fit together. Where it can't be had yet, a mission asks for it again.
@@ -115,7 +116,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     random,
     timer: new PresenceTimer(document, SYSTEM_CLOCK),
     boardBattles: (lent) => boardBattles(random, lent, enterCamp),
-    onBattleFailure: (error) => console.error("The battle couldn't be fought", error),
+    onBattleFailure: (error) => console.error("Something went wrong with a battle", error),
     listeners: [(event) => heard.hear(event)],
     navigator,
     isAdmin,

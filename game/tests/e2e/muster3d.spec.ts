@@ -98,7 +98,7 @@ test("in pixel art too, whoever goes stands in the light and whoever stays in th
   await expect.poll(async () => Math.abs((await tallness(page, goes)) - (await tallness(page, "Mother Geertruy"))), DRAWN).toBeLessThan(2);
 });
 
-test("those picked walk off into Hell with nothing over the picture, until a key is pressed, then their battle opens", async ({ page }) => {
+test("those picked walk off into Hell with nothing over the picture, until a key is pressed, then their battle opens, made ready meanwhile", async ({ page }) => {
   await startGame(page);
   await chooseRaid(page);
   await expect(musterView(page)).toHaveAttribute("data-state", "ready", DRAWN);
@@ -108,7 +108,13 @@ test("those picked walk off into Hell with nothing over the picture, until a key
   await expect(lineUp(page).first()).toBeHidden();
   await expect(page.getByTestId("mission-cost")).toBeHidden();
   await expect(seen).toBeVisible();
-  await expect(page.getByTestId("hex-battle")).toBeHidden();
+  // Their battle is made ready meanwhile, with nothing of it seen, nor its opening begun.
+  const battle = page.getByTestId("hex-battle");
+  await expect(battle).toHaveAttribute("data-unseen", "", DRAWN);
+  await expect(battle).toBeHidden();
+  await expect(page.getByTestId("battle-opening")).toHaveCount(0);
   await page.keyboard.press("Space");
   await expect(page.getByTestId("battle-opening")).toContainText("Rob the toll-gate", DRAWN);
+  await expect(battle).toBeVisible();
+  await expect(battle).not.toHaveAttribute("data-unseen");
 });

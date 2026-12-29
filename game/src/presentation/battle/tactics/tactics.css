@@ -9,6 +9,10 @@
     --side-panel: 272px;
   }
 }
+/* It is made ready while something else is shown: as large as it will be, and nothing of it to see or click. */
+.tactics[data-unseen] {
+  visibility: hidden;
+}
 /* While the battle opens, and once it is over, only its splash and the field show. */
 .tactics :is(.battle-bar-slot, .battle-ways-slot, .side-slot, .storey-picker, .battle-hint-slot, .view-overlay, .frame-rate, .tactics-details) {
   transition: opacity 0.5s, visibility 0.5s;

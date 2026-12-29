@@ -81,6 +81,9 @@ export class TacticsScreen implements TacticalView {
   /** How far the battle is, once it is told, and its picture. */
   private phase: string | null = null;
   private state: { readonly isReady: boolean; readonly isExpecting: boolean } = { isReady: false, isExpecting: false };
+  /** Whether something else is shown while the battle is made ready. */
+  private isUnseen = false;
+  private isLeft = false;
 
   constructor(surface: Surface, { blows, ...board }: BattleDrawnWith, look: BoardLook) {
     const { emit, floors, showAll: changed } = this;
@@ -133,9 +136,16 @@ export class TacticsScreen implements TacticalView {
     this.showAll();
   }
 
-  /** Opens the battle with a splash and a flight over the board, and each fight in it with a sign; without this, they start at once. */
-  openWith(script: OpeningScript): void {
-    this.interludes.openWith(script);
+  /** Opens the battle with a splash and a flight over the board, and each fight in it with a sign; without this, they start at once. It does so as this resolves, if given: until then all of it is made ready out of sight, and nothing goes on. */
+  openWith(script: OpeningScript, opens?: Promise<void>): void {
+    this.showUnseen(opens !== undefined);
+    if (!opens) return this.interludes.openWith(script);
+    void opens.then(() => {
+      if (this.isLeft) return;
+      this.showUnseen(false);
+      this.interludes.openWith(script);
+      this.viewport.focus();
+    });
   }
 
   /** Ends the battle with a splash over its last fall; without this, its banner shows at once. */
@@ -170,6 +180,7 @@ export class TacticsScreen implements TacticalView {
   }
 
   dispose(): void {
+    this.isLeft = true;
     this.stopListening?.();
     this.interludes.dispose();
     this.viewport.dispose();
@@ -193,6 +204,7 @@ export class TacticsScreen implements TacticalView {
     const { viewport, scene, interludes } = this;
     viewport.tick(seconds);
     if (!scene) return;
+    if (this.isUnseen) return this.makeReady(scene);
     const { battle } = scene;
     // The battle waits until its opening is over, or guards would walk by unseen under it, and while its end is being picked, so that nobody falls meanwhile.
     if (!interludes.isOpening && !this.panels.isTrayOpen) battle.goOn(seconds);
@@ -217,12 +229,12 @@ export class TacticsScreen implements TacticalView {
 
   /** Shows the battle with all that lies over it as that is to be now. */
   private readonly showAll = (): void => {
-    const { viewport, panels, interludes, phase, state: { isReady, isExpecting } } = this;
+    const { viewport, panels, interludes, phase, isUnseen, state: { isReady, isExpecting } } = this;
     this.surface.show(
       box(
         {
           name: "battle-screen tactics in-kit",
-          marks: { testid: "hex-battle", state: isReady ? "ready" : "loading", ...(phase !== null && { phase }), ...interludes.stages, ...(isExpecting && { expecting: "" }), ...(panels.details.isOpen && { details: "" }) },
+          marks: { testid: "hex-battle", state: isReady ? "ready" : "loading", ...(phase !== null && { phase }), ...interludes.stages, ...(isExpecting && { expecting: "" }), ...(isUnseen && { unseen: "" }), ...(panels.details.isOpen && { details: "" }) },
         },
         viewport.piece,
         this.blowsSheet,
@@ -238,10 +250,27 @@ export class TacticsScreen implements TacticalView {
     return [...this.panels.overBoard, this.besidesPlace];
   }
 
+  private showUnseen(isUnseen: boolean): void {
+    this.isUnseen = isUnseen;
+    this.showAll();
+    // Keys are heard on the whole page, and mean what is seen there.
+    this.viewport.attach(isUnseen ? null : this.orders);
+  }
+
+  /** One frame of a battle nobody sees yet: it is drawn as it begins until all of it is there, everybody who may come into sight with it. */
+  private makeReady(scene: TacticsScene): void {
+    const { stage } = this.viewport;
+    if (stage.isReady && !stage.isExpecting) return;
+    this.drawBoard(scene, scene.battle.picture);
+    stage.drawCells(scene.space, scene.battle.pointAt(null).highlights);
+    stage.render();
+  }
+
   private drawBoard({ battle, props }: TacticsScene, picture: BattlePicture): void {
     const { look, viewport } = this;
     viewport.stage.draw({
       field: look.boardAs ? { ...picture, board: look.boardAs(picture.board) } : picture,
+      isUnseen: this.isUnseen,
       looksInside: viewport.isHeld(SHOWS_MORE) || this.interludes.isEnding,
       storeys: this.floors.inView,
       props,

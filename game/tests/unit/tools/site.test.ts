@@ -7,6 +7,7 @@ import { headStart } from "../../../tools/site/headStart.ts";
 import { keptAddress, keptFiles } from "../../../tools/site/keptFiles.ts";
 import { listsAnew } from "../../../tools/site/listsAnew.ts";
 import { scriptEdition } from "../../../tools/site/scriptEdition.ts";
+import { threadBeside } from "../../../tools/site/threadBeside.ts";
 import { scratchFolder } from "../support/scratchFolder.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -44,7 +45,7 @@ describe("a built site", () => {
       root,
       configFile: false,
       logLevel: "silent",
-      plugins: [keptFiles("models"), headStart({ pages: ["index.html"], scripts }), scriptEdition({ pages: ["index.html"], script: "next", name: "next-edition" })],
+      plugins: [keptFiles("models"), threadBeside("thread.ts"), headStart({ pages: ["index.html"], scripts }), scriptEdition({ pages: ["index.html"], script: "next", name: "next-edition" })],
       build: { rolldownOptions: { input: { index: join(root, "index.html"), next: join(root, "next.html") } } },
     });
 
@@ -54,6 +55,7 @@ describe("a built site", () => {
     write("index.html", `<!doctype html><html><head></head><body><script type="module" src="/first.ts"></script></body></html>`);
     write("next.html", `<!doctype html><html><head></head><body><script type="module" src="/next.ts"></script></body></html>`);
     write("first.ts", `document.title = "first";`);
+    write("thread.ts", `postMessage("a thread");`);
     write("next.ts", `import KEPT from "virtual:kept-files"; document.title = JSON.stringify(KEPT);`);
   });
 
@@ -64,6 +66,19 @@ describe("a built site", () => {
     expect(readdirSync(join(root, "dist", "models"), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())).toEqual([]);
     const script = readdirSync(join(root, "dist", "assets")).find((file) => file.startsWith("next-"));
     expect(built(`assets/${script}`)).toContain(`assets/models/camp/${gate}`);
+  });
+
+  it("starts a thread that shares its files with the page, in place of a copy of them", async () => {
+    write("shared.ts", `export const share = (word: string) => word + "what both use".repeat(${"99"});`);
+    write("thread.ts", `import { share } from "./shared"; postMessage(share("a thread"));`);
+    write("next.ts", `import THREAD from "virtual:recording-thread"; import { share } from "./shared"; new Worker(THREAD, { type: "module", name: share("page") });`);
+    await site([]);
+    const scripts = readdirSync(join(root, "dist", "assets")).filter((file) => file.endsWith(".js"));
+    const having = (text: string) => scripts.filter((file) => built(`assets/${file}`).includes(text));
+    const [thread] = having("a thread");
+    expect(having("what both use")).toHaveLength(1);
+    expect(having("what both use")).not.toEqual([thread]);
+    expect(having(`/assets/${thread}`)).toEqual([expect.stringMatching(/^next-/)]);
   });
 
   it("has a page on the way to another fetch the other's scripts, and no other page", async () => {

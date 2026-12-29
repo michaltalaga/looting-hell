@@ -24,7 +24,7 @@ import type { FighterLight, FighterLightFactory } from "./fighterLight";
 import { FootPools, softPools } from "./footPools";
 import { glowingMarks } from "./glowingMarks";
 import { GroundMarksView } from "./groundMarksView";
-import type { ReadModel } from "./modelLibrary";
+import type { ModelSource } from "./modelLibrary";
 import { ModelLibrary } from "./modelLibrary";
 import { applyMood, showSky } from "./mood";
 import { PowderView } from "./shots/powderView";
@@ -73,7 +73,7 @@ export class SmoothBoard implements BoardEngine {
   private sight: Sight | null = null;
   private casterCount = -1;
 
-  constructor(engine: AbstractEngine, read: ReadModel, looks: SmoothLooks) {
+  constructor(engine: AbstractEngine, { read, moves }: ModelSource, looks: SmoothLooks) {
     this.scene = new Scene(engine);
     this.scene.skipPointerMovePicking = true;
     this.camera = new ArcRotateCamera("camera", -QUARTER_TURN, QUARTER_TURN - OPENING.pitch, 30, Vector3.Zero(), this.scene);
@@ -90,7 +90,7 @@ export class SmoothBoard implements BoardEngine {
     this.props = new BabylonProps(this.scene, surfaces, library);
     this.lamps = new BoardLamps(this.scene);
     this.fighterLight = looks.fighterLight?.(this.scene, this.camera);
-    this.figures = new BabylonFigures(this.scene, library, this.fighterLight);
+    this.figures = new BabylonFigures(this.scene, library, { dress: this.fighterLight, moves });
     this.isFar = farBySize(this.camera, engine);
     this.footPools = new FootPools(this.scene, softPools(this.scene));
     this.blood = new BloodView(this.scene);

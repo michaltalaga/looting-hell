@@ -27,7 +27,7 @@ export type Look = (sights: SightKeeper) => BoardStage;
 /** What a board in pixel art is set in where a test doesn't look at that. */
 export const PIXEL_SETTING: PixelSetting = { beyond: NOTHING_BEYOND, sunFor, ground: pixelSlab(hexesOver), fires: (scene, materials) => new PixelFires(scene, materials) };
 
-const NO_FILES = () => Promise.reject(new Error("no such file"));
+const NO_FILES = { read: () => Promise.reject(new Error("no such file")) };
 
 /** The looks a battle is drawn in, on an engine of its own for each test of a file. The tests need a page (jsdom). */
 export function stageLooks({ beforeEach, afterEach }: { readonly beforeEach: (ready: () => void) => void; readonly afterEach: (over: () => void) => void }): Readonly<Record<"smooth" | "pixels" | "pixelsInPerspective", Look>> {
