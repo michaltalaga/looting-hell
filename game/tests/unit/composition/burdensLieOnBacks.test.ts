@@ -16,12 +16,13 @@ import { Matrix, spotIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { atOnce } from "../support/atOnce";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 /** What is seen on a back: how it is there, how low it may hang, as a share of how tall its bearer is, clear of the legs, which move, and how deep it may press into what they wear, and hang no farther off it, in metres. */
 const BORNE = [["iron-strongbox", "strapped", 0.6, 0.03], ["gilded-reliquary", "strapped", 0.6, 0.03], [LOOTING_HELL.pack!, "worn", 0.54, 0.06]] as const;
 /** Everybody whom a player may send. */
-const FIGHTERS = LOOTING_HELL.warbandTypes.flatMap(({ id, recruits }) => recruits.map((recruit) => [id, recruit.id] as const));
+const FIGHTERS = PLAYED_WARBANDS.flatMap(({ id, recruits }) => recruits.map((recruit) => [id, recruit.id] as const));
 const ARMS = /arm|hand|thumb|index|middle|ring|pinky/u;
 
 let engine: NullEngine;

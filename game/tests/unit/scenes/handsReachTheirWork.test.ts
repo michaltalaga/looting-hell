@@ -5,12 +5,12 @@ import type { ModelLibrary } from "../../../src/presentation/battle/babylon/mode
 import type { CampPose } from "../../../src/presentation/camp/people/campPose";
 import { spotIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { buildingsAt, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { isAtWork } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
 import { NearFaces } from "../support/nearFaces";
 import { sceneOfModels } from "../support/sceneOfModels";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 const LEVELS = [1, 2, 3];
 /** The longest job takes less than this, in seconds, and is looked at so often. */
@@ -69,7 +69,7 @@ const byHand = (share: number) => (moments: readonly Moment[]): boolean => HANDS
 const often = (moments: readonly Moment[], is: (moment: Moment) => boolean): number => moments.filter(is).length / moments.length;
 const isDone = (clip: string, moments: readonly Moment[]): boolean => (TOOLS[clip] ?? byHand(clip === "rummage" ? NOW_AND_THEN : MOSTLY))(moments);
 
-const LOOKS = (["smooth", "pixel"] as const).flatMap((figures) => LOOTING_HELL.warbandTypes.map(({ id }) => ({ figures, id })));
+const LOOKS = (["smooth", "pixel"] as const).flatMap((figures) => PLAYED_WARBANDS.map(({ id }) => ({ figures, id })));
 
 // Whoever hammers is watched by blowsLandOnTheAnvil.test.ts.
 describe("whoever works at a thing in the camp", () => {

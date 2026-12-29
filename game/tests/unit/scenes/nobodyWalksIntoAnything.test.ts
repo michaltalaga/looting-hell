@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { PLAYED_WARBANDS } from "../support/warbands";
 import { GO_FAR, HURT, watchedCamp } from "../support/watchedCamp";
 
-it.each(LOOTING_HELL.warbandTypes)("nobody in the camp of $id goes through anybody or anything, slides over the ground, or marches in step with anybody, as some are hurt, buildings go up whose keepers come in, and the hurt get well", { timeout: 200_000 }, async (warband) => {
+it.each(PLAYED_WARBANDS)("nobody in the camp of $id goes through anybody or anything, slides over the ground, or marches in step with anybody, as some are hurt, buildings go up whose keepers come in, and the hurt get well", { timeout: 200_000 }, async (warband) => {
   const { campWith, goOnTo, overlaps, slides, marching } = watchedCamp(warband);
   await goOnTo("at first", campWith(0, 0), false);
   await goOnTo("some are hurt", campWith(HURT, 0), true);

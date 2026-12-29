@@ -2,7 +2,6 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
 import type { CastMember } from "../../../src/presentation/camp/people/cast";
 import { POSES } from "../../../src/presentation/camp/road/poses";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { bandOf, buildingsAt, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { butForHandsAndFeet } from "../support/aloft";
 import { handsIn, TOOL_AT_WORK } from "../support/atWork";
@@ -12,6 +11,7 @@ import { Overlaps, present } from "../support/overlaps";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 /** More than a gathering has seats for, so that somebody is in every place there is, and so many of them hurt. */
 const BAND = 30;
@@ -32,7 +32,7 @@ const holdsTheirWork = (one: string, other: string) => other === `work ${one.spl
 const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith(`(${POSES.tend.clip})`)) && [one, other].some((who) => who.endsWith(`(${POSES.lie.clip})`));
 
 describe("nobody in their place in the camp stands in anybody else, nor in a thing", () => {
-  it.each(LOOTING_HELL.warbandTypes)("$id, with its buildings at every level and its cemetery filling up", async ({ id: warbandId, recruits }) => {
+  it.each(PLAYED_WARBANDS)("$id, with its buildings at every level and its cemetery filling up", async ({ id: warbandId, recruits }) => {
     const models = sceneOfModels(onTestFinished);
     const { stage, improvements, whereabouts, cast, things: thingsNow, drawn: everybodyDrawn } = campStageOf(warbandId, models);
     const inHand = new DrawnBand(models.library);

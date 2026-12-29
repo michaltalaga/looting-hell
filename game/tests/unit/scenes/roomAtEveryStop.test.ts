@@ -2,7 +2,6 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { STROLL, WALKS } from "../../../src/presentation/camp/onFoot/rooms";
 import type { Pose } from "../../../src/presentation/camp/road/poses";
 import { isLow } from "../../../src/presentation/camp/onFoot/upAndDown";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
 import { TOOL_AT_WORK } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
@@ -11,6 +10,7 @@ import { Overlaps, present } from "../support/overlaps";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, shared, solidOf, surfaceOf } from "../support/solids";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 /** Enough for somebody at every building's post, some of them hurt. */
 const BAND = 24;
@@ -21,7 +21,7 @@ const ASPECT = 1;
 
 /** Where somebody's place is too near to something, it is luck whether they come and go without a brush: it depends on which foot and arm happen to be ahead. So a whole round of steps is looked at in the very place. */
 describe("room to walk up to every place that somebody goes round to", () => {
-  it.each(LOOTING_HELL.warbandTypes)("$id, with its buildings at every level", async ({ id: warbandId, recruits }) => {
+  it.each(PLAYED_WARBANDS)("$id, with its buildings at every level", async ({ id: warbandId, recruits }) => {
     const setUp = sceneOfModels(onTestFinished);
     const { stage, improvements, whereabouts, cast: castNow, things: thingsNow, drawn: everybodyDrawn } = campStageOf(warbandId, setUp);
     const { band: crowd, models } = stage;

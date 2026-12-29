@@ -3,11 +3,11 @@ import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { deckAt, inStream, layRoad } from "../../../src/presentation/camp/road/roadPlan";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { bandOf, building, quietCamp } from "../presentation/camp/campFixtures";
 import { solidsOf } from "../support/campSolids";
 import { campStageOf } from "../support/campStages";
 import { sceneOfModels } from "../support/sceneOfModels";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 const BAND = 14;
 /** How often everybody is looked at, in seconds, and for how long after each change. */
@@ -24,7 +24,7 @@ const SKY = 10;
 const { scene, library } = sceneOfModels(afterAll);
 
 describe("walking about the camp", () => {
-  it.each(LOOTING_HELL.warbandTypes)("takes nobody of $id through anything that stands there, nor into the stream", async (warband) => {
+  it.each(PLAYED_WARBANDS)("takes nobody of $id through anything that stands there, nor into the stream", async (warband) => {
     // The buildings are up at once, and then everybody walks. How they look has no part in where they go.
     let isStill = true;
     const { stage, plan, look, improvements, whereabouts, shown } = campStageOf(warband.id, { scene, library }, { still: () => isStill, figureOf: () => null });

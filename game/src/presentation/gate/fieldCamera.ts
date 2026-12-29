@@ -13,8 +13,8 @@ const CREEP = { nearer: 0.2, takes: 7 } as const;
 const MIDDLE = 0.75;
 /** How quickly the viewer comes to what they turn to: this share of the way is left after a second. */
 const LAG = 0.012;
-/** A sight that differs by less than this, in metres and radians together, is the same one. */
-const SAME = 0.002;
+/** So near to where they are bound, in metres and radians together, the viewer is there: they come to rest at the very spot, not wherever the last picture before it had them, or names over heads lie otherwise on a slow machine. */
+const THERE = 0.002;
 const NEAR = 0.3;
 const FAR = 420;
 
@@ -83,10 +83,9 @@ export class FieldCamera {
     if (!atOnce) this.looked += seconds;
     const goal = this.wanted();
     const from = this.at;
-    if (from && !resized && Vector3.Distance(from.eye, goal.eye) + Math.abs(from.down - goal.down) + Math.abs(from.aside - goal.aside) < SAME) return false;
-    const share = from && !atOnce && !resized ? 1 - LAG ** seconds : 1;
-    const toward = (start: number, end: number) => start + (end - start) * share;
-    this.at = from ? { eye: Vector3.Lerp(from.eye, goal.eye, share), down: toward(from.down, goal.down), aside: toward(from.aside, goal.aside) } : goal;
+    const left = from ? Vector3.Distance(from.eye, goal.eye) + Math.abs(from.down - goal.down) + Math.abs(from.aside - goal.aside) : Infinity;
+    if (left === 0 && !resized) return false;
+    this.at = !from || atOnce || resized || left < THERE ? goal : nearer(from, goal, 1 - LAG ** seconds);
     return true;
   }
 
@@ -94,6 +93,11 @@ export class FieldCamera {
   private get halfAcross(): number {
     return this.halfUp * this.aspect;
   }
+}
+
+function nearer(from: Sight, goal: Sight, share: number): Sight {
+  const toward = (start: number, end: number) => start + (end - start) * share;
+  return { eye: Vector3.Lerp(from.eye, goal.eye, share), down: toward(from.down, goal.down), aside: toward(from.aside, goal.aside) };
 }
 
 function eyeFrom(at: Vector3, away: number, raised: number): Vector3 {

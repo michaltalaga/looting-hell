@@ -15,6 +15,7 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { fighterOf, USUAL_PLAYBACK } from "../support/battleFixtures";
 import { asShown, shownBoard, shownFighter } from "../support/battleShown";
 import { sceneOfModels } from "../support/sceneOfModels";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 const FRAME = 1 / 60;
 const SPOT = { x: 10, z: 4 };
@@ -28,7 +29,7 @@ const BENT = 30;
 /** Longer than anybody takes to load a weapon again, in seconds. */
 const AFTERWARDS = 6;
 /** Every weapon that shoots, with a fighter type that carries it. */
-const SHOOTERS = LOOTING_HELL.warbandTypes.flatMap((band) => band.recruits).flatMap((recruit) => LOOTING_HELL.equipment.filter((item) => item.shoots && recruit.equipment.includes(item.id)).map((item) => ({ id: recruit.id, figure: figureIdOf(recruit), weapon: item as unknown as Weapon, missile: item.shoots })));
+const SHOOTERS = PLAYED_WARBANDS.flatMap((band) => band.recruits).flatMap((recruit) => LOOTING_HELL.equipment.filter((item) => item.shoots && recruit.equipment.includes(item.id)).map((item) => ({ id: recruit.id, figure: figureIdOf(recruit), weapon: item as unknown as Weapon, missile: item.shoots })));
 /** Those whose shot is seen on its way. */
 const SEEN = SHOOTERS.filter(({ missile }) => missile !== "ball");
 /** What is shot at: somebody with nothing to shoot. */

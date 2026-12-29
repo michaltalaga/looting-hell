@@ -31,7 +31,7 @@ const OPENING = { usual: 0.67, half: 9.5, most: 1.25, unsized: 0.8 } as const;
 const LAG = { taken: 0.002, byHand: 0.00001 } as const;
 /** How fast they are taken there at most, in metres a second: the cemetery is a long way off. */
 const FASTEST = 30;
-/** Nearer to where they are bound than this, they are there, and nearer than this as good as there: in metres and radians. */
+/** Nearer to where they are bound than this, they are there, at the very spot whatever the pictures on the way were, and nearer than this as good as there: in metres and radians. */
 const THERE = 0.001;
 const AS_GOOD_AS_THERE = 0.4;
 /** How long the way takes from the road up to a spot off it, or back, in seconds: at full speed from the start, as whoever clicked waits to be there, and ever slower towards its end. */
@@ -245,11 +245,11 @@ export class RoadCamera {
       this.opening = held(2 * Math.atan(OPENING.half / ENTRANCE.off / aspect), OPENING.usual, OPENING.most);
     }
     const left = apartFrom(this.at, this.bound);
-    if (left < THERE && this.onWay === (this.led ? 1 : 0)) return resized;
+    if (left === 0 && this.onWay === (this.led ? 1 : 0)) return resized;
     this.onWay = slowingTo(this.led ? 1 : 0, this.onWay, seconds / LED);
     const lag = this.byHand ? LAG.byHand : LAG.taken;
     const fastest = this.byHand ? 1 : (FASTEST * seconds) / Math.max(left, THERE);
-    this.at = between(this.at, this.bound, Math.min(1 - lag ** Math.min(seconds, 1), fastest));
+    this.at = left < THERE ? this.bound : between(this.at, this.bound, Math.min(1 - lag ** Math.min(seconds, 1), fastest));
     this.stand();
     return true;
   }

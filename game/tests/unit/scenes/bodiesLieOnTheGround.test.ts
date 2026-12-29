@@ -8,13 +8,13 @@ import { FALLS } from "../../../src/presentation/battle/crowd/falls";
 import { injuryMeshes } from "../../../src/presentation/battle/injuredFigure";
 import { LIES } from "../../../src/presentation/camp/onFoot/carrying";
 import { POSES } from "../../../src/presentation/camp/road/poses";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { atOnce } from "../support/atOnce";
 import { facesOf } from "../support/bakedSkin";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { pointsOn, surfaceOf } from "../support/solids";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 /** The share of a body's skin and clothes that may be in the ground, such as heels, horns and the back of a robe they lie on, and how deep the rest may be, in metres. */
 const LOOSE = 0.2;
@@ -95,7 +95,7 @@ describe.each(Object.entries(FIGURE_SETS))("lying, as the %s figures do", (_look
   });
 
   const camps = campLooks(figures);
-  const band = LOOTING_HELL.warbandTypes.flatMap(({ id, recruits }) => recruits.map((recruit) => [recruit.id, camps.lookFor(id).figureOf({ recruitId: recruit.id })!] as const));
+  const band = PLAYED_WARBANDS.flatMap(({ id, recruits }) => recruits.map((recruit) => [recruit.id, camps.lookFor(id).figureOf({ recruitId: recruit.id })!] as const));
   it.each(band)("%s lies in a sickbed and before the gate of Hell on what is there, not in it", async (_name, figure) => {
     const [container, lent] = [await library.get(figure.body), await library.get(figure.campClips!)];
     const body = atOnce(bakeBody(figure.body, container, scene, new Set(["lie", "get-up"]), { lent: { groups: lent.animationGroups, after: "idle" }, leftOut: injuryMeshes(figure) }));

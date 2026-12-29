@@ -2,10 +2,10 @@ import { Ray, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { engineVector } from "../../../src/presentation/battle/babylon/engineSpace";
 import type { CampView } from "../../../src/presentation/camp/road/campView";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { buildingsAt } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
 import { sceneOfModels } from "../support/sceneOfModels";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 const ASPECT = 16 / 9;
 /** Everywhere the player may go, and beyond, as the camp holds them: what is looked at, and from how far, which side and how high. */
@@ -19,7 +19,7 @@ const [FRAMES, A_WHILE] = [6, 1];
 const models = sceneOfModels(afterAll);
 
 describe("looking about the camp", () => {
-  it.each(LOOTING_HELL.warbandTypes.map(({ id }) => id))("never puts the viewer inside a building or the ground, wherever they go in %s's camp", async (id) => {
+  it.each(PLAYED_WARBANDS.map(({ id }) => id))("never puts the viewer inside a building or the ground, wherever they go in %s's camp", async (id) => {
     const { stage, plan, improvements, shown } = campStageOf(id, models);
     stage.build(buildingsAt(improvements, Infinity));
     await expect.poll(() => stage.loading).toBe(false);
