@@ -8,7 +8,7 @@ import type { TacticalKnowledge } from "../../../../src/domain/battle/ports/tact
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { FreeSpace } from "../../../../src/rules/battle/free/freeSpace";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf } from "../../support/battleFixtures";
+import { boardOf, fighterOf, obstacleOn, STRUCK, tacticalContext, tacticalOf } from "../../support/battleFixtures";
 
 const HERE: Point = { x: 5, z: 10 };
 /** As far as an average fighter's Move takes them, in metres. */
@@ -61,6 +61,15 @@ describe("what a fighter can be told to do where nobody sees any cells", () => {
     expect(knowledge.space.touches(to, near.at)).toBe(true);
     // No nearer to them than need be.
     expect(metresBetween(to, near.at)).toBeGreaterThan(METRES_A_STEP);
+  });
+
+  it("is to strike from where a way would have them stop, unless they would have no strike left by then", () => {
+    const { moves, knowledge } = movesOn(boardOf());
+    const going = moves.goingTo({ x: 7.6, z: 11.3 })!;
+    expect(moves.strikingAfter(null)?.at).toEqual(HERE);
+    expect(moves.strikingAfter(going)?.at).toEqual(going.to);
+    const done = new FighterMoves(tacticalOf([fighter]), fighter, { fighterId: fighter.id, did: [STRUCK] }, knowledge);
+    expect(done.strikingAfter(null)).toBeNull();
   });
 
   it("is nothing of the kind on hexes, where a cell is picked first", () => {

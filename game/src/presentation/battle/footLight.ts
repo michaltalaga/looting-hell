@@ -6,8 +6,8 @@ import { GROUND_IN_VIEW } from "./storeysInView";
 
 /** The colour of the light that each side's fighters stand in, and light up in: the player's a soft yellow, the enemy's red. */
 export const SIDE_LIGHTS: Readonly<Record<SideShown, string>> = { own: "#ffdc80", enemy: "#ff4a34" };
-/** What marks the player's own on the ground, such as where they are bound, and what marks the enemy, such as the ground they watch. */
-const OWN_LIGHT = SIDE_LIGHTS.own;
+/** What marks the player's own on the ground, such as where they are bound or how far their weapons reach, and what marks the enemy, such as the ground they watch. */
+export const OWN_LIGHT = SIDE_LIGHTS.own;
 export const ENEMY_LIGHT = SIDE_LIGHTS.enemy;
 /** What marks where to carry out what the band came for: gold, as whatever leads on is. */
 export const WAY_OUT_LIGHT = "#ffc23c";

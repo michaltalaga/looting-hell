@@ -14,6 +14,9 @@ export interface WatchedCells {
   readonly heard: readonly Point[];
 }
 
+/** The ground that weapons of the player's reach: whoever stands on it can be struck by hand, or shot at. It stays the very same one until it changes. */
+export type ReachedCells = Readonly<Record<Attack, readonly Point[]>>;
+
 /** Where somebody told to go to a spot goes: over these spots, and what is left of the way from there, where it is too far for now. */
 export interface WayShown {
   readonly to: Point;
@@ -40,6 +43,8 @@ export interface BoardHighlights extends GroundCells {
   readonly watched: WatchedCells;
   /** Where the one acting may walk. */
   readonly walks: readonly Point[];
+  /** On ground without cells one can see, how far the weapons reach of the one acting, from where a click where the player points would have them stop; or of those picked, while they walk about freely and the player looks the ground over or points at an enemy. */
+  readonly reach: ReachedCells;
   /** Where the enemies stand whom it may strike, or whom somebody is to strike once their turn comes. */
   readonly targets: readonly Point[];
   /** On ground without cells one can see, the way the one acting would go for a click where the player points; none where it would send them nowhere. */
@@ -58,5 +63,8 @@ export const NO_GROUND: GroundCells = { open: [], closed: [] };
 /** No ground that anybody watches. */
 export const UNWATCHED: WatchedCells = { seen: [], heard: [] };
 
+/** No ground that anybody reaches. */
+export const NOT_REACHED: ReachedCells = { strike: [], shoot: [] };
+
 /** Nothing lit at all, nor the grid's lines shown. */
-export const NOTHING_LIT: BoardHighlights = { ...NO_GROUND, hasLines: false, watched: UNWATCHED, walks: [], targets: [], way: null, acting: null, wayOut: [], pointed: null };
+export const NOTHING_LIT: BoardHighlights = { ...NO_GROUND, hasLines: false, watched: UNWATCHED, walks: [], reach: NOT_REACHED, targets: [], way: null, acting: null, wayOut: [], pointed: null };

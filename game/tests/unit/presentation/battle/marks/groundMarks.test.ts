@@ -19,6 +19,11 @@ describe("what is marked on ground without cells", () => {
     expect(marked({ walks: [HERE] })).toEqual(["walks"]);
   });
 
+  it("is how far the weapons reach that strike by hand, and those that shoot, each inside a line of its own", () => {
+    expect(marked({ reach: { strike: [HERE], shoot: [] } })).toEqual(["reach of blows"]);
+    expect(marked({ reach: { strike: [HERE], shoot: [HERE, THERE] } })).toEqual(["reach of blows", "reach of shots"]);
+  });
+
   it("is the way to where the player points, in another colour as far as this turn doesn't reach", () => {
     expect(marked({ acting: HERE, way: going(), pointed: { at: THERE, does: "walk" } })).toEqual(["way"]);
     expect(marked({ acting: HERE, way: going([THERE, BEYOND]) })).toEqual(["beyond", "way"]);

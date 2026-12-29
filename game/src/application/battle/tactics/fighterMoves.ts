@@ -39,6 +39,7 @@ export class FighterMoves {
   readonly aims: readonly Aim[];
   private readonly state: TacticalState;
   private readonly fighter: BattleFighter;
+  private readonly activation: Activation;
   private readonly knowledge: TacticalKnowledge;
   /** The walk to each cell. */
   private readonly ways: ReadonlyMap<Point, Walk>;
@@ -52,6 +53,7 @@ export class FighterMoves {
     const { allowance, tactics, space } = knowledge;
     this.state = state;
     this.fighter = fighter;
+    this.activation = activation;
     this.knowledge = knowledge;
     this.acting = fighter.at;
     const walks = allowance.forbids("walk", activation) ? [] : walksOf(state.battle, fighter, allowance.stepsLeft(activation, tactics.steps(fighter, state.battle)), knowledge);
@@ -75,6 +77,13 @@ export class FighterMoves {
   comeTo(enemyId: BattleFighterId): WayShown | null {
     const walk = this.comingUpTo.get(enemyId);
     return walk ? { to: walk.to, route: walk.route, beyond: [] } : null;
+  }
+
+  /** The fighter as they would stand to strike once they have gone this way, or without going anywhere; null where they may not strike any more by then. */
+  strikingAfter(way: WayShown | null): BattleFighter | null {
+    const walk = way && this.ways.get(way.to);
+    const by = walk ? having(this.activation, { type: "walk", steps: walk.steps }) : this.activation;
+    return this.knowledge.allowance.forbids("strike", by) ? null : { ...this.fighter, at: walk?.to ?? this.fighter.at };
   }
 
   /** Where they go who are told to go to this spot; null where nothing leads there. On cells one can see, a cell out of reach is refused instead. */

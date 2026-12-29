@@ -2,7 +2,7 @@ import type { BoardHighlights } from "../../../application/view/battle/boardHigh
 import { isAttacked } from "../../../application/view/battle/boardHighlights";
 import type { Point } from "../../../domain/battle/point";
 import { isSameSpot } from "../../../domain/battle/point";
-import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../footLight";
+import { ENEMY_LIGHT, OWN_LIGHT, WAY_OUT_LIGHT } from "../footLight";
 import type { StoreysInView } from "../storeysInView";
 import type { MarkShape } from "./markShapes";
 import { areaRound, discAt, lineOver, together } from "./markShapes";
@@ -29,6 +29,9 @@ interface Mark {
 const area: Mark["shape"] = (spots, storeys) => areaRound(storeys.among(spots));
 const rings = (radius: number): Mark["shape"] => (spots, storeys) => together(storeys.among(spots).map((at) => discAt(at, storeys.riseAt(at), radius)));
 
+/** How far the player's own weapons reach: a line in the colour of the light that their fighters stand in. */
+const REACH: MarkStyle = { colour: OWN_LIGHT, inside: 0.08, edge: 0.9 };
+
 /** What is marked on ground without cells one can see, whatever draws it; what comes later lies over what comes before. */
 export const GROUND_MARKS: readonly Mark[] = [
   { name: "open ground", style: { colour: "#6cb446", inside: 0.2, edge: 0.7 }, of: ({ open }) => open, shape: area },
@@ -36,6 +39,8 @@ export const GROUND_MARKS: readonly Mark[] = [
   { name: "ground seen", style: { colour: ENEMY_LIGHT, inside: 0.12, edge: 0.12 }, of: ({ watched }) => watched.seen, shape: area },
   { name: "way out", style: { colour: WAY_OUT_LIGHT, inside: 0.2, edge: 0.8 }, of: ({ wayOut }) => wayOut, shape: area },
   { name: "walks", style: { colour: "#4a86ff", inside: 0.12, edge: 0.9 }, of: ({ walks }) => walks, shape: area },
+  { name: "reach of blows", style: REACH, of: ({ reach }) => reach.strike, shape: area },
+  { name: "reach of shots", style: REACH, of: ({ reach }) => reach.shoot, shape: area },
   { name: "targets", style: { colour: "#f0482c", inside: 0.35, edge: 0.95 }, of: ({ targets, pointed }) => targets.filter((at) => !pointed || !isSameSpot(pointed.at, at)), shape: rings(ROUND_ENEMY) },
   { name: "pointed enemy", style: { colour: "#ff9a80", inside: 0.45, edge: 1 }, of: ({ pointed }) => (pointed && isAttacked(pointed) ? [pointed.at] : []), shape: rings(ROUND_ENEMY) },
   { name: "beyond", style: { colour: "#ff5a3c", inside: 0, edge: 0.95 }, of: ({ way }) => way?.beyond ?? [], shape: lineToRing },

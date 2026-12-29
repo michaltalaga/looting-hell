@@ -22,6 +22,7 @@ export function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   if (!outlook.activation) return "Choose one of your fighters who hasn't acted to act. Tab goes to the next one.";
   const acting = findBattleFighter(outlook.battle, outlook.activation.fighterId);
   if (acting && inBothHands(outlook.battle, acting)) return `Click the blue ground to walk there. ${acting.name} can't strike with both hands full.`;
+  if (snapshot.context.space.isSeamless) return "Click the blue ground to walk there, or a red-marked enemy to strike. The yellow line is how far your weapons reach.";
   return "Click the blue ground to walk there, or a red-marked enemy to strike; its tag shows the chance each attack hits.";
 }
 

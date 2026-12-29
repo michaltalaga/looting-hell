@@ -19,6 +19,12 @@ const OUTLINED = 150;
 /** How nearly white the line to the mouse is, and how many pixels more it has at least. */
 const NEARLY_WHITE = 215;
 const WAY_SHOWN = 25;
+/** How strong the yellow is of the line round all that weapons reach; how far round where whoever acts would stop it is looked for, in pixels, for weapons that strike by hand; and how many of its pixels show there at least. */
+const YELLOW = { red: 200, green: 175, overBlue: 50 };
+const ROUND_THEM = { x: 90, y: 60 };
+const REACH_SHOWN = 40;
+/** A spot of the window with nothing of the board under it. */
+const OFF_THE_BOARD = { x: 200, y: 20 };
 /** How far from whoever acts the player sends them at least, in pixels: further where nothing of a shorter way shows, as behind a cottage. */
 const A_FEW_STEPS = [110, 150, 190];
 /** The tag over the player's own fighter. */
@@ -41,10 +47,12 @@ const toldOfActing = async (page: Page) => (await chips(page, "acting").locator(
 const isBlue = (red: number, _green: number, blue: number) => blue > BLUE && blue > red + BLUER;
 const isNearlyWhite = (red: number, green: number, blue: number) => Math.min(red, green, blue) > NEARLY_WHITE;
 
-/** How many pixels of the board are of this colour, without the panels and names over it, once the page has drawn what was just done. */
-async function pixelsOf(page: Page, wanted: (red: number, green: number, blue: number) => boolean): Promise<number> {
+const isYellow = (red: number, green: number, blue: number) => red > YELLOW.red && green > YELLOW.green && red > blue + YELLOW.overBlue;
+
+/** How many pixels of the board, or of a part of it, are of this colour, without the panels and names over it, once the page has drawn what was just done. */
+async function pixelsOf(page: Page, wanted: (red: number, green: number, blue: number) => boolean, clip = SMALL_BOARD): Promise<number> {
   await framesDrawn(page);
-  return countPixels(page, await page.screenshot({ clip: SMALL_BOARD, style: "body { visibility: hidden } canvas { visibility: visible }", ...DRAWN }), wanted);
+  return countPixels(page, await page.screenshot({ clip, style: "body { visibility: hidden } canvas { visibility: visible }", ...DRAWN }), wanted);
 }
 
 /** Has the mouse on a spot where whoever acts can go, with the way there to be seen. */
@@ -56,6 +64,15 @@ async function pointWhereToGo(page: Page): Promise<Spot> {
     if ((await pixelsOf(page, isNearlyWhite)) > without + WAY_SHOWN) return spot;
   }
   throw new Error("The way to the mouse shows nowhere");
+}
+
+/** Expects a line round what the weapons of whoever acts reach from this spot while the mouse is there, and none there while it is elsewhere. */
+async function expectReachShown(page: Page, spot: Spot): Promise<void> {
+  const round = { x: Math.max(0, spot.x - ROUND_THEM.x), y: Math.max(0, spot.y - ROUND_THEM.y), width: 2 * ROUND_THEM.x, height: 2 * ROUND_THEM.y };
+  await page.mouse.move(OFF_THE_BOARD.x, OFF_THE_BOARD.y);
+  const without = await pixelsOf(page, isYellow, round);
+  await page.mouse.move(spot.x, spot.y);
+  await expect.poll(() => pixelsOf(page, isYellow, round), DRAWN).toBeGreaterThan(without + REACH_SHOWN);
 }
 
 test("fighters move freely, or on hexes where that is chosen from the page, but where houses fit none", async ({ page }) => {
@@ -76,7 +93,7 @@ test("fighters move freely, or on hexes where that is chosen from the page, but 
 });
 
 for (const look of ["3d", "pixel-2"]) {
-  test(`whoever acts has all the ground they can get to outlined and the way to the mouse drawn, is let go of by Escape, goes anywhere on it, and comes up to whom they strike by themselves (${look})`, async ({ page }) => {
+  test(`whoever acts has all the ground they can get to outlined, the way to the mouse drawn and what their weapons reach from there, is let go of by Escape, goes anywhere on it, and comes up to whom they strike by themselves (${look})`, async ({ page }) => {
     await page.goto(`/trial?seed=${DUEL_WON}&fighters=1&mood=bright&look=${look}`);
     await skipOpening(page);
     await moveVeryFast(page);
@@ -94,6 +111,7 @@ for (const look of ["3d", "pixel-2"]) {
     const whole = await toldOfActing(page);
     expect(whole).toMatch(METRES_LEFT);
     const spot = await pointWhereToGo(page);
+    await expectReachShown(page, spot);
     await page.mouse.click(spot.x, spot.y);
     await expect.poll(() => toldOfActing(page), ENEMY_TURN).not.toBe(whole);
     await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
