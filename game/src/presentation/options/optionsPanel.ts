@@ -10,8 +10,7 @@ import "./optionsPanel.css";
 const LOOK = "Look of the game";
 
 /** All of the game's options, wherever they are opened. Each shows what was changed elsewhere too. */
-export const optionsPanel = ({ look, movement, pace, cursorSize, sound }: OfferedOptions): PieceOf<"part"> =>
-  box({ name: "options-panel" }, look && looks(look), movement && oneOfAFew("Movement in battle", movement), oneOfAFew("Movement speed in battle", pace), oneOfAFew("Cursor size", cursorSize), soundPanel(sound));
+export const optionsPanel = ({ look, movement, pace, cursorSize, sound }: OfferedOptions): PieceOf<"part"> => box({ name: "options-panel" }, look && looks(look), movement && oneOfAFew("Movement in battle", movement), oneOfAFew("Movement speed in battle", pace), oneOfAFew("Cursor size", cursorSize), soundPanel(sound));
 
 /** The choice of how the whole game is drawn: a card for each look, with a picture in it. */
 const looks = (option: OneOf<LookChoice>): PieceOf<"live"> =>
