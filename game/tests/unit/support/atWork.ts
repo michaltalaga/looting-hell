@@ -1,10 +1,10 @@
-import { BY_HAND } from "../../../src/presentation/camp/onFoot/home/settingIn";
+import { isLifted, WAYS_IN } from "../../../src/presentation/camp/onFoot/home/settingIn";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 
 /** What these hold comes down on what they work at, or goes into it, as they do so. */
 export const TOOL_AT_WORK: ReadonlySet<string> = new Set(["attack", "hammer", "saw", "stir"]);
 /** Whoever does these has their hands on or in the thing before them. */
-const HANDS_AT_WORK: ReadonlySet<string> = new Set(["rummage", "look-over", "knock", "saw", "hang-up", "stir", "hammer", ...BY_HAND.map(({ clip }) => clip)]);
+const HANDS_AT_WORK: ReadonlySet<string> = new Set(["rummage", "look-over", "knock", "saw", "hang-up", "stir", "hammer", ...WAYS_IN.filter((way) => !isLifted(way)).map(({ clip }) => clip)]);
 /** So many small cubes they may be in it for that, more than a brush: two hands. */
 const HANDS = 16;
 /** Their hands are still there as they turn to go, until they are this far away, in metres. */

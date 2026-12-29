@@ -27,14 +27,16 @@ export interface CastMember {
   readonly loft?: Stance["loft"];
   /** Where what they bear stands upright, and how far it is on its way there from their hands, from 0 to 1. */
   readonly setUp?: Standing & { readonly height: number; readonly share: number };
-  /** Where what they bring in both arms is to stand, and how far it is on its way there. */
+  /** Where what they bring is to stand, and how far it is on its way there. */
   readonly setIn?: Stance["setIn"];
+  /** Where the end of the long shovel they bear is to be, and how nearly it is there. */
+  readonly reaches?: Stance["reaches"];
 }
 
 /** Somebody who is so now, as the band is shown, on ground so high. */
 export function castAs({ putDown, left, setUp, ...held }: Stance, heightAt: (at: Standing) => number): Omit<CastMember, "id" | "figure"> {
   const onGround = <At extends Standing>(at: At) => ({ ...at, height: heightAt(at) });
-  return { ...onGround(held), ...(putDown && { putDown: onGround(putDown) }), ...(left && { left: onGround(left) }), ...(setUp && { setUp: onGround(setUp) }) };
+  return { ...onGround(held), ...(putDown && { putDown: onGround(putDown) }), ...(left && { left: onGround(left) }), ...(setUp && { setUp: { ...onGround(setUp), height: heightAt(setUp) - (setUp.deep ?? 0) } }) };
 }
 
 /** Where somebody is who stands, sits or lies where they are said to. */

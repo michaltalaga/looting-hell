@@ -37,8 +37,8 @@ export interface HeldPart {
   readonly turned?: boolean;
 }
 
-/** How something is laid against a body: worn on its back as a pack is, strapped to that, slung across it while the hands are needed, or before the chest with both arms round it. */
-export type Fitted = "worn" | "strapped" | "slung" | "hugged";
+/** How something is laid against a body: worn on its back as a pack is, strapped to that, slung across it while the hands are needed, before the chest with both arms round it, or level on the end of a pole it bears upright. */
+export type Fitted = "worn" | "strapped" | "slung" | "hugged" | "aloft";
 
 /** How a part is drawn bigger than made: this many times, but no longer than `longest` metres for it, or a long weapon would reach past the fighter it strikes. */
 export interface PartGrowth {

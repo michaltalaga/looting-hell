@@ -10,8 +10,7 @@ import { FittedThings } from "../../battle/babylon/onBody/fittedThings";
 import type { Room } from "../../battle/room/room";
 import type { Borne } from "../onFoot/bearing";
 import type { CampFigure } from "../road/campLook";
-import type { Marker } from "../road/cemetery";
-import type { Pose } from "../road/poses";
+import type { Burden, Pose } from "../road/poses";
 import { POSES, poseShown } from "../road/poses";
 import { BandMoves } from "./band/bandMoves";
 import { BodiesHeld } from "./band/bodiesHeld";
@@ -20,7 +19,8 @@ import type { CampPose } from "./band/campPose";
 import { onTheGround } from "./band/cast";
 import type { CastMember } from "./band/cast";
 import { roomTaken } from "./band/roomTaken";
-import { MIRRORED, ThingsInHand } from "./band/thingsInHand";
+import { MIRRORED } from "./band/onTheWay";
+import { ThingsInHand } from "./band/thingsInHand";
 import type { CampDress } from "./campDrawing";
 import { LaidDown } from "./laidDown";
 import type { Move } from "./laidOver";
@@ -93,8 +93,8 @@ export class CampBand implements BandDrawn {
   }
 
   /** Whether something that is borne is at hand; it is made ready if not. */
-  hasBorne(marker: Marker): boolean {
-    return this.things.hasBorne(marker);
+  hasBorne(burden: Burden): boolean {
+    return this.things.hasBorne(burden);
   }
 
   /** The room a figure takes in all of these poses together, with what it holds, or `but` its hands; it is waited for until all of its moves and things are at hand, and null for one that can't be shown. */

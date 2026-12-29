@@ -9,6 +9,7 @@ import forge
 import gate
 import gathering
 import loot
+import peel
 import plots
 import relics
 import sick
@@ -51,6 +52,7 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "sickbed": gathering.sickbed,
     "stretcher": sick.stretcher,
     "rope": sick.let_down_by,
+    **peel.SHAPES,
     "kegs": gathering.kegs,
     "whetstone": gathering.whetstone,
     "mission-board": gathering.mission_board,

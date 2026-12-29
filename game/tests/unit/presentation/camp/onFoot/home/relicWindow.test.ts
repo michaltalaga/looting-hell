@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { isInAfter, settingInAt, SETTINGS, wayInto } from "../../../../../../src/presentation/camp/onFoot/home/relicWindow";
+import { isInAfter, settingFor, settingInAt, wayInto } from "../../../../../../src/presentation/camp/onFoot/home/relicWindow";
 import type { RelicWindow } from "../../../../../../src/presentation/camp/onFoot/home/relicWindow";
-import { turnedBetween, turnToward } from "../../../../../../src/presentation/camp/road/ground";
+import { isLifted, WAYS_IN } from "../../../../../../src/presentation/camp/onFoot/home/settingIn";
+import type { Standing } from "../../../../../../src/presentation/camp/road/ground";
+import { turnedBetween } from "../../../../../../src/presentation/camp/road/ground";
 import { apart } from "../../../../../../src/presentation/camp/onFoot/wayRound";
 
-const windowAt = (over: number): RelicWindow => ({ x: 8, z: 50, turn: -24, over, height: 10 + over, fits: { wide: 0.6, tall: 0.8, deep: 0.4 } });
+const PEEL: Standing = { x: 11, z: 49, turn: 156 };
+const windowAt = (over: number, peel: Standing | null = PEEL): RelicWindow => ({ x: 8, z: 50, turn: -24, over, height: 10 + over, fits: { wide: 0.6, tall: 0.8, deep: 0.4 }, peel });
+const BY_HAND = [0.7, 1.1];
+const LIFTED = [2.12, 2.83, 3.52];
 type FirstClear = Parameters<typeof wayInto>[1];
-/** Room from so far before the window on, in metres: for somebody whose hands may touch what is there, and for all they do. */
-const roomFrom = (window: RelicWindow, near: number, far = near): FirstClear => (places, { but }) => places.find((place) => apart(place, window) >= (but ? near : far) - ROUNDING) ?? null;
+/** Room from so far before the window on, in metres. */
+const roomFrom = (window: RelicWindow, near = 0): FirstClear => (places) => places.find((place) => apart(place, window) >= near) ?? null;
 const ROUNDING = 1e-6;
-const NOWHERE_NEAR = 1000;
 /** The way into a window that there is one into. */
-function found(window: RelicWindow, firstClear: FirstClear) {
+function found(window: RelicWindow, firstClear = roomFrom(window)) {
   const way = wayInto(window, firstClear);
   if (way === null || way === "not yet") throw new Error("There is no way in");
   return way;
@@ -19,44 +23,37 @@ function found(window: RelicWindow, firstClear: FirstClear) {
 const STEP = 0.05;
 /** How somebody is as they set a relic into a window, from when they begin until they are done. */
 function looksInto(window: RelicWindow) {
-  const { setting } = found(window, roomFrom(window, 0));
+  const { setting } = found(window);
   return Array.from({ length: Math.ceil(setting.takes / STEP) + 1 }, (_, look) => ({ seconds: look * STEP, ...settingInAt(setting, window, look * STEP) }));
 }
 
 describe("setting a relic into its window", () => {
-  it("is done from straight before it: by hand from where the move is made for, or a little further out, and held up from as near as there is room", () => {
-    const [window, high] = [windowAt(0.8), windowAt(2.8)];
-    const byHand = found(window, roomFrom(window, 0)).stands;
-    const [near, further] = [0, 1.6].map((from) => found(high, roomFrom(high, from)).stands);
-    expect(apart(found(window, roomFrom(window, apart(byHand, window))).stands, window)).toBeCloseTo(apart(byHand, window));
-    expect(apart(found(window, roomFrom(window, apart(byHand, window) + 0.03)).stands, window)).toBeLessThan(apart(byHand, window) + 0.06);
-    expect(apart(near!, high)).toBeLessThan(apart(further!, high));
-    for (const { x, z, turn } of [byHand, near!, further!]) {
-      expect(Math.abs(turn - window.turn) % 360).toBeCloseTo(180);
-      expect(turnedBetween(turn, turnToward({ x, z }, window))).toBeCloseTo(0);
-    }
-    expect(wayInto(window, () => null)).toBeNull();
+  it.each([...BY_HAND, ...LIFTED])("is done from where its move is made for, or a very little further out, facing the window, %f m over the ground", (over) => {
+    const window = windowAt(over);
+    const { stands } = found(window);
+    const [there, further] = [apart(stands, window), apart(found(window, roomFrom(window, apart(stands, window) + 0.01)).stands, window)];
+    expect(Math.abs(turnedBetween(stands.turn, window.turn))).toBeCloseTo(180);
+    expect(further).toBeGreaterThan(there);
+    expect(further).toBeLessThan(there + 0.06);
+    expect(wayInto(window, roomFrom(window, there + 0.5))).toBeNull();
     expect(wayInto(window, () => "not yet")).toBe("not yet");
   });
 
-  it("is done by hand where the window can be reached, each height in its own way, and by holding it up where it can't", () => {
-    const clipAt = (over: number, from = 0) => found(windowAt(over), roomFrom(windowAt(over), from)).setting.clip;
-    const [low, high, higher] = [0.7, 1.1, 2.8].map((over) => clipAt(over));
-    expect(new Set([low, high, higher]).size).toBe(3);
-    expect(clipAt(0.7, 2)).toBe(higher);
-    for (const clip of [low, high, higher]) expect(SETTINGS).toContain(clip);
+  it("is done by hand where the window can be reached, and on the long shovel where it can't, each height in its own way", () => {
+    const settings = [...BY_HAND, ...LIFTED].map((over) => found(windowAt(over)).setting);
+    expect(new Set(settings).size).toBe(WAYS_IN.length);
+    expect(settings.map(isLifted)).toEqual([...BY_HAND.map(() => false), ...LIFTED.map(() => true)]);
+    // Whoever has the shovel on their right stands to the left of the window, for its end to come before the middle of that.
+    for (const { aside } of settings.filter(isLifted)) expect(aside).toBeGreaterThan(0);
   });
 
-  it("is held up from where the relic is clear of what stands there too, not the hands' reach away", () => {
-    const window = windowAt(2.8);
-    expect(apart(found(window, roomFrom(window, 1, 1.6)).stands, window)).toBeGreaterThan(1.59);
-    expect(wayInto(window, roomFrom(window, 1, NOWHERE_NEAR))).toBeNull();
-    // By hand it goes in however little room there is for it before the window.
-    const low = windowAt(0.7);
-    expect(found(low, roomFrom(low, 1, NOWHERE_NEAR)).setting.clip).not.toBe(found(window, roomFrom(window, 1)).setting.clip);
+  it("can't be done where no hand reaches and there is no such shovel, nor higher than one gets with it", () => {
+    for (const over of LIFTED) expect(settingFor(windowAt(over, null))).toBeNull();
+    for (const over of BY_HAND) expect(settingFor(windowAt(over, null))).toBe(settingFor(windowAt(over)));
+    expect(settingFor(windowAt(4))).toBeNull();
   });
 
-  it.each([0.7, 1.1])("has it set down on the window's edge by hand, and only then pushed in, %f m over the ground", (over) => {
+  it.each(BY_HAND)("has it set down on the window's edge by hand, and only then pushed in, %f m over the ground", (over) => {
     const onItsWay = looksInto(windowAt(over)).flatMap(({ setIn }) => setIn ?? []);
     expect(onItsWay[0]).toMatchObject({ risen: 0, share: 0 });
     expect(onItsWay.at(-1)).toMatchObject({ risen: 1, share: 1, clears: 0 });
@@ -69,23 +66,29 @@ describe("setting a relic into its window", () => {
     }
   });
 
-  it("has it come up first where no hand reaches, then go in clear of the window's edge, and be set down there at last", () => {
-    const onItsWay = looksInto(windowAt(2.8)).flatMap(({ setIn }) => setIn ?? []);
-    expect(onItsWay[0]).toMatchObject({ risen: 0, share: 0 });
-    expect(onItsWay.at(-1)!.share).toBe(1);
-    expect(onItsWay.at(-1)!.clears).toBeLessThan(onItsWay[0]!.clears);
-    for (const [index, now] of onItsWay.entries()) {
-      const before = onItsWay[index - 1] ?? now;
-      expect(now.risen).toBeGreaterThanOrEqual(before.risen);
-      expect(now.share).toBeGreaterThanOrEqual(before.share);
-      if (now.share > 0.1) expect(now.risen).toBeGreaterThan(0.95);
-      if (now.share < 1) expect(now.clears).toBe(onItsWay[0]!.clears);
+  it.each(LIFTED)("has it lie on the shovel's board all the way in, %f m over the ground, until the board is drawn out from under it", (over) => {
+    const window = windowAt(over);
+    const looks = looksInto(window);
+    const [first, last] = [looks[0]!, looks.at(-1)!];
+    expect([first.setIn!.share, first.reaches!.share, last.reaches!.share]).toEqual([0, 0, 0]);
+    // The board has its middle so far ahead of its pin, so this is how far the pin is from under the relic.
+    const ahead = found(window).setting.board!(0).juts - first.setIn!.juts;
+    expect(ahead).toBeCloseTo(0);
+    const drawnFrom = looks.findIndex(({ setIn, seconds }) => setIn && setIn.juts === 0 && found(window).setting.board!(seconds).juts > 0);
+    expect(drawnFrom).toBeGreaterThan(0);
+    for (const { setIn, reaches, seconds } of looks.slice(0, drawnFrom)) {
+      const board = found(window).setting.board!(seconds);
+      expect([setIn!.share, setIn!.juts, setIn!.clears]).toEqual([reaches!.share, board.juts, board.clears]);
+      expect(reaches!.height).toBeCloseTo(window.height + setIn!.clears);
     }
+    // It never sinks through the board onto the floor before that is on its way out.
+    for (const { setIn, seconds } of looks.slice(drawnFrom)) if (setIn) expect(setIn.clears).toBeLessThanOrEqual(found(window).setting.board!(seconds).clears + ROUNDING);
+    expect(looks.findLast(({ setIn }) => setIn)!.setIn!.clears).toBeLessThan(0.01);
   });
 
-  it.each([0.7, 1.1, 2.8])("leaves nobody with it in their arms from the very moment it stands there, %f m over the ground", (over) => {
+  it.each([...BY_HAND, ...LIFTED])("leaves nobody with it from the very moment it stands there, %f m over the ground", (over) => {
     const window = windowAt(over);
-    const { setting } = found(window, roomFrom(window, 0));
+    const { setting } = found(window);
     const looks = looksInto(window);
     for (const { seconds, setIn, pose } of looks) expect([setIn === undefined, pose.loaded === false]).toEqual([isInAfter(setting, seconds), isInAfter(setting, seconds)]);
     expect(looks.at(-1)!.pose.at).toBe(1);

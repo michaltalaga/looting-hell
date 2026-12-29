@@ -1,15 +1,18 @@
 import type { Marker } from "./cemetery";
 import type { Doing } from "./gathering";
 
+/** What somebody carries that takes both hands and is set up again where it is to stand: what marks a grave, or the long shovel a relic is lifted into its window with. */
+export type Burden = Marker | "peel";
+
 /** How a figure shows what a fighter does. */
 export interface Pose {
   /** The clip it plays, over and over. */
   readonly clip: string;
   /** Whether what it holds shows: hands busy with something else have put it down. */
   readonly holds: boolean;
-  /** What marks a grave, carried in place of what they hold. */
-  readonly bears?: Marker;
-  /** Whether both their arms are round what their figure brings. */
+  /** What they carry in place of what they hold. */
+  readonly bears?: Burden;
+  /** Whether they have what their figure brings: in both arms, or on the board of the long shovel where they bear that. */
   readonly loaded?: boolean;
   /** How high its floor is, in metres, such as a bed's. */
   readonly raised: number;

@@ -63,10 +63,6 @@ def moves(body: Body) -> dict[str, Move]:
     def held(at: float, down: float = 0.0, ahead: float = 0.0, **posture: Any) -> Moment:
         return in_palms(edges(at, (0, HANG - down, BEFORE + ahead), 0, wide=wide, **posture))
 
-    def offered(at: float, wider: float) -> Moment:
-        """Both hands up, open, with nothing between them any more."""
-        return in_palms(edges(at, (0, HANG + 0.50, BEFORE), 0, wide=wide * wider, hips=(0, 0, 0.02), hips_turn=(0, -4, 0), chest=(0, -12, 0), head=(0, -26, 0)))
-
     carried = held(0, hips=(0, -0.04, 0), hips_turn=(0, -4, 0), chest=(0, -7, 0), head=(0, 4, 0))
     how: dict[str, Any] = {"one_hand": True, "blade": False, "closed": CLOSED}
     return {
@@ -109,28 +105,9 @@ def moves(body: Body) -> dict[str, Move]:
             **how,
         ),
         **{f"set-in-{name}": Move(set_in(*window), "idle", seconds=3.7, still=True, follows=0, loops=False, keeps_head=0.4, **how) for name, window in WINDOWS.items()},
-        # Too high for anybody: offered up in both hands, which open, and stay up while it rises by itself.
-        "offer-up": Move(
-            (
-                carried,
-                held(0.45, 0.06, -0.02, hips=(0, -0.10, -0.02), hips_turn=(0, 4, 0), chest=(0, 4, 0), head=(0, 6, 0)),
-                held(1.20, -0.50, 0.02, hips=(0, 0, 0.02), hips_turn=(0, -4, 0), chest=(0, -10, 0), head=(0, -14, 0)),
-                held(1.60, -0.52, 0.02, hips=(0, 0, 0.02), hips_turn=(0, -4, 0), chest=(0, -11, 0), head=(0, -20, 0)),
-                offered(2.00, 1.25),
-                offered(3.60, 1.35),
-                replace(held(4.6), **LETS_GO),
-            ),
-            "idle",
-            seconds=4.6,
-            still=True,
-            follows=0,
-            loops=False,
-            keeps_head=0.4,
-            **how,
-        ),
     }
 
 
 IN_BATTLE = ("carry", "carry-walk", "carry-run", "carry-hit")
-AFTERWARDS = ("carry", "carry-walk", "carry-throw", "set-in-low", "set-in-high", "offer-up")
+AFTERWARDS = ("carry", "carry-walk", "carry-throw", "set-in-low", "set-in-high")
 """Which of them are played where, as each file of moves holds only what is played there."""

@@ -18,10 +18,12 @@ export interface Stance extends Standing {
   readonly left?: Left;
   /** The ladder they are on, or whose loft they are on. */
   readonly loft?: Ladder;
-  /** Where what they bear stands upright, and how far it is on its way there from their hands, from 0 to 1. */
-  readonly setUp?: Standing & { readonly share: number };
-  /** Where what they bring in both arms is to stand, and how far it is on its way there. */
+  /** Where what they bear stands upright, how deep in the earth, in metres, and how far it is on its way there from their hands, from 0 to 1. */
+  readonly setUp?: Standing & { readonly share: number; readonly deep?: number };
+  /** Where what they bring is to stand, and how far it is on its way there. */
   readonly setIn?: SetIn;
+  /** Where the end of the long shovel they bear is to be, how high in the world, and how nearly it is there from where their hands have it, from 0 to 1. */
+  readonly reaches?: Standing & { readonly height: number; readonly share: number };
 }
 
 /** A stretch of what somebody does: how many seconds it takes, and how they are at each of them. */
