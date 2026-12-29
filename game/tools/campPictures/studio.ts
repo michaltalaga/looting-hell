@@ -1,6 +1,6 @@
 // The page bake.ts takes the pictures of fighters, their weapons and relics on, with the game's own studio.
 
-import { drawnArt, pixelArt, smoothArt, webglCampPictures } from "../../src/composition/campIn3D";
+import { pixelArt, smoothArt, webglCampPictures } from "../../src/composition/campIn3D";
 import { campLooks } from "../../src/composition/campLooks";
 import { artOf } from "../../src/composition/campStyles";
 import { everyCampPicture } from "../../src/composition/everyCampPicture";
@@ -38,7 +38,7 @@ let open: { readonly look: DrawnLook; readonly studio: ReturnType<typeof webglCa
 function studioIn(look: DrawnLook): ReturnType<typeof webglCampPictures> {
   if (open?.look !== look) {
     open?.studio.rest();
-    open = { look, studio: webglCampPictures(read, artOf(look)({ smoothArt, pixelArt, drawnArt })) };
+    open = { look, studio: webglCampPictures(read, artOf(look)({ smoothArt, pixelArt })) };
   }
   return open.studio;
 }

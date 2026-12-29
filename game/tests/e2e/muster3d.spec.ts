@@ -85,7 +85,7 @@ test("the band stands before the gate, and whoever is clicked steps forward, and
 
 test("in pixel art too, whoever goes stands in the light and whoever stays in the dark, and all who go in one line", async ({ page }) => {
   await startGame(page);
-  await chooseLook(page, "pixel-3");
+  await chooseLook(page, "pixel-2");
   await takeMission(page, "Plunder the sunken farm");
   await expect(musterView(page)).toHaveAttribute("data-state", "ready", DRAWN);
   // Two dressed alike, so only the light tells them apart.

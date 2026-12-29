@@ -13,12 +13,10 @@ const LOOKS: DressedLooks = {
 };
 /** Creatures and whoever else no wardrobe dresses, as ordinary 3D and as pixel art draw them. */
 export const WHOLE_FIGURES = { smooth: wholeFigures(WHOLE_FOR_3D), pixel: wholeFigures(WHOLE_FOR_PIXELS) } as const;
-const SMOOTH = firstOf(dressedFigures(DRESSED_MODELS.smooth, LOOKS), WHOLE_FIGURES.smooth);
-/** What dressed figures and creatures are drawn as: in ordinary 3D, in pixel art, and as an AI drew them on their models for ordinary 3D, which stand in for those not drawn yet. */
+/** What dressed figures and creatures are drawn as: in ordinary 3D and in pixel art. */
 export const FIGURE_SETS = {
-  smooth: SMOOTH,
+  smooth: firstOf(dressedFigures(DRESSED_MODELS.smooth, LOOKS), WHOLE_FIGURES.smooth),
   pixel: firstOf(dressedFigures(DRESSED_MODELS.sculpted, LOOKS), WHOLE_FIGURES.pixel),
-  drawn: firstOf(dressedFigures(DRESSED_MODELS.drawn, LOOKS), SMOOTH),
 } as const;
 /** One of those, by its name. */
 export type FigureSet = keyof typeof FIGURE_SETS;

@@ -2,19 +2,12 @@ import type { Color3, Color4, Mesh } from "@babylonjs/core";
 import type { Colour } from "../../space/colour";
 import { WHITE } from "../../space/colour";
 import type { Place } from "../../space/matrix";
-import { Matrix, spotIn } from "../../space/matrix";
-import type { Vector3 } from "../../space/vector3";
 import { showing } from "./bakedRows";
 import { keepsOwnPlaces } from "./ownPlaces";
 
 const FLOATS_PER_MATRIX = 16;
 /** A mesh whose corners are moved by baked rows is as made in the first one, unless it is said which to show. */
 const AS_MADE = showing(0);
-/** Which batch fills a mesh's instances. */
-const BATCHES = new WeakMap<Mesh, InstanceBatch>();
-
-/** Where the first of a batched mesh's instances stands now; null where there is none. */
-export const firstStandsAt = (mesh: Mesh): Vector3 | null => BATCHES.get(mesh)?.first ?? null;
 
 /** One mesh's thin instances, refilled every frame into buffers that grow when they must. */
 export class InstanceBatch {
@@ -26,17 +19,12 @@ export class InstanceBatch {
 
   constructor(mesh: Mesh, carries: { readonly colours: boolean; readonly settings: boolean }) {
     this.mesh = mesh;
-    BATCHES.set(mesh, this);
     keepsOwnPlaces(mesh);
     // Batched meshes are always drawn, so their bounds are never needed.
     mesh.doNotSyncBoundingInfo = true;
     mesh.alwaysSelectAsActiveMesh = true;
     if (carries.colours) this.colours = new Float32Array(0);
     if (carries.settings) this.settings = new Float32Array(0);
-  }
-
-  get first(): Vector3 | null {
-    return this.count === 0 ? null : spotIn(Matrix.FromArray(this.matrices).getTranslation(), this.mesh.getWorldMatrix());
   }
 
   begin(): void {

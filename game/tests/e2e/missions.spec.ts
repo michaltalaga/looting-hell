@@ -12,7 +12,7 @@ test.use({ draws3d: false });
 /** A phone's window, less its browser's address bar. */
 const PHONE = { width: 390, height: 700 };
 /** The size of pixel art looked at: so many page pixels to an art pixel. */
-const PIXEL = 3;
+const PIXEL = 2;
 
 const cost = (page: Page) => page.getByTestId("mission-cost");
 const left = (page: Page) => page.getByTestId("mission-kept");
@@ -141,7 +141,7 @@ test("in pixel art the parchments are pixel art too, in the same pixels, and so 
 test("the parchment beside the band stays as large as it is, whatever sums the bill on it comes to", async ({ page }) => {
   await takeMission(page, "Plunder the sunken farm");
   const heights = () => page.locator(".muster-side, .quest-bill > *").evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().height));
-  for (const look of ["3d", `pixel-${PIXEL}`, "drawn"]) {
+  for (const look of ["3d", `pixel-${PIXEL}`]) {
     await chooseLook(page, look);
     await expect(page.locator(".quest-notice canvas")).toHaveCount(look === "3d" ? 0 : 2);
     await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loaded");

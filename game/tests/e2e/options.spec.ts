@@ -36,7 +36,7 @@ test("how fast fighters move in battle is chosen on the title screen or in the c
 test("the look of the game is chosen on the title screen or in the camp, and is the same in both", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("menuitem", { name: "Options" }).click();
-  await expect(looks(page).getByRole("button")).toHaveText(["3D", "Pixel 2", "Pixel 3", "Drawn"]);
+  await expect(looks(page).getByRole("button")).toHaveText(["3D", "Pixel 2"]);
   await expect(chosen(looks(page))).toHaveText("3D");
   await looks(page).getByRole("button", { name: "Pixel 2", exact: true }).click();
   await expect(chosen(looks(page))).toHaveText("Pixel 2");
@@ -49,11 +49,11 @@ test("the look of the game is chosen on the title screen or in the camp, and is 
   await expectReadable(looks(options).locator(".look-card-name"));
   await expect(options).toHaveScreenshot("options.png", KIT_LAYOUT);
   await page.keyboard.press("Escape");
-  await chooseLook(page, "pixel-3");
+  await chooseLook(page, "3d");
 
   await page.goto("/");
   await page.getByRole("menuitem", { name: "Options" }).click();
-  await expect(chosen(looks(page))).toHaveText("Pixel 3");
+  await expect(chosen(looks(page))).toHaveText("3D");
 });
 
 /** The strokes of a volume's tally that are to be seen, in ink or in pixel art. */
@@ -94,7 +94,7 @@ test("a volume is counted up to the stroke that is clicked, dragged to or reache
   const inCamp = options.getByRole("slider", { name: "Music" });
   await expect(inCamp).toHaveValue("100");
   await countUpTo(inCamp, [1, 7, 20]);
-  await options.locator('[data-look="pixel-3"]').click();
+  await options.locator('[data-look="pixel-2"]').click();
   await countUpTo(inCamp, [20, 11, 1]);
 
   const place = (await inCamp.boundingBox())!;
@@ -139,16 +139,14 @@ const pixelsOf = (element: Locator) =>
     return [width / picture.naturalWidth, height / picture.naturalHeight];
   });
 
-/** The looks in pixel art, each with how many page pixels one of its own is wide. */
-const PIXEL_LOOKS = [["pixel-2", 2], ["pixel-3", 3]] as const;
+/** How many page pixels one of the game's own is wide in pixel art. */
+const PIXEL = 2;
 
 test("in pixel art the icons of gold and of the options are in pixels as large as the game's, and in 3D they are painted", async ({ page }) => {
   await startGame(page);
   const icons = [page.getByRole("img", { name: "gold" }), page.getByRole("button", { name: "Options" }).locator(".painted-icon")];
-  for (const [look, size] of PIXEL_LOOKS) {
-    await chooseLook(page, look);
-    for (const icon of icons) expect(await pixelsOf(icon)).toEqual([size, size]);
-  }
+  await chooseLook(page, `pixel-${PIXEL}`);
+  for (const icon of icons) expect(await pixelsOf(icon)).toEqual([PIXEL, PIXEL]);
   await chooseLook(page, "3d");
   for (const icon of icons) for (const side of await pixelsOf(icon)) expect(side).toBeLessThan(0.5);
 });

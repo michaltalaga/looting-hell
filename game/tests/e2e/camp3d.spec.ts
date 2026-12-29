@@ -32,7 +32,7 @@ const DRAWN_ONCE = 8;
 /** What lights up under the mouse is at least so many times as bright as before, all in all. */
 const LIT_UP = 1.2;
 /** The size of pixel art looked at: so many page pixels to an art pixel. */
-const PIXEL = 3;
+const PIXEL = 2;
 /** A spot on the road with nobody on it. */
 const BARE = { x: 480, y: 420 };
 /** The picture's corner, where nothing stands wherever the player looks from. */

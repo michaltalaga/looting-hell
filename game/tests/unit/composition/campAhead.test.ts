@@ -13,7 +13,7 @@ describe("a camp's models fetched ahead", () => {
     const leaderIn = (last: string | null) => new CampStyles(campStyles({ read: unread }), composeOptions({ read: () => last, write: () => undefined }).look).chosen.looks.lookFor("mad-megs-mob").figureOf({ recruitId: "leader" })?.body;
     expect(leaderIn(null)).toBeDefined();
     expect(leaderIn("3d")).toBe(leaderIn(null));
-    expect(leaderIn("pixel-3")).not.toBe(leaderIn(null));
+    expect(leaderIn("pixel-2")).not.toBe(leaderIn(null));
   });
 
   it("are the place's and the band's own, each once, and nobody else's", () => {

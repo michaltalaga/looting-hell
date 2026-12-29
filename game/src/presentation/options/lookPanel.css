@@ -1,4 +1,4 @@
-/* The looks in the options: small cards side by side, each a picture with its name under it. */
+/* The looks in the options: cards in a row, as wide as each other, each a picture with its name under it. */
 .look-panel {
   text-align: left;
 }
@@ -21,12 +21,12 @@
   text-align: center;
   white-space: nowrap;
 }
-/* The same fighter standing in camp. */
+/* The same fighter standing in camp. The pictures are a little wider than any card, 160 by 100, so that one shown at its own size fills it. */
 .look-panel .look-picture {
   aspect-ratio: 8 / 5;
   object-fit: cover;
   /* Heads rather than hems. */
-  object-position: 50% 30%;
+  object-position: 50% 10%;
 }
 /* At its own size, so that the pixels are seen as large as they will be. */
 .look-panel [data-look^="pixel"] .look-picture {

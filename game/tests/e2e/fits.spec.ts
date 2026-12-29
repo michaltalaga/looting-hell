@@ -101,7 +101,7 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await expectToFit(page, "the ledger");
     await missions(page);
     await expectToFit(page, "the missions");
-    for (const look of ["3d", "pixel-3"]) {
+    for (const look of ["3d", "pixel-2"]) {
       await chooseLook(page, look);
       for (const name of await page.locator("[data-mission] h2").allTextContents()) {
         await expect(await readMission(page, name)).toBeInViewport(WHOLE);
@@ -116,7 +116,7 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await startGame(page, warband);
     await hellMap(page);
     const map = mapInFront(page);
-    for (const look of ["3d", "pixel-3"]) {
+    for (const look of ["3d", "pixel-2"]) {
       await chooseLook(page, look);
       await expect(map.locator(".hell-map-sheet.in-pixels")).toHaveCount(look === "3d" ? 0 : 1);
       const sights = map.locator("[data-level], [data-district], [data-below]");

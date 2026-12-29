@@ -1,7 +1,6 @@
 import type { HellLight } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { HELL_DAY, HELL_DUSK, HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import type { TilesOf } from "../presentation/battle/babylon/boardGround";
-import { drawnForTheViewer } from "../presentation/battle/babylon/drawnFighters";
 import { litForTheViewer } from "../presentation/battle/babylon/fighterLight";
 import { HELL_BEYOND } from "../presentation/battle/babylon/pixel/pixelBeyond";
 import { PixelFires } from "../presentation/battle/babylon/pixel/pixelFires";
@@ -22,7 +21,6 @@ import { boardLooks } from "./boardLooks";
 import { FIGURE_SETS } from "./figureSets";
 import type { FigureSet } from "./figureSets";
 import { GAME_LOOKS } from "./gameLooks";
-import { DRAWN_SQUARES } from "./pixelSizes";
 import { PORTRAITS, STAND_IN_FIGURE, THEME, WEAPON_ICONS } from "./theme";
 import { weaponIconName } from "./weaponIcons";
 
@@ -30,9 +28,7 @@ import { weaponIconName } from "./weaponIcons";
 export type Mood = "grimdark" | "bright";
 
 /** The smooth 3D look's board, cut out along its cells and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. */
-const adriftInHell = (light: HellLight, tilesOf: TilesOf, fighterLight = litForTheViewer): Setting3D => ({ ground: slabGround(tilesOf), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight });
-/** The same in squares, for fighters that an AI drew. */
-const drawnInHell = (light: HellLight, tilesOf: TilesOf): Setting3D => adriftInHell({ ...light, grade: { ...light.grade, squares: DRAWN_SQUARES } }, tilesOf, drawnForTheViewer);
+const adriftInHell = (light: HellLight, tilesOf: TilesOf): Setting3D => ({ ground: slabGround(tilesOf), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight: litForTheViewer });
 /** And the board of the pixel looks, in the smoke of the same hell. */
 const pixelsInHell = (tilesOf: TilesOf): PixelSetting => ({ beyond: HELL_BEYOND, sunFor, ground: pixelSlab(tilesOf), fires: (scene, materials) => new PixelFires(scene, materials) });
 
@@ -59,7 +55,7 @@ export function looksByMood(sources: LookSources, opening: OpeningSight, how: Bo
 
 /** The looks of a battle, each drawing the figures made for it. In ordinary 3D the scenery is the one made grim, as the figures are. */
 function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, { lens, tilesOf = smallTiles }: BoardDrawing): readonly BoardLook[] {
-  return boardLooks(sources, { setting: adriftInHell(light, tilesOf), pixelSetting: pixelsInHell(tilesOf), drawnSetting: drawnInHell(light, tilesOf), sights, lens, smoothModels: grimScenery })
+  return boardLooks(sources, { setting: adriftInHell(light, tilesOf), pixelSetting: pixelsInHell(tilesOf), sights, lens, smoothModels: grimScenery })
     .map((look) => drawing(look, FIGURES_IN.get(look.id) ?? "pixel"));
 }
 

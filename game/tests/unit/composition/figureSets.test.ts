@@ -44,7 +44,7 @@ describe("the figures of every look", () => {
   });
 });
 
-describe.each([["ordinary 3D", FIGURE_SETS.smooth], ["pixel art", FIGURE_SETS.pixel], ["the look with drawings", FIGURE_SETS.drawn]] as const)("the figures made for %s", (_look, figureOf) => {
+describe.each([["ordinary 3D", FIGURE_SETS.smooth], ["pixel art", FIGURE_SETS.pixel]] as const)("the figures made for %s", (_look, figureOf) => {
   const { scene, library } = sceneOfModels(afterAll);
   const crowd = new FighterCrowd(new BabylonFigures(scene, library));
   afterAll(() => crowd.dispose());

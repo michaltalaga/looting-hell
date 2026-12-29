@@ -17,7 +17,6 @@ import type { OpenableGround } from "./groundOpenings";
 import { LightShafts, softShaft } from "./lightShaft";
 import { PickedRing } from "./rings";
 import { roadGround } from "./roadGround";
-import type { SmoothStyle } from "./smoothDress";
 import { smoothDress } from "./smoothDress";
 import { SoftDust } from "./softDust";
 import { softVapour, VapourSheet } from "./vapour";
@@ -54,7 +53,7 @@ interface Lights {
 }
 
 /** The camp in ordinary 3D, at dusk, lit by the gate's fire. */
-export const smoothCamp = (style: SmoothStyle): CampDrawingMaker => (scene, place) => new SmoothCamp(scene, place, style);
+export const smoothCamp: CampDrawingMaker = (scene, place) => new SmoothCamp(scene, place);
 
 class SmoothCamp implements CampDrawing {
   readonly fighters: FighterLight;
@@ -79,7 +78,7 @@ class SmoothCamp implements CampDrawing {
   private stirred = false;
   private sinceShadows = 0;
 
-  constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace, style: SmoothStyle) {
+  constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace) {
     this.scene = scene;
     this.eye = new EyeCamera(scene, viewer);
     const { camera } = this.eye;
@@ -88,7 +87,7 @@ class SmoothCamp implements CampDrawing {
     scene.fogMode = Scene.FOGMODE_EXP2;
     scene.fogDensity = HAZE.thickness;
     scene.fogColor = Color3.FromHexString(HAZE.colour).toLinearSpace();
-    gradePicture(scene, camera, { ...CAMP_GRADE, squares: style.squares }, true);
+    gradePicture(scene, camera, CAMP_GRADE, true);
     this.lampAt = engineVector(lamp);
     this.daylight = daylight;
     this.lights = this.light(engineVector(throat), this.lampAt.clone());
@@ -98,7 +97,7 @@ class SmoothCamp implements CampDrawing {
     this.ground = roadGround(scene, plan);
     const spot = softSpot(scene);
     fillAir(scene, spot, engineVector(throat).add(EMBERS_FROM));
-    ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, camera, spot, style));
+    ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, camera, spot));
     this.picked = new PickedRing(scene);
     this.falling = new LightShafts(scene, viewer, softShaft(scene));
     this.rising = new VapourSheet(scene, viewer, softVapour(scene));

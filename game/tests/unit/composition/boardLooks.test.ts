@@ -32,19 +32,19 @@ function engineOnPage(): NullEngine {
 }
 
 describe("the hex battle's looks", () => {
-  it("are the smooth 3D first, then pixel art in two sizes, each with a picture", () => {
-    expect(looks.map((look) => look.id)).toEqual(["3d", "pixel-2", "pixel-3"]);
+  it("are the smooth 3D first, then pixel art, each with a picture", () => {
+    expect(looks.map((look) => look.id)).toEqual(["3d", "pixel-2"]);
     for (const look of looks) expect(look.picture, look.id).toContain(`/${look.id}.webp`);
   });
 
   it("say how wide the squares of their picture are, the smooth one none, so that what lies over the board is drawn in the same", () => {
-    expect(boardLooks(SOURCES, { ...CHOICES, drawnSetting: setting }).map(({ id, squares }) => [id, squares])).toEqual([["3d", undefined], ["pixel-2", 2], ["pixel-3", 3], ["drawn", 2]]);
+    expect(looks.map(({ id, squares }) => [id, squares])).toEqual([["3d", undefined], ["pixel-2", 2]]);
   });
 
   it("see depth with perspective, as the camp does, unless a page asks for parallel rays", () => {
     const holdsStill = (lens?: PixelLens) => {
       const engine = engineOnPage();
-      const stage = boardLookIn(boardLooks(SOURCES, { ...CHOICES, lens }), { id: "pixel-3" }).stage(new BabylonCanvas(engine)) as BattleStage;
+      const stage = boardLookIn(boardLooks(SOURCES, { ...CHOICES, lens }), { id: "pixel-2" }).stage(new BabylonCanvas(engine)) as BattleStage;
       const seen = (stage["engine"] as PixelBoard).canvas.camera["lens"].holdsStill;
       stage.dispose();
       engine.dispose();

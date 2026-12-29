@@ -1,6 +1,6 @@
 import type { MissionCardModel } from "../../../application/view/missionCardModel";
 import { rgbOf } from "../../picture";
-import { goldPicture } from "../paintedIcons";
+import { GOLD_PICTURES } from "../paintedIcons";
 import { layPicture } from "./layPicture";
 import type { MissionPictures, SheetStrip } from "../../board/missionBoardView";
 import { pixelled } from "./pixels";
@@ -40,7 +40,7 @@ const FROM_AFAR: Unwritten = {
   nail: { down: 9, size: 6 },
   name: { margin: 9, size: 21, step: 20, colour: "#1c110b" },
   prize: { margin: 9, size: 16, step: 17, colour: "#8f2616" },
-  sign: { picture: goldPicture("pixel-3"), high: 13, gap: 2 },
+  sign: { picture: GOLD_PICTURES.fromAfar, high: 13, gap: 2 },
 };
 
 /** The sheets as pixel art, in the same pixels as the picture of the camp behind them: parchment and prints brought to a few colours, hung straight, since a pixel lies in rows. */
@@ -56,7 +56,7 @@ export class PixelSheets implements SheetDrawing {
     this.pixelSize = pixelSize;
   }
 
-  /** With how large its pixels are, as not every look that has such sheets is pixel art all over. */
+  /** With how large its pixels are. */
   mark(sheet: HTMLElement): () => void {
     sheet.classList.add("in-pixels");
     sheet.style.setProperty("--pixel", `${this.pixelSize}px`);

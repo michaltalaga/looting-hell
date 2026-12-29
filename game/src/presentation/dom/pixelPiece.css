@@ -2,9 +2,6 @@
 :root[data-game-look="pixel-2"] {
   --art-pixel: 2;
 }
-:root[data-game-look="pixel-3"] {
-  --art-pixel: 3;
-}
 /* A sheet of the UI kit in the game's own pixels, under what is written on it. */
 .pixel-sheet {
   position: absolute;

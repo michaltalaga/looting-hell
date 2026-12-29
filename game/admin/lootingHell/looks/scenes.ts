@@ -19,7 +19,6 @@ import { outfitOf } from "../wardrobe/outfit.ts";
 import { BUILDING_MOVES } from "./buildingMoves.ts";
 import { liquidsOf } from "./liquids.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
-import { DRAWN_MODELS } from "./otherModels/drawnModels.ts";
 import type { OtherModels, OwnedFigureShown } from "./otherModels/otherModels.ts";
 import { figureInPixels, SCULPTED_MODELS } from "./otherModels/sculptedModels.ts";
 import type { PixelFigures } from "./pixelFigures.ts";
@@ -29,7 +28,7 @@ import type { Describe, OtherScene, Scene } from "./scene.ts";
 export type { Describe, Scene } from "./scene.ts";
 
 /** The models besides the best that dressed figures may be shown from: one more is a line here. */
-const OTHER_MODELS: readonly OtherModels[] = [SCULPTED_MODELS, DRAWN_MODELS];
+const OTHER_MODELS: readonly OtherModels[] = [SCULPTED_MODELS];
 
 const nothing = (note: string): Scene => ({ figures: [], notes: [note] });
 const NOT_MADE = nothing("No model yet: generate it.");

@@ -4,7 +4,7 @@ import type { PaintTools, SheetDrawing } from "../presentation/dom/board/sheetDr
 import { SmoothSheets } from "../presentation/dom/board/sheetDrawing";
 import { GAME_LOOKS } from "./gameLooks";
 
-/** How the missions' sheets are drawn in the look the player has chosen for the game: as pixel art in its own pixels where the picture is made of squares, or else as they were painted. */
+/** How the missions' sheets are drawn in the look the player has chosen for the game: in the same pixels where that is pixel art, or else as they were painted. */
 export function missionSheets(look: GameLook, tools: PaintTools): () => SheetDrawing {
   const smooth = new SmoothSheets(tools);
   const inPixels = new Map(GAME_LOOKS.flatMap((each) => (each.manner === "3d" ? [] : [[each.id, new PixelSheets(tools, each.squares)] as const])));

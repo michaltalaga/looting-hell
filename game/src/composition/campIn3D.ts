@@ -18,7 +18,7 @@ import { pageView } from "../presentation/dom/ui/pageView";
 import { musterAtGate } from "../presentation/muster/musterAtGate";
 import type { MusterViewMaker } from "../presentation/muster/musterView";
 
-export { drawnArt, pixelArt, smoothArt } from "../presentation/camp/babylon/campArt";
+export { pixelArt, smoothArt } from "../presentation/camp/babylon/campArt";
 
 /** What the camp, and a view before the gate of Hell, is drawn with. */
 const drawnWith = (models: ModelSource, drawn: CampDrawingMaker): CampDrawnWith => ({

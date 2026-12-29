@@ -12,10 +12,6 @@
   --planks-wide: 800px;
   --planks-drawn: pixelated;
 }
-:root[data-game-look="pixel-3"] .on-board.on-board.on-board {
-  --planks: url("./board/board-pixel-3.webp");
-  --planks-wide: 798px;
-}
 .kit-note .in-kit .card.on-board {
   gap: var(--scrap-gap);
   padding: 12px 14px 14px;

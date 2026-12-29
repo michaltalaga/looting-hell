@@ -16,7 +16,7 @@ export interface Scene {
   readonly notes: readonly string[];
 }
 
-/** A scene from other models than the best: in pixel art, or drawn. */
+/** A scene from other models than the best, such as in pixel art. */
 export interface OtherScene {
   readonly figures: readonly Figure[];
   /** Said while some of the figures still show as they were, as they are being made as they are now. */
