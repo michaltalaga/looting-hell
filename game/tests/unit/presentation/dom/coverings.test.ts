@@ -25,6 +25,19 @@ describe("what covers a thing in the picture", () => {
     expect(covering.style.display).toBe("none");
   });
 
+  it("has its light round a part of it where that alone lights up, and all over it again after", () => {
+    const covering = document.createElement("div");
+    const all = [{ x: 10, y: 20 }, { x: 110, y: 20 }, { x: 110, y: 120 }, { x: 10, y: 120 }];
+    const lit = () => covering.style.getPropertyValue("--lit-part").match(/[\d.]+(?=px)/g)?.map(Number);
+    coverSpots(covering, all, [{ x: 50, y: 80 }, { x: 70, y: 80 }, { x: 60, y: 120 }]);
+    const [wide, high, x, y] = lit()!;
+    expect([x, y]).toEqual([50, 80]);
+    // Its corners are lit too.
+    expect((10 / wide!) ** 2 + (20 / high!) ** 2).toBeCloseTo(1, 1);
+    coverSpots(covering, all);
+    expect(lit()).toBeUndefined();
+  });
+
   it("lights up with its button while either is pointed at, and a click on it is one on the button", () => {
     const button = document.createElement("button");
     const clicked = vi.fn();

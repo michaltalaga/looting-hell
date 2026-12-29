@@ -102,6 +102,8 @@ class Stand:
     wide: float
     tall: float
     deep: float
+    opening: tuple[float, float, float]
+    """What it is seen through, such as a window: how wide and tall that is, and how far before the middle of the floor."""
 
 
 @dataclass(frozen=True)

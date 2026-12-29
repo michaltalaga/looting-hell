@@ -144,7 +144,7 @@
   opacity: 0;
   pointer-events: none;
 }
-.camp-figure-button:hover .plate,
+.camp-figure-button.pointed .plate,
 .camp-figure-button:focus-visible .plate,
 .camp-figure-button.selected .plate,
 .camp-figure-button.board .plate {

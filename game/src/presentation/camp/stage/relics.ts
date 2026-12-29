@@ -72,6 +72,12 @@ export class Relics {
     });
   }
 
+  /** The corners of what this relic is seen through, such as its window; none once it is gone. */
+  openingOf({ name }: SeenRelic): readonly Vector3[] {
+    const kept = this.kept.find((each) => nameOf(each) === name);
+    return (kept && this.buildings.standsIn(kept.building)[kept.place]?.opening) ?? [];
+  }
+
   /** Has each relic be in its place, once the building stands whole there; it is out of the way while that is put up, or comes down. */
   put(): void {
     const outside = this.lastOf(this.out);

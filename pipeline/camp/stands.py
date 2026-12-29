@@ -1,8 +1,9 @@
 """Where the game may stand things in a camp's model, such as the relics a band keeps.
 
 Written into the model itself, as `stands` in its node's glTF extras: for each place, in the order they are filled, the
-middle of the floor there (x, y and z on the model's axes) and how wide, tall and deep a thing may be, all in metres.
-What is put there is the game's (`game/src/presentation/camp/babylon/stage/relics.ts`).
+middle of the floor there (x, y and z on the model's axes), how wide, tall and deep a thing may be, and the opening it is
+seen through: how wide and tall that is and how far before the middle of the floor, all in metres.
+What is put there is the game's (`game/src/presentation/camp/stage/relics.ts`).
 
 Usage: python stands.py [--to <folder>] [<name> ...]
 It writes this into models that are made already, a second or two each; `make.py` runs it for those it made.
@@ -29,7 +30,7 @@ def stands(prop: Prop) -> list[list[float]]:
         return []
     floors = prop.parts[0].but(points=np.array([place.at for place in prop.places], np.float32), clay=None)
     there = standing(replace(prop, parts=[*prop.parts, floors]))[-1].points
-    return [[round(float(size), 3) for size in (x, z, -y, place.wide, place.tall, place.deep)] for place, (x, y, z) in zip(prop.places, there)]
+    return [[round(float(size), 3) for size in (x, z, -y, place.wide, place.tall, place.deep, *place.opening)] for place, (x, y, z) in zip(prop.places, there)]
 
 
 def write(names: Sequence[str], folder: Path) -> None:

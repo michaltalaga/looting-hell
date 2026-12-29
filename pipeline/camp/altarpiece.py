@@ -93,8 +93,8 @@ def case(sides: tuple[float, float], low: float, high: float, front: float, deep
 
 
 def stands_in(windows: tuple[Window, ...], front: float, deep: float) -> tuple[Stand, ...]:
-    """Where a relic stands in each of these windows, and how much room it has there."""
-    return tuple(Stand((window.x, front + deep / 2, window.floor), window.wide * 0.70, window.tall * 0.72, deep - 2 * CLEAR) for window in windows)
+    """Where a relic stands in each of these windows, how much room it has there, and the window itself."""
+    return tuple(Stand((window.x, front + deep / 2, window.floor), window.wide * 0.70, window.tall * 0.72, deep - 2 * CLEAR, (window.wide, window.tall, deep / 2)) for window in windows)
 
 
 def ledge(left: float, right: float, front: float, high: float, tall: float, seed: int, paint: str) -> list[Part]:

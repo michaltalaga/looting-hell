@@ -50,6 +50,24 @@ async function reliquary(level: number, relics: readonly string[]) {
   };
 }
 
+const lengthsIn = (style: string) => (style.match(/-?[\d.]+(?=px)/g) ?? []).map(Number);
+
+/** Where an element laid over the picture is, and how large. */
+function placeOf({ style }: HTMLElement) {
+  const [x = 0, y = 0] = lengthsIn(style.transform);
+  return { x, y, width: parseFloat(style.width), height: parseFloat(style.height) };
+}
+
+/** How large the light in a covering is, and where its middle is in that. */
+function litIn({ style }: HTMLElement) {
+  const [wide = Number.NaN, high = Number.NaN, x = Number.NaN, y = Number.NaN] = lengthsIn(style.getPropertyValue("--lit-part"));
+  return { wide: wide * 2, high: high * 2, x, y };
+}
+
+type Place = ReturnType<typeof placeOf>;
+const shared = (from: number, long: number, other: number, otherLong: number) => Math.max(0, Math.min(from + long, other + otherLong) - Math.max(from, other));
+const overlap = (one: Place, other: Place) => shared(one.x, one.width, other.x, other.width) * shared(one.y, one.height, other.y, other.height);
+
 it.each([1, 2])("tells the relics apart for whoever has come up to their building at level %i, each named with what it opens, and for nobody else", async (level) => {
   const { stage, look, buttons } = await reliquary(level, KEPT);
   look();
@@ -85,6 +103,25 @@ it("lights up the one relic that is pointed at, and a click on it picks that rel
   second!.dispatchEvent(new MouseEvent("pointerleave"));
   look();
   expect(coverings().map(({ classList }) => classList.contains("selected"))).toEqual([false, true, false]);
+});
+
+it.each([1, 2])("is pointed at anywhere in a relic's window at level %i, a far larger place than the relic, and it is the relic that lights up there", async (level) => {
+  const { stage, look, buttons, coverings } = await reliquary(level, KEPT.slice(0, 4));
+  stage.onlooker.visit("reliquary");
+  look();
+  const windows = coverings().map(placeOf);
+  expect(windows).toHaveLength(4);
+  for (const [index, window] of windows.entries()) {
+    const relic = placeOf(buttons()[index]!);
+    const { wide, high, x, y } = litIn(coverings()[index]!);
+    expect(window.width * window.height).toBeGreaterThan(relic.width * relic.height * 2);
+    expect(wide * high).toBeLessThan(window.width * window.height * 0.7);
+    // The light goes round the relic, which stands on the floor of its window and in the middle of it.
+    expect(window.x + x).toBeGreaterThan(window.x + window.width * 0.35);
+    expect(window.x + x).toBeLessThan(window.x + window.width * 0.65);
+    expect(y).toBeGreaterThan(window.height / 2);
+    for (const other of windows) if (other !== window) expect(overlap(window, other)).toBeLessThan(1);
+  }
 });
 
 it("keeps the buttons it has made for as long as nothing changes, and has none for a relic that is still on its way", async () => {

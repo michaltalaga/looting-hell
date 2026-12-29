@@ -595,7 +595,12 @@ test("the relics a band carried out of hell stand in its Reliquary once that is 
   // From near the Reliquary's surroundings are in every corner, so the mouse comes from the card.
   const beside = await atRest(card(page, "reliquary"));
   await expectToLightUp(page, "relic reliquary 0", { x: beside.x + beside.width / 2, y: beside.y + beside.height / 2 });
-  // A click on it, where the mouse is now, has its story told in place of the Reliquary's card. Escape leads back to that card, and from there to where the player came in, too far off to tell relics apart.
+  // The mouse need only be in its window, right beside the frame, for it to be lit and named.
+  const window = await placeOf(page, "relic reliquary 0");
+  await page.mouse.move(window.x + window.width * 0.1, window.y + window.height * 0.4);
+  await expect(covering(page, "relic reliquary 0")).toHaveClass(/pointed/);
+  await expect(relic.locator(".plate")).toHaveCSS("opacity", "1");
+  // A click there, where the mouse is now, has its story told in place of the Reliquary's card. Escape leads back to that card, and from there to where the player came in, too far off to tell relics apart.
   await page.mouse.down();
   await page.mouse.up();
   const story = page.locator(`[data-relic-sheet="${RELIC.id}"]`);

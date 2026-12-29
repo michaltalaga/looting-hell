@@ -26,8 +26,8 @@ export interface LaidPiece {
 export interface Covering {
   /** Has another of its kind there in its place. */
   show(piece: Piece): void;
-  /** Has it cover what lies between these spots, the thing's outermost; none while the thing can't be seen. `light`: how strong its light is, 1 for the usual. */
-  over(spots: readonly Spot[], light: number, order: number): void;
+  /** Has it cover what lies between these spots, the thing's outermost; none while the thing can't be seen. `light`: how strong its light is, 1 for the usual. `lit`: the spots of what alone lights up, where the mouse is caught by more than that. */
+  over(spots: readonly Spot[], light: number, order: number, lit?: readonly Spot[]): void;
   take(): void;
 }
 

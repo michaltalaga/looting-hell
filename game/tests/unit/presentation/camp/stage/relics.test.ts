@@ -23,6 +23,28 @@ it("shows the relics a band keeps in the building they lie in, each in a window 
   }
 });
 
+it.each([1, 2])("knows the window each is seen through at level %i, which it stands in with room to spare", async (level) => {
+  const { stage: { relics, models }, keep } = reliquary();
+  await keep(level, KEPT.slice(0, 4));
+  expect(relics.seen).toHaveLength(4);
+  for (const relic of relics.seen) {
+    const opening = relics.openingOf(relic);
+    const [foot, , otherFoot] = opening as [Vector3, Vector3, Vector3];
+    // As whoever stands right before it sees it: along its sill, and up.
+    const along = otherFoot.subtract(foot).normalize();
+    const across = (spots: readonly Vector3[]) => spots.map((spot) => Vector3.Dot(spot.subtract(foot), along));
+    const up = (spots: readonly Vector3[]) => spots.map(({ y }) => y);
+    const outline = models.outlineOf(relic.name);
+    expect(Math.min(...across(outline))).toBeGreaterThan(Math.min(...across(opening)));
+    expect(Math.max(...across(outline))).toBeLessThan(Math.max(...across(opening)));
+    expect(Math.max(...up(outline))).toBeLessThan(Math.max(...up(opening)));
+    expect(Math.min(...up(outline))).toBeCloseTo(Math.min(...up(opening)), 1);
+  }
+  const [gone] = relics.seen;
+  await keep(level, []);
+  expect(relics.openingOf(gone!)).toEqual([]);
+});
+
 it("goes by the order they came in alone, whatever they are", async () => {
   const { keep, relics } = reliquary();
   const [toe, feather] = KEPT as [string, string];

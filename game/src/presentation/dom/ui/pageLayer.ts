@@ -23,8 +23,8 @@ export class PageLayer implements Layer {
   cover(piece: Piece): Covering {
     const { element, show, take } = on(this.coverings, piece);
     return {
-      over(spots: readonly Spot[], light: number, order: number) {
-        if (!coverSpots(element, spots)) return;
+      over(spots: readonly Spot[], light: number, order: number, lit?: readonly Spot[]) {
+        if (!coverSpots(element, spots, lit)) return;
         element.style.setProperty("--light", light.toFixed(2));
         element.style.zIndex = String(order);
       },

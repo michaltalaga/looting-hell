@@ -25,6 +25,8 @@ export interface PickedAs extends Pick<Ringed, "at" | "ring"> {
   readonly isPart?: boolean;
   /** The points of it furthest out on every side: what it covers, from wherever it is seen. What the stage says of the target when left out. */
   readonly outline?: (stage: CampStage) => readonly Vector3[];
+  /** The same of what alone lights up, where the mouse is caught by more than that, as by a relic's whole window. */
+  readonly lit?: (stage: CampStage) => readonly Vector3[];
 }
 
 /** Something the player can pick: its button, and the ring that shows it picked. The thing itself is covered too, in its own outline, to be pointed at and clicked anywhere, and to light up. */
@@ -101,8 +103,8 @@ export class Pickables {
 
   /** Covers each thing where it is seen now, lit or not as the stage says, and rings what is picked, as the viewer may have come up to it or gone. */
   cover(stage: CampStage): void {
-    for (const [name, { target, isPart, over, outline }] of this.all) {
-      this.overlay.cover(over.covering, outline?.(stage) ?? stage.outlines.of(target));
+    for (const [name, { target, isPart, over, outline, lit }] of this.all) {
+      this.overlay.cover(over.covering, outline?.(stage) ?? stage.outlines.of(target), lit?.(stage));
       this.change(name, { lightsUp: stage.lightsUp(target) && (isPart === true || !this.host.isVisited(target)) });
     }
     this.ring();

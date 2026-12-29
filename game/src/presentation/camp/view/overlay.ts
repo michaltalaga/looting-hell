@@ -26,6 +26,8 @@ interface Covered {
   readonly piece: Covering;
   /** The points of the thing furthest out. */
   readonly points: readonly Vector3[];
+  /** Those of what alone lights up of it; null for all of it. */
+  readonly lit: readonly Vector3[] | null;
   readonly middle: Vector3;
 }
 
@@ -66,11 +68,11 @@ export class Overlay {
     this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot, tall: 0, wide: WIDE, sign });
   }
 
-  /** Has a piece cover all of a thing in the picture, under everything that is laid. */
-  cover(piece: Piece, points: readonly Vector3[]): void {
+  /** Has a piece cover all of a thing in the picture, under everything that is laid. `lit`: the points of what alone lights up of it, where that isn't all. */
+  cover(piece: Piece, points: readonly Vector3[], lit: readonly Vector3[] | null = null): void {
     const before = this.covered.get(piece);
-    if (before?.points === points) return;
-    this.covered.set(piece, { piece: before?.piece ?? this.layer.cover(piece), points, middle: Vector3.Middle(points) });
+    if (before?.points === points && before.lit === lit) return;
+    this.covered.set(piece, { piece: before?.piece ?? this.layer.cover(piece), points, lit, middle: Vector3.Middle(points) });
   }
 
   take(piece: Piece): void {
@@ -92,10 +94,11 @@ export class Overlay {
       const at = seen(foot);
       piece.put(sign ? hung(sign, at, width, height) : at && { spot: at, order: orderOf(ON_TOP.buttons, foot, eye), ...(tall > 0 && { size: sizeOf(at.y - (seen(foot.add(new Vector3(0, tall, 0)))?.y ?? at.y), wide) }) });
     }
-    for (const { piece, points, middle } of this.covered.values()) {
+    const allSeen = (points: readonly Vector3[]) => points.flatMap((point) => seen(point) ?? []);
+    for (const { piece, points, lit, middle } of this.covered.values()) {
       const at = seen(middle);
       const isFarOff = at !== null && (at.x < -FAR_OFF * width || at.x > (1 + FAR_OFF) * width);
-      piece.over(isFarOff ? [] : points.flatMap((point) => seen(point) ?? []), lightAt(Vector3.Distance(middle, eye.at)), orderOf(ON_TOP.coverings, middle, eye));
+      piece.over(isFarOff ? [] : allSeen(points), lightAt(Vector3.Distance(middle, eye.at)), orderOf(ON_TOP.coverings, middle, eye), lit && !isFarOff ? allSeen(lit) : undefined);
     }
   }
 }
