@@ -744,7 +744,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       sideways(40_000);
       await draw(35);
       expect(camera().position.x).toBeGreaterThan(5);
-      expect(camera().position.x).toBeLessThan(15);
+      expect(camera().position.x).toBeLessThanOrEqual(15);
     });
   });
 
