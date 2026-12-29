@@ -19,3 +19,11 @@ export function bytesOf(files: readonly AskedFile[]): number {
   const sizes = new Map(files.map(({ address, bytes }) => [address, bytes]));
   return [...sizes].reduce((sum, [address, bytes]) => sum + bytes * Math.max(1, downloads.get(address) ?? 0), 0);
 }
+
+/**
+ * Of the files that threads beside the page asked for, those that belong to what is measured since that moment, or all of them
+ * where it is 0, as nothing was left behind then. What a thread takes out of the browser's cache after it is for the screen
+ * before: that one's work goes on in the threads for as long as the machine takes (2026-12-29: villagers of the camp made a
+ * mission 2.5 MB larger in one run of CI), and what the screen measured needs, the page has asked for itself.
+ */
+export const loadedByThreads = (files: readonly AskedFile[], since: number): AskedFile[] => files.filter(({ at, downloaded }) => since === 0 || (downloaded && at >= since));

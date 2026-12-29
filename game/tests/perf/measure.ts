@@ -1,5 +1,5 @@
 import type { CDPSession, Page } from "@playwright/test";
-import { bytesOf } from "./loadedFiles.ts";
+import { bytesOf, loadedByThreads } from "./loadedFiles.ts";
 import { summarize, type Measurement } from "./measurement.ts";
 import { installFrameProbe } from "./probe/frameProbe.ts";
 import { askedFiles, speedTest } from "./probe/pageCosts.ts";
@@ -31,7 +31,7 @@ async function mainThreadTime(devTools: CDPSession): Promise<number> {
 async function bytesLoaded(page: Page): Promise<number> {
   const since = await page.evaluate(() => window.frameProbe?.loadingSince() ?? 0);
   const ofThreads = await Promise.all(page.workers().map((thread) => thread.evaluate(askedFiles)));
-  return bytesOf([...(await page.evaluate(askedFiles)), ...ofThreads.flat().filter(({ at }) => at >= since)]);
+  return bytesOf([...(await page.evaluate(askedFiles)), ...loadedByThreads(ofThreads.flat(), since)]);
 }
 
 /** What a page costs, and the shaders it made, which tell why when they are too many. */
