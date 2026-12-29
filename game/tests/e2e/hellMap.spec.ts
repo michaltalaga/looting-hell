@@ -16,6 +16,8 @@ const PHONE = { width: 390, height: 700 };
 const PIXEL = 3;
 /** So many districts the first level of hell has. */
 const DISTRICTS = 5;
+/** Where a district of the second level lies on the map's picture, and how wide that is, in its own points. */
+const [TAX_HOUSE, MAP_WIDE] = [{ x: 420, y: 390 }, 1536];
 /** How many page pixels across a district's mark is at most, with the room round it that is clicked too. */
 const LARGEST_MARK = 50;
 const CLICKED_WITHIN = 15_000;
@@ -79,6 +81,8 @@ const noteTwoMaps = (page: Page) =>
     };
     requestAnimationFrame(look);
   });
+/** The district that whoever points here would have named and lit up. */
+const pointedAt = (page: Page, x: number, y: number) => page.evaluate(([left, top]) => document.elementFromPoint(left as number, top as number)?.closest<HTMLElement>("[data-covers], [data-district]")?.dataset["covers"] ?? null, [x, y]);
 /** Fights at once with everybody, and comes home. */
 const fightAndComeHome = async (page: Page, tells = "Victory") => {
   await page.getByRole("button", { name: "Quick battle" }).click();
@@ -207,6 +211,8 @@ test("what lies deeper is told by nothing until a raid finds the way, its relic 
   await expect.poll(() => high(beingDrawn(page))).toBeGreaterThan(before * 1.3);
   // A quill sketches the level and writes its name, and nothing gives it away before; then a brush paints it, and its places are marked.
   await expect(map(page).locator(".hell-map-quill")).toBeVisible();
+  const { x, y, width } = (await beingDrawn(page).boundingBox())!;
+  expect(await pointedAt(page, x + (TAX_HOUSE.x / MAP_WIDE) * width, y + (TAX_HOUSE.y / MAP_WIDE) * width), "a place that isn't drawn yet").toBeNull();
   await expect(map(page).locator(".hell-map-brush")).toBeVisible({ timeout: DRAWN_WITHIN });
   await expect(level(page, "Dis, the Walled City")).toBeVisible();
   await expect(district(page, "Tax House")).toBeHidden();

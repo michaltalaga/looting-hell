@@ -133,7 +133,7 @@
 .hell-map-sheet .undrawn {
   visibility: hidden;
 }
-.hell-map-sheet.being-drawn :is(.covering, .hell-map-roll) {
+.hell-map-sheet.being-drawn .hell-map-roll {
   pointer-events: none;
 }
 /* The quill and the brush stand on their tips, which are at the lower left corner of their pictures. */
@@ -191,7 +191,8 @@
   --glow: rgb(255 214 150);
   cursor: var(--cursor-lit, pointer);
 }
-.hell-map-sheet .covering::before {
+/* Nobody finds a place by the mouse before it is on the map. */
+.hell-map-sheet:not(.being-drawn) .covering::before {
   pointer-events: auto;
 }
 
