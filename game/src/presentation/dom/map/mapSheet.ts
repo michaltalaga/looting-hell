@@ -29,17 +29,20 @@ export interface MapSheet {
 export function mapSheet(picture: MapPicture, drawing: SheetDrawing, { sights, below, deepest, before }: OnTheSheet): MapSheet {
   const lit = sights.flatMap(({ id, covering }) => (covering ? [{ covering, outline: picture.districts[id]?.outline ?? [] }] : []));
   const url = deepest === null ? null : picture.levels[deepest]?.url;
-  const [map, rolledUp] = [url && painted(drawing, picture, url), below && painted(drawing, picture, picture.rollUrl)];
-  const spread = el("div", { className: "hell-map-spread" }, map && map.element, el("div", { className: "coverings" }, ...lit.map(({ covering }) => covering)), ...sights.map((sight) => inItsPlace(sight, picture)));
-  if (rolledUp) below?.button.prepend(rolledUp.element);
-  const sheet = el("div", { className: "hell-map-sheet waits" }, el("div", { className: "hell-map-unrolled" }, spread), below?.button);
-  drawing.mark(sheet);
   const now = unrolledTo(deepest, picture);
   // One that has just been taken out is all rolled up, but lies there as large as it is to be.
-  const until = before ? unrolledTo(before.deepest, picture) : { foot: 0, tall: now.tall };
-  const lies = { "--across": picture.wide, "--down": picture.high, "--foot": now.foot, "--roll": now.roll, "--tall": now.tall, "--foot-before": until.foot, "--tall-before": until.tall };
+  const until = before ? unrolledTo(before.deepest, picture) : { ...now, foot: 0 };
+  const unrolls = deepest !== (before?.deepest ?? null);
+  // At the bottom of hell the last of the roll is seen to run out.
+  const roll = below?.button ?? (before && unrolls ? el("div", { className: "hell-map-roll running-out", attrs: { "aria-hidden": "true" } }) : null);
+  const [map, rolledUp] = [url && painted(drawing, picture, url), roll && painted(drawing, picture, picture.rollUrl)];
+  const spread = el("div", { className: "hell-map-spread" }, map && map.element, el("div", { className: "coverings" }, ...lit.map(({ covering }) => covering)), ...sights.map((sight) => inItsPlace(sight, picture)));
+  if (rolledUp) roll?.prepend(rolledUp.element);
+  const sheet = el("div", { className: "hell-map-sheet waits" }, el("div", { className: "hell-map-unrolled" }, spread), roll);
+  drawing.mark(sheet);
+  const lies = { "--across": picture.wide, "--down": picture.high, "--foot": now.foot, "--roll": now.roll, "--tall": now.tall, "--foot-before": until.foot, "--roll-before": until.roll, "--tall-before": until.tall };
   for (const [name, value] of Object.entries(lies)) sheet.style.setProperty(name, String(value));
-  sheet.classList.toggle("unrolls", deepest !== (before?.deepest ?? null));
+  sheet.classList.toggle("unrolls", unrolls);
   new ResizeObserver(() => {
     const scale = sheet.clientWidth / picture.wide;
     for (const { covering, outline } of lit) coverSpots(covering, outline.map(({ x, y }) => ({ x: x * scale, y: y * scale })));

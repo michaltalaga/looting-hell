@@ -161,6 +161,21 @@ describe("a pen and a brush that put on the map what is new", () => {
     expect(heard, "and once it is drawn, for what it is").toEqual(["click", "click"]);
   });
 
+  it("hears a key wherever the keyboard is, as what had it may be gone with the map before, but none once it is off the page", () => {
+    const dialog = document.body.appendChild(document.createElement("div"));
+    dialog.append(screen);
+    put();
+    dialog.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true }));
+    expect(isAllThere()).toBe(true);
+
+    const heard = vi.fn();
+    document.body.addEventListener("keydown", heard);
+    put();
+    screen.remove();
+    dialog.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true }));
+    expect(heard).toHaveBeenCalledOnce();
+  });
+
   it("goes on while a key is held that was down before", () => {
     put();
     screen.dispatchEvent(new KeyboardEvent("keydown", { repeat: true }));
@@ -190,16 +205,35 @@ describe("a pen and a brush that put on the map what is new", () => {
     expect(frames).toEqual([]);
   });
 
-  it("gets ready beforehand what is likely to come next, once", async () => {
-    vi.useFakeTimers();
-    const own = tools();
-    const hand = new PenAndBrush(own);
-    hand.prepare(PICTURE, CHANGE);
-    expect(loaded).toEqual([]);
-    vi.runAllTimers();
-    vi.useRealTimers();
-    expect(loaded).toEqual([CHANGE.is, CHANGE.was]);
-    await hand.put({ ...NEW(), drawing: new SmoothSheets(own) }).isHidden;
-    expect(loaded).toHaveLength(2);
+  describe("with something more that is likely to come next", () => {
+    const NEXT = { ...CHANGE, was: CHANGE.is, is: "river-of-blood.webp" } as const;
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it("gets it ready beforehand, once", async () => {
+      const own = tools();
+      const hand = new PenAndBrush(own);
+      hand.prepare(PICTURE, CHANGE);
+      expect(loaded).toEqual([]);
+      await vi.runAllTimersAsync();
+      expect(loaded).toEqual([CHANGE.is, CHANGE.was]);
+      await hand.put({ ...NEW(), drawing: new SmoothSheets(own) }).isHidden;
+      expect(loaded).toHaveLength(2);
+    });
+
+    it("does so only once what is being drawn is there, as nothing may move meanwhile", async () => {
+      const own = tools();
+      const hand = new PenAndBrush(own);
+      const coming = hand.put({ ...NEW(), drawing: new SmoothSheets(own) });
+      await coming.isHidden;
+      hand.prepare(PICTURE, NEXT);
+      coming.begin();
+      goOn();
+      await vi.runAllTimersAsync();
+      expect(loaded).not.toContain(NEXT.is);
+      screen.click();
+      await vi.runAllTimersAsync();
+      expect(loaded).toContain(NEXT.is);
+    });
   });
 });

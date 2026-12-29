@@ -18,26 +18,43 @@ export interface HandTools extends PaintTools {
 }
 
 const SIMPLY_THERE: Coming = { isHidden: Promise.resolve(), begin: () => undefined };
-/** What comes next is worked out only once the map has been taken out, in milliseconds: until then the page has enough to do. */
+/** What comes next is worked out only once the map has been taken out, or drawn on, and lies still, in milliseconds: it takes so long that whatever moves on the page would stop for it. */
 const ONCE_IT_LIES = 1100;
+const lyingStill = () => new Promise((resolve) => setTimeout(resolve, ONCE_IT_LIES));
 
 /** Puts on the map what the band has found out as whoever makes one does: all of it is drawn with a quill first and named, and then painted with a brush. A click or a key has it there at once. */
 export class PenAndBrush implements MapHand {
   private readonly tools: HandTools;
   /** What is ready to be drawn, by its pictures. */
   private readonly ready = new Map<string, Promise<Unfinished | null>>();
+  /** Kept once the last level begun is there; null before there was any. */
+  private lastIsThere: Promise<void> | null = null;
 
   constructor(tools: HandTools) {
     this.tools = tools;
   }
 
   prepare(picture: MapPicture, change: MapChange): void {
-    if (!this.tools.isStill()) setTimeout(() => void this.unfinished(picture, change), ONCE_IT_LIES);
+    if (!this.tools.isStill()) void this.nothingMoves().then(() => this.unfinished(picture, change)).catch(() => undefined);
   }
 
   put(what: NewOnMap): Coming {
     if (this.tools.isStill()) return SIMPLY_THERE;
-    return new LevelDrawing(what, this.tools, this.unfinished(what.picture, what.change).catch(() => null));
+    const drawing = new LevelDrawing(what, this.tools, this.unfinished(what.picture, what.change).catch(() => null));
+    return {
+      isHidden: drawing.isHidden,
+      begin: () => {
+        this.lastIsThere = drawing.isThere;
+        drawing.begin();
+      },
+    };
+  }
+
+  private async nothingMoves(): Promise<void> {
+    await lyingStill();
+    if (!this.lastIsThere) return;
+    await this.lastIsThere;
+    await lyingStill();
   }
 
   private unfinished(picture: MapPicture, change: MapChange): Promise<Unfinished | null> {
