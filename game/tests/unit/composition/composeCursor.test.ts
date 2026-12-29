@@ -10,17 +10,20 @@ const WARBANDS = LOOTING_HELL.warbandTypes.map(({ id }) => id);
 const worn = () => document.documentElement.style.getPropertyValue("--cursor");
 
 describe("a warband's cursor", () => {
-  it.each(WARBANDS)("can be had in every size, painted and in pixel art, lit over what can be clicked and a hand over things: %s", async (warband) => {
+  it.each(WARBANDS)("can be had in every size, painted and in pixel art, lit over what can be clicked, a hand over things and two shapes to attack with: %s", async (warband) => {
     const { painted, inPixels } = await cursorOf(warband);
     for (const { pixels } of CURSOR_SIZES) {
       for (const drawing of [painted, inPixels]) {
-        const { plain, lit, hand } = drawing.at(pixels);
-        for (const { width, height } of [plain, lit, hand]) expect(Math.max(width, height)).toBeCloseTo(pixels);
-        expect(new Set([plain.image, lit.image, hand.image]).size).toBe(3);
-        // It points with its upper left corner, as every arrow does.
-        expect(Math.max(plain.tip.x, plain.tip.y)).toBeLessThan(pixels / 8);
+        const looks = drawing.at(pixels);
+        const { plain, hand, strike, shoot } = looks;
+        for (const { width, height } of Object.values(looks)) expect(Math.max(width, height)).toBeCloseTo(pixels);
+        expect(new Set(Object.values(looks).map(({ image }) => image)).size).toBe(Object.keys(looks).length);
+        // It points with its upper left corner, as every arrow does, and so does what one strikes with.
+        for (const { tip } of [plain, strike]) expect(Math.max(tip.x, tip.y)).toBeLessThan(pixels / 8);
         // A hand does with the end of a finger.
         expect(hand.tip.y).toBeLessThan(pixels / 6);
+        // What one aims with does with its middle.
+        expect([shoot.tip.x / shoot.width, shoot.tip.y / shoot.height]).toEqual([expect.closeTo(0.5, 1), expect.closeTo(0.5, 1)]);
       }
     }
   });

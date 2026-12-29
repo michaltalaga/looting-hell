@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Hand } from "../../../balance/crew/crew.ts";
-import { crewOf } from "../../../balance/crew/crew.ts";
+import { crewOf, threadsFor } from "../../../balance/crew/crew.ts";
 import type { MissionJob, MissionTale } from "../../../balance/play/job.ts";
 
 const job = (seed: number): MissionJob => ({ kind: "mission", changes: [], warbandId: "mob", missionId: "gate", team: [], seed });
@@ -15,6 +15,10 @@ function hand(turns: number, did: number[]): Hand {
 }
 
 describe("a crew playing jobs", () => {
+  it("leaves half of the computer free, but there is always somebody who plays", () => {
+    expect([20, 5, 1].map(threadsFor)).toEqual([10, 2, 1]);
+  });
+
   it("gives back what each came to in the order they were given, whoever played which, and says how far it is", async () => {
     const [quick, slow]: [number[], number[]] = [[], []];
     const told: number[] = [];

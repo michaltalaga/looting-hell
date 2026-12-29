@@ -3,6 +3,7 @@ import { hearHeldKeys, HeldKeys, SHOWS_MORE } from "../../../dom/cameraKeys";
 import { listenForDrags } from "../../../dom/dragging";
 import type { PointerPlace } from "../../../dom/dragging";
 import type { CampListener, Steered } from "../../campMoments";
+import { eyesOver } from "../../road/campView";
 import type { CampStage } from "../campStage";
 import type { Pickable } from "./pickables";
 import { pointOf } from "./pictureParts";
@@ -26,7 +27,7 @@ export interface SteeringHost {
   readonly hear: CampListener;
 }
 
-/** The player moves the viewer about the camp by hand: drags the ground along, goes up to what they point at with the wheel, looks round with another button, or does all that by keys. */
+/** The player moves the viewer about the camp by hand: drags the ground along, goes up to what they point at with the wheel, or straight up and down with it and Ctrl held, looks round with another button, or does all that by keys. */
 export class Steering {
   private readonly host: SteeringHost;
   private readonly keys = new HeldKeys();
@@ -38,15 +39,19 @@ export class Steering {
     this.host = host;
     const { view } = host;
     this.stopListening = [
-      listenForDrags(view, {
-        drag: (right, down, from) => this.steer("moves", ({ camera }) => camera.drag(right, down, pointOf(view, from), view.clientHeight)),
-        nearer: (notches, to) => {
-          const goal = notches > 0 ? this.goalAt(to) : null;
-          this.steer("nears", ({ camera }) => camera.nearer(notches, goal?.spot ?? null));
-          this.goal = goal;
+      listenForDrags(
+        view,
+        {
+          drag: (right, down, from) => this.steer("moves", ({ camera }) => camera.drag(right, down, pointOf(view, from), view.clientHeight)),
+          nearer: (notches, to) => {
+            const goal = notches > 0 ? this.goalAt(to) : null;
+            this.steer("nears", ({ camera }) => camera.nearer(notches, goal?.spot ?? null));
+            this.goal = goal;
+          },
+          look: (turn, tilt) => this.steer("looksRound", ({ camera }) => camera.look(turn, tilt)),
         },
-        look: (turn, tilt) => this.steer("looksRound", ({ camera }) => camera.look(turn, tilt)),
-      }),
+        { rising: { begins: () => true, rise: (notches) => this.steer("rises", ({ camera }) => camera.raise(notches)) } },
+      ),
       hearHeldKeys(this.keys, { view: view.ownerDocument.defaultView ?? window, holdable: () => [SHOWS_MORE] }),
     ];
   }
@@ -77,7 +82,8 @@ export class Steering {
     const { right, forward, turn, zoom } = move;
     if (right !== 0 || forward !== 0) {
       this.steer("moves", ({ camera }) => {
-        const metres = BY_KEYS.move * camera.bound.away * seconds;
+        const { level, high } = eyesOver(camera.bound);
+        const metres = BY_KEYS.move * Math.hypot(level, high) * seconds;
         camera.move(right * metres, forward * metres);
       });
     }

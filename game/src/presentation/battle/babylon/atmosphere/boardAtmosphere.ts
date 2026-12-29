@@ -1,5 +1,5 @@
 import type { ArcRotateCamera, Color3, DirectionalLight, PointLight, Scene, Vector3 } from "@babylonjs/core";
-import type { Board } from "../../../../domain/battle/board";
+import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 
 /** A fire on a piece of scenery, or the shine of one where nothing burns, such as a pool of lava: where it is, how big it is, and the light it casts, if any. */
 export interface Glow {
@@ -25,7 +25,7 @@ export interface AtmosphereStage {
  */
 export interface BoardAtmosphere {
   /** Fills a newly drawn board's air, in place of the last board's. */
-  show(board: Board, glows: readonly Glow[]): void;
+  show(board: BoardPicture, glows: readonly Glow[]): void;
   /** Moves on what flickers and drifts by this many seconds. In a cellar, under all of it, nothing of it is seen. */
   update(seconds: number, isUnderground: boolean): void;
   dispose(): void;

@@ -1,10 +1,10 @@
 import type { PickedInjury } from "./application/debug/endByHand";
+import type { PlayerOptions } from "./application/options/playerOptions";
+import type { SoundPlayer } from "./application/view/soundPlayer";
 import { battleLooks, battleScreen } from "./composition/battleScreen";
 import { boardLookIn } from "./composition/boardLooks";
-import { composeTactics } from "./composition/composeTactics";
-import type { PlayerOptions } from "./application/options/playerOptions";
-import type { SoundPlayer } from "./application/sound/soundPlayer";
 import { hearBattle } from "./composition/composeSound";
+import { composeTactics } from "./composition/composeTactics";
 import type { BattleEncounter } from "./domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "./domain/contracts/battleReadyRoster";
 import type { BattleReport } from "./domain/contracts/battleReport";

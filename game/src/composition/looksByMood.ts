@@ -1,6 +1,6 @@
-import type { TilesOf } from "../presentation/battle/babylon/boardGround";
 import type { HellLight } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { HELL_DAY, HELL_DUSK, HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
+import type { TilesOf } from "../presentation/battle/babylon/boardGround";
 import { drawnForTheViewer } from "../presentation/battle/babylon/drawnFighters";
 import { litForTheViewer } from "../presentation/battle/babylon/fighterLight";
 import { HELL_BEYOND } from "../presentation/battle/babylon/pixel/pixelBeyond";
@@ -12,18 +12,19 @@ import { slabGround } from "../presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import type { OpeningSight } from "../presentation/battle/boardSight";
 import { SightKeeper } from "../presentation/battle/boardSight";
-import type { FigureSource } from "../presentation/battle/figureSource";
 import { grimBoard } from "../presentation/battle/grimBoard";
 import { grimScenery } from "../presentation/battle/grimScenery";
 import { injured } from "../presentation/battle/injuredFigure";
 import { portraitName } from "../presentation/battle/portraitName";
-import { gridOf } from "./battlefieldProviders";
+import { hexesOver } from "./battlefieldProviders";
 import type { LookChoices, LookSources, Setting3D } from "./boardLooks";
 import { boardLooks } from "./boardLooks";
 import { FIGURE_SETS } from "./figureSets";
+import type { FigureSet } from "./figureSets";
 import { GAME_LOOKS } from "./gameLooks";
 import { DRAWN_SQUARES } from "./pixelSizes";
-import { PORTRAITS, STAND_IN_FIGURE, THEME } from "./theme";
+import { PORTRAITS, STAND_IN_FIGURE, THEME, WEAPON_ICONS } from "./theme";
+import { weaponIconName } from "./weaponIcons";
 
 /** How a battle's land can be shown: made grim at dusk, or bright, with every detail in plain sight. */
 export type Mood = "grimdark" | "bright";
@@ -41,8 +42,8 @@ export interface BoardDrawing extends Pick<LookChoices, "lens"> {
   readonly tilesOf?: TilesOf | undefined;
 }
 
-/** What each of the game's looks draws figures as, by its id. */
-const FIGURES_IN: ReadonlyMap<string, FigureSource> = new Map(GAME_LOOKS.map(({ id, figures }) => [id, FIGURE_SETS[figures]]));
+/** Which figures each of the game's looks draws, by its id. */
+const FIGURES_IN: ReadonlyMap<string, FigureSet> = new Map(GAME_LOOKS.map(({ id, figures }) => [id, figures]));
 
 /** The props whose grim model pixel art draws too, where the land is cursed. Hell's own are grim as they are, and were made for pixel art, in which a model full of detail turns to mud. */
 const GRIM_IN_PIXELS: ReadonlySet<string> = new Set(THEME.battlefield?.props.filter(({ grimInPixels }) => grimInPixels).map(({ id }) => id));
@@ -57,19 +58,21 @@ export function looksByMood(sources: LookSources, opening: OpeningSight, how: Bo
 }
 
 /** The looks of a battle, each drawing the figures made for it. In ordinary 3D the scenery is the one made grim, as the figures are. */
-function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, { lens, tilesOf = gridOf }: BoardDrawing): readonly BoardLook[] {
+function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, { lens, tilesOf = hexesOver }: BoardDrawing): readonly BoardLook[] {
   return boardLooks(sources, { setting: adriftInHell(light, tilesOf), pixelSetting: pixelsInHell(tilesOf), drawnSetting: drawnInHell(light, tilesOf), sights, lens, smoothModels: grimScenery })
-    .map((look) => drawing(look, FIGURES_IN.get(look.id) ?? FIGURE_SETS.pixel));
+    .map((look) => drawing(look, FIGURES_IN.get(look.id) ?? "pixel"));
 }
 
 /** A look that draws its fighters as these figures, and those whose kind has none among them as it did; somebody stands in for one it can't draw either. */
-function drawing(look: BoardLook, figures: FigureSource): BoardLook {
+function drawing(look: BoardLook, set: FigureSet): BoardLook {
+  const figures = FIGURE_SETS[set];
   return {
     ...look,
     figureOf: (order) => {
       const figure = (order.figure ? figures(order.figure) : null) ?? look.figureOf(order) ?? figures(STAND_IN_FIGURE);
-      return figure && injured(figure, order.fighter.lastingInjuries);
+      return figure && injured(figure, order.lastingInjuries);
     },
     portraitOf: (figure) => PORTRAITS.get(portraitName(figure)) ?? null,
+    weaponIconOf: (weaponId) => WEAPON_ICONS.get(weaponIconName(set, weaponId) ?? "") ?? null,
   };
 }

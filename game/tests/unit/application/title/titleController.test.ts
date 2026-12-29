@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TITLE_STYLE_SETTING, TitleController } from "../../../../src/application/title/titleController";
-import type { TitleCue, TitleInput } from "../../../../src/application/title/titleFlow";
-import type { TitleView, TitleViewModel } from "../../../../src/application/title/titleView";
+import type { TitleCue, TitleInput, TitleView, TitleViewModel } from "../../../../src/application/view/titleView";
 import type { AccountStatus } from "../../../../src/domain/ports/accountStatus";
 import type { GamePage, PageNavigator } from "../../../../src/domain/ports/pageNavigator";
 import type { SettingStore } from "../../../../src/domain/ports/settingStore";

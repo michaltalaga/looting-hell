@@ -1,5 +1,5 @@
 import { Color3 } from "@babylonjs/core";
-import type { LiquidKind } from "../../../../domain/model/battlefield";
+import type { LiquidKind } from "../../../../domain/model/scenery";
 import { glslColour } from "../glsl";
 import { LIQUID_LOOKS } from "../liquid/liquidLooks";
 import { LIE, RUN } from "../liquid/liquidSheet";

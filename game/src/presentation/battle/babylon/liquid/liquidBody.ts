@@ -1,5 +1,5 @@
-import type { LiquidKind } from "../../../../domain/model/battlefield";
 import type { Point } from "../../../../domain/battle/point";
+import type { LiquidKind } from "../../../../domain/model/scenery";
 
 /** How a liquid lies at a spot of the ground. */
 export interface Lie {

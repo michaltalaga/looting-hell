@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BandMemberModel, FigureModel, GamesIntent, GamesViewModel, StartsModel } from "../../../../src/application/games/gamesView";
+import type { FigureModel } from "../../../../src/application/view/figureModel";
+import type { BandMemberModel, GamesIntent, GamesViewModel, StartsModel } from "../../../../src/application/view/gamesView";
 import { DomGamesView } from "../../../../src/presentation/games/domGamesView";
 import { LOOK, whoIsIn } from "../camp/campFixtures";
 import { sumsInWords } from "../dom/asSeen";

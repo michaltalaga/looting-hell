@@ -1,10 +1,10 @@
-import { ArcRotateCamera, DirectionalLight, HemisphericLight, Material, Matrix, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
-import type { Board } from "../../../domain/battle/board";
-import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
+import { ArcRotateCamera, DirectionalLight, HemisphericLight, Material, Matrix, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
+import type { FighterShown } from "../../../application/view/battle/battlePicture";
+import type { BattleMoment } from "../../../application/view/battle/battleToShow";
+import type { BoardPicture } from "../../../application/view/battle/boardPicture";
 import type { Point } from "../../../domain/battle/point";
 import { floorHeight } from "../../../domain/battle/storeys";
-import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { Spot } from "../../dom/coverings";
 import type { Sight, SightKeeper } from "../boardSight";
 import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
@@ -15,6 +15,7 @@ import type { SeenSpot } from "../pickOnBoard";
 import { onBoard, pickOnBoard } from "../pickOnBoard";
 import type { Look, StoreysInView } from "../storeysInView";
 import { spotAsHigh } from "../storeysInView";
+import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
 import { BloodView } from "./blood/bloodView";
 import type { BoardGroundFactory } from "./boardGround";
 import { BoardView } from "./boardView";
@@ -22,13 +23,12 @@ import { FighterCrowd } from "./fighterCrowd";
 import { farBySize } from "./fighterDetail";
 import type { FighterLight, FighterLightFactory } from "./fighterLight";
 import { FootPools, softPools } from "./footPools";
-import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
+import { ModelLibrary } from "./modelLibrary";
 import { applyMood, showSky } from "./mood";
 import { PowderView } from "./shots/powderView";
 import { over, partAt, StagePlay } from "./stagePlay";
 import type { SurfaceLookFactory } from "./surfaceLook";
-import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
 
 const SHADOW_MAP_SIZE = 2048;
 /** The way moonlight travels: from high in the north, toward the camera as it first looks up the board. */
@@ -75,7 +75,7 @@ export class BattleStage implements BoardStage {
   private readonly atmosphere: BoardAtmosphere;
   private readonly fighterLight: FighterLight | undefined;
   private readonly sights: SightKeeper | null;
-  private shownBoard: Board | null = null;
+  private shownBoard: BoardPicture | null = null;
   private boardShown: Promise<void> = Promise.resolve();
   private boardPending = false;
   private casterCount = -1;
@@ -133,22 +133,22 @@ export class BattleStage implements BoardStage {
 
   draw(frame: StageFrame): void {
     const seconds = this.play.step;
-    if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame);
+    if (frame.field.board !== this.shownBoard) this.showBoard(frame.field.board, frame);
     this.play.follow(frame, seconds, this.boardPending);
     this.keepCameraOnBoard();
     this.blood.draw(this.play.blood);
     this.powderView.draw(this.play.smoke, this.camera);
     this.castShadows();
     this.atmosphere.update(seconds, this.storeys.isUnderground);
-    showSky(this.scene, frame.state.board.mood, this.storeys.isUnderground);
+    showSky(this.scene, frame.field.board.mood, this.storeys.isUnderground);
     this.play.makeReady(this.isReady);
   }
 
-  announce(event: TacticalSessionEvent): void {
+  announce(event: BattleMoment): void {
     this.play.announce(event);
   }
 
-  pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
+  pick(x: number, y: number, width: number, height: number, fighters: readonly FighterShown[]): Picked {
     return pickOnBoard({ x, y }, this.storeys.amongFighters(fighters), {
       seenAt: (at, high) => this.onPage(over(at, high), width, height),
       house: () => this.boardView.houseAt({ x, y }, (spot) => this.onPage(spot, width, height)),
@@ -183,7 +183,7 @@ export class BattleStage implements BoardStage {
     });
   }
 
-  spotsOver(fighterId: BattleFighterId, width: number, height: number): readonly Spot[] {
+  spotsOver(fighterId: string, width: number, height: number): readonly Spot[] {
     return this.play.spotsOver(fighterId, (spot) => this.onPage(spot, width, height));
   }
 
@@ -236,7 +236,7 @@ export class BattleStage implements BoardStage {
     this.scene.dispose();
   }
 
-  private showBoard(board: Board, { props, things }: StageFrame): void {
+  private showBoard(board: BoardPicture, { props, things }: StageFrame): void {
     // A board in the same place keeps the light and the camera as they are.
     const samePlace = isSamePlace(this.shownBoard, board);
     this.shownBoard = board;
@@ -255,7 +255,7 @@ export class BattleStage implements BoardStage {
     });
   }
 
-  private frameBoard(board: Board): void {
+  private frameBoard(board: BoardPicture): void {
     const longest = Math.max(board.width, board.depth);
     this.camera.alpha = -QUARTER_TURN;
     this.camera.beta = CAMERA_TILT;

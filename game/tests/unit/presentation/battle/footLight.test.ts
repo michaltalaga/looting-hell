@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { FighterShown } from "../../../../src/application/view/battle/battlePicture";
 import type { Point } from "../../../../src/domain/battle/point";
 import { STOREY } from "../../../../src/domain/battle/storeys";
 import { FootLights, reachOf } from "../../../../src/presentation/battle/footLight";
 import { StoreysInView } from "../../../../src/presentation/battle/storeysInView";
-import { battleOf, fighterOf } from "../../support/battleFixtures";
+import { fieldOf, shownFighter } from "../../support/battleShown";
 import { housed, TALL_HOUSE } from "../../support/houses";
 
 /** Seconds to a frame. */
@@ -12,18 +12,18 @@ const STEP = 1 / 60;
 /** Longer than any light takes to change, in seconds. */
 const LONG = 5;
 
-const mine = fighterOf("mine", "south", { at: { x: 4, z: 6 } });
-const foe = fighterOf("foe", "north", { at: { x: 9, z: 6 } });
+const mine = shownFighter("mine", "south", { at: { x: 4, z: 6 } });
+const foe = shownFighter("foe", "north", { at: { x: 9, z: 6 } });
 
 /** The lights of a battle, asked for frame after frame. */
 function lit() {
   const lights = new FootLights();
-  return (seconds: number, fighters: readonly BattleFighter[] = [mine, foe], atRest: readonly string[] = [], bound: readonly Point[] = [], active: readonly string[] = []) => lights.follow({ state: battleOf(fighters), active: new Set(active), atRest: new Set(atRest), bound, sideIndex: (sideId) => (sideId === "south" ? 0 : 1) }, seconds);
+  return (seconds: number, fighters: readonly FighterShown[] = [mine, foe], atRest: readonly string[] = [], bound: readonly Point[] = [], active: readonly string[] = []) => lights.follow({ field: fieldOf(fighters, { active: new Set(active), atRest: new Set(atRest), bound }) }, seconds);
 }
 
 describe("the light at fighters' feet", () => {
   it("lies where each stands, in one colour for the player's own and another for the enemy", () => {
-    const friend = fighterOf("friend", "south", { at: { x: 1, z: 1 } });
+    const friend = shownFighter("friend", "south", { at: { x: 1, z: 1 } });
     const [one, enemy, other] = lit()(STEP, [mine, foe, friend]);
     expect([one!.at, enemy!.at, other!.at]).toEqual([mine.at, foe.at, friend.at]);
     expect(one!.colour).toBe(other!.colour);
@@ -67,7 +67,7 @@ describe("the light at fighters' feet", () => {
 
   it("stays weakly, in the enemy's colour, where one of them was last seen", () => {
     const lights = new FootLights();
-    const [left, , full] = lights.follow({ state: battleOf([mine, foe]), active: new Set(), atRest: new Set(), bound: [], lastSeen: [{ x: 2, z: 9 }], sideIndex: (sideId) => (sideId === "south" ? 0 : 1) }, STEP);
+    const [left, , full] = lights.follow({ field: fieldOf([mine, foe], { lastSeen: [{ x: 2, z: 9 }] }) }, STEP);
     expect(left).toMatchObject({ at: { x: 2, z: 9 }, colour: full!.colour });
     expect(left!.strength).toBeGreaterThan(0);
     expect(left!.strength).toBeLessThan(full!.strength);
@@ -94,9 +94,9 @@ describe("the light at fighters' feet", () => {
   });
 
   it("lies on the floor shown and on the stairs to it, no wider than those are, and isn't seen on any other", () => {
-    const { board, at } = housed({}, TALL_HOUSE);
-    const [high, onStairs, low] = [fighterOf("high", "south", { at: at(0.5, 0, 1) }), fighterOf("stairs", "south", { at: { ...at(0.5, 2), y: STOREY / 4 } }), fighterOf("low", "south", { at: at(0.5, 0) })];
-    const litOn = (level: number) => new FootLights().follow({ state: battleOf([high, onStairs, low], { board }), active: new Set(["low"]), atRest: new Set(), bound: [], sideIndex: () => 0, storeys: new StoreysInView(board, level) }, STEP);
+    const { shown: board, at } = housed({}, TALL_HOUSE);
+    const [high, onStairs, low] = [shownFighter("high", "south", { at: at(0.5, 0, 1) }), shownFighter("stairs", "south", { at: { ...at(0.5, 2), y: STOREY / 4 } }), shownFighter("low", "south", { at: at(0.5, 0) })];
+    const litOn = (level: number) => new FootLights().follow({ field: fieldOf([high, onStairs, low], { board, active: new Set(["low"]) }), storeys: new StoreysInView(board, level) }, STEP);
     expect(litOn(1).map((light) => light.at)).toEqual([high.at, onStairs.at]);
     expect(litOn(0).map((light) => light.at)).toEqual([onStairs.at, low.at]);
     const [sloping, level] = litOn(0);

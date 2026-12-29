@@ -1,11 +1,11 @@
 import type { CampaignContext } from "../campaignContext";
 import { warbandTypeOf } from "../campaignContext";
-import { figureInBand } from "../figures";
-import { plural } from "../view/words";
+import { figureInBand } from "../presenters/figures";
+import { plural } from "../presenters/words";
+import type { ChampionModel, DeedsRowModel, TallyModel } from "../view/statisticsViewModel";
 import type { Deeds } from "./battleDeeds";
 import { NO_DEEDS, together } from "./battleDeeds";
 import type { FighterStatistics } from "./campaignStatistics";
-import type { ChampionModel, DeedsRowModel, TallyModel } from "./statisticsViewModel";
 
 const PERCENT = 100;
 /** What stands between things told of in one line. */

@@ -1,5 +1,5 @@
 import type { Material, Mesh, Scene } from "@babylonjs/core";
-import type { LiquidKind, PropKind } from "../../../domain/model/battlefield";
+import type { LiquidKind, PropKind } from "../../../domain/model/scenery";
 import type { SurfaceName } from "./shapeBuilder";
 
 /** How the board's scenery looks: plain colours, textures, or whatever a new look brings. */

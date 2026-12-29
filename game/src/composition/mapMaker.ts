@@ -1,4 +1,4 @@
-import type { SoundPlayer } from "../application/sound/soundPlayer";
+import type { SoundPlayer } from "../application/view/soundPlayer";
 import { isAutomated } from "../presentation/automatedBrowser";
 import { keepsTime, neverJumps } from "../presentation/camp/framePace";
 import type { PaintTools } from "../presentation/dom/board/sheetDrawing";

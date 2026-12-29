@@ -1,8 +1,9 @@
-import type { GameLook } from "../../application/options/gameLook";
+import type { GameLook } from "../../application/view/offeredOptions";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { AfterBattleViewMaker } from "../afterBattle/afterBattleView";
 import type { MusterViewMaker } from "../muster/musterView";
 import type { CampPictures, CampSceneMaker, CampSetting } from "./campScene";
+import { asOne } from "./pictures/asOne";
 import type { CampLooks } from "./road/campLook";
 
 /** How the camp and everything in it is drawn in one of the game's looks: ordinary 3D, or pixel art. */
@@ -45,10 +46,10 @@ export class CampStyles {
     return style;
   }
 
-  /** What a warband's camp is drawn from now. */
+  /** What a warband's camp is drawn from now. Its pictures come together, so each card, or each band, is to be drawn from a setting of its own. */
   settingFor(warbandType: string): CampSetting {
     const { looks, pictures } = this.chosen;
-    return { look: looks.lookFor(warbandType), pictures };
+    return { look: looks.lookFor(warbandType), pictures: asOne(pictures) };
   }
 
   /** Tells each time the style has changed. */

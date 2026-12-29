@@ -1,4 +1,4 @@
-import type { Soil } from "./battlefield";
+import type { Soil } from "./scenery";
 
 /** A sound by its name in the theme's book of sounds. */
 export type SoundId = string;

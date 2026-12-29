@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChoiceOption } from "../../../../src/application/options/choiceOption";
+import { figureOf } from "../../../../src/application/presenters/figures";
+import type { Intent } from "../../../../src/application/view/intent";
 import type { MissionNameModel } from "../../../../src/application/view/missionCardModel";
 import type { AftermathScreenModel, ClientModel, FallenModel, Fate, GrowthModel, LootLineModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
-import type { Intent } from "../../../../src/application/view/intent";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
-import { bandInPictures } from "../../../../src/presentation/afterBattle/bandInPictures";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";
 import type { AfterBattleViewMaker, Fought, Haul, LootTold } from "../../../../src/presentation/afterBattle/afterBattleView";
-import { TELLING_PACES } from "../../../../src/presentation/afterBattle/tellingPaces";
+import { bandInPictures } from "../../../../src/presentation/afterBattle/bandInPictures";
 import type { TellingPace } from "../../../../src/presentation/afterBattle/tellingPaces";
+import { TELLING_PACES } from "../../../../src/presentation/afterBattle/tellingPaces";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
-import { figureOf } from "../../../../src/application/figures";
 import { style, twoLooks } from "../camp/campFixtures";
 
 /** Longer than the title stands, and than a fate is waited for or looked at, in milliseconds; and shorter than a fate is waited for, at the pace of one who hurries too. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Point } from "../../../../../src/domain/battle/point";
-import type { PropLiquid } from "../../../../../src/domain/model/battlefield";
+import type { PropLiquid } from "../../../../../src/domain/model/scenery";
 import type { LiquidPiece } from "../../../../../src/presentation/battle/babylon/liquid/groundBodies";
 import { poolOf, streamsOf } from "../../../../../src/presentation/battle/babylon/liquid/groundBodies";
 import { propOf } from "../../../support/battleFixtures";

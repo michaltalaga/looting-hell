@@ -3,7 +3,7 @@ import type { WatchedGround } from "../../../../domain/battle/noticing";
 import { groundWatchedBy, watchedTogether } from "../../../../domain/battle/noticing";
 import { heightOf } from "../../../../domain/battle/point";
 import type { TacticalKnowledge } from "../../../../domain/battle/ports/tacticalRules";
-import { UNWATCHED } from "../tacticalHighlights";
+import { UNWATCHED } from "../../../view/battle/boardHighlights";
 
 /** How far somebody who keeps watch has to walk, in metres, or to turn, in radians, for the ground they watch to be shown anew: as they go their round it needn't be at every frame. */
 const HAS_MOVED = 0.15;

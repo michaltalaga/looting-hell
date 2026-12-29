@@ -1,4 +1,4 @@
-import type { BattleFighter, BattleFighterId, BattleSide } from "../../../domain/battle/battleState";
+import type { BattleFighter, BattleSide } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding, lastSideStanding } from "../../../domain/battle/battleState";
 import type { Find } from "../../../domain/battle/plunder";
 import { carriedBy, findsHome, inBothHands } from "../../../domain/battle/plunder";
@@ -7,82 +7,15 @@ import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalPhase, TacticalState } from "../../../domain/battle/tacticalState";
 import { fightersOf } from "../../../domain/battle/tacticalState";
 import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
-import type { EndByHandModel } from "../../debug/endByHand";
-import type { ActionModel } from "../../view/viewModel";
-import { capitalised, plural } from "../../view/words";
-import type { BattleHistoryModel } from "./battleHistory";
+import { capitalised, plural } from "../../presenters/words";
+import type { FighterStanding, TacticalAction, TacticalBanner, TacticalFighterCard, TacticalViewModel } from "../../view/battle/tacticalViewModel";
 import { goal, hint } from "./tacticalAdvice";
 import { handleTacticalCommand } from "./tacticalCommands";
-import type { TacticalIntent } from "./tacticalIntent";
 import { newsLine } from "./tacticalNews";
 import type { TacticalSnapshot } from "./tacticalSnapshot";
 import { enemiesInSight, hasTheField } from "./tacticalSnapshot";
 import { describeTacticalRefusal } from "./whyNot";
 import { mayFinish, mayRetreat } from "./winning";
-
-/** Where a fighter is in the battle. */
-export type FighterStanding = "unaware" | "alarmed" | "waiting" | "underWay" | "ready" | "acting" | "ordered" | "spent" | "down" | "stood" | "fled";
-
-/** One of the player's fighters, or of the enemies they see, as the panels show it. */
-export interface TacticalFighterCard {
-  readonly id: BattleFighterId;
-  readonly name: string;
-  readonly kind: string;
-  /** The names of the weapons it carries. */
-  readonly weapons: readonly string[];
-  readonly woundsLeft: number;
-  readonly wounds: number;
-  readonly standing: FighterStanding;
-  readonly status: string;
-  readonly chosen: boolean;
-  /** What clicking the card does, or null when it does nothing now. */
-  readonly intent: TacticalIntent | null;
-}
-
-export type TacticalAction = ActionModel<TacticalIntent>;
-
-export interface TacticalBanner {
-  readonly title: string;
-  readonly detail: string;
-  readonly won: boolean;
-  readonly leave: TacticalAction;
-  /** Back to the player's last turn, or null where going back isn't offered. */
-  readonly goBack: TacticalAction | null;
-}
-
-export interface TacticalViewModel {
-  readonly phase: TacticalPhase;
-  /** What the battle is called. */
-  readonly title: string;
-  readonly heading: string;
-  /** Whose turn it is, in a line. */
-  readonly turn: string;
-  readonly yourTurn: boolean;
-  readonly fighters: readonly TacticalFighterCard[];
-  /** Picks the whole band at once, while it walks about freely; null while it doesn't. */
-  readonly pickEverybody: TacticalAction | null;
-  /** The enemies in sight, who can't be picked, and how many they are, in a line. */
-  readonly enemies: readonly TacticalFighterCard[];
-  readonly enemiesLabel: string;
-  /** The actions of the moment, such as ending an activation. */
-  readonly actions: readonly TacticalAction[];
-  readonly retreat: TacticalAction | null;
-  /** Ends the battle won, once nobody of the enemy is left or the one the band came for is dead; null until then. */
-  readonly finish: TacticalAction | null;
-  /** How the battle is to end, for a player who may end it as they like; null for anyone else. */
-  readonly endByHand: EndByHandModel | null;
-  /** What, or whom, the player has come for and is to do about it now, in a line; null in a battle that is only won by beating the enemy, and once they are beaten or it is over. */
-  readonly goal: string | null;
-  /** What the player's fighters have on them to sell, in a word or two; null while they have nothing, and once the battle is over. */
-  readonly carried: string | null;
-  readonly hint: string;
-  readonly notice: string | null;
-  /** The last thing worth telling, such as what a strike did or who noticed whom, in a line; null before the first. */
-  readonly newsLine: string | null;
-  readonly banner: TacticalBanner | null;
-  /** The way back to earlier moments of the battle, or null where it isn't offered. */
-  readonly history: BattleHistoryModel | null;
-}
 
 const STATUS: Readonly<Record<FighterStanding, string>> = {
   unaware: "Hasn't noticed you",
@@ -150,7 +83,7 @@ function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFight
     id: fighter.id,
     name: fighter.name,
     kind: kindOf(fighter, snapshot.state.battle.sides, snapshot.kinds)?.name ?? fighter.recruitId,
-    weapons: (snapshot.state.arms[fighter.id] ?? []).map((weapon) => weapon.name),
+    weapons: (snapshot.state.arms[fighter.id] ?? []).map(({ id, name }) => ({ id, name })),
     woundsLeft: fighter.woundsLeft,
     wounds: fighter.wounds,
     standing,

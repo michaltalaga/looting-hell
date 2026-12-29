@@ -1,4 +1,4 @@
-import type { SoundPlayer } from "../../../src/application/sound/soundPlayer";
+import type { SoundPlayer } from "../../../src/application/view/soundPlayer";
 import type { SoundId, Soundscape } from "../../../src/domain/model/sound";
 
 /** A player that plays nothing and keeps what it was asked for. */

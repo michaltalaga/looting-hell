@@ -1,13 +1,12 @@
 import { Vector3 } from "@babylonjs/core";
 import type { Matrix } from "@babylonjs/core";
-import type { DoorId } from "../../../domain/battle/board";
 import type { Footprint } from "../../../domain/battle/footprint";
 import { covers, spotOf } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
 import { distanceTo } from "../uprightUnder";
 
 /** What of a house a click is on: a door, or the roof, which means the ground it hides. */
-export type HousePick = { readonly doorId: DoorId } | { readonly ground: Point };
+export type HousePick = { readonly doorId: string } | { readonly ground: Point };
 
 /** A spot of the picture, in pixels, down from its top. */
 export interface PageSpot {

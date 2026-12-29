@@ -1,6 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
-import type { Board, SceneryPiece } from "../../../domain/battle/board";
-import type { PropDefinition } from "../../../domain/model/battlefield";
+import type { BoardPicture, PieceShown } from "../../../application/view/battle/boardPicture";
+import type { PropLook } from "../../../domain/model/scenery";
 import { pieceMatrix } from "./piecePlace";
 
 /** Where a prop's light hangs when nothing burns on it, as a share of its height: a lantern's glass, a pool's surface. */
@@ -14,21 +14,21 @@ export interface BoardFire {
 
 /** A piece of scenery that casts light: its colour, where the light comes from, and the fires that burn on it. */
 export interface GlowingPiece {
-  readonly prop: PropDefinition;
+  readonly prop: PropLook;
   readonly colour: string;
   readonly light: Vector3;
   readonly fires: readonly BoardFire[];
 }
 
 /** The board's glowing pieces, each with its fires where the board has them. */
-export function glowingPieces(board: Board, props: readonly PropDefinition[]): GlowingPiece[] {
+export function glowingPieces(board: BoardPicture, props: readonly PropLook[]): GlowingPiece[] {
   return board.pieces.flatMap((piece) => {
     const prop = props.find((candidate) => candidate.id === piece.propId);
     return prop?.glow ? [glowing(piece, prop, prop.glow)] : [];
   });
 }
 
-function glowing(piece: SceneryPiece, prop: PropDefinition, colour: string): GlowingPiece {
+function glowing(piece: PieceShown, prop: PropLook, colour: string): GlowingPiece {
   const place = pieceMatrix(piece);
   // Seen from its front, a model's right is toward -x: Babylon's axes are left-handed.
   const fires = (prop.fires ?? []).map(({ right, front, height, width }) => ({ at: Vector3.TransformCoordinates(new Vector3(-right, height, front), place), width }));

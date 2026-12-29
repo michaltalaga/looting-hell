@@ -1,10 +1,11 @@
-import { uniqueId } from "../../editor/ids.ts";
+import type { Cover } from "../../../src/domain/model/battlefield.ts";
+import type { LiquidForm, LiquidKind, PropKind } from "../../../src/domain/model/scenery.ts";
 import { grimId, isGrimId } from "../../../src/presentation/battle/grimScenery.ts";
-import type { Cover, LiquidForm, LiquidKind, PropKind } from "../../../src/domain/model/battlefield.ts";
-import { idOf, textOf } from "../../editor/json.ts";
+import { uniqueId } from "../../editor/ids.ts";
 import type { JsonObject } from "../../editor/json.ts";
-import { optionsOf } from "../../editor/schema.ts";
+import { idOf, textOf } from "../../editor/json.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
+import { optionsOf } from "../../editor/schema.ts";
 import { HOUSEHOLD } from "../loot.ts";
 import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
 import { isGrim } from "./grimShapes.ts";

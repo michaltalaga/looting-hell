@@ -9,7 +9,7 @@ const PROPS = [propOf("hut", { width: 5, depth: 5, height: 4 }), propOf("crate")
 const FIELD = terrainOf({ props: [{ prop: "hut", count: { min: 2, max: 3 }, place: "scatter" }, { prop: "crate", count: { min: 4, max: 6 }, place: "scatter" }] });
 
 const made = (number: number, terrain: TerrainType = FIELD) => composeBattlefield(terrain, PROPS, new SeededRandom(number));
-const boardAt = (number: number) => (made(number) as EmptyBattlefield).state.board;
+const boardAt = (number: number) => (made(number) as EmptyBattlefield).field.board;
 
 describe("a battlefield made to be looked at", () => {
   it("is the same one from the same dice, and another from others", () => {
@@ -18,10 +18,10 @@ describe("a battlefield made to be looked at", () => {
   });
 
   it("holds what its kind asks for, with nobody on it, and no cell to stand on under a hut", () => {
-    const { state, space } = made(1) as EmptyBattlefield;
-    expect(state.fighters).toEqual([]);
-    expect(state.board.pieces.filter((piece) => piece.propId === "crate").length).toBeGreaterThanOrEqual(4);
-    const huts = state.board.pieces.filter((piece) => piece.propId === "hut");
+    const { field, space } = made(1) as EmptyBattlefield;
+    expect(field.fighters).toEqual([]);
+    expect(field.board.pieces.filter((piece) => piece.propId === "crate").length).toBeGreaterThanOrEqual(4);
+    const huts = field.board.pieces.filter((piece) => piece.propId === "hut");
     expect(huts.length).toBeGreaterThanOrEqual(2);
     for (const { at } of huts) expect(space.cells.some((cell) => space.sameCell(cell, at))).toBe(false);
   });

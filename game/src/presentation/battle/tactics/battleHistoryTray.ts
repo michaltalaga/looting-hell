@@ -1,5 +1,5 @@
-import type { BattleHistoryModel } from "../../../application/battle/tactics/battleHistory";
-import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
+import type { TacticalIntent } from "../../../application/view/battle/tacticalIntent";
+import type { BattleHistoryModel } from "../../../application/view/battle/tacticalViewModel";
 import { adminMark, adminTray } from "../../dom/adminTools";
 import { el, HOURGLASS_ICON, icon } from "../../dom/elements";
 import { foldedMoments, pastMoments } from "../../dom/pastMoments";

@@ -1,12 +1,15 @@
-import type { BattleState } from "../domain/battle/battleState";
+import { boardShown } from "../application/battle/tactics/picture/boardShown";
+import type { FieldPicture } from "../application/view/battle/battlePicture";
+import { emptyField } from "../application/view/battle/battlePicture";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { FieldSize, PropDefinition, TerrainType } from "../domain/model/battlefield";
 import type { RandomSource } from "../domain/ports/randomSource";
 import { boardsOf, gridOf, inSize } from "./battlefieldProviders";
 
-/** A battlefield with nobody on it, as a turn-based battle would find it: what a stage draws. */
+/** A battlefield with nobody on it, as a turn-based battle would find it. */
 export interface EmptyBattlefield {
-  readonly state: BattleState;
+  /** What a stage draws. */
+  readonly field: FieldPicture;
   readonly space: GridSpace;
   readonly props: readonly PropDefinition[];
 }
@@ -16,5 +19,5 @@ export function composeBattlefield(terrain: TerrainType, props: readonly PropDef
   const boards = boardsOf({ terrains: [terrain], props });
   if ("problems" in boards) return boards;
   const board = boards.generator.generate(inSize(terrain, size), props, random);
-  return { state: { board, sides: [], fighters: [], clock: 0, winner: null }, space: gridOf(board), props };
+  return { field: emptyField(boardShown(board, props)), space: gridOf(board), props };
 }

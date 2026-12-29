@@ -1,12 +1,12 @@
 import type { AftermathRecord, BattleOutcome, FighterAftermath } from "../../domain/model/aftermath";
 import type { CampaignContext } from "../campaignContext";
-import { clientModel } from "../view/clientModel";
-import { lootLine } from "../view/lootLine";
-import { duration, injuryName, missionName, money, plural, signed, signedMoney, statLabel, uncapitalised } from "../view/words";
+import { clientModel } from "../presenters/clientModel";
+import { lootLine } from "../presenters/lootLine";
+import { duration, injuryName, missionName, money, plural, signed, signedMoney, statLabel, uncapitalised } from "../presenters/words";
+import type { DeedsRowModel, StatisticsPartModel, StatisticsSheetModel, SumRowModel, TallyModel } from "../view/statisticsViewModel";
 import type { Enemy } from "./battleDeeds";
 import type { BattleStatistics, FighterStatistics } from "./campaignStatistics";
 import { allDeeds, BETWEEN, blowTallies, championAmong, dealtBy, didIn, ranked } from "./deedsModel";
-import type { DeedsRowModel, StatisticsPartModel, StatisticsSheetModel, SumRowModel, TallyModel } from "./statisticsViewModel";
 
 export const OUTCOMES: Readonly<Record<BattleOutcome, string>> = { won: "Won", lost: "Lost", draw: "Drew" };
 const AGAINST: Readonly<Record<BattleOutcome, string>> = { won: "Won against", lost: "Lost to", draw: "Drew with" };

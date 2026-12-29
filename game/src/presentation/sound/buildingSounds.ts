@@ -1,4 +1,4 @@
-import type { SoundPlayer } from "../../application/sound/soundPlayer";
+import type { SoundPlayer } from "../../application/view/soundPlayer";
 import type { GameSound } from "../../domain/model/sound";
 import type { CampListener, Direction, Way } from "../camp/campMoments";
 

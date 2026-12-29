@@ -5,7 +5,7 @@ import { linkPicker } from "../../../../src/presentation/battle/tactics/linkPick
 import { moodPicker } from "../../../../src/presentation/battle/tactics/moodPicker";
 import { openingOnBand } from "../../../../src/presentation/battle/tactics/openingView";
 import { placePicker } from "../../../../src/presentation/battle/tactics/placePicker";
-import { boardOf } from "../../support/battleFixtures";
+import { shownBoard } from "../../support/battleShown";
 
 describe("the trial battle's page", () => {
   it("links to the battle in each size and marks the one being fought", () => {
@@ -42,7 +42,7 @@ describe("the trial battle's page", () => {
   });
 
   it("opens on the band at the near edge, closer on a wide screen than on an upright one", () => {
-    const board = boardOf({ width: 30, depth: 30 });
+    const board = shownBoard({ width: 30, depth: 30 });
     const [wide, upright] = [openingOnBand(1280, 800)(board), openingOnBand(412, 839)(board)];
     expect(wide.aim.x).toBe(board.width / 2);
     expect(wide.aim.z).toBeLessThan(board.depth / 4);

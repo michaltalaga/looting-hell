@@ -1,25 +1,14 @@
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { SettingStore } from "../../domain/ports/settingStore";
-import type { Volumes } from "./soundPlayer";
+import type { Volumes } from "../view/soundPlayer";
+import type { SoundLevels, SoundSetting, VolumeId } from "../view/soundSetting";
+import { LOUDEST } from "../view/soundSetting";
 
-/** What the player sets, each volume from 0 to 100. Music and effects are parts of the master volume. */
-export interface SoundLevels {
-  readonly master: number;
-  readonly music: number;
-  readonly effects: number;
-  /** Whether the game falls silent while the player looks at something else. */
-  readonly quietInBackground: boolean;
-}
-
-/** One of the sliders. */
-export type VolumeId = "master" | "music" | "effects";
-
-export const LOUDEST = 100;
 const FIRST_LEVELS: SoundLevels = { master: 80, music: 80, effects: 80, quietInBackground: true };
 const settingOf = (key: keyof SoundLevels) => `sound-${key}`;
 
 /** The sound options: kept in the browser's settings, the same on every page, and told to whoever listens as they change. */
-export class SoundOptions {
+export class SoundOptions implements SoundSetting {
   private readonly settings: SettingStore;
   private readonly listeners = new Set<(levels: SoundLevels) => void>();
   private set: SoundLevels;

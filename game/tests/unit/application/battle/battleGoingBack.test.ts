@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TacticalIntent } from "../../../../src/application/battle/tactics/tacticalIntent";
+import type { TacticalIntent } from "../../../../src/application/view/battle/tacticalIntent";
 import type { PastMomentModel } from "../../../../src/application/view/viewModel";
 import { begin, nextOf, openedBattle, playOn, settle } from "../../support/playedBattle";
 

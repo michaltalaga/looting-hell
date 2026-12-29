@@ -1,5 +1,5 @@
 import { Matrix } from "@babylonjs/core";
-import type { BattleState } from "../../../domain/battle/battleState";
+import type { FieldPicture } from "../../../application/view/battle/battlePicture";
 import type { StageFrame } from "../boardStage";
 import type { StoreysInView } from "../storeysInView";
 import { GROUND_IN_VIEW } from "../storeysInView";
@@ -9,12 +9,12 @@ export const GONE = Matrix.Scaling(0, 0, 0);
 
 /** What battles need to know to show what moves on a board: the battle as the player sees it, whether to see into all of its houses, and which of them are open to which storey. */
 export interface BoardSeen {
-  readonly state: Pick<BattleState, "fighters" | "openDoors" | "prize" | "plunder">;
+  readonly field: Pick<FieldPicture, "fighters" | "openDoors" | "things">;
   readonly looksInside: boolean;
   readonly storeys: StoreysInView;
 }
 
-export const boardSeen = ({ state, looksInside = false, storeys = GROUND_IN_VIEW }: StageFrame): BoardSeen => ({ state, looksInside, storeys });
+export const boardSeen = ({ field, looksInside = false, storeys = GROUND_IN_VIEW }: StageFrame): BoardSeen => ({ field, looksInside, storeys });
 
 /** Props on a board that move in a battle, or are there for a part of it only. */
 export interface MovingParts {

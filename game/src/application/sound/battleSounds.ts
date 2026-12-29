@@ -2,17 +2,17 @@ import type { BattleFighter, BattleFighterId, BattleState } from "../../domain/b
 import { findBattleFighter, isStanding } from "../../domain/battle/battleState";
 import type { Blow } from "../../domain/battle/blow";
 import { letGoAt } from "../../domain/battle/blow";
-import type { Gait } from "../../domain/battle/pace";
 import type { Board } from "../../domain/battle/board";
+import type { Gait } from "../../domain/battle/pace";
 import type { Point } from "../../domain/battle/point";
 import { metresBetween } from "../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../domain/battle/tacticalEvents";
 import type { PropDefinition, TerrainType } from "../../domain/model/battlefield";
 import type { EquipmentDefinition } from "../../domain/model/equipment";
 import type { FighterKind } from "../../domain/model/fighterKind";
-import type { SoundTheme, Soundscape, WeaponSounds } from "../../domain/model/sound";
+import type { Soundscape, SoundTheme, WeaponSounds } from "../../domain/model/sound";
 import type { TacticalBattle } from "../battle/tactics/tacticalBattle";
-import type { SoundPlayer } from "./soundPlayer";
+import type { SoundPlayer } from "../view/soundPlayer";
 
 /** Metres a fighter gets between two footsteps. */
 const STRIDES: Readonly<Record<Gait, number>> = { walking: 0.75, running: 1.5 };

@@ -5,11 +5,13 @@ export type Way = (typeof WAYS)[number];
 /** The way a piece goes: up into its place, or down out of it. */
 export type Direction = "up" | "down";
 
-/** What the player does to see something else of the camp: moves over it, goes nearer to something or back, or looks round to the sides. */
-export type Steered = "moves" | "nears" | "looksRound";
+/** What the player does to see something else of the camp: moves over it, goes nearer to something or back, goes straight up or down, or looks round to the sides. */
+export type Steered = "moves" | "nears" | "rises" | "looksRound";
 
 /** What happens in the camp before the player's eyes, for whoever wants to go along with it, such as with a sound. */
 export type CampMoment =
+  /** All of the camp is there to be looked at. */
+  | { readonly type: "opened" }
   /** A building is about to change. */
   | { readonly type: "workBegins" }
   /** A piece of a building going up or being torn down strikes the ground or the building. */

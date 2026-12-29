@@ -1,29 +1,29 @@
 import { describe, expect, it } from "vitest";
-import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { FighterShown } from "../../../../src/application/view/battle/battlePicture";
+import type { BattleMoment } from "../../../../src/application/view/battle/battleToShow";
 import { covers } from "../../../../src/domain/battle/footprint";
 import type { Level } from "../../../../src/domain/battle/storeys";
 import { STOREY } from "../../../../src/domain/battle/storeys";
-import type { TacticalEvent } from "../../../../src/domain/battle/tacticalEvents";
 import { Spatter } from "../../../../src/presentation/battle/babylon/blood/spatter";
 import type { Spill } from "../../../../src/presentation/battle/babylon/blood/spill";
 import { spillOf } from "../../../../src/presentation/battle/babylon/blood/spill";
 import type { StageFrame } from "../../../../src/presentation/battle/boardStage";
 import type { FighterFigure, Spillage } from "../../../../src/presentation/battle/fighterFigure";
 import { BLOOD } from "../../../../src/presentation/battle/fighterFigure";
-import { battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
+import { fieldOf, shownBoard, shownFighter } from "../../support/battleShown";
 import { housed, TALL_HOUSE } from "../../support/houses";
 
 const FRAME = 1 / 60;
 const TALL = 1.8;
-const BOARD = boardOf();
+const BOARD = shownBoard();
 const FIGURE: FighterFigure = { body: "man", show: [], tints: {}, held: [] };
 const DRY: Spillage = { colour: "#ffffff", wet: false };
 
 describe("what an event spills", () => {
-  const striker = fighterOf("a", "south", { at: { x: 10, z: 8 } });
-  const hurt = fighterOf("b", "north", { at: { x: 10, z: 10 }, facing: { x: 0, z: -1 } });
-  const frameOf = (fighters: readonly BattleFighter[], figure: FighterFigure | null = FIGURE): StageFrame => ({ state: battleOf(fighters), active: new Set(), atRest: new Set(), bound: [], props: [], sideIndex: () => 0, figureOf: () => figure });
-  const wounded: TacticalEvent = { type: "struck", attackerId: "a", defenderId: "b", weaponId: "sword", result: "wounded", wounds: 3 };
+  const striker = shownFighter("a", "south", { at: { x: 10, z: 8 } });
+  const hurt = shownFighter("b", "north", { at: { x: 10, z: 10 }, facing: { x: 0, z: -1 } });
+  const frameOf = (fighters: readonly FighterShown[], figure: FighterFigure | null = FIGURE): StageFrame => ({ field: fieldOf(fighters), props: [], figureOf: () => figure });
+  const wounded: BattleMoment = { type: "blowLanded", attackerId: "a", defenderId: "b", wounds: 3, isCritical: false };
   const tall = () => TALL;
 
   it("is blood, from the body of the one wounded, the way the blow went", () => {
@@ -50,8 +50,8 @@ describe("what an event spills", () => {
 
   it("is nothing for a blow that takes no wounds, for anything else, and for a fighter who isn't drawn", () => {
     const frame = frameOf([striker, hurt]);
-    expect(spillOf({ ...wounded, result: "missed", wounds: 0 }, frame, tall)).toBeNull();
-    expect(spillOf({ type: "swung", attackerId: "a", defenderId: "b", weaponId: "sword" }, frame, tall)).toBeNull();
+    expect(spillOf({ ...wounded, wounds: 0 }, frame, tall)).toBeNull();
+    expect(spillOf({ type: "fighterDown", fighterId: "b", at: hurt.at }, frame, tall)).toBeNull();
     expect(spillOf(wounded, frameOf([striker]), tall)).toBeNull();
     expect(spillOf(wounded, frameOf([striker, hurt], null), tall)).toBeNull();
     expect(spillOf(wounded, frame, () => null)).toBeNull();
@@ -102,7 +102,7 @@ describe("the spatter", () => {
   });
 
   it("goes no further than a house's wall, but out by its doorway", () => {
-    const { board, at } = housed();
+    const { shown: board, at } = housed();
     const spilled = (spot: { x: number; z: number }, away: { x: number; z: number }) => {
       const spatter = new Spatter();
       spatter.step(FRAME, board);
@@ -119,7 +119,7 @@ describe("the spatter", () => {
   });
 
   it("lies on the floor of the storey it was spilt on, and none of it on another but down the stairs", () => {
-    const { board, at } = housed({}, TALL_HOUSE);
+    const { shown: board, at } = housed({}, TALL_HOUSE);
     const heights = (level: Level) => {
       const spatter = new Spatter();
       spatter.step(FRAME, board);
@@ -133,7 +133,7 @@ describe("the spatter", () => {
     expect(settled(spattered(spillFrom({ from: { x: 10, y: 1, z: 30 } }))).lying).toHaveLength(0);
     const spatter = settled(spattered(spillFrom()));
     spatter.spill(spillFrom());
-    spatter.step(FRAME, boardOf());
+    spatter.step(FRAME, shownBoard());
     expect(spatter.lying).toHaveLength(0);
     expect(spatter.flying).toHaveLength(0);
   });

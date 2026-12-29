@@ -1,9 +1,9 @@
-import { Color4, ParticleSystem, Vector3 } from "@babylonjs/core";
 import type { Scene, Texture } from "@babylonjs/core";
-import type { Board } from "../../../../domain/battle/board";
+import { Color4, ParticleSystem, Vector3 } from "@babylonjs/core";
+import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 import { WIND } from "./fires";
-import { applyLook } from "./particleLook";
 import type { ParticleLook } from "./particleLook";
+import { applyLook } from "./particleLook";
 
 /** How deep the layer is that embers start in, and how far round the board it reaches, in metres. */
 const DEPTH = 14;
@@ -44,7 +44,7 @@ export class RisingEmbers {
   }
 
   /** Sends them up under this board and past its edges, in place of the last board's. */
-  rise(board: Board): void {
+  rise(board: BoardPicture): void {
     this.dispose();
     const system = new ParticleSystem("embers", MOST, this.scene);
     system.particleTexture = this.spot;

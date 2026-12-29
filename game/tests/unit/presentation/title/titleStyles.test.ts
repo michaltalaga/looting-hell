@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TitleCue } from "../../../../src/application/title/titleFlow";
-import type { TitleEntryModel, TitleViewModel } from "../../../../src/application/title/titleView";
+import type { TitleCue, TitleEntryModel, TitleViewModel } from "../../../../src/application/view/titleView";
 import { TITLE_STYLES } from "../../../../src/composition/composeTitle";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { DomTitleView } from "../../../../src/presentation/title/domTitleView";

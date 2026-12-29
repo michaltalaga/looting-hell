@@ -1,5 +1,5 @@
 import { GamesController } from "../application/games/gamesController";
-import type { GamesView } from "../application/games/gamesView";
+import type { GamesView } from "../application/view/gamesView";
 import type { Theme } from "../domain/model/theme";
 import type { AccountStatus } from "../domain/ports/accountStatus";
 import type { AdminAccess } from "../domain/ports/adminAccess";

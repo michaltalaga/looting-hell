@@ -6,7 +6,7 @@ import { STOREY } from "../../../../src/domain/battle/storeys";
 import type { Look } from "../../../../src/presentation/battle/storeysInView";
 import { GROUND_IN_VIEW, housesIn, spotAsHigh, StoreysInView } from "../../../../src/presentation/battle/storeysInView";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { fighterOf } from "../../support/battleFixtures";
+import { shownFighter } from "../../support/battleShown";
 import { housed, TALL_HOUSE } from "../../support/houses";
 
 const CELLAR: Level = -1;
@@ -60,7 +60,7 @@ describe("what is in view of a house with one storey shown", () => {
   });
 
   it("leaves out those of a list who aren't, and hands on the list itself where there are no storeys", () => {
-    const fighters = [fighterOf("up", "south", { at: UPSTAIRS }), fighterOf("in", "south", { at: INSIDE })];
+    const fighters = [shownFighter("up", "south", { at: UPSTAIRS }), shownFighter("in", "south", { at: INSIDE })];
     expect(viewOf(UPPER).amongFighters(fighters).map(({ id }) => id)).toEqual(["up"]);
     expect(viewOf(0).among([UPSTAIRS, INSIDE, OUTSIDE])).toEqual([INSIDE, OUTSIDE]);
     expect(GROUND_IN_VIEW.amongFighters(fighters)).toBe(fighters);

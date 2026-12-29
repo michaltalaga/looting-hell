@@ -3,7 +3,7 @@ import { findBattleFighter, isStanding } from "../../../domain/battle/battleStat
 import { findOf } from "../../../domain/battle/plunder";
 import { prizeToGetAwayWith } from "../../../domain/battle/prize";
 import type { BattleNews, StrikeRolled } from "../../../domain/battle/tacticalEvents";
-import { listed } from "../../view/words";
+import { listed } from "../../presenters/words";
 import type { TacticalSnapshot } from "./tacticalSnapshot";
 import { enemiesInSight } from "./tacticalSnapshot";
 

@@ -15,6 +15,7 @@ export { VILLAGERS } from "../themes/lootingHell/villagers";
 export { bonesOf, FIGURE_BUILDS } from "../themes/lootingHell/figures";
 export { HELD_AS } from "../themes/lootingHell/parts";
 export { PORTRAITS } from "../themes/lootingHell/portraits";
+export { WEAPON_ICONS } from "../themes/lootingHell/weaponIcons";
 export { DRESSED_MODELS, INJURY_MARKS, STAND_IN_FIGURE } from "../themes/lootingHell/figures/dressedModels";
 export { WHOLE_FOR_3D, WHOLE_FOR_PIXELS } from "../themes/lootingHell/figures/wholeModels";
 

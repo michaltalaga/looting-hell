@@ -12,17 +12,18 @@ const LEFT = "M6 10a6 6 0 0 1 4.5-5.8V11H6z";
 const WHEEL = "M12 6.5v4";
 const RIGHT = "M18 10a6 6 0 0 0-4.5-5.8V11H18z";
 
-/** A way to look about the camp: what the mouse does for it, and what fingers do. */
+/** A way to look about the camp: what the mouse does for it, and what fingers do, if they can. */
 interface WayToLook {
   readonly how: Steered;
   readonly part: string;
   readonly mouse: string;
-  readonly touch: string;
+  readonly touch?: string;
 }
 
 const WAYS: readonly WayToLook[] = [
   { how: "moves", part: LEFT, mouse: "Drag to move", touch: "Drag to move" },
   { how: "nears", part: WHEEL, mouse: "Wheel to go closer", touch: "Pinch to go closer" },
+  { how: "rises", part: WHEEL, mouse: "Ctrl and wheel to go up or down" },
   { how: "looksRound", part: RIGHT, mouse: "Right button to look round", touch: "Turn two fingers to look round" },
 ];
 
@@ -48,6 +49,9 @@ export class SteeringHint {
   private draw(): void {
     const untold = WAYS.filter(({ how }) => !this.known.has(how));
     this.element.hidden = untold.length === 0;
-    this.element.replaceChildren(...untold.map(({ how, part, mouse, touch }) => el("li", { attrs: { "data-way": how } }, el("span", { className: "by-mouse" }, icon([...MOUSE, part], 20), mouse), el("span", { className: "by-touch" }, touch))));
+    this.element.replaceChildren(...untold.map(({ how, part, mouse, touch }) => {
+      const byTouch = touch === undefined ? [] : [el("span", { className: "by-touch" }, touch)];
+      return el("li", { attrs: { "data-way": how } }, el("span", { className: "by-mouse" }, icon([...MOUSE, part], 20), mouse), ...byTouch);
+    }));
   }
 }

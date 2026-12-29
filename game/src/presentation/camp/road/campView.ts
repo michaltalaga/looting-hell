@@ -13,6 +13,8 @@ export interface CampView extends GroundPoint {
   readonly turn: number;
   /** How far down they look, in radians: the same from far and near, uphill and over whatever stands in the way, until the player changes it (`aboveOf` says from how high they look). */
   readonly tilt: number;
+  /** How much higher the player has gone than they would stand otherwise, in metres; less than 0 if they went down. What they look at and how far down they look stay as they are. */
+  readonly raised?: number;
   /** How far beside it they look, when it isn't to be where in the picture it usually is. */
   readonly gaze?: Gaze;
 }
@@ -43,6 +45,8 @@ export const NEAREST = 4;
 const MOST_TURN = 1.1;
 /** How far down the viewer may look, in radians: from level with whoever is there to nearly straight down. */
 const TILT = { least: 0.06, most: 1.2 } as const;
+/** One notch of a wheel takes the viewer up or down by this share of how far off what they look at is, up to so high over it, in metres: from there all of the camp is seen, and nothing beyond it. */
+const RISING = { notch: 0.08, highest: 24 } as const;
 /** What may be looked at: from here to here along the road, and so far to either side of it, up to so high over the ground, in metres. */
 const LAND = { near: -10, far: 68, aside: 15, high: 14 } as const;
 /** As far along the road as the cemetery goes, all of the way there is open to the left; none of it is from the stream on. */
@@ -74,6 +78,7 @@ export function allowed(view: CampView, graves: number): CampView {
     away: held(view.away, NEAREST, COMING_IN.away),
     turn: held(view.turn, -MOST_TURN, MOST_TURN),
     tilt: held(view.tilt, TILT.least, TILT.most),
+    raised: Math.min(view.raised ?? 0, Math.max(0, RISING.highest - eyesOver({ ...view, raised: 0 }).high)),
   };
 }
 
@@ -89,17 +94,26 @@ export function turnedBy(view: CampView, turn: number, tilt: number): CampView {
   return { ...view, turn: view.turn + turn, tilt: view.tilt + tilt };
 }
 
-/** Goes so many notches of a wheel nearer, up to a spot if one is given; or that much back, which ends where the viewer came in. */
+/** Goes so many notches of a wheel straight up, or down for less than 0. `room`: how much further down there is nothing in the way; less than 0 where the ground, or what stands on it, has them higher than the view alone would. */
+export function raisedBy(view: CampView, notches: number, room: number): CampView {
+  const { level, high } = eyesOver(view);
+  const metres = notches * RISING.notch * Math.hypot(level, high);
+  // Up goes from where they really are, and down no further than there is room, so that each notch the other way is seen at once.
+  return { ...view, raised: (view.raised ?? 0) + (metres > 0 ? metres + Math.max(0, -room) : Math.max(metres, -Math.max(0, room))) };
+}
+
+/** Goes so many notches of a wheel nearer, up to a spot if one is given; or that much back, which ends where the viewer came in. Either way they come back from however much higher or lower they had gone. */
 export function nearerBy(view: CampView, notches: number, to: SpotSeen | null): CampView {
+  const { raised = 0 } = view;
   const away = held(view.away * NOTCH ** notches, NEAREST, COMING_IN.away);
   if (notches < 0) {
     const [gone, all] = [away - view.away, COMING_IN.away - view.away];
-    return { ...between(view, COMING_IN, all > 0 ? gone / all : 1), away };
+    return { ...between(view, COMING_IN, all > 0 ? gone / all : 1), away, raised: raised * NOTCH ** -notches };
   }
-  if (!to) return { ...view, away };
+  if (!to) return { ...view, away, raised: raised * NOTCH ** notches };
   const left = NOTCH ** (notches * GATHERS);
   const mix = (axis: "x" | "z" | "up") => to[axis] + (view[axis] - to[axis]) * left;
-  return { ...view, x: mix("x"), z: mix("z"), up: mix("up"), away };
+  return { ...view, x: mix("x"), z: mix("z"), up: mix("up"), away, raised: raised * left };
 }
 
 /** Looks at whoever or whatever is there from near, on the ground or so many metres up, from the side the viewer looks from now; no further off than they are. */
@@ -133,6 +147,7 @@ export function between(one: CampView, other: CampView, share: number): Required
     away: mix(one.away, other.away),
     turn: mix(one.turn, other.turn),
     tilt: mix(one.tilt, other.tilt),
+    raised: mix(one.raised ?? 0, other.raised ?? 0),
     gaze: { turn: mix(from.turn, to.turn), down: mix(from.down, to.down) },
   };
 }
@@ -142,10 +157,16 @@ export function aboveOf({ tilt, away }: Pick<CampView, "tilt" | "away">): number
   return tilt + LOOKS_PAST * shareOf(away, NEAREST, COMING_IN.away);
 }
 
+/** How far from what they look at the viewer's eyes are over level ground, and how high over it, in metres, by the view alone. */
+export function eyesOver(view: CampView): { readonly level: number; readonly high: number } {
+  const above = aboveOf(view);
+  return { level: view.away * Math.cos(above), high: view.away * Math.sin(above) + (view.raised ?? 0) };
+}
+
 /** How different two views are: 0 for the same one, a metre and a radian counting alike. */
 export function apartFrom(one: CampView, other: CampView): number {
   const [from, to] = [one.gaze ?? AHEAD, other.gaze ?? AHEAD];
-  return Math.hypot(one.x - other.x, one.z - other.z, one.up - other.up, one.away - other.away, one.turn - other.turn, one.tilt - other.tilt, from.turn - to.turn, from.down - to.down);
+  return Math.hypot(one.x - other.x, one.z - other.z, one.up - other.up, one.away - other.away, one.turn - other.turn, one.tilt - other.tilt, (one.raised ?? 0) - (other.raised ?? 0), from.turn - to.turn, from.down - to.down);
 }
 
 const AHEAD: Gaze = { turn: 0, down: 0 };

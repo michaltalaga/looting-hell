@@ -1,6 +1,6 @@
 import type { GameRelease } from "../application/title/gameRelease";
 import { TitleController } from "../application/title/titleController";
-import type { OptionsView, TitleView } from "../application/title/titleView";
+import type { OptionsView, TitleView } from "../application/view/titleView";
 import type { AccountStatus } from "../domain/ports/accountStatus";
 import type { PageNavigator } from "../domain/ports/pageNavigator";
 import type { SettingStore } from "../domain/ports/settingStore";

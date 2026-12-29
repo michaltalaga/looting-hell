@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Point } from "../../../../src/domain/battle/point";
 import { fighterUnder } from "../../../../src/presentation/battle/fighterUnder";
 import type { SeenAt } from "../../../../src/presentation/battle/uprightUnder";
-import { fighterOf } from "../../support/battleFixtures";
+import { shownFighter } from "../../support/battleShown";
 
 /** Pixels to a metre. */
 const METRE = 40;
@@ -11,9 +11,9 @@ const SLANT = Math.SQRT1_2;
 const seenAt: SeenAt = ({ x, z }, height) => ({ x: x * METRE, y: 1000 - (z + height) * METRE * SLANT, perMetre: METRE });
 const at = (x: number, z: number, height = 0) => seenAt({ x, z }, height)!;
 
-const anna = fighterOf("anna", "south", { at: { x: 5, z: 5 } });
+const anna = shownFighter("anna", "south", { at: { x: 5, z: 5 } });
 /** Right behind Anna, who hides their legs. */
-const hans = fighterOf("hans", "north", { at: { x: 5, z: 6.2 } });
+const hans = shownFighter("hans", "north", { at: { x: 5, z: 6.2 } });
 const under = (spot: { x: number; y: number }, ground: Point | null = null, fighters = [anna, hans]) => fighterUnder(spot, ground, fighters, seenAt);
 
 describe("the fighter under a spot of the picture", () => {

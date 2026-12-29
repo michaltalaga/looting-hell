@@ -1,4 +1,5 @@
-import type { Cover, Mood, PropDefinition, PropFooting, PropHouse, Soil, WallPart } from "../model/battlefield";
+import type { Cover, PropDefinition, PropFooting, PropHouse, WallPart } from "../model/battlefield";
+import type { Mood, Soil } from "../model/scenery";
 import type { Footprint } from "./footprint";
 import { spotOf } from "./footprint";
 import type { Area, Point } from "./point";

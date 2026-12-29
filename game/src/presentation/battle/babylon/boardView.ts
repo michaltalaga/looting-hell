@@ -1,18 +1,18 @@
-import { Color3, PointLight } from "@babylonjs/core";
 import type { AbstractMesh, Scene, Vector3 } from "@babylonjs/core";
-import type { Board } from "../../../domain/battle/board";
-import type { PropDefinition } from "../../../domain/model/battlefield";
+import { Color3, PointLight } from "@babylonjs/core";
+import type { BoardPicture } from "../../../application/view/battle/boardPicture";
+import type { PropLook } from "../../../domain/model/scenery";
 import type { ModelUrl } from "../modelCatalogue";
+import type { Glow } from "./atmosphere/boardAtmosphere";
 import type { BoardGround } from "./boardGround";
+import { glowingPieces } from "./glowingPieces";
 import type { HousePick, OnPage, PageSpot } from "./housePicks";
+import { MAX_LIGHTS } from "./lightCap";
 import type { ModelLibrary } from "./modelLibrary";
 import type { BoardSeen } from "./movingParts";
-import { glowingPieces } from "./glowingPieces";
-import { MAX_LIGHTS } from "./lightCap";
 import type { SceneryOf } from "./sceneryView";
 import { SceneryView } from "./sceneryView";
 import type { SurfaceLook } from "./surfaceLook";
-import type { Glow } from "./atmosphere/boardAtmosphere";
 
 /** Lamps that really light the board; the rest only glow. Two of the lights a material takes are the sky and the moon. */
 const MAX_LAMP_LIGHTS = MAX_LIGHTS - 2;
@@ -80,7 +80,7 @@ export class BoardView {
   }
 
   /** Real lights for the first few glowing pieces; the rest glow without lighting their surroundings. */
-  private lamps(board: Board, props: readonly PropDefinition[]): void {
+  private lamps(board: BoardPicture, props: readonly PropLook[]): void {
     // The widest, braziers before lanterns, burn the biggest fires, so they get the real lights first.
     const glowing = glowingPieces(board, props).sort((a, b) => b.prop.size.width - a.prop.size.width);
     glowing.forEach(({ prop, colour: glow, light: hangs, fires }, index) => {
@@ -92,7 +92,7 @@ export class BoardView {
     });
   }
 
-  private lamp(at: Vector3, colour: Color3, board: Board): PointLight {
+  private lamp(at: Vector3, colour: Color3, board: BoardPicture): PointLight {
     const light = new PointLight(`lamp ${this.lights.length}`, at.clone(), this.scene);
     light.diffuse = colour;
     light.specular = Color3.Black();

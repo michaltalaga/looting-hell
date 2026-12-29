@@ -1,4 +1,4 @@
-import type { LiquidKind } from "../../../domain/model/battlefield";
+import type { LiquidKind } from "../../../domain/model/scenery";
 import { LiquidSheet } from "../../battle/babylon/liquid/liquidSheet";
 import type { GroundPoint } from "../road/ground";
 import { fromStream, STREAM } from "../road/roadPlan";

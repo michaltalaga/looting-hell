@@ -1,4 +1,4 @@
-import type { OfferedOptions } from "../../application/options/playerOptions";
+import type { OfferedOptions } from "../../application/view/offeredOptions";
 import { el } from "../dom/elements";
 import { SoundPanel } from "../sound/soundPanel";
 import "./optionsPanel.css";

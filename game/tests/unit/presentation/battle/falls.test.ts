@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { FighterShown } from "../../../../src/application/view/battle/battlePicture";
 import type { Obstacle } from "../../../../src/domain/battle/board";
 import { covers } from "../../../../src/domain/battle/footprint";
 import { STOREY } from "../../../../src/domain/battle/storeys";
@@ -7,7 +7,7 @@ import type { BakedBody } from "../../../../src/presentation/battle/babylon/bake
 import type { Fall, FallingGround } from "../../../../src/presentation/battle/babylon/falls";
 import { FallenBodies } from "../../../../src/presentation/battle/babylon/falls";
 import { lyingSpots } from "../../../../src/presentation/battle/babylon/lyingSpots";
-import { fighterOf } from "../../support/battleFixtures";
+import { shownFighter } from "../../support/battleShown";
 import { housed, TALL_HOUSE } from "../../support/houses";
 
 /** A body of a few joints in a line from the spot it stands on: which way each clip lays it, across and ahead. */
@@ -23,10 +23,10 @@ const OPEN: FallingGround = { obstacles: [], stairs: [] };
 const DOG = bodyLying({ death: [0, -1] });
 /** One that only drops where it stands, and lies all about its spot. */
 const HOUND = { clips: DOG.clips, joints: [[-0.3, -0.5], [-0.3, 0], [-0.3, 0.5], [0.3, -0.5], [0.3, 0], [0.3, 0.5], [0, 0]].map(([x, z]) => new Float32Array([x!, 0, z!])) } as unknown as BakedBody;
-const fallen = (id: string, more: Partial<BattleFighter> = {}) => fighterOf(id, "south", { activity: "down", facing: { x: 0, z: 1.65 }, ...more });
+const fallen = (id: string, more: Partial<Pick<FighterShown, "at" | "facing">> = {}) => shownFighter(id, "south", { activity: "down", facing: { x: 0, z: 1.65 }, ...more });
 
 /** How each of these came to lie, in the order they fell. */
-function fallsOf(down: readonly BattleFighter[], body = PERSON, ground: Partial<FallingGround> = {}): readonly Fall[] {
+function fallsOf(down: readonly FighterShown[], body = PERSON, ground: Partial<FallingGround> = {}): readonly Fall[] {
   const bodies = new FallenBodies();
   bodies.follow(down, () => body, { ...OPEN, ...ground });
   return down.map(({ id }) => bodies.fallOf(id)!);

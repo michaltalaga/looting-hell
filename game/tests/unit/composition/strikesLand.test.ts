@@ -1,10 +1,10 @@
+import type { Mesh, TransformNode } from "@babylonjs/core";
+import { Matrix, VertexBuffer } from "@babylonjs/core";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Matrix, VertexBuffer } from "@babylonjs/core";
-import type { Mesh, TransformNode } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { COMPUTER_PAUSE } from "../../../src/application/battle/tactics/computersTurns";
+import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { doneStriking, followingThrough, swinging } from "../../../src/domain/battle/blow";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import type { FigureOrder } from "../../../src/presentation/battle/boardLook";
@@ -16,8 +16,9 @@ import { pixelFigureOf } from "../../../src/presentation/battle/pixelFigure";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { boardOf, fighterOf, USUAL_STRIKE } from "../support/battleFixtures";
-import { sceneOfModels } from "../support/sceneOfModels";
+import { asShown, shownFighter } from "../support/battleShown";
 import { fileAt, readModel } from "../support/publicFiles";
+import { sceneOfModels } from "../support/sceneOfModels";
 
 /** Half a body's thickness, in metres: a weapon that gets this far past its target's middle comes out behind it. */
 const HALF_A_BODY = 0.2;
@@ -68,7 +69,7 @@ type Draw = (order: FigureOrder, modelUrl: ModelUrl) => FighterFigure | null;
 
 /** A fighter type as a look draws it, with only what it holds in its hands; `weapon` in its right hand in place of its own. */
 function figureFor({ recruitId, warbandTypeId, look }: (typeof TYPES)[number], draw: Draw, weapon = look?.rightHand ?? null): FighterFigure {
-  const figure = draw({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId, figure: null, look: look && { ...look, rightHand: weapon }, fitOf }, modelUrl) as FighterFigure;
+  const figure = draw({ warbandTypeId, recruitId, figure: null, lastingInjuries: [], look: look && { ...look, rightHand: weapon }, fitOf }, modelUrl) as FighterFigure;
   return { ...figure, held: figure.held.filter((part) => part.bone.startsWith("socket_hand")) };
 }
 
@@ -83,7 +84,7 @@ interface Moment {
 async function strikeOf(figure: FighterFigure, distance: number): Promise<Moment[]> {
   const idle = fighterOf("a", "south", { at: SPOT, facing: { x: 0, z: 1 } });
   let time = 0;
-  const show = (fighter: BattleFighter) => crowd.draw([fighter], () => figure, time);
+  const show = (fighter: BattleFighter) => crowd.draw([asShown(fighter)], () => figure, time);
   // The body loads first, then what it holds.
   for (let round = 0; round < 3; round += 1) {
     show(idle);
@@ -112,7 +113,7 @@ describe("a fall", () => {
     const rows: number[] = [];
     // Not a whole number of frames from the clock's start, as in a battle.
     for (let time = 100 + FRAME / 7; rows.length < end - start + 10; time += FRAME) {
-      crowd.draw([fighterOf("a", "south", { at: SPOT, activity: "down" })], () => figure, time);
+      crowd.draw([shownFighter("a", "south", { at: SPOT, activity: "down" })], () => figure, time);
       rows.push(crowd.poseOf("a", figure)!.row);
     }
     expect(rows[0]).toBe(start);

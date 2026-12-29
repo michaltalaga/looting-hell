@@ -6,20 +6,22 @@ import { retireEngine } from "../../battle/babylon/retireEngine";
 import type { StudioCanvas, StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
 import type { FighterFigure } from "../../battle/fighterFigure";
 import type { PictureSize } from "../campScene";
-import type { PictureTaker, PortraitTaker } from "../keptPictures";
+import type { PictureTaker, PortraitTaker, WeaponIconTaker } from "../keptPictures";
 import type { CampFigure, CampLook, Likeness } from "../road/campLook";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import { CampBand } from "./campBand";
 import { LooseThing } from "./looseThing";
 import type { Sitting, StudioArt, StudioDrawing } from "./studioArt";
-import { laidAcross } from "./laidAcross";
+import { laidAcross, stoutened } from "./laidAcross";
 import { until } from "./until";
 
 /** Which way of taking pictures this is. Raise it whenever the same models would come out looking different, so that those made ahead (`tools/campPictures/`) are made again. */
 export const STUDIO_RECIPE = 5;
 /** The same for portraits. */
 export const PORTRAIT_RECIPE = 1;
+/** The same for weapons' icons. */
+export const ICON_RECIPE = 1;
 
 /** How a fighter's picture is taken: its usual size in points, how much of the world is in it from top to bottom, in metres, from how far, and how far down the camera looks, in radians. Head to toe, which is what a place shows of them at least; everybody at one scale, so a brute is seen to be bigger. */
 const SHOT = { width: 360, height: 640, metres: 2, away: 9, down: 0.06 } as const;
@@ -44,10 +46,19 @@ const RELIC_TURNED = -0.5;
 /** A weapon is seen flat, as it would hang on a wall. */
 const WEAPON_SHOT: ThingShot = { points: 192, down: 0, away: 6, margin: 1.06 };
 
+/** The same seen as an icon, with room for a line round it. */
+const ICON_SHOT: ThingShot = { ...WEAPON_SHOT, points: 64, margin: 1.12 };
+
 /** How a portrait is taken: how many points wide and high it is, how far down the camera looks, in radians, from how far, in metres, how much of it a head takes up from top to bottom, hat and all, how much is left free over that, and how far to the side the camera looks past the head, as shares of it: the body, turned as it is, stands out on that side. */
 const PORTRAIT = { points: 128, down: 0.05, away: 6, head: 0.8, over: 0.05, aside: 0.07 } as const;
 /** The bones of a head, whatever body it is on; what has none is seen whole. */
 const ALL_BUT_HEAD = /^(?!(head|jaw)$)/i;
+
+/** How a thing lies in its picture: turned so, and drawn as many times larger along each of its own axes; none: as large as it is. */
+interface Laid {
+  readonly turned: Quaternion;
+  readonly large?: Vector3;
+}
 
 /** What is drawn, handed on as a picture's address. */
 const PICTURE = ({ picture }: StudioCanvas) => picture();
@@ -63,7 +74,7 @@ interface Stage {
 }
 
 /** Takes pictures of the band's figures, its weapons and its relics against nothing at all, on a stage nobody sees, in the style of its art. The stage stays until the studio rests, as setting it up and making its shaders takes longer than a picture. */
-export class CampStudio implements PictureTaker, PortraitTaker {
+export class CampStudio implements PictureTaker, PortraitTaker, WeaponIconTaker {
   private readonly makeCanvas: StudioCanvasFactory;
   private readonly readModel: ReadModel;
   private readonly art: StudioArt;
@@ -114,11 +125,15 @@ export class CampStudio implements PictureTaker, PortraitTaker {
   }
 
   async relic(look: CampLook, lootId: string, room: PictureSize | null): Promise<string | null> {
-    return this.alone(look.lootModel(lootId), room, RELIC_SHOT, () => Quaternion.RotationYawPitchRoll(RELIC_TURNED, 0, 0));
+    return this.alone(look.lootModel(lootId), room, RELIC_SHOT, () => ({ turned: Quaternion.RotationYawPitchRoll(RELIC_TURNED, 0, 0) }));
   }
 
   async weapon(look: CampLook, equipmentId: string, room: PictureSize | null): Promise<string | null> {
-    return this.alone(look.weaponModel(equipmentId), room, WEAPON_SHOT, laidAcross);
+    return this.alone(look.weaponModel(equipmentId), room, WEAPON_SHOT, (corners) => ({ turned: laidAcross(corners) }));
+  }
+
+  async weaponIcon(model: string): Promise<string | null> {
+    return this.alone(model, null, ICON_SHOT, (corners) => ({ turned: laidAcross(corners), large: stoutened(corners) }));
   }
 
   rest(): void {
@@ -127,17 +142,17 @@ export class CampStudio implements PictureTaker, PortraitTaker {
     if (stage) retireEngine(stage.canvas.engine, () => stage.scene.dispose());
   }
 
-  /** Takes a picture of one thing as large as fits, turned as `turnedTo` has it for its corners as they are in its model; null without a model. */
-  private async alone(model: string | null, room: PictureSize | null, { points, down, away, margin }: ThingShot, turnedTo: (corners: readonly Vector3[]) => Quaternion): Promise<string | null> {
+  /** Takes a picture of one thing as large as fits, as `laid` has it for its corners as they are in its model; null without a model. */
+  private async alone(model: string | null, room: PictureSize | null, { points, down, away, margin }: ThingShot, laid: (corners: readonly Vector3[]) => Laid): Promise<string | null> {
     if (model === null) return null;
     return this.take({ width: points, height: points }, room, async ({ drawing, library, things }, size) => {
       const thing = things.get(model) ?? new LooseThing(await library.get(model), (mesh) => drawing.fighters.held(mesh));
       things.set(model, thing);
-      const lies = turnedTo(thing.cornersOf(Vector3.Zero(), Quaternion.Identity()));
+      const { turned, large } = laid(thing.cornersOf(Vector3.Zero(), Quaternion.Identity()));
       thing.begin();
-      thing.add(Vector3.Zero(), lies);
+      thing.add(Vector3.Zero(), turned, large);
       thing.finish();
-      const { middle, across, high } = extentSeen(thing.cornersOf(Vector3.Zero(), lies), down);
+      const { middle, across, high } = extentSeen(thing.cornersOf(Vector3.Zero(), turned, large), down);
       const metres = Math.max(high, (across * size.height) / size.width) * margin;
       const eye = middle.add(new Vector3(0, away * Math.sin(down), -away * Math.cos(down)));
       drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));

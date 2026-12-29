@@ -1,14 +1,15 @@
 import { Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
-import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
-import type { FighterPose } from "../../../src/presentation/battle/babylon/fighterCrowd";
-import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import type { Pace } from "../../../src/domain/battle/pace";
+import type { FighterPose } from "../../../src/presentation/battle/babylon/fighterCrowd";
+import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
+import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { PACES } from "../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../src/rules/battle/tactics/stepByStepPlayback";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { battleOf, fighterOf } from "../support/battleFixtures";
+import { asShown } from "../support/battleShown";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 import { repeatUntil } from "../support/repeatUntil";
 import { sceneOfModels } from "../support/sceneOfModels";
@@ -41,7 +42,7 @@ afterAll(() => crowd.dispose());
 async function wayOf(figure: FighterFigure, pace: Pace): Promise<FighterPose[]> {
   const playback = stepByStep(() => pace);
   let state = battleOf([fighterOf("a", "south", { at: FROM, activity: playback.gait(), route: [{ x: FROM.x, z: FROM.z + WAY }] })]);
-  const show = () => crowd.draw(state.fighters, () => figure, state.clock);
+  const show = () => crowd.draw(state.fighters.map(asShown), () => figure, state.clock);
   show();
   await crowd.settled();
   const poses: FighterPose[] = [];

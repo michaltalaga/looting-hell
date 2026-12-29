@@ -9,11 +9,11 @@ import { BattleEnding } from "../../../../../src/presentation/battle/ending/batt
 import { DRAWING_BACK_SECONDS } from "../../../../../src/presentation/battle/ending/endingFlight";
 import { FALL_SECONDS, LEAVING_SECONDS, LYING_SECONDS, TITLE_SECONDS } from "../../../../../src/presentation/battle/ending/endingTimeline";
 import { openingOnBand } from "../../../../../src/presentation/battle/tactics/openingView";
-import { boardOf } from "../../../support/battleFixtures";
+import { shownBoard } from "../../../support/battleShown";
 import { shows } from "../../../support/inPicture";
 import { ManualFrames, stubCanvases } from "../../title/titleTestKit";
 
-const board = boardOf();
+const board = shownBoard();
 /** Where the player was looking from as the last blow landed: turned right round, and then some. */
 const watched: Sight = { ...openingOnBand(1280, 800)(board), yaw: 7 };
 const decidedAt = { x: 5, z: 9 };

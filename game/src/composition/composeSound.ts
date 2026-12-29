@@ -2,8 +2,8 @@ import { BattleSounds } from "../application/sound/battleSounds";
 import { CampSounds } from "../application/sound/campSounds";
 import type { SoundOptions } from "../application/sound/soundOptions";
 import { volumesOf } from "../application/sound/soundOptions";
-import type { SoundPlayer } from "../application/sound/soundPlayer";
-import { SILENCE } from "../application/sound/soundPlayer";
+import type { SoundPlayer } from "../application/view/soundPlayer";
+import { SILENCE } from "../application/view/soundPlayer";
 import { isAutomated } from "../presentation/automatedBrowser";
 import type { TacticsScreen } from "../presentation/battle/tactics/tacticsScreen";
 import { clicksHeard, onBackground, onTouch } from "../presentation/sound/pageListeners";
@@ -48,6 +48,6 @@ export const battleSplashes = (player: SoundPlayer) => splashSounds(player, SOUN
 /** Shows a battle on its screen, heard from here on. Returns what silences it, once it is over. */
 export function hearBattle(screen: TacticsScreen, tactics: ComposedTactics, player: SoundPlayer): () => void {
   const sounds = new BattleSounds(player, SOUNDS, tactics.heard);
-  screen.connect({ ...tactics, follow: (shown) => sounds.follow(shown) });
+  screen.connect({ ...tactics.shown, follow: () => sounds.follow(tactics.heard.battle.shown) });
   return sounds.start();
 }

@@ -1,5 +1,4 @@
-import type { TitleCue, TitleInput } from "../../application/title/titleFlow";
-import type { TitleEntryModel, TitleView, TitleViewModel } from "../../application/title/titleView";
+import type { TitleCue, TitleEntryModel, TitleInput, TitleView, TitleViewModel } from "../../application/view/titleView";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { RandomSource } from "../../domain/ports/randomSource";
 import type { FrameClock, ParticleRules } from "./particleField";

@@ -1,8 +1,7 @@
-import { Color3, Color4, Matrix, Mesh, MeshBuilder, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import type { LinesMesh, Scene } from "@babylonjs/core";
-import type { TacticalHighlights } from "../../../application/battle/tactics/tacticalHighlights";
-import type { WatchedGround } from "../../../domain/battle/noticing";
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
+import { Color3, Color4, Matrix, Mesh, MeshBuilder, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
+import type { BoardHighlights, WatchedCells } from "../../../application/view/battle/boardHighlights";
+import type { BoardCells } from "../../../application/view/battle/boardPicture";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
 import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../footLight";
@@ -63,10 +62,10 @@ export class CellOverlay {
   private watched: InstanceBatch | null = null;
   private watchedLine: InstanceBatch | null = null;
   /** The watched ground as drawn last: it stays the same one until it changes. */
-  private drawnWatched: WatchedGround | null = null;
+  private drawnWatched: WatchedCells | null = null;
   /** A cell's corners, measured from its centre. */
   private corners: readonly Point[] = [];
-  private shownSpace: GridSpace | null = null;
+  private shownSpace: BoardCells | null = null;
   private shownStoreys: StoreysInView | null = null;
 
   constructor(scene: Scene) {
@@ -76,7 +75,7 @@ export class CellOverlay {
     this.watchedMaterial = glowing("watched ground", 1, scene);
   }
 
-  draw(space: GridSpace, highlights: TacticalHighlights, storeys: StoreysInView): void {
+  draw(space: BoardCells, highlights: BoardHighlights, storeys: StoreysInView): void {
     if (space !== this.shownSpace || storeys !== this.shownStoreys) this.show(space, storeys);
     this.grid?.setEnabled(highlights.hasLines);
     const [fills, rim] = [this.fills, this.rim] as [InstanceBatch, InstanceBatch];
@@ -105,7 +104,7 @@ export class CellOverlay {
     this.watchedMaterial.dispose();
   }
 
-  private drawWatched(watched: WatchedGround, storeys: StoreysInView): void {
+  private drawWatched(watched: WatchedCells, storeys: StoreysInView): void {
     if (watched === this.drawnWatched) return;
     this.drawnWatched = watched;
     const [seen, heard] = [storeys.among(watched.seen), storeys.among(watched.heard)];
@@ -132,7 +131,7 @@ export class CellOverlay {
   }
 
   /** Draws a new grid: its outlines, and the shapes its lit cells are filled and rimmed with. */
-  private show(space: GridSpace, storeys: StoreysInView): void {
+  private show(space: BoardCells, storeys: StoreysInView): void {
     this.shownSpace = space;
     this.shownStoreys = storeys;
     this.takeDown();

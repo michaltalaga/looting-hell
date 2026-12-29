@@ -1,4 +1,4 @@
-import type { Board } from "../../../domain/battle/board";
+import type { BoardPicture } from "../../../application/view/battle/boardPicture";
 import type { Point } from "../../../domain/battle/point";
 import type { Sight } from "../boardSight";
 import type { BoardStage } from "../boardStage";
@@ -61,7 +61,7 @@ export class BattleEnding {
   }
 
   /** One frame: the camera moves on, before the board is drawn. */
-  frame(seconds: number, stage: BoardStage, board: Board, aspect: number): void {
+  frame(seconds: number, stage: BoardStage, board: BoardPicture, aspect: number): void {
     this.timeline.frame(seconds);
     this.splash.show(this.stage);
     if (this.stage === "told") this.letKeysGo();
@@ -83,7 +83,7 @@ export class BattleEnding {
   }
 
   /** Closes in on where it was decided, then draws back over the field; where a move has ended, the camera is the player's. */
-  private moveCamera(seconds: number, stage: BoardStage, board: Board, aspect: number): void {
+  private moveCamera(seconds: number, stage: BoardStage, board: BoardPicture, aspect: number): void {
     const from = stage.sight;
     if (!from) return;
     const { decidedAt } = this.outcome;

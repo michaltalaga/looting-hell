@@ -6,8 +6,8 @@ import type { LootDefinition } from "../../domain/model/loot";
 import type { MissionDefinition } from "../../domain/model/mission";
 import { hasDone, keeps } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
+import { listed } from "../presenters/words";
 import type { ChoiceModel, MilestonesModel } from "../view/viewModel";
-import { listed } from "../view/words";
 
 /**
  * Something a band comes to have behind it in a campaign, such as a relic won, which whoever makes the game gives and takes

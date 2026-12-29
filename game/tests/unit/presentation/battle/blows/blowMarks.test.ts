@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BattleFighter } from "../../../../../src/domain/battle/battleState";
-import type { TacticalSessionEvent } from "../../../../../src/domain/battle/tacticalEvents";
+import type { FighterShown } from "../../../../../src/application/view/battle/battlePicture";
+import type { BattleMoment } from "../../../../../src/application/view/battle/battleToShow";
 import type { BoardSeen } from "../../../../../src/presentation/battle/blows/blowMarks";
 import { BlowMarks } from "../../../../../src/presentation/battle/blows/blowMarks";
 import { BLOOD } from "../../../../../src/presentation/battle/fighterFigure";
-import { fighterOf } from "../../../support/battleFixtures";
+import { shownFighter } from "../../../support/battleShown";
 
 const FRAME = 0.05;
 /** The striker stands at the left of whoever they strike, and somebody else at their right. */
-const LEFT = fighterOf("left", "south", { at: { x: 3, z: 5 } });
-const HURT = fighterOf("hurt", "north", { at: { x: 5, z: 5 } });
-const RIGHT = fighterOf("right", "south", { at: { x: 7, z: 5 } });
+const LEFT = shownFighter("left", "south", { at: { x: 3, z: 5 } });
+const HURT = shownFighter("hurt", "north", { at: { x: 5, z: 5 } });
+const RIGHT = shownFighter("right", "south", { at: { x: 7, z: 5 } });
 const PER_METRE = 100;
 
 /** What was drawn last on any canvas: the words, how large, and the colours used. */
@@ -20,7 +20,7 @@ let colours: Set<string>;
 let marks: BlowMarks;
 
 /** The board as seen from its side, a metre of it so many pixels. */
-function boardOf(fighters: readonly BattleFighter[], more: Partial<BoardSeen> & { readonly tall?: number } = {}): BoardSeen {
+function boardWith(fighters: readonly FighterShown[], more: Partial<BoardSeen> & { readonly tall?: number } = {}): BoardSeen {
   const { tall = 103, ...rest } = more;
   return {
     width: 1000,
@@ -34,8 +34,8 @@ function boardOf(fighters: readonly BattleFighter[], more: Partial<BoardSeen> & 
 }
 
 /** What a blow that has just landed is announced as. */
-function strike(wounds: number, { by = "left", at = "hurt", criticals = 0 } = {}): TacticalSessionEvent {
-  return { type: "strikeRolled", attackerId: by, defenderId: at, weaponName: "Cleaver", attacks: 3, hits: wounds > 0 ? 2 : 0, criticals, wounds };
+function strike(wounds: number, { by = "left", at = "hurt", isCritical = false } = {}): BattleMoment {
+  return { type: "blowLanded", attackerId: by, defenderId: at, wounds, isCritical };
 }
 
 const shown = () => [...marks.element.querySelectorAll<HTMLCanvasElement>("canvas")];
@@ -48,7 +48,7 @@ function middle(): { readonly x: number; readonly y: number } {
 }
 const sizeNow = () => (words.at(-1) as { readonly size: number }).size;
 /** How large the number of a blow comes out, once it has landed. */
-function sizeOf(events: readonly TacticalSessionEvent[], board = boardOf([LEFT, HURT, RIGHT])): number {
+function sizeOf(events: readonly BattleMoment[], board = boardWith([LEFT, HURT, RIGHT])): number {
   for (const event of events) marks.hear(event);
   marks.frame(FRAME, board);
   return sizeNow();
@@ -85,7 +85,7 @@ afterEach(() => {
 
 describe("what blows came to, beside whoever was hit", () => {
   it("shows the wounds as the blow lands, and that it missed where it did none", () => {
-    const board = boardOf([LEFT, HURT, RIGHT]);
+    const board = boardWith([LEFT, HURT, RIGHT]);
     marks.frame(FRAME, board);
     expect(shown()).toHaveLength(0);
     marks.hear(strike(7));
@@ -103,7 +103,7 @@ describe("what blows came to, beside whoever was hit", () => {
   });
 
   it("goes by itself after a moment, a miss first", () => {
-    const board = boardOf([LEFT, HURT, RIGHT]);
+    const board = boardWith([LEFT, HURT, RIGHT]);
     marks.hear(strike(7));
     marks.hear(strike(0, { at: "right" }));
     marks.frame(FRAME, board);
@@ -114,7 +114,7 @@ describe("what blows came to, beside whoever was hit", () => {
   });
 
   it("fades before it goes", () => {
-    const board = boardOf([LEFT, HURT, RIGHT]);
+    const board = boardWith([LEFT, HURT, RIGHT]);
     marks.hear(strike(7));
     marks.frame(FRAME, board);
     const solid = () => Number(shown()[0]?.style.opacity);
@@ -129,15 +129,15 @@ describe("what blows came to, beside whoever was hit", () => {
     const few = sizeOf([strike(2)]);
     const many = sizeOf([strike(9)]);
     expect(many).toBeGreaterThan(few);
-    expect(sizeOf([strike(2, { criticals: 1 })])).toBeGreaterThan(few);
-    expect(sizeOf([strike(9), { type: "fighterDown", fighterId: "hurt", by: "left" }])).toBeGreaterThan(many);
+    expect(sizeOf([strike(2, { isCritical: true })])).toBeGreaterThan(few);
+    expect(sizeOf([strike(9), { type: "fighterDown", fighterId: "hurt", at: HURT.at }])).toBeGreaterThan(many);
     // Somebody else who falls is no matter of this blow's.
-    expect(sizeOf([strike(9), { type: "fighterDown", fighterId: "right", by: "left" }])).toBe(many);
+    expect(sizeOf([strike(9), { type: "fighterDown", fighterId: "right", at: HURT.at }])).toBe(many);
   });
 
   it("is as large as the fighters are seen, but never too small to be read or so large that it hides the board", () => {
     const wide = (tall: number) => {
-      sizeOf([strike(4)], boardOf([LEFT, HURT, RIGHT], { tall }));
+      sizeOf([strike(4)], boardWith([LEFT, HURT, RIGHT], { tall }));
       return Number.parseFloat(shown()[0]?.style.width ?? "");
     };
     expect(wide(90)).toBeLessThan(wide(110));
@@ -147,9 +147,9 @@ describe("what blows came to, beside whoever was hit", () => {
 
   it("stands at the side away from the striker, and gives away none who is out of sight", () => {
     const chest = HURT.at.x * PER_METRE;
-    const seenFrom = (by: string, fighters: readonly BattleFighter[]) => {
+    const seenFrom = (by: string, fighters: readonly FighterShown[]) => {
       marks.hear(strike(4, { by }));
-      marks.frame(FRAME, boardOf(fighters));
+      marks.frame(FRAME, boardWith(fighters));
       return middle().x - chest;
     };
     const everybody = [LEFT, HURT, RIGHT];
@@ -160,24 +160,24 @@ describe("what blows came to, beside whoever was hit", () => {
 
   it("goes along with whoever it is beside, and stays where they were last seen", () => {
     marks.hear(strike(4));
-    marks.frame(FRAME, boardOf([LEFT, HURT]));
+    marks.frame(FRAME, boardWith([LEFT, HURT]));
     const first = middle();
-    marks.frame(FRAME, boardOf([LEFT, { ...HURT, at: { x: 6, z: 5 } }]));
+    marks.frame(FRAME, boardWith([LEFT, { ...HURT, at: { x: 6, z: 5 } }]));
     expect(middle().x - first.x).toBeCloseTo(PER_METRE);
-    marks.frame(FRAME, boardOf([LEFT]));
+    marks.frame(FRAME, boardWith([LEFT]));
     expect(middle().x - first.x).toBeCloseTo(PER_METRE);
   });
 
   it("is brought in from under what lies over the board", () => {
     marks.hear(strike(4));
-    marks.frame(FRAME, boardOf([LEFT, HURT]));
+    marks.frame(FRAME, boardWith([LEFT, HURT]));
     const free = middle();
-    marks.frame(FRAME, boardOf([LEFT, HURT], { clear: () => ({ left: 0, top: 0, right: 510, bottom: 800 }) }));
+    marks.frame(FRAME, boardWith([LEFT, HURT], { clear: () => ({ left: 0, top: 0, right: 510, bottom: 800 }) }));
     expect(middle().x).toBeLessThan(free.x);
   });
 
   it("makes way for the next blow at the same fighter", () => {
-    const board = boardOf([LEFT, HURT, RIGHT]);
+    const board = boardWith([LEFT, HURT, RIGHT]);
     marks.hear(strike(4));
     marks.frame(FRAME, board);
     marks.hear(strike(6));
@@ -187,18 +187,18 @@ describe("what blows came to, beside whoever was hit", () => {
 
   it("shows nothing beside one whom the player doesn't see", () => {
     marks.hear(strike(4));
-    marks.frame(FRAME, boardOf([LEFT]));
+    marks.frame(FRAME, boardWith([LEFT]));
     expect(shown()).toHaveLength(0);
-    marks.frame(FRAME, boardOf([LEFT, HURT]));
+    marks.frame(FRAME, boardWith([LEFT, HURT]));
     expect(shown()).toHaveLength(0);
   });
 
   it("is gone once the battle has gone back, or is drawn another way", () => {
-    const board = boardOf([LEFT, HURT, RIGHT]);
+    const board = boardWith([LEFT, HURT, RIGHT]);
     marks.hear(strike(4));
     marks.frame(FRAME, board);
     marks.hear(strike(5, { at: "right" }));
-    marks.hear({ type: "wentBack" } as TacticalSessionEvent);
+    marks.hear({ type: "wentBack" } as BattleMoment);
     expect(shown()).toHaveLength(0);
     marks.frame(FRAME, board);
     expect(shown()).toHaveLength(0);
@@ -211,7 +211,7 @@ describe("what blows came to, beside whoever was hit", () => {
   it("is painted in what comes out of whoever was hit", () => {
     const painted = (spills: BoardSeen["spillsOf"]) => {
       colours.clear();
-      sizeOf([strike(4)], boardOf([LEFT, HURT], { spillsOf: spills }));
+      sizeOf([strike(4)], boardWith([LEFT, HURT], { spillsOf: spills }));
       return [...colours].filter((colour) => colour.startsWith("rgb"));
     };
     const blood = painted(() => BLOOD);
@@ -225,7 +225,7 @@ describe("in pixel art", () => {
   it("is drawn in the board's own squares, and lies on them", () => {
     marks.drawIn(3);
     marks.hear(strike(4));
-    marks.frame(FRAME, boardOf([LEFT, { ...HURT, at: { x: 5.013, z: 5.007 } }]));
+    marks.frame(FRAME, boardWith([LEFT, { ...HURT, at: { x: 5.013, z: 5.007 } }]));
     const [canvas] = shown() as [HTMLCanvasElement];
     expect(Number.parseFloat(canvas.style.width)).toBe(canvas.width * 3);
     expect(Number.parseFloat(canvas.style.height)).toBe(canvas.height * 3);
@@ -233,7 +233,7 @@ describe("in pixel art", () => {
   });
 
   it("has letters of enough squares to be read, however far off the fighters are", () => {
-    const board = boardOf([LEFT, HURT], { tall: 20 });
+    const board = boardWith([LEFT, HURT], { tall: 20 });
     const wide = (squares: number | undefined) => {
       marks.drawIn(squares);
       marks.hear(strike(0));
@@ -248,6 +248,6 @@ describe("in pixel art", () => {
 it("says what it says where nothing can be drawn", () => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   marks.hear(strike(4));
-  marks.frame(FRAME, boardOf([LEFT, HURT]));
+  marks.frame(FRAME, boardWith([LEFT, HURT]));
   expect(says()).toEqual(["4 wounds"]);
 });

@@ -1,6 +1,6 @@
-import { Mesh } from "@babylonjs/core";
 import type { Material, Scene } from "@babylonjs/core";
-import type { LiquidKind } from "../../../../domain/model/battlefield";
+import { Mesh } from "@babylonjs/core";
+import type { LiquidKind } from "../../../../domain/model/scenery";
 import type { LiquidSheet } from "./liquidSheet";
 
 /** Drawn before everything else see-through that lies on the ground, such as the grid's lines and its lit cells, and after the smoke behind the board. */

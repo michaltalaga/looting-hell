@@ -4,19 +4,8 @@ import type { Point } from "../../../domain/battle/point";
 import { metresBetween } from "../../../domain/battle/point";
 import type { Goal, GoalSign } from "../../../domain/battle/ports/goal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import { capitalised } from "../../view/words";
-import type { BoardIntent } from "./tacticalIntent";
-
-/** A word over a spot of the board where something is for the player's side: what or whom they have come for, the way out with it, or anything else worth taking. */
-export interface BoardSign {
-  readonly id: string;
-  readonly at: Point;
-  readonly name: string;
-  /** What a click on it is a click on. */
-  readonly on: BoardIntent;
-  /** What it comes to in the funds, for a thing to be sold, such as "120 gold". */
-  readonly worth?: string;
-}
+import { capitalised } from "../../presenters/words";
+import type { BoardSign } from "../../view/battle/battlePicture";
 
 /** What is said over where a side is to go next, the first thing first: over what or whom it is out for, and over the middle of the way out, once anything has to be got out. None where there is nothing for them to do about any of it. */
 export function goalSigns(state: TacticalState, sideId: SideId, seen: ReadonlySet<BattleFighterId>, goals: readonly Goal[]): readonly BoardSign[] {

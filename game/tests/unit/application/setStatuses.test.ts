@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fighterStatuses } from "../../../src/application/debug/fighterStatuses";
-import { campModel } from "../../../src/application/view/campModel";
+import { campModel } from "../../../src/application/presenters/campModel";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import { findDead } from "../../../src/domain/model/warband";
 import { attempt, context, fighterNamed, inPhase, newCampaign, refusalOf, run, updateFighter } from "../support/fixtures";

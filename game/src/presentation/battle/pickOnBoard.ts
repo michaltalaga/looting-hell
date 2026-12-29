@@ -1,5 +1,5 @@
-import type { Board } from "../../domain/battle/board";
-import type { BattleFighter } from "../../domain/battle/battleState";
+import type { FighterShown } from "../../application/view/battle/battlePicture";
+import type { BoardPicture } from "../../application/view/battle/boardPicture";
 import type { Point } from "../../domain/battle/point";
 import type { BodyPart, Picked } from "./boardStage";
 import { fighterUnder } from "./fighterUnder";
@@ -26,11 +26,11 @@ export interface UnderClick {
   readonly things: readonly SeenThing[];
   /** The ground there, beyond the board's edges too, if any. */
   readonly ground: () => Point | null;
-  readonly board: Board | null;
+  readonly board: BoardPicture | null;
 }
 
 /** What a click on the picture of a board means: the fighter seen there or standing there, or else the door or roof there, or where the thing lies that is seen there, or the spot on the board, or nothing. */
-export function pickOnBoard(click: { readonly x: number; readonly y: number }, fighters: readonly BattleFighter[], { seenAt, house, things, ground, board }: UnderClick): Picked {
+export function pickOnBoard(click: { readonly x: number; readonly y: number }, fighters: readonly FighterShown[], { seenAt, house, things, ground, board }: UnderClick): Picked {
   const at = ground();
   const fighterId = fighterUnder(click, at, fighters, seenAt);
   if (fighterId !== null) return { fighterId };
@@ -41,6 +41,6 @@ export function pickOnBoard(click: { readonly x: number; readonly y: number }, f
 }
 
 /** This spot of the ground, if it is on the board. */
-export function onBoard(at: Point | null, board: Board | null): Point | null {
+export function onBoard(at: Point | null, board: BoardPicture | null): Point | null {
   return at && board && at.x >= 0 && at.z >= 0 && at.x <= board.width && at.z <= board.depth ? at : null;
 }

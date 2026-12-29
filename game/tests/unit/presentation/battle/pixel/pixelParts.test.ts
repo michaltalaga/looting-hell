@@ -1,11 +1,12 @@
 import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { gridOf } from "../../../../../src/composition/battlefieldProviders";
 import type { Point } from "../../../../../src/domain/battle/point";
 import type { LatticeCell } from "../../../../../src/presentation/battle/babylon/cellLattice";
 import { keyOf, latticeOf, patchOf } from "../../../../../src/presentation/battle/babylon/cellLattice";
+import { coverOf, COVERS } from "../../../../../src/presentation/battle/babylon/groundCover";
 import { PixelCamera } from "../../../../../src/presentation/battle/babylon/pixel/pixelCamera";
 import { eyeColumns, eyeParts, shareSeen } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
-import { coverOf, COVERS } from "../../../../../src/presentation/battle/babylon/groundCover";
 import type { PixelLens } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { FLAT, PERSPECTIVE, perspectiveFrom } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { PixelLight, sunFor } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
@@ -15,12 +16,13 @@ import { HexGround } from "../../../../../src/rules/battle/hexGround";
 import { HEX_SIZE } from "../../../../../src/rules/battle/hexLattice";
 import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
 import { boardOf, obstacleOn } from "../../../support/battleFixtures";
+import { shownBoard } from "../../../support/battleShown";
 
 const HEX_SIDES = 6;
 const cellAt = (x: number, z: number): LatticeCell => ({ at: { x, z }, past: 0, open: 0 });
 
 describe("the ground's cells", () => {
-  const space = new HexSpace(boardOf({ width: 10, depth: 10 }));
+  const space = gridOf(boardOf({ width: 10, depth: 10 }));
   const lattice = latticeOf(space, 2, () => true);
   const grid = lattice.cells.filter((cell) => cell.past === 0);
 
@@ -66,7 +68,7 @@ describe("the ground's cells", () => {
 
 describe("the ground's cover", () => {
   const every = Array.from({ length: 400 }, (_, index) => cellAt(index % 20, Math.floor(index / 20)));
-  const covers = (more: Parameters<typeof boardOf>[0]) => new Set(every.map((cell) => coverOf(cell, boardOf(more))));
+  const covers = (more: Parameters<typeof boardOf>[0]) => new Set(every.map((cell) => coverOf(cell, shownBoard(more))));
 
   it("follows the terrain's soil, with patches of another in it", () => {
     expect(covers({ soil: "grass" })).toEqual(new Set(["grass", "earth"]));
@@ -75,14 +77,14 @@ describe("the ground's cover", () => {
   });
 
   it("is cobbles on a road, and bare earth round a house where grass or earth can be worn down", () => {
-    const road = boardOf({ surfaces: [{ kind: "road", area: { x0: 8, z0: 0, x1: 12, z1: 20 } }] });
+    const road = shownBoard({ surfaces: [{ kind: "road", area: { x0: 8, z0: 0, x1: 12, z1: 20 } }] });
     expect(coverOf(cellAt(10, 5), road)).toBe("cobble");
     expect(coverOf(cellAt(3, 5), road)).not.toBe("cobble");
     const house = obstacleOn({ x0: 5, z0: 5, x1: 11, z1: 10 });
     const beside = every.filter(({ at }) => at.x >= 5 && at.x <= 11 && (at.z === 5 || at.z === 10));
-    expect(new Set(beside.map((cell) => coverOf(cell, boardOf({ obstacles: [house] }))))).toEqual(new Set(["earth"]));
-    const onIce = boardOf({ soil: "ice", obstacles: [house] });
-    expect(beside.map((cell) => coverOf(cell, onIce))).toEqual(beside.map((cell) => coverOf(cell, boardOf({ soil: "ice" }))));
+    expect(new Set(beside.map((cell) => coverOf(cell, shownBoard({ obstacles: [house] }))))).toEqual(new Set(["earth"]));
+    const onIce = shownBoard({ soil: "ice", obstacles: [house] });
+    expect(beside.map((cell) => coverOf(cell, onIce))).toEqual(beside.map((cell) => coverOf(cell, shownBoard({ soil: "ice" }))));
   });
 });
 

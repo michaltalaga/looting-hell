@@ -1,7 +1,6 @@
-import { Mesh, VertexData } from "@babylonjs/core";
 import type { Material, Scene } from "@babylonjs/core";
-import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalHighlights";
-import type { WatchedGround } from "../../../../domain/battle/noticing";
+import { Mesh, VertexData } from "@babylonjs/core";
+import type { BoardHighlights, WatchedCells } from "../../../../application/view/battle/boardHighlights";
 import type { Footprint } from "../../../../domain/battle/footprint";
 import { seenFrom } from "../../../../domain/battle/footprint";
 import type { Point } from "../../../../domain/battle/point";
@@ -50,7 +49,7 @@ export class PixelCells {
   private readonly corners: readonly Point[];
   private lit: number[] = [];
   /** The watched ground as shown last, and what shows it: it stays the same one until it changes. */
-  private watched: { readonly ground: WatchedGround; readonly patch: readonly PatchCell[] } | null = null;
+  private watched: { readonly ground: WatchedCells; readonly patch: readonly PatchCell[] } | null = null;
 
   /** The cells lie `lift` metres over the ground, or their floor. */
   constructor(name: string, scene: Scene, material: Material, cells: readonly LatticeCell[], corners: readonly Point[], { coverAt, floorAt, holeAt, riseAt = () => LEVEL }: CellShows, lift = 0) {
@@ -74,7 +73,7 @@ export class PixelCells {
   }
 
   /** Lights these cells, and puts out the rest. A cell that is watched shows that under any other light. */
-  light(highlights: TacticalHighlights): void {
+  light(highlights: BoardHighlights): void {
     const before = this.lit;
     this.lit = [];
     for (const place of before) this.data[place * NUMBERS + STATE] = NOT_LIT;
@@ -98,7 +97,7 @@ export class PixelCells {
   }
 
   /** The watched ground as a patch: first what is seen, then what is only heard. */
-  private patchOver(ground: WatchedGround): readonly PatchCell[] {
+  private patchOver(ground: WatchedCells): readonly PatchCell[] {
     if (this.watched?.ground !== ground) this.watched = { ground, patch: patchOf([...ground.seen, ...ground.heard], this.corners) };
     return this.watched.patch;
   }

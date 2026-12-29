@@ -1,4 +1,4 @@
-import type { GameLook } from "../application/options/gameLook";
+import type { GameLook } from "../application/view/offeredOptions";
 import { PixelSheets } from "../presentation/dom/board/pixelSheets";
 import type { PaintTools, SheetDrawing } from "../presentation/dom/board/sheetDrawing";
 import { SmoothSheets } from "../presentation/dom/board/sheetDrawing";

@@ -1,10 +1,10 @@
-import type { BattleFighter } from "../../../src/domain/battle/battleState";
-import type { TacticalSessionEvent } from "../../../src/domain/battle/tacticalEvents";
+import type { FighterShown } from "../../../src/application/view/battle/battlePicture";
+import type { BattleMoment } from "../../../src/application/view/battle/battleToShow";
 import type { BoardSeen } from "../../../src/presentation/battle/blows/blowMarks";
 import { BlowMarks } from "../../../src/presentation/battle/blows/blowMarks";
 import { WORDS_WEIGHT } from "../../../src/presentation/battle/blows/edgedWords";
-import { BLOOD } from "../../../src/presentation/battle/fighterFigure";
 import type { Spillage } from "../../../src/presentation/battle/fighterFigure";
+import { BLOOD } from "../../../src/presentation/battle/fighterFigure";
 import { fontReady, pageFont } from "../../../src/presentation/dom/fonts/pageFont";
 import "../../../src/presentation/dom/fonts/fonts.css";
 
@@ -55,16 +55,16 @@ function shownOn({ wounds, critical = false, fells = false, fromRight = false, s
   const board: BoardSeen = {
     width: GROUND.width,
     height: GROUND.height,
-    fighters: Object.keys(places).map((id) => ({ id }) as BattleFighter),
+    fighters: Object.keys(places).map((id) => ({ id }) as FighterShown),
     clear: () => ({ left: 0, top: 0, right: GROUND.width, bottom: GROUND.height }),
     spillsOf: () => spills,
     stage: { screenSpots: (fighters, _width, _height, part = "head") => fighters.map(({ id }) => ({ fighterId: id, x: places[id] as number, y: HURT[part] })) },
   };
   const marks = new BlowMarks();
   marks.drawIn(squares);
-  const events: readonly TacticalSessionEvent[] = [
-    { type: "strikeRolled", attackerId: "striker", defenderId: "hurt", weaponName: "Cleaver", attacks: 3, hits: wounds > 0 ? 2 : 0, criticals: critical ? 1 : 0, wounds },
-    ...(fells ? [{ type: "fighterDown", fighterId: "hurt", by: "striker" } as const] : []),
+  const events: readonly BattleMoment[] = [
+    { type: "blowLanded", attackerId: "striker", defenderId: "hurt", wounds, isCritical: critical },
+    ...(fells ? [{ type: "fighterDown", fighterId: "hurt", at: { x: 0, z: 0 } } as const] : []),
   ];
   for (const event of events) marks.hear(event);
   marks.frame(0, board);

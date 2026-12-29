@@ -1,11 +1,11 @@
 import type { CampaignStep } from "../../domain/chronicle";
 import type { CampaignContext } from "../campaignContext";
+import type { StatisticsChoiceModel, StatisticsModel } from "../view/statisticsViewModel";
 import type { ActionModel } from "../view/viewModel";
 import { battleName, battleSheet, OUTCOMES } from "./battleSheet";
 import { battlesCounted, campaignSheet } from "./campaignSheet";
 import type { BattleStatistics, CampaignStatistics } from "./campaignStatistics";
 import { campaignStatistics } from "./campaignStatistics";
-import type { StatisticsChoiceModel, StatisticsModel } from "./statisticsViewModel";
 
 /** What the statistics are shown of: a battle, by the step it was recorded in, the last one fought, or the whole campaign. */
 export type StatisticsOf = number | "last" | "campaign";

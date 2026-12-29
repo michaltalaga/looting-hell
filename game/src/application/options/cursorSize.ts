@@ -1,8 +1,7 @@
-import type { Choice } from "./choiceOption";
+import type { NamedChoice } from "../view/offeredOptions";
 
 /** A size for the mouse's cursor. */
-export interface CursorSize extends Choice {
-  readonly name: string;
+export interface CursorSize extends NamedChoice {
   /** Its longer side, in page pixels. */
   readonly pixels: number;
 }

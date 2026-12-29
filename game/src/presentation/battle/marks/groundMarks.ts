@@ -1,4 +1,5 @@
-import type { TacticalHighlights } from "../../../application/battle/tactics/tacticalHighlights";
+import type { BoardHighlights } from "../../../application/view/battle/boardHighlights";
+import { isAttacked } from "../../../application/view/battle/boardHighlights";
 import type { Point } from "../../../domain/battle/point";
 import { isSameSpot } from "../../../domain/battle/point";
 import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../footLight";
@@ -21,7 +22,7 @@ const ROUND_STOP = 0.42;
 interface Mark {
   readonly name: string;
   readonly style: MarkStyle;
-  readonly of: (highlights: TacticalHighlights) => readonly Point[];
+  readonly of: (highlights: BoardHighlights) => readonly Point[];
   readonly shape: (spots: readonly Point[], storeys: StoreysInView) => MarkShape;
 }
 
@@ -36,15 +37,15 @@ export const GROUND_MARKS: readonly Mark[] = [
   { name: "way out", style: { colour: WAY_OUT_LIGHT, inside: 0.2, edge: 0.8 }, of: ({ wayOut }) => wayOut, shape: area },
   { name: "walks", style: { colour: "#4a86ff", inside: 0.12, edge: 0.9 }, of: ({ walks, open }) => (open.length > 0 ? [] : walks), shape: area },
   { name: "targets", style: { colour: "#f0482c", inside: 0.35, edge: 0.95 }, of: ({ targets, pointed }) => targets.filter((at) => !pointed || !isSameSpot(pointed.at, at)), shape: rings(ROUND_ENEMY) },
-  { name: "pointed enemy", style: { colour: "#ff9a80", inside: 0.45, edge: 1 }, of: ({ pointed }) => (pointed?.does === "strike" ? [pointed.at] : []), shape: rings(ROUND_ENEMY) },
+  { name: "pointed enemy", style: { colour: "#ff9a80", inside: 0.45, edge: 1 }, of: ({ pointed }) => (pointed && isAttacked(pointed) ? [pointed.at] : []), shape: rings(ROUND_ENEMY) },
   { name: "beyond", style: { colour: "#ff5a3c", inside: 0, edge: 0.95 }, of: ({ way }) => way?.beyond ?? [], shape: lineToRing },
   { name: "way", style: { colour: "#eef3ff", inside: 0.2, edge: 1 }, of: ({ way, acting }) => (way && acting ? [acting, ...way.route] : []), shape: lineToRing },
-  { name: "pointed ground", style: { colour: "#eef3ff", inside: 0.2, edge: 1 }, of: ({ pointed, way }) => (pointed?.does === "walk" && !way ? [pointed.at] : []), shape: rings(ROUND_STOP) },
+  { name: "pointed ground", style: { colour: "#eef3ff", inside: 0.2, edge: 1 }, of: ({ pointed, way }) => (pointed && !isAttacked(pointed) && !way ? [pointed.at] : []), shape: rings(ROUND_STOP) },
 ];
 
 /** All that is watched, one list for each watched ground: a mark is made anew only for another list. */
 const watchedLists = new WeakMap<object, readonly Point[]>();
-function watchedAll(watched: TacticalHighlights["watched"]): readonly Point[] {
+function watchedAll(watched: BoardHighlights["watched"]): readonly Point[] {
   const known = watchedLists.get(watched) ?? [...watched.seen, ...watched.heard];
   watchedLists.set(watched, known);
   return known;

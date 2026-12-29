@@ -2,11 +2,11 @@ import type { AccountStatus } from "../../domain/ports/accountStatus";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { GamePage, PageNavigator } from "../../domain/ports/pageNavigator";
 import type { SettingStore } from "../../domain/ports/settingStore";
+import type { OptionsView, TitleCue, TitleEntryId, TitleEntryModel, TitleInput, TitleView } from "../view/titleView";
 import type { GameRelease } from "./gameRelease";
 import { releaseLabel } from "./gameRelease";
-import type { TitleCue, TitleFlowState, TitleInput } from "./titleFlow";
+import type { TitleFlowState } from "./titleFlow";
 import { ARRIVAL, stepTitle } from "./titleFlow";
-import type { OptionsView, TitleEntryId, TitleEntryModel, TitleView } from "./titleView";
 
 /** A title screen the player can pick: its id, and the name the menu shows. */
 export interface TitleStyleChoice {

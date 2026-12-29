@@ -1,0 +1,17 @@
+{
+  "id": "cursor-strike",
+  "name": "Cursor to strike",
+  "description": "one short thick toy sword: a very broad short blade with a sharp point, a wide straight crossguard and a short grip, lying diagonally with its point at the upper left and its grip at the lower right",
+  "madeOf": "pointer",
+  "scaling": "fixed",
+  "shape": "sword",
+  "width": 128,
+  "height": 128,
+  "reach": 0,
+  "dye": "#ffe9c4",
+  "states": {
+    "hover": true,
+    "pressed": false,
+    "disabled": false
+  }
+}

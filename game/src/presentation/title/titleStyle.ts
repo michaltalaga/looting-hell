@@ -1,4 +1,4 @@
-import type { TitleCue } from "../../application/title/titleFlow";
+import type { TitleCue } from "../../application/view/titleView";
 import type { RandomSource } from "../../domain/ports/randomSource";
 import type { ParticleField, ParticleRules } from "./particleField";
 

@@ -1,4 +1,5 @@
 import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
+import { hexesOver } from "../../../src/composition/battlefieldProviders";
 import { stillAir } from "../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { BattleStage } from "../../../src/presentation/battle/babylon/battleStage";
 import { FlatSurfaces } from "../../../src/presentation/battle/babylon/flatSurfaces";
@@ -13,7 +14,6 @@ import { PixelStage } from "../../../src/presentation/battle/babylon/pixel/pixel
 import { slabGround } from "../../../src/presentation/battle/babylon/slabGround";
 import type { SightKeeper } from "../../../src/presentation/battle/boardSight";
 import type { BoardStage } from "../../../src/presentation/battle/boardStage";
-import { HexSpace } from "../../../src/rules/battle/hexSpace";
 
 /** The size of the picture, and how wide an art pixel is in it, in pixels. */
 export const WIDTH = 1200;
@@ -24,7 +24,7 @@ export const PIXEL = 3;
 export type Look = (sights: SightKeeper) => BoardStage;
 
 /** What a board in pixel art is set in where a test doesn't look at that. */
-export const PIXEL_SETTING: PixelSetting = { beyond: NOTHING_BEYOND, sunFor, ground: pixelSlab((board) => new HexSpace(board)), fires: (scene, materials) => new PixelFires(scene, materials) };
+export const PIXEL_SETTING: PixelSetting = { beyond: NOTHING_BEYOND, sunFor, ground: pixelSlab(hexesOver), fires: (scene, materials) => new PixelFires(scene, materials) };
 
 const NO_FILES = () => Promise.reject(new Error("no such file"));
 
@@ -44,7 +44,7 @@ export function stageLooks({ beforeEach, afterEach }: { readonly beforeEach: (re
 
   const pixelsThrough = (lens: PixelLens): Look => (sights) => new PixelStage(engine, NO_FILES, () => null, { ...PIXEL_SETTING, pixelSize: PIXEL, lens, sights });
   return {
-    smooth: (sights) => new BattleStage(engine, NO_FILES, () => null, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir, sights }),
+    smooth: (sights) => new BattleStage(engine, NO_FILES, () => null, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround(hexesOver), atmosphere: stillAir, sights }),
     pixels: pixelsThrough(FLAT),
     pixelsInPerspective: pixelsThrough(PERSPECTIVE),
   };

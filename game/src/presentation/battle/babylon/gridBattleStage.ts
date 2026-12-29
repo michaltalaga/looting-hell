@@ -1,6 +1,6 @@
 import type { AbstractEngine } from "@babylonjs/core";
-import type { TacticalHighlights } from "../../../application/battle/tactics/tacticalHighlights";
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
+import type { BoardHighlights } from "../../../application/view/battle/boardHighlights";
+import type { BoardCells } from "../../../application/view/battle/boardPicture";
 import type { GridStage } from "../boardStage";
 import type { ModelUrl } from "../modelCatalogue";
 import type { StageLooks } from "./battleStage";
@@ -21,7 +21,7 @@ export class GridBattleStage extends BattleStage implements GridStage {
     this.marks = new GroundMarksView(this.scene, glowingMarks(this.scene));
   }
 
-  drawCells(space: GridSpace, highlights: TacticalHighlights): void {
+  drawCells(space: BoardCells, highlights: BoardHighlights): void {
     if (space.isSeamless) this.marks.draw(highlights, this.storeys);
     else this.cells.draw(space, highlights, this.storeys);
   }

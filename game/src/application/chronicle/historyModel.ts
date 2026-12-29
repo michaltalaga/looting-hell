@@ -3,8 +3,8 @@ import type { DomainEvent, DomainEventType } from "../../domain/events";
 import type { BattleOutcome } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
+import { campaignTime, improvementName, injuryName, levelName, lootName, missionName, money } from "../presenters/words";
 import type { ActionModel, HistoryModel, PastMomentModel } from "../view/viewModel";
-import { campaignTime, improvementName, injuryName, levelName, lootName, missionName, money } from "../view/words";
 
 const HEADING = "Go back";
 const OUTCOMES: Readonly<Record<BattleOutcome, string>> = { won: "Won", lost: "Lost", draw: "Drew" };
