@@ -15,7 +15,7 @@ import { hasReliquary } from "./savedGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
-import { chooseLook, moveVeryFast } from "./optionsTray.ts";
+import { chooseLook, moveVeryFast, openInLook } from "./optionsTray.ts";
 import { signInAs } from "./signInPage.ts";
 import type { Mine, Spot } from "./whereToWalk.ts";
 import { whereBothWalk, whereToWalk } from "./whereToWalk.ts";
@@ -438,10 +438,9 @@ test.describe("in a small window, which is drawn faster", () => {
     });
 
     test("a fighter strikes the enemy beside it, what it came to is shown beside them, a wound leaves blood on the ground, and the enemies in sight stay as the last of the band falls", async ({ page }) => {
+      await openInLook(page, `pixel-${PIXEL}`);
       const battle = await openBoard(page);
       await moveVeryFast(battle);
-      await chooseLook(battle, "pixel-2");
-      await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
       await meetTheEnemy(page);
       const clean = await bloodOnGround(page);
       await noteMarkedBlows(page);
@@ -477,9 +476,10 @@ test.describe("in a small window, which is drawn faster", () => {
       const enemies = (await page.getByTestId("enemies").textContent()) ?? "";
       expect(enemies).toMatch(IN_SIGHT);
       await tray.getByRole("button", { name: "Defeat" }).click();
+      // The page is told of the presses, with no use of the mouse, which waits for a frame or more at each.
       for (const fighter of await tray.locator("[data-fighter]").all()) {
-        await fighter.click();
-        await tray.getByRole("button", { name: "Left to the dice", exact: true }).click();
+        await fighter.dispatchEvent("click");
+        await tray.getByRole("button", { name: "Left to the dice", exact: true }).dispatchEvent("click");
         await expect(fighter).toContainText("Left to the dice");
       }
       await tray.getByRole("button", { name: "End the battle" }).click();
