@@ -5,12 +5,12 @@ import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { POSES } from "../../../src/presentation/camp/road/poses";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
 import { atOnce } from "../support/atOnce";
 import { skinOf } from "../support/bakedSkin";
 import type { SkinPoint } from "../support/bakedSkin";
 import { sceneOfModels } from "../support/sceneOfModels";
+import { PLAYED_WARBANDS, playedWarband } from "../support/warbands";
 
 const { clip: FOLDED } = POSES["fold-arms"];
 /** Every so many rows are looked at. */
@@ -47,8 +47,8 @@ const { smooth, pixel } = FIGURE_SETS;
 describe.each(Object.entries({ smooth, pixel }))("whoever folds their arms, as the %s figures", (_look, figures) => {
   const looks = campLooks(figures);
   const people = [
-    ...LOOTING_HELL.warbandTypes.flatMap(({ id, recruits }) => recruits.map((recruit) => [recruit.id, looks.lookFor(id).figureOf({ recruitId: recruit.id })!] as const)),
-    ...[...VILLAGERS.keys()].map((id) => [id, looks.lookFor(LOOTING_HELL.warbandTypes[0]!.id).figureOf({ villagerId: id })!] as const),
+    ...PLAYED_WARBANDS.flatMap(({ id, recruits }) => recruits.map((recruit) => [recruit.id, looks.lookFor(id).figureOf({ recruitId: recruit.id })!] as const)),
+    ...[...VILLAGERS.keys()].map((id) => [id, looks.lookFor(playedWarband(0).id).figureOf({ villagerId: id })!] as const),
   ];
 
   it.each(people)("%s has one over the other, on their chest", async (_id, figure) => {

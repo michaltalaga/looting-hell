@@ -3,12 +3,12 @@ import type { CastMember } from "../../../src/presentation/camp/people/cast";
 import type { Standing } from "../../../src/presentation/camp/road/ground";
 import { besideOf } from "../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../src/presentation/camp/road/poses";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
 import { atEachStop, campStageOf } from "../support/campStages";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, shared, solidOf, surfaceOf } from "../support/solids";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 /** More are hurt than there are beds laid out for, and enough of the others are up to fill every seat. */
 const BAND = 34;
@@ -36,7 +36,7 @@ function broughtTo(bed: Standing, over: number): Solid {
 }
 
 describe("room for two bearers at every bed", () => {
-  it.each(LOOTING_HELL.warbandTypes)("$id, however many are hurt, with its buildings at every level", async ({ id: warbandId, recruits }) => {
+  it.each(PLAYED_WARBANDS)("$id, however many are hurt, with its buildings at every level", async ({ id: warbandId, recruits }) => {
     const models = sceneOfModels(onTestFinished);
     const { stage, improvements, whereabouts, cast, things, drawn } = campStageOf(warbandId, models);
     const inHand = new DrawnBand(models.library);

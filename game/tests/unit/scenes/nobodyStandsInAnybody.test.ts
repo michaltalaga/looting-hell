@@ -18,7 +18,6 @@ import { musterAtGate } from "../../../src/presentation/muster/musterAtGate";
 import { elementOf } from "../../../src/presentation/dom/ui/pageSurface";
 import { TagOver } from "../../../src/presentation/ui/parts/tagOver";
 import { box, pressable } from "../../../src/presentation/ui/pieces";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { pageView } from "../../../src/presentation/dom/ui/pageView";
 import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
@@ -31,7 +30,10 @@ import { sceneOfModels } from "../support/sceneOfModels";
 import { Slides } from "../support/slides";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
 import { thingsIn } from "../support/thingsThere";
+import { PLAYED_WARBANDS, playedWarband } from "../support/warbands";
 
+/** Whose scenes are played: two warbands' where there are two to play with. */
+const [FIRST, SECOND] = [playedWarband(0).id, playedWarband(1).id];
 /** A frame, in milliseconds, and how many times as fast the field's own time goes. */
 const FRAME = 100;
 const TIMES = 2;
@@ -77,7 +79,7 @@ function byChance(number: number): AfterBattle {
   const bringer = below(4) === 0 ? null : up[below(up.length)] ?? null;
   const large = up.filter((index) => index !== bringer && below(2) === 0).map((index) => found(below(5) === 0 ? "mammons-gold" : "painting", index));
   const small = up.filter(() => below(2) === 0).map((index) => found("silver-chalice", index, 1 + below(3)));
-  return [below(3) === 0 ? "landsknechts" : "mad-megs-mob", plan, `what chance gave band ${number}`, [paid("mammons-gold", 60), ...large, ...small], bringer === null ? null : client("fence", true, bringer)];
+  return [below(3) === 0 ? SECOND : FIRST, plan, `what chance gave band ${number}`, [paid("mammons-gold", 60), ...large, ...small], bringer === null ? null : client("fence", true, bringer)];
 }
 
 /** All of them together go at least so far in each scene, in metres: for each who fought, and as a team is picked. */
@@ -86,16 +88,16 @@ const GO_FAR = { fought: 1.5, picked: 20 } as const;
 describe("nobody goes through anybody else or through things, slides over the ground, or marches in step with anybody, as they are drawn", () => {
   // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell.
   it.each<AfterBattle>([
-    ["mad-megs-mob", ".D.RW.S...", "a strongbox for the fence, and much besides", [paid("mammons-gold", 60), paid("toe-of-st-servatius", 1), ...NOTHING_LOST], client("fence", true, 7)],
-    ["landsknechts", ".D.R..", "what they found alone", MANY_HANDS, null],
-    ["landsknechts", "..W.", "word for the priest, who pays", [paid("mammons-gold", 60)], client("priest", true, null)],
-    ["mad-megs-mob", "D...", "nothing for the sutler, who doesn't pay", [found("silver-chalice", 2)], client("sutler", false, null)],
+    [FIRST, ".D.RW.S...", "a strongbox for the fence, and much besides", [paid("mammons-gold", 60), paid("toe-of-st-servatius", 1), ...NOTHING_LOST], client("fence", true, 7)],
+    [SECOND, ".D.R..", "what they found alone", MANY_HANDS, null],
+    [SECOND, "..W.", "word for the priest, who pays", [paid("mammons-gold", 60)], client("priest", true, null)],
+    [FIRST, "D...", "nothing for the sutler, who doesn't pay", [found("silver-chalice", 2)], client("sutler", false, null)],
     ...BANDS.map(byChance),
   ])("after a battle: %s, %s, with %s", async (warbandId, plan, _, loot, waiting) => {
     stage = new NullStage(1366, 633);
     const shown = vi.spyOn(CampBand.prototype, "show");
     const look = campLooks().lookFor(warbandId);
-    const { recruits } = LOOTING_HELL.warbandTypes.find(({ id }) => id === warbandId)!;
+    const { recruits } = PLAYED_WARBANDS.find(({ id }) => id === warbandId)!;
     const fought = plan.split("").map((letter, index): Fought => ({
       id: `${index} ${recruits[index % recruits.length]!.id}`,
       recruitId: recruits[index % recruits.length]!.id,
@@ -171,10 +173,10 @@ describe("nobody goes through anybody else or through things, slides over the gr
     expect(Math.max(...pauses)).toBeLessThan(LONGEST_PAUSE);
   });
 
-  it.each([["mad-megs-mob", 14, 3], ["landsknechts", 9, 0], ["landsknechts", 16, 0]])("as a team is picked: %s, %i with %i hurt", async (warbandId, many, hurtOnes) => {
+  it.each([[FIRST, 14, 3], [SECOND, 9, 0], [SECOND, 16, 0]])("as a team is picked: %s, %i with %i hurt", async (warbandId, many, hurtOnes) => {
     stage = new NullStage(1366, 633);
     const shown = vi.spyOn(CampBand.prototype, "show");
-    const { recruits } = LOOTING_HELL.warbandTypes.find(({ id }) => id === warbandId)!;
+    const { recruits } = PLAYED_WARBANDS.find(({ id }) => id === warbandId)!;
     const fit = many - hurtOnes;
     const picked = new Set<number>();
     const band = () => Array.from({ length: many }, (_, index) => {

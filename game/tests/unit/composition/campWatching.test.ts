@@ -5,10 +5,10 @@ import { engineVector } from "../../../src/presentation/battle/babylon/engineSpa
 import type { PicturePart } from "../../../src/presentation/camp/view/roadCamera";
 import { lookOf } from "../../../src/presentation/space/eye";
 import { spotIn } from "../../../src/presentation/space/matrix";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
 import { sceneOfModels } from "../support/sceneOfModels";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 /** Windows, and the part of each that the building's card, and the gold and the menu over it, leave free. */
 const WINDOWS: readonly { readonly name: string; readonly aspect: number; readonly free: PicturePart }[] = [
@@ -40,7 +40,7 @@ function hiddenFrom(eye: Vector3, building: readonly AbstractMesh[], others: rea
 }
 
 describe("watching a building go up or come down", () => {
-  const camps = LOOTING_HELL.warbandTypes.flatMap(({ id }) => WINDOWS.map((window) => ({ id, name: window.name, window })));
+  const camps = PLAYED_WARBANDS.flatMap(({ id }) => WINDOWS.map((window) => ({ id, name: window.name, window })));
 
   it.each(camps)("shows all of it on $name in $id's camp, with nothing before it, at every level, from before the first piece moves", async ({ id, window: { aspect, free } }) => {
     /** Whether the viewer was there each time something moved. */

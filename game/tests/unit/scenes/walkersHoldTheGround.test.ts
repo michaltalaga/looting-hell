@@ -6,9 +6,9 @@ import { ownGait } from "../../../src/presentation/camp/onFoot/ownWalk";
 import type { Footing } from "../../../src/presentation/figures/footwork";
 import { FOOTINGS_A_SECOND, walksAlong } from "../../../src/presentation/figures/footwork";
 import { feetOf, strideIn } from "../../../src/presentation/figures/stride";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { atOnce } from "../support/atOnce";
 import { sceneOfModels } from "../support/sceneOfModels";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 const FROM = { x: 0, z: 0, heading: 0 };
 /** Ways somebody takes: straight ahead, aside, back past where they stood, a step, round a corner to look back, past a corner right beside where they are bound, and off a road they came down first. */
@@ -58,7 +58,7 @@ function firstOf<T>(many: number, all: Iterable<T | null>): readonly T[] {
   return first;
 }
 
-const figures = LOOTING_HELL.warbandTypes.flatMap((warband) => warband.recruits.map(({ id }) => ({ id, body: campLooks().lookFor(warband.id).figureOf({ recruitId: id })!.body })));
+const figures = PLAYED_WARBANDS.flatMap((warband) => warband.recruits.map(({ id }) => ({ id, body: campLooks().lookFor(warband.id).figureOf({ recruitId: id })!.body })));
 
 const { scene, library: models } = sceneOfModels(afterAll);
 

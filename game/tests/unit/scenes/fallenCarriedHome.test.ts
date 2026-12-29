@@ -16,6 +16,7 @@ import { solidsOf, solidsOfBody } from "../support/campSolids";
 import { campStageOf } from "../support/campStages";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { Slides } from "../support/slides";
+import { PLAYED_WARBANDS, playedWarband } from "../support/warbands";
 
 const BAND = 13;
 /** So many are brought home at once, at most. */
@@ -51,7 +52,7 @@ const edgesOf = ({ at }: Litter) => {
 };
 
 /** Brings a warband home from a battle that all who were well went to, and says what the fallen and whoever carries them walked into. */
-function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
+function homecomingOf(warband: (typeof PLAYED_WARBANDS)[number]) {
   const looks = campLooks().lookFor(warband.id);
   // One figure for all, as each is made ready on its own.
   const { id: recruitId } = warband.recruits[1]!;
@@ -122,7 +123,7 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
 }
 
 describe("bringing the fallen home", () => {
-  describe.each(LOOTING_HELL.warbandTypes)("the wounded of $id", (warband) => {
+  describe.each(PLAYED_WARBANDS)("the wounded of $id", (warband) => {
     it.each(HURT)("are $brought of $hurt, taken to their beds through nothing that stands there, on foot, in a camp of level $level", { timeout: LIMIT_MS }, async ({ level, hurt, brought }) => {
       const { bringHome, carriers, walkedInto, slidOver, looks } = homecomingOf(warband);
       expect(await bringHome({ level, hurt })).toBe(brought);
@@ -135,14 +136,14 @@ describe("bringing the fallen home", () => {
 
   // Every warband's cemetery is the same.
   it.each(GRAVES)("takes $fell of $dead dead to their graves through nothing that stands there", { timeout: LIMIT_MS }, async (graves) => {
-    const { bringHome, walkedInto, slidOver } = homecomingOf(LOOTING_HELL.warbandTypes[0]!);
+    const { bringHome, walkedInto, slidOver } = homecomingOf(playedWarband(0));
     expect(await bringHome({ level: 1, ...graves })).toBe(graves.fell);
     expect([...walkedInto]).toEqual([]);
     expect([...slidOver]).toEqual([]);
   });
 
   it("has villagers carry all at once with nobody of the band on their feet, some of whom come from elsewhere and leave again", { timeout: 2 * LIMIT_MS }, async () => {
-    const { bringHome, carriers, walkedInto, slidOver, looks } = homecomingOf(LOOTING_HELL.warbandTypes[0]!);
+    const { bringHome, carriers, walkedInto, slidOver, looks } = homecomingOf(playedWarband(0));
     const isFromElsewhere = (id: string) => !looks.gathering.villagers.some(({ villager }) => villager === id);
     expect(await bringHome({ level: 0, dead: AT_ONCE, fell: AT_ONCE, everybody: true }, (stage) => stage.places.filter(({ id }) => carriers.has(id) && isFromElsewhere(id)).every(({ ground }) => ground.z < OUT_OF_SIGHT))).toBe(AT_ONCE);
     expect(carriers.size).toBe(2 * AT_ONCE);

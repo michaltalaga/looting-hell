@@ -1,13 +1,13 @@
 import { it, onTestFinished } from "vitest";
 import { fractionOf } from "../../../src/presentation/battle/fraction";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { DrawnBand } from "../support/solids";
+import { playedWarband } from "../support/warbands";
 
 /** How often everybody is looked at, in seconds. */
 const LOOK = 0.2;
@@ -90,7 +90,7 @@ class Troubled {
 }
 
 it.each(CAMPS)("nobody goes through anybody or anything, or slides over the ground, however much happens while they are still on their way: camp %i", { timeout: 1_000_000 }, async (number) => {
-  const { id: warbandId, recruits } = LOOTING_HELL.warbandTypes[number % LOOTING_HELL.warbandTypes.length]!;
+  const { id: warbandId, recruits } = playedWarband(number);
   const models = sceneOfModels(onTestFinished);
   const { stage, plan, look, improvements, cast, litters, things, drawn } = campStageOf(warbandId, models, { still: () => false, seen: {}, chance: fractionOf(`camp ${number}`) });
   const random = drawnBy(number);

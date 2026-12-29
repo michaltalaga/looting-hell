@@ -6,11 +6,11 @@ import type { CampPose } from "../../../src/presentation/camp/people/campPose";
 import { fitMatrix } from "../../../src/presentation/figures/heldModel";
 import { spotIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { ThingsThere } from "../support/thingsThere";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 /** More than a gathering has seats for, so that somebody is at every anvil there is. */
 const BAND = 30;
@@ -58,7 +58,7 @@ function lies(things: ThingsThere, name: string): Vector3 {
 describe("whoever beats iron in the camp", () => {
   it("hits the piece that lies on an anvil, with a hammer, whoever they are and at every level of the forge", async () => {
     const beaten: string[] = [];
-    for (const { id: warbandId, recruits } of LOOTING_HELL.warbandTypes) {
+    for (const { id: warbandId, recruits } of PLAYED_WARBANDS) {
       const { stage, look, improvements, cast, shown, drawn } = campStageOf(warbandId, { scene, library });
       const band = bandOf(recruits, BAND);
       const hammer = look.figureOf({ villagerId: "smith" })!.held;

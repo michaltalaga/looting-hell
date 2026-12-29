@@ -1,12 +1,12 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, quietCamp, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { DrawnBand } from "../support/solids";
+import { PLAYED_WARBANDS } from "../support/warbands";
 
 const BAND = 12;
 /** How often everybody is looked at, in seconds, and for how long at most. */
@@ -20,7 +20,7 @@ const LOSSES = [{ where: "from a battle", dead: 6, fell: 3, hurt: 2 }, { where: 
 
 const ids = (letter: string, count: number) => Array.from({ length: count }, (_, index) => `${letter}${index}`);
 
-describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their graves marked and the hurt brought to their beds, nobody goes through anybody or slides over the ground", ({ id: warbandId, recruits }) => {
+describe.each(PLAYED_WARBANDS)("as the dead of $id are buried, their graves marked and the hurt brought to their beds, nobody goes through anybody or slides over the ground", ({ id: warbandId, recruits }) => {
   it.each(LOSSES)("$fell dead and $hurt hurt $where, until everybody is back where they belong", { timeout: 400_000 }, async ({ where, dead, fell, hurt }) => {
     const models = sceneOfModels(onTestFinished);
     const { stage, plan, look, improvements, whereabouts, cast, litters, things, drawn } = campStageOf(warbandId, models, { still: () => false, seen: { dead: ids("d", dead - fell) } });
