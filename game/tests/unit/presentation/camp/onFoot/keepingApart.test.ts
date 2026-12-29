@@ -110,6 +110,14 @@ describe("walking clear of everybody", () => {
     expect(goes([0, 0.45], [0.2, 0.05], [3, 3])).toBeGreaterThan(HARDLY);
   });
 
+  it("sees what swings into somebody in a turn that is over in a moment", () => {
+    const laden: Room = [{ band: 1, from: { x: 0, z: 0 }, to: { x: 0, z: 1 }, reach: 0.2 }];
+    const turning = (radians: number) => Array.from({ length: 7 }, (_, index) => ({ x: 0, z: 0, heading: (radians * index) / 6, round: 0, share: 1 }));
+    const inTheTurn = roomAt(laden, { x: 0, z: 0, heading: 1 }).map((slice) => ({ ...slice, from: slice.to, reach: 0.1 }));
+    expect(touchesOn(turning(2), laden, [inTheTurn])).toBeGreaterThan(HARDLY);
+    expect(touchesOn(turning(-2), laden, [inTheTurn])).toBe(0);
+  });
+
   it("goes round a fence, however much room there is over it", () => {
     const fence = { from: { x: -1, z: 0 }, to: { x: 1, z: 0 }, clear: 0.6 };
     const steps = clearSteps(walker, goer(SLIM), from, to, [], { fences: [fence] });

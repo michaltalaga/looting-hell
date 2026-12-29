@@ -3,6 +3,7 @@ import type { AbstractMesh } from "@babylonjs/core";
 import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
 import type { HeldModel } from "../../../src/presentation/battle/babylon/heldModel";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
+import { inThrees } from "../../../src/presentation/battle/babylon/onBody/corners";
 import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import type { CampPose, HeldThing } from "../../../src/presentation/camp/babylon/band/campPose";
@@ -145,6 +146,11 @@ export class DrawnBand {
         at: pose.placement.getTranslation(),
       };
     });
+  }
+
+  /** Points all over something that somebody holds, where it is drawn. */
+  pointsOf({ part, at }: HeldThing): readonly Vector3[] {
+    return inThrees(this.models.get(part.model)!.surface).map((point) => Vector3.TransformCoordinates(point, at));
   }
 
   /** These things in the hands of somebody whose body is held so. */

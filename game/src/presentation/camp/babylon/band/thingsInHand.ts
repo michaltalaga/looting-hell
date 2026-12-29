@@ -10,6 +10,7 @@ import type { SetIn } from "../../onFoot/home/relicWindow";
 import { inHands } from "../../road/campLook";
 import type { CampFigure } from "../../road/campLook";
 import type { Marker } from "../../road/cemetery";
+import { besideOf } from "../../road/ground";
 import type { Pose } from "../../road/poses";
 import { placeMatrix, scaleFor, SUNK } from "../campModels";
 import type { LaidDown, MoveOf } from "../laidDown";
@@ -127,11 +128,11 @@ export class ThingsInHand {
   }
 }
 
-/** Where a thing is on its way from somebody's hands into its place, as large there as goes in: it comes up to that height, and to that size, before it goes in, so that it fits by then. */
-function onItsWayIn(inHand: Matrix, model: HeldModel, { fits, height, clears, risen, share, ...at }: SetIn): Matrix {
+/** Where a thing is on its way from somebody's hands into its place, as large there as goes in. */
+function onItsWayIn(inHand: Matrix, model: HeldModel, { fits, height, clears, juts, risen, share, ...window }: SetIn): Matrix {
   const { min, max } = boxOf(model.corners);
   // It stands on a floor there, so it doesn't sink into it as things sink into the ground.
-  const place = MIRRORED.multiply(placeMatrix({ ...at, height: height + clears + SUNK, scale: scaleFor(fits, max.subtract(min)) }));
+  const place = MIRRORED.multiply(placeMatrix({ ...besideOf(window, { x: 0, out: juts, turn: 0 }), height: height + clears + SUNK, scale: scaleFor(fits, max.subtract(min)) }));
   const [from, to] = [inHand, place].map((matrix) => matrix.getTranslation()) as [Vector3, Vector3];
   const { x, z } = Vector3.Lerp(from, to, share);
   return Matrix.DecomposeLerp(inHand, place, risen).setTranslationFromFloats(x, from.y + (to.y - from.y) * risen, z);

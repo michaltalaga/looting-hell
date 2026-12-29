@@ -9,6 +9,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 
 from body import HIPS, SOCKETS, Body, Pose
+from fingers import close_fingers
 from limbs import Grip, hold, stand
 from turns import AHEAD, across, frame, leaned, share_of, unit
 
@@ -149,6 +150,8 @@ class Move:
     """What it shoots, while there is any to be seen."""
     nut: Nut | None = None
     """Where a crossbow's string is held."""
+    closed: float | None = None
+    """How far the fingers of both hands are closed, from stretched out (0) to a fist (1): as they hold what they hold when not said."""
 
 
 def played(body: Body, move: Move) -> tuple[np.ndarray, Pose, float]:
@@ -156,6 +159,9 @@ def played(body: Body, move: Move) -> tuple[np.ndarray, Pose, float]:
     lasts = move.seconds or body.lasts(move.under)
     times, before, pose, track = bodily(body, move, lasts)
     off = take_up(pose, before, track, move, times)
+    if move.closed is not None:
+        for side in ("r", "l"):
+            close_fingers(pose, side, move.closed)
     if move.joins:
         eased_from(pose, body.posed(move.joins, times % (body.lasts(move.joins) + 1e-6)), body.order, np.clip(np.minimum(times, lasts - times) / JOINING, 0, 1))
     return times, pose, off

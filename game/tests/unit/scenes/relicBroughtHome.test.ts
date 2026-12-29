@@ -9,6 +9,7 @@ import { building, fighter, quietCamp, relic } from "../presentation/camp/campFi
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
+import { handsOffIt } from "../support/handsOn";
 import { Marching } from "../support/marching";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { DrawnBand } from "../support/solids";
@@ -32,6 +33,8 @@ const ASPECT = 1;
 const GO_FAR = 200;
 /** A relic is let go of this near to where it stands from then on, in metres: it is only set down. */
 const SET_DOWN = 0.08;
+/** The hollows of both her hands are no further than this from it all the way home, in metres. */
+const IN_HAND = 0.06;
 /** Whoever sees a relic set in is this near to it at most, in metres, and turned to it but for so many degrees. */
 const LOOKS_ON = { from: 7, aside: 5 } as const;
 /** Whoever is no further than this from the cemetery's gate, or behind it, is by the graves, in metres. */
@@ -60,7 +63,8 @@ describe("a relic brought home from a battle", () => {
     stage.settle(model, false);
     stage.bury();
     await drawn(false);
-    const watch = new CampWatch(stage, plan, look, new DrawnBand(models.library));
+    const band = new DrawnBand(models.library);
+    const watch = new CampWatch(stage, plan, look, band);
     const marching = new Marching(1 / LOOK);
     const everybody = [...model.band, ...model.dead].flatMap((each) => look.figureOf(each) ?? []);
     await watch.takeIn([...cast().map(({ figure }) => figure), ...everybody, bringingHome(look.figureOf({ villagerId: KEEPER })!, look.relicModel(TOE)!)], (name) => name.startsWith("grave"));
@@ -83,7 +87,10 @@ describe("a relic brought home from a battle", () => {
       for (const { front, rear } of litters()) for (const id of [front, rear]) carriers.add(id);
       for (const { id, x } of cast()) if (x < CEMETERY_GATE.x + BY_THE_GRAVES) cameBy.add(id);
       if (!handedOver && isInItsWindow()) handedOver = { from: inHerArms, people: cast() };
-      inHerArms = stage.band.poses.find(({ id }) => id === KEEPER)?.held.find(({ part }) => part.fitted === "hugged")?.at.getTranslation() ?? null;
+      const keeper = stage.band.poses.find(({ id }) => id === KEEPER);
+      const isOnHerWay = cast().some(({ id, setIn }) => id === KEEPER && !setIn);
+      if (keeper && isOnHerWay) expect(handsOffIt(band, keeper) ?? 0, `after ${now.toFixed(1)} s`).toBeLessThan(IN_HAND);
+      inHerArms = keeper?.held.find(({ part }) => part.fitted === "hugged")?.at.getTranslation() ?? null;
       // It is in one place at a time.
       expect(isInItsWindow() && inHerArms !== null).toBe(false);
     }
