@@ -3,7 +3,7 @@ import { attackByClick, chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, follow
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
-import { FOR_A_RELIC, chooseMission, chooseRaid, hire, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
+import { FOR_A_RELIC, chooseMission, chooseRaid, goDown, hire, learnAll, lineUp, takeMission } from "./campPage.ts";
 import { NOBODY_LOOKS } from "./dice.ts";
 import { expectToFit } from "./fit.ts";
 import { WHOLE } from "./inSight.ts";
@@ -51,7 +51,7 @@ async function openBoard(page: Page, { mission, seed, pausing = false }: { reado
   if (mission === FOR_A_RELIC) await hasReliquary(page);
   await (mission ? chooseMission(page, mission) : chooseRaid(page));
   if (pausing) await pauseAtEveryStop(page);
-  await setOut(page).click();
+  await goDown(page);
   await expect(page.getByTestId("battle-opening")).toContainText(mission ?? FIRST_RAID, DRAWN);
   return skipOpening(page);
 }
@@ -399,7 +399,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await page.keyboard.press("Escape");
       await expect(page.getByRole("article", { name: "Hire" })).toBeHidden();
       await chooseMission(page);
-      await setOut(page).click();
+      await goDown(page);
       await moveVeryFast(await skipOpening(page));
       await meetTheEnemy(page);
 

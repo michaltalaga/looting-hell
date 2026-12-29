@@ -34,10 +34,14 @@ const AT_ONCE = Math.max(Math.min(CORES, CORES_IN_CI), Math.floor(CORES / 2));
  */
 const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/freeMovement.spec.ts", "**/camp3d.spec.ts", "**/afterBattle3d.spec.ts", "**/muster3d.spec.ts", "**/admin/battlefield.spec.ts", "**/admin/fromTheGame.spec.ts"];
 /**
- * How many of them run at once. One alone leaves two thirds of a machine like CI's idle, as a page waits for its last frame before
- * it draws the next; beside two others each takes 10 to 25% longer (measured 2026-12-28), so all of them are over in half the time.
+ * How many of them run at once. One alone leaves much of a machine like CI's idle, as a page waits for its last frame before
+ * it draws the next. But beside two others each took 2.2 times as long there, and ran out of time on a slow machine
+ * (2026-12-29); a cloud session, where it was a tenth to a quarter longer, tells nothing of that.
+ *
+ * CI shares them out among its machines by `PWTEST_SHARD_WEIGHTS` in `package.json`: how many tests each takes, in the order
+ * they are listed in, so that all have about as long to do. Even numbers gave one machine twice the work of another.
  */
-const HEAVY_3D_AT_ONCE = 3;
+const HEAVY_3D_AT_ONCE = 2;
 /** How long those specs wait for what a frame draws, such as a tag over a fighter's head: one frame drawn on the CPU can take longer than what the others wait. */
 const HEAVY_3D_EXPECT_TIMEOUT_MS = 30_000;
 /** How long a click there waits for what it is to click: one that can never come then says so, in place of using up all of the test's five minutes and saying nothing. */

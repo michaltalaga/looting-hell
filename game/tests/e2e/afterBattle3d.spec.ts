@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { atRest } from "./atRest.ts";
 import { skipOpening } from "./battlePage.ts";
-import { KIT_LAYOUT, chooseMission, setOut } from "./campPage.ts";
+import { KIT_LAYOUT, chooseMission, goDown } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
@@ -96,7 +96,7 @@ test.describe("on the computer that serves the game", () => {
   test("whoever wanted a mission done pays for it, and then what the band found is sold off the pile, piece by piece", async ({ page }) => {
     await startGame(page);
     await chooseMission(page, "Plunder the sunken farm");
-    await setOut(page).click();
+    await goDown(page);
     await skipOpening(page);
     // Won as picked, the band has on it all that it could have found.
     await page.getByTestId("end-battle").getByRole("button").click();
