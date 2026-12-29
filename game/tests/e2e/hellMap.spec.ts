@@ -32,6 +32,8 @@ const UNFOLDED_WITHIN = 30_000;
 const DRAWN_WITHIN = 90_000;
 /** Less than it takes to be drawn on any machine. */
 const SOONER_THAN_DRAWN = 8_000;
+/** Tests that go through all the levels, or wait for one to be drawn, take longer than an ordinary test's limit. */
+const WHOLE_WALK_WITHIN = 300_000;
 
 const map = (page: Page) => page.getByTestId("map-screen");
 const district = (page: Page, name: string) => map(page).locator("[data-district]").filter({ hasText: name });
@@ -183,6 +185,7 @@ test("a raid pays what is carried out of it, and something else goes on in its d
 });
 
 test("what lies deeper is told by nothing until a raid finds the way, its relic is won and pressed to the seal, which unfolds the map", async ({ page }) => {
+  test.setTimeout(WHOLE_WALK_WITHIN);
   await startGame(page, undefined, FIRST_IS_WON);
   await hasReliquary(page);
   await hellMap(page);
@@ -245,6 +248,7 @@ test("what lies deeper is told by nothing until a raid finds the way, its relic 
 
 for (const { look, within } of [{ look: "3d", within: 1 }, { look: `pixel-${PIXEL}`, within: 1.5 * PIXEL }]) {
   test(`all of hell is unfolded, seal by seal, and each time the next map lies just as the one before it did (${look})`, async ({ page }) => {
+    test.setTimeout(WHOLE_WALK_WITHIN);
     // So low that the map is longer than the window from the second level on.
     await page.setViewportSize({ width: 1366, height: 633 });
     await startGame(page);
