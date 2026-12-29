@@ -12,11 +12,20 @@ export interface CampFigure extends FighterFigure {
   readonly tools?: Readonly<Record<string, readonly HeldPart[]>>;
 }
 
-/** What a figure has in its hands in a pose, or on its back while they are needed, and the pack that stays there whatever the hands do; what it brings is there only as long as its arms are round it. */
-export function inHands({ held, tools }: Pick<CampFigure, "held" | "tools">, { clip, holds, loaded = false }: Pose): readonly HeldPart[] {
+/** What a figure has in its hands in a pose, or on its back while they are needed, and the pack that stays there whatever the hands do; what it brings is there only as long as its arms are round it, or on the long shovel it bears. */
+export function inHands({ held, tools }: Pick<CampFigure, "held" | "tools">, { clip, holds, loaded = false, bears }: Pose): readonly HeldPart[] {
   const isWorn = ({ fitted }: HeldPart) => fitted === "worn";
   const inUse = holds ? (tools?.[clip] ?? held).filter(({ fitted }) => loaded || !fitted || fitted === "slung") : [];
-  return [...held.filter(isWorn), ...inUse.filter((part) => !isWorn(part))];
+  return [...held.filter(isWorn), ...inUse.filter((part) => !isWorn(part)).map((part) => (bears === "peel" && part.fitted === "hugged" ? aloft(part) : part))];
+}
+
+const lifted = new WeakMap<HeldPart, HeldPart>();
+
+/** What somebody brings, on the end of a pole they bear in place of in their arms: the same one each time, as how it is held is worked out once for each. */
+function aloft(part: HeldPart): HeldPart {
+  const found = lifted.get(part) ?? { ...part, fitted: "aloft" };
+  lifted.set(part, found);
+  return found;
 }
 
 /** A figure that brings this thing in both arms, with what it holds slung on its back all the while; on its own back where it has none of the moves for that. */
@@ -59,8 +68,8 @@ export interface CampLook {
   readonly gathering: Gathering;
   /** What stands along the road, whoever's camp it is. */
   readonly roadside: readonly Scenery[];
-  /** The models every camp has: the gate at the road's end, the bridge, a bed, a stretcher and a rope it is let down into a grave by, a plot nobody built on, one being built on, and the chest a band's loot goes into. */
-  readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "stretcher" | "rope" | "emptyPlot" | "buildingSite" | "chest", string>>;
+  /** The models every camp has: the gate at the road's end, the bridge, a bed, a stretcher and a rope it is let down into a grave by, a plot nobody built on, one being built on, the chest a band's loot goes into, and the long shovel for relics with the board that swings on its end. */
+  readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "stretcher" | "rope" | "emptyPlot" | "buildingSite" | "chest" | "peel" | "peelBoard", string>>;
   /** What whoever has carried off small things has them in, on their back; null: it is seen on nobody. */
   readonly pack: string | null;
   /** The cemetery's models: its gate, one length of its fence, the hole of a grave, the earth thrown out of it and the same back in it, lump by lump, and what lies on a grave for each marker. */

@@ -331,6 +331,18 @@
   color: var(--hurt, var(--ember-soft));
 }
 
+/* The sheets before the board that stands in the scene, laid over all of it. */
+.camp-missions {
+  display: contents;
+}
+/* The camp goes on round the board, but nothing in it asks to be read beside the missions: names show only for whoever looks for them. A click on the planks leads nowhere. */
+.camp.reading .camp-overlay:not(.all-lit) > :not(.coverings, .pointed:not(.selected), :focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+.camp.reading .covering[data-covers="missions"] {
+  cursor: var(--cursor, default);
+}
 /* What is laid over the scene, but for the missions and the map of hell while they are read. */
 .camp:is(.reading, .mapped) .camp-hud {
   display: none;

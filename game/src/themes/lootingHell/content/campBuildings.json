@@ -175,7 +175,8 @@
     ],
     "posts": [
       { "x": 0.0, "out": 3.0, "turn": 180, "doing": "pray", "suits": ["hag", "ringer"] }
-    ]
+    ],
+    "peel": { "x": 2.95, "out": 1.0, "turn": 180 }
   },
   "sutlers-wagon": {
     "models": 2,

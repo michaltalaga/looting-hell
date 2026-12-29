@@ -38,5 +38,4 @@ export interface Layer {
   cover(piece: Piece): Covering;
   /** Lights up everything that lights up when it is pointed at, or leaves off. */
   lightAll(isLit: boolean): void;
-  setShown(isShown: boolean): void;
 }

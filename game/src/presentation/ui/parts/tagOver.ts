@@ -48,11 +48,6 @@ export class TagOver {
     this.changes.tell();
   }
 
-  /** The mouse points at nothing any more, wherever it is. */
-  letGo(): void {
-    if (this.by.delete("mouse")) this.changed();
-  }
-
   private press(): void {
     const { tag } = this.now();
     if (tag.enabled !== false) tag.press({ shift: false });

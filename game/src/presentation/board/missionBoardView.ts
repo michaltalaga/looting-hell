@@ -2,8 +2,7 @@ import type { MissionCardModel, MissionNameModel } from "../../application/view/
 import type { BoardScreenModel } from "../../application/view/viewModel";
 import type { Emit } from "../../application/view/intent";
 import type { Corners } from "../space/perspective";
-import type { Spot } from "../space/spot";
-import type { Canvas, Child, Piece } from "../ui/piece";
+import type { Canvas, Child, Piece, PieceOf } from "../ui/piece";
 import type { Place } from "../ui/place";
 
 /** A sheet is this many times as high as it is wide, on the page (`parchmentBoard.css`) as on a board that stands in a scene, so that the one can take over from the other. */
@@ -37,8 +36,8 @@ export interface LaidBoard {
    * sheets lie in the places they are read in. Says whether they hide the scene's own.
    */
   follow(nailed: readonly SheetSight[], way: number): boolean;
-  /** Has `beside` told where in the window every click beside the sheets was, but for one that only puts away what lies open. */
-  onBeside(beside: (at: Spot) => void): void;
+  /** Puts away what lies open of a mission; says whether anything did. */
+  closeOpen(): boolean;
   /** To be told when the player leaves, before the page is drawn again: the sheets go back to the board from where they lie now. */
   keepPlaces(): void;
 }
@@ -70,7 +69,7 @@ export interface MissionBoardView {
   /** What came of a mission, written on the same sheet as its notice once those who went are back from it. */
   outcome(mission: MissionNameModel | null, told: Child): Piece;
   /** The same sheet with anything else written on it, under a name of its own, such as what is known of a place on the map of hell. */
-  page(name: string, ...told: readonly Child[]): Piece;
+  page(name: string, ...told: readonly Child[]): PieceOf<"part">;
   /** The same sheets as they are seen from across the camp; null where no picture can be drawn. */
   strip(missions: readonly MissionCardModel[]): Promise<SheetStrip | null>;
 }

@@ -16,6 +16,7 @@ const WALK = 60;
 
 /** Mad Meg's Reliquary at a level, with relics in it, and what can be picked there. */
 async function reliquary(level: number, relics: readonly string[]) {
+  let selected: CampTarget = { kind: "building", id: "reliquary" };
   const { stage, drawn } = campStageOf("mad-megs-mob", sceneOfModels(onTestFinished));
   const buildings = [building("reliquary", level, { relics: relics.map(relic) })];
   stage.build(buildings);
@@ -24,7 +25,7 @@ async function reliquary(level: number, relics: readonly string[]) {
   const picks: CampTarget[] = [];
   const layer = new PageLayer();
   const overlay = new Overlay(layer);
-  const pickables = new Pickables(overlay, { pick: (target) => picks.push(target), selected: () => ({ kind: "building", id: "reliquary" }), isVisited: (target) => stage.isVisited(target), ring: () => undefined, pointedElsewhere: () => undefined });
+  const pickables = new Pickables(overlay, { pick: (target) => picks.push(target), selected: () => selected, isVisited: (target) => stage.isVisited(target), ring: () => undefined, pointedElsewhere: () => undefined });
   const buttons = new RelicButtons(overlay, pickables);
   const lay = () => {
     buttons.show(stage);
@@ -35,6 +36,8 @@ async function reliquary(level: number, relics: readonly string[]) {
   return {
     stage,
     picks,
+    /** Has the player pick what they clicked on last. */
+    select: () => (selected = picks.at(-1)!),
     /** Lays the buttons for the camp as it is now. */
     lay,
     /** Has some time go by, and then the buttons laid. */
@@ -65,8 +68,8 @@ it.each([1, 2])("tells the relics apart for whoever has come up to their buildin
   expect(buttons()).toEqual([]);
 });
 
-it("lights up the one relic that is pointed at, and a click on it is one on its building", async () => {
-  const { stage, picks, look, buttons, coverings } = await reliquary(1, KEPT.slice(0, 3));
+it("lights up the one relic that is pointed at, and a click on it picks that relic of its building, with the viewer still there", async () => {
+  const { stage, picks, select, look, buttons, coverings } = await reliquary(1, KEPT.slice(0, 3));
   stage.onlooker.visit("reliquary");
   look();
   const [, second] = coverings();
@@ -76,7 +79,12 @@ it("lights up the one relic that is pointed at, and a click on it is one on its 
   expect(buttons().map(({ classList }) => classList.contains("pointed"))).toEqual([false, true, false]);
   expect(coverings().some(({ classList }) => classList.contains("selected"))).toBe(false);
   second!.click();
-  expect(picks).toEqual([{ kind: "building", id: "reliquary" }]);
+  expect(picks).toEqual([{ kind: "relic", id: stage.relics.seen[1]!.relic.lootId, building: "reliquary" }]);
+  expect(stage.isVisited(picks[0]!)).toBe(true);
+  select();
+  second!.dispatchEvent(new MouseEvent("pointerleave"));
+  look();
+  expect(coverings().map(({ classList }) => classList.contains("selected"))).toEqual([false, true, false]);
 });
 
 it("keeps the buttons it has made for as long as nothing changes, and has none for a relic that is still on its way", async () => {

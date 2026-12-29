@@ -63,11 +63,10 @@ describe("what lies over a picture on a page", () => {
     expect(element?.className).toBe("two");
   });
 
-  it("lights all of it up, and puts all of it out of sight", () => {
+  it("lights all of it up", () => {
     layer.lightAll(true);
     expect(layer.element.classList.contains("all-lit")).toBe(true);
     layer.lightAll(false);
-    layer.setShown(false);
-    expect([layer.element.classList.contains("all-lit"), layer.element.hidden]).toEqual([false, true]);
+    expect(layer.element.classList.contains("all-lit")).toBe(false);
   });
 });

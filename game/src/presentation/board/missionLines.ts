@@ -10,8 +10,8 @@ export const tale = (words: string): PieceOf<"part"> => paragraph({ name: "quest
 /** Who has a mission done, and what they pay for; nothing where nobody asked for it. */
 export const client = ({ client: terms }: MissionCardModel): Child => terms && paragraph({ name: "quest-client" }, terms);
 
-/** That a mission opens the way further down into hell; nothing of one that doesn't. */
-export const opens = ({ opens: words }: MissionCardModel): Child => words && paragraph({ name: "quest-opens" }, words);
+/** That a mission, or the relic it is for, opens the way further down into hell; nothing of one that doesn't. */
+export const opens = ({ opens: words }: Pick<MissionCardModel, "opens">): Child => words && paragraph({ name: "quest-opens" }, words);
 
 /** Who guards a mission, as much as is known. */
 export function guards({ guards: who, guardGroups, intel }: MissionCardModel): PieceOf<"part"> {

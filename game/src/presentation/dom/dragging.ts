@@ -15,7 +15,7 @@ interface Down extends Spot {
   readonly boxFrom: Spot | null;
 }
 
-/** Listens to an element, buttons over it included, for drags, wheels and pinches; a drag that ends over a button doesn't press it. Returns what stops it. */
+/** Listens to an element, buttons over it included, for drags, wheels and pinches; a drag that ends over a button doesn't press it. What scrolls by itself in it, as a long list on a phone, keeps them for that. Returns what stops it. */
 export function listenForDrags(element: HTMLElement, dragged: Dragged, { boxing, rising }: MoreUses = {}): () => void {
   const pointers = new Map<number, Down>();
   let moved = 0;
@@ -33,6 +33,7 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged, { boxing,
   };
   const listeners = {
     pointerdown: (event: PointerEvent) => {
+      if (scrolls(event.target, element)) return;
       if (pointers.size === 0) {
         moved = 0;
         swept = false;
@@ -69,6 +70,7 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged, { boxing,
       pointers.delete(event.pointerId);
     },
     wheel: (event: WheelEvent) => {
+      if (scrolls(event.target, element)) return;
       event.preventDefault();
       const at = { x: event.clientX, y: event.clientY };
       if (event.deltaY !== 0) turnWheel(-event.deltaY / NOTCH, at, event.ctrlKey || event.metaKey);
@@ -109,6 +111,14 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged, { boxing,
     view.removeEventListener("pointercancel", listeners.pointercancel);
     view.removeEventListener("contextmenu", listeners.contextmenu);
   };
+}
+
+/** Whether something at which a pointer is, or anything round it up to an element, has more in it than it shows, and scrolls to that. */
+function scrolls(at: EventTarget | null, upTo: HTMLElement): boolean {
+  for (let each = at instanceof HTMLElement ? at : null; each && upTo.contains(each); each = each.parentElement) {
+    if (each.scrollHeight > each.clientHeight && /auto|scroll/.test(getComputedStyle(each).overflowY)) return true;
+  }
+  return false;
 }
 
 /** How far from one way to another, the shorter way round, in radians. */

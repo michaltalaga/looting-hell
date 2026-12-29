@@ -16,6 +16,7 @@ import type { CampScreenModel } from "../../../src/application/view/viewModel";
 import type { AftermathRecord } from "../../../src/domain/model/aftermath";
 import { raidsOf } from "../../../src/domain/model/hell";
 import type { HellLevel } from "../../../src/domain/model/hell";
+import type { LootDefinition } from "../../../src/domain/model/loot";
 import type { Refusal } from "../../../src/domain/model/refusal";
 import { billTotal } from "../../../src/domain/rules/ruleset";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
@@ -279,6 +280,19 @@ describe("camp screen", () => {
     expect(told[3], "the way that it opens is the next one now").toBe(told[0]);
     expect(told[2]).toContain(dis.name);
     for (const words of [told[0], told[1], told[3]]) for (const { name } of [dis, river]) expect(words).not.toContain(name);
+  });
+
+  it("tells each relic's story, as it is written with the loot, and none where nothing is written", () => {
+    const [toe] = LOOTING_HELL.loot.filter(({ kept }) => kept) as [LootDefinition];
+    const { story, ...untold } = toe;
+    const storyOf = (relic: LootDefinition) => {
+      const told = context({ ...LOOTING_HELL, loot: LOOTING_HELL.loot.map((one) => (one.id === toe.id ? relic : one)) });
+      const kept = { ...camp, warband: { ...camp.warband, stash: [{ lootId: toe.id, amount: 1 }] } };
+      return card(campModel(withLevels(kept, { reliquary: 1 }), told), "reliquary").relics[0]!.story;
+    };
+    expect(storyOf(toe)).toBe(story);
+    expect(storyOf(untold)).toBeNull();
+    expect(storyOf({ ...toe, story: "" }), "emptied in the editor").toBeNull();
   });
 
   it("offers to have a building gone only to whoever may, and only one that is built", () => {

@@ -62,8 +62,8 @@ export class CampWatch {
   /** What each thing is, by what it is drawn of: working that out takes a while, and most of them stay. */
   private readonly solids = new WeakMap<AbstractMesh, Solid>();
 
-  constructor({ stage, things }: Watched, plan: RoadPlan, { markers }: Pick<CampLook, "markers">, inHand: DrawnBand) {
-    this.borne = borneAs(markers);
+  constructor({ stage, things }: Watched, plan: RoadPlan, look: Pick<CampLook, "markers" | "models">, inHand: DrawnBand) {
+    this.borne = borneAs(look);
     this.stage = stage;
     this.thingsThere = things;
     this.plan = plan;
@@ -124,6 +124,7 @@ export class CampWatch {
   /** What somebody has in their hands: nothing they have put down or left somewhere, nor what they are just setting up, or down where it is to stand. What is on its way there is looked at where it is drawn. */
   private inHandsOf({ figure, pose, left, setUp, setIn }: CastMember): readonly HeldPart[] | "as drawn" {
     if (setIn) return setIn.share < 1 ? "as drawn" : [];
+    if (pose.bears === "peel") return setUp?.share ? [] : "as drawn";
     return [...(left ? [] : inHands(figure, pose)), ...(pose.bears && !setUp?.share ? [this.borne[pose.bears]] : [])];
   }
 

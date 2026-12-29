@@ -1,16 +1,18 @@
 import type { Box } from "../../space/spot";
 import type { Piece } from "../../ui/piece";
 import type { Place, Seen } from "../../ui/place";
+import type { Dragged, MoreUses } from "../../ui/steering";
+import { listenForDrags } from "../dragging";
 import type { DrawnWith } from "./drawn";
 
 /** Tells a part's place of the element that the part is drawn as. */
 export class Placed implements Seen {
-  private readonly element: Element;
+  private readonly element: HTMLElement;
   private readonly draw: DrawnWith["draw"];
   private sizes: ResizeObserver | null = null;
   private place: Place | undefined;
 
-  constructor(element: Element, draw: DrawnWith["draw"]) {
+  constructor(element: HTMLElement, draw: DrawnWith["draw"]) {
     this.element = element;
     this.draw = draw;
   }
@@ -38,6 +40,10 @@ export class Placed implements Seen {
 
   hasKeys(): boolean {
     return this.element.contains(this.element.ownerDocument.activeElement);
+  }
+
+  steer(dragged: Dragged, more?: MoreUses): () => void {
+    return listenForDrags(this.element, dragged, more);
   }
 
   layUnseen(piece: Piece): () => void {

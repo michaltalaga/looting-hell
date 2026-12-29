@@ -309,7 +309,7 @@ describe("whoever marks a grave", () => {
   /** Between which heights and how far from a place all is that is drawn of a model, with whoever has to do with it held so. */
   const drawnOf = async (model: string, member: Partial<CastMember>, from = AT) => {
     const drawn = new BabylonFigures(scene, library);
-    const marking = new CampBand(drawn, borneAs(LOOK.markers));
+    const marking = new CampBand(drawn, borneAs(LOOK));
     marking.show([{ id: "d", figure: DIGGER, pose: POSES.stand, turn: 0, ...AT, ...member }]);
     while (marking.loading) {
       await settle();
@@ -350,7 +350,7 @@ describe("whoever marks a grave", () => {
   });
 
   it("takes the room of what they bear only while they bear it", async () => {
-    band = new CampBand(figures, borneAs(LOOK.markers));
+    band = new CampBand(figures, borneAs(LOOK));
     const measured = async (pose: Pose) => {
       let room = band.roomIn(DIGGER, [pose]);
       while (room === "waiting") {

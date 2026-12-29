@@ -9,12 +9,17 @@ export const OPENS_THE_WAY = "Opens the way further down";
 const UNKNOWN = "Nobody knows yet what it opens";
 
 /** The relics a band keeps, in the order they came in. */
-export const relicsKept = (warband: Warband, context: CampaignContext): readonly RelicModel[] => relicsOf(warband).map((lootId) => ({ lootId, name: lootName(context, lootId), opens: whatItOpens(lootId, warband, context) }));
+export const relicsKept = (warband: Warband, context: CampaignContext): readonly RelicModel[] => relicsOf(warband).map((lootId) => relicModel(lootId, warband, context));
 
 /** Whether a relic opens the next way down, which the band has found. */
 export function opensNext(lootId: string, warband: Warband, { hell }: CampaignContext): boolean {
   const { below } = hell.knownTo(warband);
   return below !== null && below.isFound && below.barrier.lootId === lootId;
+}
+
+function relicModel(lootId: string, warband: Warband, context: CampaignContext): RelicModel {
+  const story = context.theme.loot.find(({ id }) => id === lootId)?.story;
+  return { lootId, name: lootName(context, lootId), opens: whatItOpens(lootId, warband, context), story: story || null };
 }
 
 function whatItOpens(lootId: string, warband: Warband, context: CampaignContext): string {

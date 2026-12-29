@@ -1,3 +1,4 @@
+import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { Spot } from "../space/spot";
 
 /** What the mouse or fingers over a 3D view of the game ask for, the camp's and a battle's alike, and as most strategy games have it: a drag, to move; a wheel or a pinch, to go nearer or further; a wheel with Ctrl held, to rise or come down where a view has a use for that; a drag with another button, or two fingers turned, to look round. A wheel turned sideways moves as a drag does. Every place is one in the window, in pixels. */
@@ -34,4 +35,10 @@ export interface Rising {
 export interface MoreUses {
   readonly boxing?: Boxing;
   readonly rising?: Rising;
+}
+
+/** Something on the screen over which the player moves whoever looks: a view, or what a screen lays over one. */
+export interface SteeredOver {
+  /** Has the mouse and fingers over it, over what lies on it too, move whoever looks. */
+  steer(dragged: Dragged, more?: MoreUses): Unsubscribe;
 }

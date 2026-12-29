@@ -58,7 +58,10 @@ export class MapOver implements HellMapView {
   }
 
   close(): void {
-    this.place = this.laid = this.lying = this.next = null;
+    this.place = null;
+    this.laid = null;
+    this.lying = null;
+    this.next = null;
   }
 
   private isLast(map: SpreadMap): boolean {

@@ -3,7 +3,7 @@ import type { Box, Spot } from "../space/spot";
 import type { HeldKeys, KeyPress } from "./heldKeys";
 import type { Layer } from "./layer";
 import type { About, Canvas, Held, Piece, PictureSize } from "./piece";
-import type { Dragged, MoreUses } from "./steering";
+import type { SteeredOver } from "./steering";
 
 /** What is said of a view as it is made. */
 export interface ViewAbout extends About {
@@ -29,7 +29,7 @@ export interface KeysHeard {
  * A part of a screen in which a moving picture is seen, such as a scene in 3D: what an engine draws it on, what lies over it,
  * and what the player does to it by hand. Whatever draws the interface is a provider of it.
  */
-export interface View {
+export interface View extends SteeredOver {
   /** The part itself, for a screen to say where it stands. */
   readonly piece: Piece;
   /** What its picture is drawn on. */
@@ -50,8 +50,6 @@ export interface View {
   sayState(state: string): void;
   /** Hides the picture behind these words; null has it seen again. */
   hideBehind(words: string | null): void;
-  /** Has the mouse and fingers over it, over what lies on it too, move whoever looks. */
-  steer(dragged: Dragged, more?: MoreUses): Unsubscribe;
   /** Has the keys held down for the view told to `keys`, and those pressed as `heard` says. */
   hearKeys(keys: HeldKeys, heard: KeysHeard): Unsubscribe;
   /** Gives it the keyboard. */

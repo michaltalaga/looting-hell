@@ -23,7 +23,10 @@ const SLIM = roundRoom(0.25, 1.8);
 const PLAN = layRoad([]);
 /** A window halfway down the road, beside it. */
 const HALFWAY = PLAN.road[Math.floor(PLAN.road.length / 2)]!;
-const WINDOW: RelicWindow = { x: HALFWAY.x + 7, z: HALFWAY.z, turn: -60, over: 0.8, height: 0.8, fits: { wide: 0.6, tall: 0.8, deep: 0.4 } };
+const WINDOW: RelicWindow = { x: HALFWAY.x + 7, z: HALFWAY.z, turn: -60, over: 0.8, height: 0.8, fits: { wide: 0.6, tall: 0.8, deep: 0.4 }, peel: null };
+/** One that no hand reaches, and where the shovel for it is to stand. */
+const SHOVEL = { x: WINDOW.x - 3, z: WINDOW.z, turn: 120 };
+const HIGH: RelicWindow = { ...WINDOW, over: 2.83, height: 2.83, peel: SHOVEL };
 const RELIC = { lootId: "toe", bearerId: "keeper" };
 const THREE = ["leader", "a", "b"];
 
@@ -166,13 +169,38 @@ describe("coming home on foot", () => {
     window = "not yet";
     for (let now = 0; now < 60; now += LOOK) pass();
     expect(home.relicOut).toBe(RELIC.lootId);
-    window = { ...WINDOW, x: WINDOW.x + 1, height: 2.8, over: 2.8 };
+    window = { ...HIGH, x: HIGH.x + 1 };
     const moved = window;
-    until(() => goings.stanceOf("keeper") !== null && apart(goings.stanceOf("keeper")!, moved) < 1.2);
+    const isThereWithTheShovel = () => goings.stanceOf("keeper")?.pose.bears === "peel" && goings.isInPlace("keeper") && apart(goings.stanceOf("keeper")!, moved) < 2.7;
+    until(isThereWithTheShovel);
     window = null;
     pass();
     expect([home.relicOut, home.bringer]).toEqual([null, null]);
     until(isEverybodyHome);
+  });
+
+  it("has whoever lifts it into a high window bear the long shovel all the way, and plant it where it is to stand once the relic is in", () => {
+    window = HIGH;
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    until(() => goings.stanceOf("keeper") !== null);
+    const keeper = () => goings.stanceOf("keeper")!;
+    until(() => {
+      const isIn = home.relicOut === null;
+      expect(keeper().pose).toMatchObject({ bears: "peel", loaded: !isIn });
+      return isIn;
+    });
+    // It is empty from then on, but not out of their hands.
+    until(() => {
+      const { bears, loaded = false } = keeper().pose;
+      expect([bears, loaded]).toEqual(["peel", false]);
+      return (keeper().setUp?.share ?? 0) === 1;
+    });
+    expect(keeper().setUp).toMatchObject(SHOVEL);
+    expect(apart(keeper(), SHOVEL)).toBeLessThan(0.6);
+    expect(home.bringer).toEqual(RELIC);
+    until(() => home.bringer === null);
+    until(isEverybodyHome);
+    expect(keeper().pose.bears).toBeUndefined();
   });
 
   it("waits until it is known from where the relic can be set in", () => {
@@ -185,8 +213,19 @@ describe("coming home on foot", () => {
     expect(lookingOn()).toEqual(THREE);
   });
 
+  it("is over at once while the shovel is being put back", () => {
+    window = HIGH;
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    until(() => home.relicOut === null);
+    until(() => goings.stanceOf("keeper")!.setUp !== undefined);
+    home.end();
+    expect(home.bringer).toBeNull();
+    expect(isWhereTheyBelong("keeper")).toBe(true);
+  });
+
   it("is over at once when nobody looks on", () => {
-    for (const seconds of [0, 1, 40]) {
+    for (const [seconds, at] of [[0, WINDOW], [1, WINDOW], [40, WINDOW], [0, HIGH], [40, HIGH]] as const) {
+      window = at;
       home.begin({ walkers: THREE, relic: RELIC, mourns: false });
       for (let now = 0; now < seconds; now += LOOK) pass();
       home.end();

@@ -11,6 +11,8 @@ import type { Hiring } from "./hiring";
 import { personStage } from "./personStage";
 import type { CardMaker } from "./pictures/cardsAhead";
 import type { PromptFold } from "./promptFold";
+import { relicSheet } from "./relicSheet";
+import type { Sheets } from "./relicSheet";
 import { villagersOf } from "./road/arrangeVillagers";
 import type { CampLook, Villager } from "./road/campLook";
 import type { SmallTalk } from "./smallTalk";
@@ -19,6 +21,8 @@ import type { FighterTypeEditor } from "./typeEditor";
 
 /** What the cards are made with, and remember from one time to the next. */
 export interface CardParts {
+  /** What a relic's story is written on. */
+  readonly sheets: Sheets;
   readonly smallTalk: SmallTalk;
   readonly hiring: Hiring;
   /** What an admin finds on a fighter's card besides. */
@@ -30,11 +34,15 @@ export interface CardParts {
 }
 
 /** The card of what the player picked in the camp, a fighter alive or dead and a villager among it, or null when it has none or is gone. */
-export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting, { smallTalk, hiring, statuses, editor, prompts, prompter }: CardParts): PieceOf<"part"> | null {
+export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting, { sheets, smallTalk, hiring, statuses, editor, prompts, prompter }: CardParts): PieceOf<"part"> | null {
   switch (target.kind) {
     case "building": {
       const building = model.improvements.find((improvement) => improvement.improvementId === target.id);
       return building ? buildingCard(building, emit) : null;
+    }
+    case "relic": {
+      const relic = model.improvements.find(({ improvementId }) => improvementId === target.building)?.relics.find(({ lootId }) => lootId === target.id);
+      return relic ? relicSheet(relic, sheets, setting) : null;
     }
     case "fighter": {
       const row = [...model.roster, ...model.dead].find((fighter) => fighter.fighterId === target.id);
@@ -53,7 +61,7 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
 }
 
 /** Every card with pictures on it that the player may open in the camp as it is now, whoever is there to hire first. An admin's tools take no room on them, so they are left out. */
-export function picturedCards(model: CampScreenModel, look: CampLook, { smallTalk, hiring }: Pick<CardParts, "smallTalk" | "hiring">): readonly CardMaker[] {
+export function picturedCards(model: CampScreenModel, look: CampLook, { sheets, smallTalk, hiring }: Pick<CardParts, "sheets" | "smallTalk" | "hiring">): readonly CardMaker[] {
   const { hires, roster, dead, improvements } = model;
   const standing = improvements.filter(({ level }) => level > 0).map(({ improvementId }) => improvementId);
   const villagers = villagersOf(look, standing).flatMap((id) => look.villager(id) ?? []);
@@ -62,6 +70,7 @@ export function picturedCards(model: CampScreenModel, look: CampLook, { smallTal
     ...roster.map((row) => (setting: CampSetting) => fighterCard(row, setting, { actions: actionsOf(row, NOTHING) })),
     ...hires.map((hire) => (setting: CampSetting) => hiring.oneOf(hire, setting, NOTHING)),
     ...villagers.map((villager) => (setting: CampSetting) => villagerCard(villager, setting, smallTalk, null)),
+    ...improvements.flatMap(({ relics }) => relics).map((relic) => (setting: CampSetting) => relicSheet(relic, sheets, setting)),
     ...dead.map((row) => (setting: CampSetting) => fighterCard(row, setting, { actions: actionsOf(row, NOTHING) })),
   ];
 }

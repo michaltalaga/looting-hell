@@ -55,7 +55,7 @@ function lookOf(warband: WarbandType, figures: FigureSource, weaponModel: CampLo
   return {
     gathering,
     roadside: ROADSIDE,
-    models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), stretcher: campModel("stretcher"), rope: campModel("rope"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site"), chest: campModel("war-chest") },
+    models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), stretcher: campModel("stretcher"), rope: campModel("rope"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site"), chest: campModel("war-chest"), peel: campModel("peel"), peelBoard: campModel("peel-board") },
     pack: THEME.pack ? modelAt(`props/${THEME.pack}`) : null,
     cemetery: {
       gate: campModel("cemetery-gate"),

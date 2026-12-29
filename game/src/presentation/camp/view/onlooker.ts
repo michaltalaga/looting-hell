@@ -8,9 +8,9 @@ const LINGERS = 1.2;
 /** The viewer comes no nearer than this, in metres: to a building they look at, so that what is on it can be told apart, and to one that goes up or comes down, so that all of it is seen, and what flies about. */
 const NEAREST = { visited: 7, watched: 15 } as const;
 
-/** What stands on the camp's plots, as far as somebody who comes up to it has to know. */
+/** What stands in the camp to be come up to, as far as whoever does has to know. */
 export interface Standing {
-  /** The corners of the boxes round what stands there, or stood there and will; none until it has loaded. */
+  /** The corners of what stands there, or stood there and will, all of which is to be seen; none until it has loaded. */
   cornersOf(id: string): readonly Vector3[];
   topOf(id: string): number | null;
   /** Whether it is about to change, or changing. */
@@ -18,9 +18,10 @@ export interface Standing {
 }
 
 /**
- * Takes the viewer up to a building and back to where they stood: near to one the player has clicked, for as long as it is
- * picked, and further off, so that all of it is seen, to one that is built or torn down, until it is done. Whoever goes
- * elsewhere by hand is left where they are. Where several change at once they stay, as all are seen from afar.
+ * Takes the viewer up to a building, or the missions' board, and back to where they stood: near to one the player has
+ * clicked, for as long as it is picked, and further off, so that all of it is seen, to one that is built or torn down, until
+ * it is done. Whoever goes elsewhere by hand is left where they are. Where several change at once they stay, as all are seen
+ * from afar.
  */
 export class Onlooker {
   private readonly camera: RoadCamera;
@@ -118,6 +119,8 @@ export class Onlooker {
   }
 
   private lookAt(id: string, how: keyof typeof NEAREST): void {
+    // As a camp opens before what they visit, they go there once they see anything.
+    if (!this.camera.hasPicture) return;
     const corners = this.standing.cornersOf(id);
     if (corners.length > 0) this.camera.watch(corners, this.clear(), NEAREST[how]);
     this.near = how === "visited" ? { id, top: this.standing.topOf(id), view: this.camera.bound } : null;

@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
+import { borneAs } from "../../../src/presentation/camp/onFoot/bearing";
 import { bringingHome } from "../../../src/presentation/camp/road/campLook";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { turnedBetween, turnToward } from "../../../src/presentation/camp/road/ground";
@@ -65,6 +66,7 @@ describe("a relic brought home from a battle", () => {
     stage.bury();
     await drawn(false);
     const band = new DrawnBand(models.library);
+    const borne = borneAs(look);
     const watch = new CampWatch(camp, plan, look, band);
     const marching = new Marching(1 / LOOK);
     const everybody = [...model.band, ...model.dead].flatMap((each) => look.figureOf(each) ?? []);
@@ -90,8 +92,8 @@ describe("a relic brought home from a battle", () => {
       if (!handedOver && isInItsWindow()) handedOver = { from: inHerArms, people: cast() };
       const keeper = stage.band.poses.find(({ id }) => id === KEEPER);
       const isOnHerWay = cast().some(({ id, setIn }) => id === KEEPER && !setIn);
-      if (keeper && isOnHerWay) expect(handsOffIt(band, keeper) ?? 0, `after ${now.toFixed(1)} s`).toBeLessThan(IN_HAND);
-      inHerArms = keeper?.held.find(({ part }) => part.fitted === "hugged")?.at.getTranslation() ?? null;
+      if (keeper && isOnHerWay) expect(handsOffIt(band, keeper, borne) ?? 0, `after ${now.toFixed(1)} s`).toBeLessThan(IN_HAND);
+      inHerArms = keeper?.held.find(({ part }) => part.model === look.relicModel(TOE))?.at.getTranslation() ?? null;
       // It is in one place at a time.
       expect(isInItsWindow() && inHerArms !== null).toBe(false);
     }

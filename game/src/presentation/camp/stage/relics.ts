@@ -1,8 +1,9 @@
 import type { RelicModel } from "../../../application/view/relicModel";
 import type { Vector3 } from "../../space/vector3";
 import type { SceneBuilding } from "../campScene";
-import type { WindowFor } from "../onFoot/home/relicWindow";
+import type { RelicWindow, WindowFor } from "../onFoot/home/relicWindow";
 import type { CampLook } from "../road/campLook";
+import type { Standing } from "../road/ground";
 import { besideOf } from "../road/ground";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
@@ -87,11 +88,32 @@ export class Relics {
   windowOf(lootId: string): WindowFor {
     const kept = this.lastOf(lootId);
     if (!kept) return null;
-    if (this.buildings.isOnItsWay(kept.building)) return "not yet";
-    const stand = this.buildings.standsIn(kept.building)[kept.place];
+    return this.buildings.isOnItsWay(kept.building) ? "not yet" : this.windowAt(kept);
+  }
+
+  /** The building this relic is kept in. */
+  buildingOf(lootId: string): string | null {
+    return this.lastOf(lootId)?.building ?? null;
+  }
+
+  /** The windows that relics have, those included that have yet to come to stand in theirs. */
+  get windows(): readonly { readonly building: string; readonly window: RelicWindow }[] {
+    return this.kept.flatMap((kept) => {
+      const window = this.windowAt(kept);
+      return window ? [{ building: kept.building, window }] : [];
+    });
+  }
+
+  private windowAt({ building, place }: Kept): RelicWindow | null {
+    const stand = this.buildings.standsIn(building)[place];
     if (!stand) return null;
     const { at: { x, y, z }, turn, wide, tall, deep } = stand;
-    return { x, z, turn, height: y, over: y - groundUnderfoot(this.plan, besideOf({ x, z, turn }, { x: 0, out: BEFORE_IT, turn: 0 })), fits: { wide, tall, deep } };
+    return { x, z, turn, height: y, over: y - groundUnderfoot(this.plan, besideOf({ x, z, turn }, { x: 0, out: BEFORE_IT, turn: 0 })), fits: { wide, tall, deep }, peel: this.shovelAt(building) };
+  }
+
+  private shovelAt(building: string): Standing | null {
+    const [{ peel }, plot] = [this.look.lifeAt(building), this.plan.plots.find(({ id }) => id === building)];
+    return peel && plot ? besideOf(plot, peel, plot.scale) : null;
   }
 
   private lastOf(lootId: string | null): Kept | undefined {

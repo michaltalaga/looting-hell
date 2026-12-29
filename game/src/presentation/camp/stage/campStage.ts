@@ -1,6 +1,7 @@
 import type { CampEngine, CampPlace, Ringed } from "../campEngine";
 import { campPlaceOf } from "../campEngine";
 import type { CampListener } from "../campMoments";
+import { buildingOf } from "../campScene";
 import type { CampSceneModel, CampTarget, SceneBuilding } from "../campScene";
 import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
@@ -41,8 +42,10 @@ import { MissionSheets } from "./missionSheets";
 import { Outlines } from "./outlines";
 import type { PersonsPlace } from "./people";
 import { People } from "./people";
+import { PlacesToVisit, planksOf, visitedAs } from "./placesToVisit";
 import { Relics } from "./relics";
 import { Returns } from "./returns";
+import { shovelFor, Shovels } from "./shovels";
 import { ThingRooms } from "./thingRooms";
 import { ThingsInUse } from "./thingsInUse";
 
@@ -86,11 +89,12 @@ export class CampStage implements Curtained {
   private readonly whereabouts: Whereabouts;
   private readonly hear: CampListener;
   private readonly still: () => boolean;
-  /** Takes the viewer up to a building and back. */
+  /** Takes the viewer up to a building or the missions' board, and back. */
   readonly onlooker: Onlooker;
   private readonly furnishings: Furnishings;
   private readonly buildings: Buildings;
   readonly relics: Relics;
+  private readonly shovels: Shovels;
   private readonly cemetery: Cemetery;
   private readonly dug: OpenGraves;
   private readonly figures: CampFigures;
@@ -127,8 +131,9 @@ export class CampStage implements Curtained {
     };
     const models = this.models = new CampModels(engine.things, restood, (at) => groundBy(plan, at));
     this.sites = this.sitesFor(rested);
-    this.onlooker = new Onlooker(this.camera, this.sites, whereabouts, clear);
-    this.band = new CampBand(engine.figures, borneAs(look.markers));
+    const board = missionBoardOf(look.gathering);
+    this.onlooker = new Onlooker(this.camera, new PlacesToVisit(this.sites, board ? planksOf(board, groundUnderfoot(plan, board)) : []), whereabouts, clear);
+    this.band = new CampBand(engine.figures, borneAs(look));
     this.figures = new CampFigures(look);
     this.helpers = new HelpersThere(look, this.figures);
     this.paths = this.pathsHere();
@@ -144,9 +149,9 @@ export class CampStage implements Curtained {
     this.furnishings = new Furnishings(models, plan, look);
     this.buildings = new Buildings(models, plan, look, this.sites);
     this.relics = new Relics(models, plan, look, this.buildings);
+    this.shovels = new Shovels({ models, plan, look, buildings: this.buildings, relics: this.relics });
     this.cemetery = new Cemetery(models, plan, look, this.dug, burials);
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
-    const board = missionBoardOf(look.gathering);
     this.sheets = board ? new MissionSheets(engine.things, board, groundUnderfoot(plan, board), restood) : null;
     this.outlines = new Outlines({ things: engine.things, camera: this.camera, models, sites: this.sites, band: this.band, furnishings: this.furnishings, cemetery: this.cemetery });
     this.furnishings.putDown(look);
@@ -168,12 +173,14 @@ export class CampStage implements Curtained {
 
   /** Whether a thing lights up once it is picked or pointed at. Not a building while it is put up, as the light would lie on the air where the rest of it is to be, nor while the viewer takes in what has been. */
   lightsUp(target: CampTarget): boolean {
-    return target.kind !== "building" || (this.sites.isWhole(target.id) && !this.onlooker.isWatching);
+    const building = buildingOf(target);
+    return building === null || (this.sites.isWhole(building) && !this.onlooker.isWatching);
   }
 
   /** Whether the viewer has come up to a thing that the player picked. */
   isVisited(target: CampTarget): boolean {
-    return target.kind === "building" && target.id === this.onlooker.visited;
+    const { visited } = this.onlooker;
+    return visited !== null && visitedAs(target) === visited;
   }
 
   /**
@@ -261,6 +268,7 @@ export class CampStage implements Curtained {
     // Once for everything that came since the last frame: while the camp loads, that is many things.
     if (this.stale) {
       this.relics.put();
+      this.shovels.put();
       this.tall = [...this.furnishings.tall, ...this.buildings.tall];
       this.camera.stand();
     }
@@ -293,6 +301,7 @@ export class CampStage implements Curtained {
     const model = bringer && this.look.relicModel(bringer.lootId);
     this.figures.bring(bringer && model ? { id: bringer.bearerId, model } : null);
     this.relics.keepOut(relicOut);
+    this.shovels.bear(bringer && shovelFor(this.relics.windowOf(bringer.lootId)) ? this.relics.buildingOf(bringer.lootId) : null);
   }
 
   /** Moves the earth of the graves along with the spade, once whoever holds it is where they are now. */
@@ -341,7 +350,7 @@ export class CampStage implements Curtained {
       look,
       band,
       figures,
-      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names]),
+      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names]),
       fences: () => [...stream, ...this.cemetery.inTheWay],
       onLoft: (ladder) => this.buildings.onLoft(ladder),
     });

@@ -36,8 +36,8 @@ export const LOOT: Collection = {
       // Coin is what everything else is counted in, and there is one kind of it.
       { kind: "text", key: "kind", label: "Kind", hidden: true },
       { kind: "number", key: "price", label: "Sells for", min: 0, max: DEAREST, shownWhen: { key: "kind", is: ["item"] } },
-      // What opens a level of hell is the business of the map's content.
-      { kind: "boolean", key: "kept", label: "Kept, never sold", hidden: true },
+      { kind: "boolean", key: "kept", label: "A relic: the band keeps it, and never sells it", shownWhen: { key: "kind", is: ["item"] } },
+      { kind: "text", key: "story", label: "Its story", long: true, hint: "Told at a click on it in the Reliquary.", shownWhen: { key: "kept" } },
       {
         kind: "group",
         key: "carried",

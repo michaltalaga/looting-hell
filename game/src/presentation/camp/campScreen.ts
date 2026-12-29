@@ -14,6 +14,7 @@ import { campCard, picturedCards } from "./campCards";
 import "./camp.css";
 import type { CampListener } from "./campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter } from "./campScene";
+import { behind } from "./campScene";
 import type { CampStyles, StandIns } from "./campStyles";
 import { cardSlot } from "./cardSlot";
 import { Hiring } from "./hiring";
@@ -51,6 +52,9 @@ export interface CampScreenParts {
   /** Edits the types of the band's fighters, on a machine where that can be done. */
   readonly typeEditor?: FighterTypeEditor;
 }
+
+/** What is picked for as long as the missions are read. */
+const THE_BOARD: CampTarget = { kind: "missions" };
 
 /** How the ways on from the camp are pictured: the missions nailed up there, and hell behind its gate. */
 export interface WaysOnViews {
@@ -109,7 +113,7 @@ export class CampScreen {
     this.whereabouts = new Whereabouts(parts.seen && { seen: parts.seen }, parts.dice.next());
     this.selected = parts.opensOn ?? null;
     this.ahead = new CardsAhead(this.place, parts.leisure, this.changes.tell);
-    this.reading = new BoardReading(missions, { screen: this.place, standing: () => this.scene?.board, changed: this.changes.tell, turnedAway: () => this.hearPicked() });
+    this.reading = new BoardReading(missions, { screen: this.place, standing: () => this.scene?.board, changed: this.changes.tell });
     this.map = map;
   }
 
@@ -127,7 +131,7 @@ export class CampScreen {
   showBoard(board: BoardScreenModel, emit: Emit): void {
     const isNew = !this.reading.isOpen;
     const walks = isNew && this.model !== null && this.place.isThere;
-    this.under(board.camp, emit, () => this.reading.lay(board, emit));
+    this.under(board.camp, emit, () => this.reading.lay(board, emit), THE_BOARD);
     if (isNew) this.reading.comeUp(walks);
   }
 
@@ -139,10 +143,10 @@ export class CampScreen {
   }
 
   /** The camp with something laid over it, and no card open. */
-  private under(camp: CampScreenModel, emit: Emit, lay: () => void): void {
+  private under(camp: CampScreenModel, emit: Emit, lay: () => void, picked: CampTarget | null = null): void {
     this.model = camp;
     this.emit = emit;
-    this.selected = null;
+    this.selected = picked;
     this.ahead.stop();
     lay();
     this.ensureScene(camp);
@@ -242,16 +246,22 @@ export class CampScreen {
   private haveCardsReady(): void {
     if (!this.model || !this.isOpen) return;
     const setting = this.parts.styles.settingFor(this.model.warbandType);
-    this.ahead.haveReady(setting, picturedCards(this.model, setting.look, { smallTalk: this.smallTalk, hiring: this.hiring }));
+    this.ahead.haveReady(setting, picturedCards(this.model, setting.look, { sheets: this.missions, smallTalk: this.smallTalk, hiring: this.hiring }));
   }
 
-  /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open. */
+  /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open, or leaves the missions. */
   private pick(target: CampTarget | null): void {
-    if (!target && !this.selected) return;
-    this.hearPicked();
+    if (this.reading.isOpen ? !this.reading.isLeftFor(target) : !target && !this.selected) return;
+    this.parts.hear?.({ type: "picked" });
     const leads = target && this.model && wayOn(target, this.model);
-    if (leads) this.emit(leads.intent);
-    else this.select(target);
+    if (leads) return this.emit(leads.intent);
+    this.reading.goBack();
+    this.select(target);
+  }
+
+  /** Puts away what is picked: from a relic the player is back at the building it lies in. */
+  private putAway(): void {
+    this.select(this.selected && behind(this.selected));
   }
 
   private select(target: CampTarget | null): void {
@@ -261,28 +271,24 @@ export class CampScreen {
     this.draw();
   }
 
-  private hearPicked(): void {
-    this.parts.hear?.({ type: "picked" });
-  }
-
   private stepBack(): void {
     if (this.reading.isOpen) this.reading.goBack();
     else if (this.map.isOpen) this.map.goBack();
-    else if (this.selected && !this.hiring.stepBack()) this.select(null);
+    else if (this.selected && !this.hiring.stepBack()) this.putAway();
   }
 
   private draw(): void {
     const { model } = this;
     if (!model) return;
     this.card = this.selected && this.cardOf(this.selected, model);
-    if (!this.card) this.selected = null;
+    if (!this.card && !this.reading.isOpen) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
     this.changes.tell();
   }
 
   private cardOf(selected: CampTarget, model: CampScreenModel): PieceOf<"part"> | null {
-    const { smallTalk, hiring, statuses, prompts, typeEditor: editor } = this;
-    return campCard(selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk, hiring, statuses, editor, prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined });
+    const { missions: sheets, smallTalk, hiring, statuses, prompts, typeEditor: editor } = this;
+    return campCard(selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { sheets, smallTalk, hiring, statuses, editor, prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined });
   }
 
   private now(): PieceOf<"part"> {
@@ -290,8 +296,8 @@ export class CampScreen {
     const screen = section(
       { name: `screen camp${reading.isOpen ? " reading" : ""}${map.isOpen ? " mapped" : ""}`, label: model?.homeName, marks: { testid: "camp-screen", ...(this.ahead.areReady && { cards: "ready" }) } },
       box({ name: "camp-stage" }, this.scene?.piece ?? paragraph({ name: "camp-loading muted" }, "Setting up camp…")),
-      box({ name: "camp-hud" }, model && this.leading(model), this.card && cardSlot(this.card, () => this.select(null), this.cardPlace)),
-      ...reading.pieces,
+      box({ name: "camp-hud" }, model && this.leading(model), this.card && cardSlot(this.card, () => this.putAway(), this.cardPlace)),
+      reading.piece,
       map.piece,
     );
     return { ...screen, place: this.place, escape: () => this.stepBack() };

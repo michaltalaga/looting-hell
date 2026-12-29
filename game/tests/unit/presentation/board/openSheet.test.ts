@@ -1,14 +1,11 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Mock } from "vitest";
-import type { Spot } from "../../../../src/presentation/space/spot";
 import { OpenSheet } from "../../../../src/presentation/dom/board/openSheet";
 import type { SheetPlace } from "../../../../src/presentation/dom/board/openSheet";
 
 let board: HTMLElement;
 let sheets: OpenSheet;
 let places: readonly SheetPlace[];
-let beside: Mock<(at: Spot) => void>;
 
 function placeOn(parent: HTMLElement): SheetPlace {
   const place = document.createElement("div");
@@ -34,8 +31,7 @@ describe("a mission's details, under its sheet", () => {
     sheets = new OpenSheet();
     places = [placeOn(board), placeOn(board)];
     for (const place of places) sheets.add(place);
-    beside = vi.fn();
-    sheets.closeFrom(board, beside);
+    sheets.closeFrom(board);
   });
 
   it("slide out at a click on the sheet, one mission's at a time, and back at another", () => {
@@ -62,20 +58,11 @@ describe("a mission's details, under its sheet", () => {
     expect(open()).toEqual([]);
   });
 
-  it("are what a click beside them is for while any lie open; the next one is told of, with where it was, but not one on a button", () => {
-    const back = document.createElement("button");
-    board.append(back);
-    const click = () => board.dispatchEvent(new MouseEvent("click", { clientX: 30, clientY: 40, bubbles: true }));
+  it("say whether there were any to put away, for whom a click beside them would mean something else otherwise", () => {
     places[0]?.button.click();
-    click();
+    expect(sheets.close()).toBe(true);
     expect(open()).toEqual([]);
-    expect(beside).not.toHaveBeenCalled();
-    click();
-    expect(beside).toHaveBeenCalledExactlyOnceWith({ x: 30, y: 40 });
-    back.click();
-    places[1]?.button.click();
-    places[1]?.details.click();
-    expect(beside).toHaveBeenCalledOnce();
+    expect(sheets.close()).toBe(false);
   });
 
   it("go at Escape before that means anything else, and leave the keyboard on their sheet", () => {

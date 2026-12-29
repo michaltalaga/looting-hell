@@ -13,7 +13,7 @@ const TOLD_APART = 14;
 /** Whether something that can be picked is a relic in its place, by its name. */
 export const isRelic = (name: string): boolean => name.startsWith(RELIC);
 
-/** The buttons of the relics a band keeps, each there while the viewer has come up to the building it lies in, or stands near enough to tell it apart: it says what the relic is and what it opens. A click on one is a click on the building it lies in. */
+/** The buttons of the relics a band keeps, each there while the viewer has come up to the building it lies in, or stands near enough to tell it apart: it says what the relic is and what it opens. A click on one tells its story. */
 export class RelicButtons {
   private readonly overlay: Overlay;
   private readonly pickables: Pickables;
@@ -39,7 +39,7 @@ export class RelicButtons {
   private put({ name, building, relic, min, max }: SeenRelic): void {
     const foot = new Vector3((min.x + max.x) / 2, min.y, min.z);
     const button = this.pickables.put(name, {
-      target: { kind: "building", id: building },
+      target: { kind: "relic", id: relic.lootId, building },
       isPart: true,
       look: "camp-figure-button",
       label: `${relic.name}. ${relic.opens}.`,

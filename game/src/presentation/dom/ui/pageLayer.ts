@@ -36,10 +36,6 @@ export class PageLayer implements Layer {
   lightAll(isLit: boolean): void {
     this.element.classList.toggle("all-lit", isLit);
   }
-
-  setShown(isShown: boolean): void {
-    this.element.hidden = !isShown;
-  }
 }
 
 function on(host: HTMLElement, piece: Piece): { readonly element: HTMLElement; readonly show: (piece: Piece) => void; readonly take: () => void } {

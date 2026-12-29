@@ -23,9 +23,14 @@
   position: fixed;
   transition: opacity 250ms ease-out;
 }
-/* The buttons alone, on the way there: turned off for the whole board, clicks would have Chrome draw every sheet anew as it lands. */
-.quest-board[data-reading="coming"] :is(.ways, .quest-open),
-.quest-board[data-reading="leaving"] {
+/* Before a board that stands in the camp, whatever is seen round the sheets is the camp's to be clicked: only what there is to click on them takes the pointer, once they are read. Let through from one moment to the next by the sheets themselves, clicks would have Chrome draw every sheet anew as it lands. */
+.quest-board:not([data-reading="planks"]) {
+  pointer-events: none;
+}
+.quest-board[data-reading="there"] :is(.quest-open, .open .quest-details) {
+  pointer-events: auto;
+}
+.quest-board:is([data-reading="coming"], [data-reading="leaving"]) .ways .button {
   pointer-events: none;
 }
 .quest-board:is([data-reading="coming"], [data-reading="leaving"]) :is(.ways, .quest-offer, .quest-none) {

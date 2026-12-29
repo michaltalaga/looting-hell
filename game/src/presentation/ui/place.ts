@@ -2,9 +2,10 @@ import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { Box } from "../space/spot";
 import { Changes } from "./changes";
 import type { Piece } from "./piece";
+import type { Dragged, MoreUses, SteeredOver } from "./steering";
 
 /** What there is to be found out about a part of a screen from whatever draws it. */
-export interface Seen {
+export interface Seen extends SteeredOver {
   /** Where in the window it is now; null while it takes no room there. */
   box(): Box | null;
   /** Whether the keyboard is at something in it. */
@@ -13,10 +14,18 @@ export interface Seen {
   layUnseen(piece: Piece): () => void;
 }
 
-/** Where a part of a screen came to stand, for whoever has to fill it or to keep clear of it: the screen gives it to the part (`place`), and whatever draws that says where it is. */
-export class Place {
+/** What is done by hand over a part, and what ends that while the part is there. */
+interface Steered {
+  readonly dragged: Dragged;
+  readonly more: MoreUses | undefined;
+  stop: Unsubscribe | undefined;
+}
+
+/** Where a part of a screen came to stand, for whoever has to fill it, to keep clear of it or to be steered over it: the screen gives it to the part (`place`), and whatever draws that says where it is. */
+export class Place implements SteeredOver {
   private seen: Seen | null = null;
   private readonly sizes = new Changes();
+  private readonly steered = new Set<Steered>();
 
   /** Whether the part is on its screen now. */
   get isThere(): boolean {
@@ -42,9 +51,23 @@ export class Place {
     return this.sizes.listen(changed);
   }
 
+  /** Holds whenever the part is there, however often it comes and goes. */
+  steer(dragged: Dragged, more?: MoreUses): Unsubscribe {
+    const steered: Steered = { dragged, more, stop: this.seen?.steer(dragged, more) };
+    this.steered.add(steered);
+    return () => {
+      steered.stop?.();
+      this.steered.delete(steered);
+    };
+  }
+
   /** Whatever draws the part is asked about it from now on; null once the part is gone. */
   drawnAs(seen: Seen | null): void {
     this.seen = seen;
+    for (const steered of this.steered) {
+      steered.stop?.();
+      steered.stop = seen?.steer(steered.dragged, steered.more);
+    }
   }
 
   /** Whatever draws the part has it in another size. */

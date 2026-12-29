@@ -21,7 +21,7 @@ export interface PickedAs extends Pick<Ringed, "at" | "ring"> {
   readonly marks?: Readonly<Record<string, string>>;
   /** What is on its button. */
   readonly face: readonly Child[];
-  /** Whether it is only a part of its target, as a relic is of the building it lies in: it lights up by itself, and isn't shown as picked with the rest. */
+  /** Whether it is only a part of what the viewer comes up to, as a relic is of the building it lies in: it lights up from near too, where that no longer does, and has no ring. */
   readonly isPart?: boolean;
   /** The points of it furthest out on every side: what it covers, from wherever it is seen. What the stage says of the target when left out. */
   readonly outline?: (stage: CampStage) => readonly Vector3[];
@@ -108,16 +108,10 @@ export class Pickables {
     this.ring();
   }
 
-  /** Nothing is pointed at any more, wherever the pointer is. */
-  pointAtNothing(): void {
-    this.pointedName = null;
-    for (const { over } of this.all.values()) over.letGo();
-  }
-
   /** Shows what is picked. */
   mark(): void {
     const selected = this.host.selected();
-    for (const [name, { target, isPart }] of this.all) this.change(name, { isPicked: !isPart && isSameTarget(target, selected) });
+    for (const [name, { target }] of this.all) this.change(name, { isPicked: isSameTarget(target, selected) });
     this.ring();
   }
 

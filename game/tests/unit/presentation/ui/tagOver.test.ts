@@ -50,11 +50,4 @@ describe("the tag of somebody in a picture, and what covers them there", () => {
     expect(shown.covering.dataset["covers"]).toBe("fighter trui");
     expect(shown.covering.getAttribute("aria-hidden")).toBe("true");
   });
-
-  it("go dark once the mouse is let go of, wherever it is", () => {
-    point(shown.covering, true);
-    over.letGo();
-    expect(lit()).toEqual([false, false]);
-    expect(over.isPointed).toBe(false);
-  });
 });

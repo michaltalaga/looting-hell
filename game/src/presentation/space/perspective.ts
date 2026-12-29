@@ -26,9 +26,3 @@ export function seenAt([a, b, c, d, e, f, g, h, i]: Sight, { x, y }: Spot): Spot
 export function pointSeenAt([a, b, c, d, e, f, g, h, i]: Sight, at: Spot): Spot {
   return seenAt([e * i - f * h, c * h - b * i, b * f - c * e, f * g - d * i, a * i - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d], at);
 }
-
-/** Whether a point of the view is within a square whose corners are seen here. */
-export function isWithin(corners: Corners, at: Spot): boolean {
-  const { x, y } = pointSeenAt(sightOfSquare(corners), at);
-  return x >= 0 && x <= 1 && y >= 0 && y <= 1;
-}

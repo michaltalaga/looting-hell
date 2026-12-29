@@ -21,6 +21,8 @@ import { roadCampScene } from "../../../../src/presentation/camp/view/roadCampSc
 import type { SheetSight } from "../../../../src/presentation/board/missionBoardView";
 import { pageView } from "../../../../src/presentation/dom/ui/pageView";
 import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
+import { box } from "../../../../src/presentation/ui/pieces";
+import { Place } from "../../../../src/presentation/ui/place";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, SHEETS, WOMAN } from "./campFixtures";
 import { NullStage } from "./nullStage";
@@ -1231,25 +1233,30 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     /** Sheets laid over the scene that hide its own from halfway on, and write down where they were told those are. */
     function sheetsOver() {
       const told: { readonly nailed: readonly SheetSight[]; readonly way: number }[] = [];
+      const leave = vi.fn<() => void>();
+      const place = new Place();
+      const element = elementOf({ ...box({}), place });
       const over: SheetsOver = {
+        over: place,
+        leave,
         room: () => ROOM,
         follow(nailed, way) {
           told.push({ nailed, way });
           return way > 0.5;
         },
       };
-      return { over, told };
+      return { over, told, leave, element };
     }
 
-    it("is walked up to and back from, with the camp's buttons and its own sheets out of the way while it is read", async () => {
+    it("is walked up to and back from, with its own sheets out of the way while it is read, and the camp still there to be clicked", async () => {
       scene.show(CAMP);
       await draw();
       const start = camera().position.clone();
       const come = vi.fn();
       const { over, told } = sheetsOver();
       void board().comeUp(over, false).then(come);
-      expect(at(".view-overlay").hidden).toBe(true);
       await draw(2);
+      expect(at(".view-overlay").hidden).toBe(false);
       expect(fromBoard()).toBeGreaterThan(CLOSE);
       expect(come).not.toHaveBeenCalled();
       expect(nailed()[0]?.isEnabled()).toBe(true);
@@ -1277,7 +1284,6 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(lefts).toEqual([...lefts].sort((one, other) => one - other));
       const back = vi.fn();
       void board().goBack(false).then(back);
-      expect(at(".view-overlay").hidden).toBe(false);
       await draw(2);
       expect(back).not.toHaveBeenCalled();
       expect(nailed()[0]?.isEnabled()).toBe(false);
@@ -1308,15 +1314,116 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       }
     });
 
-    it("knows its planks from what is seen beside them, once stood before", async () => {
+    /** Brings the player before the board from where they came in, with the sheets laid over the camp's page; they leave as the screen has them, once told to. */
+    const standBefore = async () => {
       scene.show(CAMP);
-      void board().comeUp(sheetsOver().over, true);
       await draw();
-      const middle = { x: ROOM.left + ROOM.wide / 2, y: ROOM.top + ROOM.high / 2 };
-      expect(board().isAt(middle)).toBe(true);
-      expect(board().isAt({ x: ROOM.left, y: middle.y })).toBe(true);
-      expect(board().isAt({ x: middle.x, y: 1 })).toBe(false);
-      expect(board().isAt({ x: middle.x, y: page().clientHeight - 1 })).toBe(false);
+      const start = camera().position.clone();
+      const { over, leave, element } = sheetsOver();
+      page().after(element);
+      leave.mockImplementation(() => void board().goBack(false));
+      scene.show({ ...CAMP, selected: { kind: "missions" } });
+      void board().comeUp(over, false);
+      await draw(WALK * 2);
+      return { start, leave, sheet: element };
+    };
+    const turnWheel = (over: HTMLElement, notches: number) => over.dispatchEvent(new WheelEvent("wheel", { deltaY: -100 * notches, clientX: SIZE.width / 2, clientY: SIZE.height / 2, bubbles: true, cancelable: true }));
+    const press = (over: HTMLElement, button: number) => {
+      const pointer = (type: string, x: number) => over.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: 300, button }), { pointerId: 1 }));
+      pointer("pointerdown", 600);
+      pointer("pointermove", 640);
+      pointer("pointerup", 640);
+    };
+    const hold = async (code: string) => {
+      key("keydown", code);
+      await draw(1);
+      key("keyup", code);
+    };
+
+    it.each<readonly [string, (sheet: HTMLElement) => unknown]>([
+      ["turning the wheel back over a sheet", (sheet) => turnWheel(sheet, -1)],
+      ["turning it back beside the sheets", () => turnWheel(at("canvas"), -1)],
+      ["dragging a sheet", (sheet) => press(sheet, 0)],
+      ["looking round", (sheet) => press(sheet, 2)],
+      ["a key to move", () => hold("KeyA")],
+      ["a key to go back", () => hold("Minus")],
+    ])("is left by %s, for a place near it, where the player then stays", async (_how, steer) => {
+      const { start, leave, sheet } = await standBefore();
+      const there = fromBoard();
+      await steer(sheet);
+      expect(leave).toHaveBeenCalledOnce();
+      scene.show(CAMP);
+      await draw(WALK * 2);
+      expect(fromBoard()).toBeGreaterThan(there);
+      expect(fromBoard()).toBeLessThan(Math.hypot(start.x - boardAt.x, start.z - boardAt.z) * 0.8);
+      const stays = camera().position.clone();
+      await draw(WALK);
+      expect(camera().position.equalsWithEpsilon(stays, 0.01)).toBe(true);
+      expect(nailed()[0]?.isEnabled()).toBe(true);
+      // Steered on from there, nobody is told to leave again.
+      turnWheel(at("canvas"), -1);
+      expect(leave).toHaveBeenCalledOnce();
+    });
+
+    it("is as near as one gets to it: nothing brings the player nearer, nor away from the missions meanwhile", async () => {
+      const { leave, sheet } = await standBefore();
+      const there = camera().position.clone();
+      turnWheel(sheet, 3);
+      turnWheel(at("canvas"), 3);
+      await hold("Equal");
+      await draw(WALK);
+      expect(leave).not.toHaveBeenCalled();
+      expect(camera().position.equalsWithEpsilon(there, 0.001)).toBe(true);
+    });
+
+    it("is one more place to come up to, as a building is: from there on to a building, and then back to where the player stood before both", async () => {
+      const { start } = await standBefore();
+      const beforeBoard = camera().position.clone();
+      void board().goBack(false);
+      at('[data-covers="building smithy"]').click();
+      scene.show({ ...CAMP, selected: { kind: "building", id: "smithy" } });
+      await draw(60);
+      for (const place of [start, beforeBoard]) expect(Vector3.Distance(camera().position, place)).toBeGreaterThan(CLOSE);
+      scene.show(CAMP);
+      await draw(60);
+      expect(camera().position.equalsWithEpsilon(start, 0.01)).toBe(true);
+    });
+
+    it("neither lights up nor has a ring while the player stands before it", async () => {
+      await standBefore();
+      expect(rings()).toBe(0);
+      expect(at('[data-covers="missions"]').classList.contains("unlit")).toBe(true);
+      void board().goBack(false);
+      scene.show(CAMP);
+      await draw(60);
+      expect(at('[data-covers="missions"]').classList.contains("unlit")).toBe(false);
+    });
+
+    it("is its planks alone for whoever stands before it, as the camp is seen under and over them", async () => {
+      await standBefore();
+      const { x, y, right, foot } = spotOf(at('[data-covers="missions"]'));
+      expect(y).toBeGreaterThan(0);
+      expect(foot).toBeLessThan(SIZE.height);
+      const middle = ROOM.top + ROOM.high / 2;
+      expect(y).toBeLessThan(middle);
+      expect(foot).toBeGreaterThan(middle);
+      expect(right - x).toBeGreaterThan(ROOM.wide * 0.9);
+    });
+
+    it("is left for where the player stood before it, though the camp was drawn anew meanwhile", async () => {
+      const { start } = await standBefore();
+      scene.dispose();
+      await stage.leave();
+      stage = new NullStage(SIZE.width, SIZE.height);
+      scene = makeScene();
+      document.body.append(page());
+      void board().comeUp(sheetsOver().over, true);
+      scene.show({ ...CAMP, selected: { kind: "missions" } });
+      await draw();
+      expect(fromBoard()).toBeLessThan(CLOSE);
+      void board().goBack(false);
+      await draw(60);
+      expect(camera().position.equalsWithEpsilon(start, 0.01)).toBe(true);
     });
 
     it("is stood before at once, but only once the camp round it is there", async () => {

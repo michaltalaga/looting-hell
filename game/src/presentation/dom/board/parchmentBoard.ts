@@ -2,10 +2,9 @@ import type { Emit } from "../../../application/view/intent";
 import type { MissionCardModel, MissionNameModel, MissionOfferModel } from "../../../application/view/missionCardModel";
 import type { BoardScreenModel } from "../../../application/view/viewModel";
 import { ways } from "../../ui/parts/ways";
-import type { Child, Piece } from "../../ui/piece";
+import type { Child, Piece, PieceOf } from "../../ui/piece";
 import { actionButton, box, card, drawing, headline, main, paragraph, section, title } from "../../ui/pieces";
 import { Place } from "../../ui/place";
-import type { Spot } from "../../space/spot";
 import { el } from "../elements";
 import { OnPage } from "../ui/kinds/drawing";
 import { Ground } from "../ui/kinds/ground";
@@ -50,8 +49,7 @@ export class ParchmentBoard implements MissionBoardView {
       ),
     );
     element.tabIndex = -1;
-    let beside: (at: Spot) => void = () => undefined;
-    open.closeFrom(element, (at) => beside(at));
+    open.closeFrom(element);
     const flight = new SheetFlight(element, places.map(({ sheet }) => sheet));
     return {
       piece: drawing(new OnPage(element)),
@@ -62,9 +60,7 @@ export class ParchmentBoard implements MissionBoardView {
       },
       takeKeys: () => element.focus({ preventScroll: true }),
       follow: (nailed, way) => flight.follow(nailed, way),
-      onBeside: (told) => {
-        beside = told;
-      },
+      closeOpen: () => open.close(),
       keepPlaces: () => {
         open.close();
         flight.keepPlaces();
@@ -85,12 +81,12 @@ export class ParchmentBoard implements MissionBoardView {
     return this.beside(mission ?? NO_MISSION, told);
   }
 
-  page(name: string, ...told: readonly Child[]): Piece {
+  page(name: string, ...told: readonly Child[]): PieceOf<"part"> {
     return this.beside({ missionId: "", name }, ...told);
   }
 
   /** A sheet of its own, held up beside what it is about. */
-  private beside(mission: MissionNameModel, ...told: readonly Child[]): Piece {
+  private beside(mission: MissionNameModel, ...told: readonly Child[]): PieceOf<"part"> {
     return this.sheet(mission, "quest-notice", 0, ...told);
   }
 
@@ -123,7 +119,7 @@ export class ParchmentBoard implements MissionBoardView {
   }
 
   /** A sheet with a mission's name and print on it, on the parchment of this place on the board. */
-  private sheet({ missionId, name }: MissionNameModel, look: string, index: number, ...told: readonly Child[]): Piece {
+  private sheet({ missionId, name }: MissionNameModel, look: string, index: number, ...told: readonly Child[]): PieceOf<"part"> {
     const picture = this.pictures.get(missionId);
     const written = card({ name: `quest-sheet ${look}`, label: name, marks: { mission: missionId } }, title({}, name), picture && drawing(this.paints.print(picture), picture), ...told);
     return { ...written, ground: this.paints.paper(index) };

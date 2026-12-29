@@ -105,6 +105,22 @@ describe("a part of a screen on a page", () => {
     expect([place.box, place.hasKeys, told.length]).toEqual([null, false, 1]);
   });
 
+  it("is steered over by the mouse whenever it is there, however often it comes and goes, until told to stop", () => {
+    const place = new Place();
+    const stop = place.steer({ drag: () => undefined, nearer: tell("nearer"), look: () => undefined });
+    const turnWheel = () => find(".sheet").dispatchEvent(new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true }));
+    const sheet = () => part(box({ name: "sheet" }), { place });
+    surface.show(sheet());
+    turnWheel();
+    surface.show();
+    surface.show(sheet());
+    turnWheel();
+    expect(told).toEqual(["nearer", "nearer"]);
+    stop();
+    turnWheel();
+    expect(told).toHaveLength(2);
+  });
+
   it("is read by a browser as what it is: a tooltip as one, the names over a table's columns as theirs", () => {
     surface.show(tooltip({}, "Unhurt"), table({}, columns({}, column({}, "Wage"))));
     expect(page.querySelector('[role="tooltip"]')?.textContent).toBe("Unhurt");

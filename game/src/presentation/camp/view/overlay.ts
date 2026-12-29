@@ -57,10 +57,6 @@ export class Overlay {
     this.layer.lightAll(isLit);
   }
 
-  setShown(isShown: boolean): void {
-    this.layer.setShown(isShown);
-  }
-
   lay(piece: Piece, foot: Vector3, tall: number, wide: number = WIDE): void {
     this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot, tall, wide, sign: null });
   }

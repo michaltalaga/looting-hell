@@ -4,7 +4,7 @@ import { plate, trade } from "../../ui/parts/plate";
 import { hireMark, TO_HIRE } from "../../ui/parts/toHire";
 import type { PieceOf } from "../../ui/piece";
 import { pressable } from "../../ui/pieces";
-import type { CampSceneModel, SceneBuilding } from "../campScene";
+import type { CampSceneModel, CampTarget, SceneBuilding } from "../campScene";
 import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE } from "../road/cemetery";
 import { missionBoardOf } from "../road/gathering";
@@ -15,6 +15,7 @@ import { pointAt } from "../road/thing";
 import type { CampStage } from "../stage/campStage";
 import type { GravePlace } from "../stage/cemetery";
 import type { PersonsPlace } from "../stage/people";
+import { planksOf } from "../stage/placesToVisit";
 import type { Overlay } from "./overlay";
 import type { Pickables } from "./pickables";
 import { isRelic } from "./relicButtons";
@@ -164,12 +165,15 @@ export class CampButtons {
     this.overlay.lay(button, at, 0);
   }
 
-  /** The board the missions are nailed to opens them. */
+  /** The board the missions are nailed to opens them. Whoever stands before it sees the camp under and over its planks, so those alone are the board to them. */
   private showBoard(plan: RoadPlan): void {
     const board = missionBoardOf(this.look.gathering);
     if (!board) return;
+    const target: CampTarget = { kind: "missions" };
     const at = pointAt(board, groundUnderfoot(plan, board));
-    const button = this.pickables.put("missions", { target: { kind: "missions" }, look: "camp-figure-button board", key: "board", label: "Mission board", at, ring: RING.board, face: [plate("Missions")] });
+    const planks = planksOf(board, at.y);
+    const outline = (stage: CampStage) => (stage.isVisited(target) ? planks : stage.outlines.of(target));
+    const button = this.pickables.put("missions", { target, look: "camp-figure-button board", key: "board", label: "Mission board", at, ring: RING.board, face: [plate("Missions")], outline });
     this.overlay.lay(button, at, BOARD.high, BOARD.wide / BOARD.high);
   }
 
