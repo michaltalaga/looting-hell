@@ -19,7 +19,7 @@ export function parchments(pictures: MissionPictures = new Map(), tools: PaintTo
 }
 
 /** Where anything is on `paintedMap`: all in one spot, whichever level it is, but each level with a picture of its own. */
-const ONE_PLACE = new Proxy({}, { get: (_, id) => ({ url: `${String(id)}.webp`, begins: 10, outline: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], name: { x: 5, y: 5, wide: 50 }, mark: { x: 5, y: 5 }, foot: 20, roll: 8 }) });
+const ONE_PLACE = new Proxy({}, { get: (_, id) => ({ url: `${String(id)}.webp`, begins: 10, outline: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], name: { x: 5, y: 5, wide: 50 }, mark: { x: 5, y: 5 }, foot: 20 + String(id).length, roll: 8 }) });
 
 /** A map of hell drawn as in ordinary 3D that has a place for whatever it is asked for, drawn on by `hand`. */
 export function paintedMap(hand: MapHand | null = null, missions = parchments()): PaintedMap {
