@@ -5,7 +5,7 @@ import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
 import { chooseLook, everyLook } from "./optionsTray.ts";
-import { hasReliquary } from "./savedGame.ts";
+import { hasRelics, hasReliquary } from "./savedGame.ts";
 
 // Choosing where in hell to go looting, on the map behind the gate of Hell. The gate itself is clicked with the rest of the 3D camp (camp3d.spec.ts).
 test.use({ draws3d: false });
@@ -24,6 +24,8 @@ const FIRST_IS_WON = 7;
 
 /** A level is sketched and painted in about fourteen seconds; a slow machine draws fewer of its frames. */
 const DRAWN_WITHIN = 90_000;
+/** Less than it takes to be drawn on any machine. */
+const SOONER_THAN_DRAWN = 8_000;
 
 const map = (page: Page) => page.getByTestId("map-screen");
 const district = (page: Page, name: string) => map(page).locator("[data-district]").filter({ hasText: name });
@@ -52,6 +54,27 @@ const noteFaintestMap = (page: Page) =>
     const look = () => {
       faintest = Math.min(faintest, Math.max(0, ...[...document.querySelectorAll(".hell-map-picture")].map(solid)));
       place.setAttribute("data-faintest", String(faintest));
+      if (place.isConnected) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+/** Has the page note, as one map gives way to the next over it, how many pixels apart they show the same thing at the most, and whether what is under the mouse lights up again on the next: both were seen as a blink. */
+const noteTwoMaps = (page: Page) =>
+  map(page).evaluate((place) => {
+    const parts = (of: Element) => [...of.querySelectorAll<HTMLElement>(".hell-map-picture, .hell-map-level, .hell-map-place-mark")].map((part) => ({ name: part.dataset["level"] ?? part.dataset["district"] ?? (part.closest(".hell-map-roll") ? "roll" : "map"), at: part.getBoundingClientRect() }));
+    let apart = 0;
+    const look = () => {
+      const before = place.querySelector(".hell-map.fading-off");
+      const next = place.querySelector(".hell-map:not(.fading-off, .getting-ready)");
+      if (before && next) {
+        const now = new Map(parts(next).map(({ name, at }) => [name, at]));
+        for (const { name, at } of parts(before)) {
+          const then = now.get(name);
+          if (then) apart = Math.max(apart, ...(["left", "top", "width", "height"] as const).map((side) => Math.abs(then[side] - at[side])));
+        }
+        place.dataset["apart"] = String(apart);
+      }
+      if (next?.querySelector(".being-drawn .hell-map-roll:hover")) place.dataset["lit"] = "again";
       if (place.isConnected) requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
@@ -209,6 +232,28 @@ test("what lies deeper is told by nothing until a raid finds the way, its relic 
   await page.getByTestId("camp-screen").getByRole("button", { name: "Missions", exact: true }).click();
   await expect(page.locator('[data-mission="relic-procession"]')).toHaveCount(0);
 });
+
+for (const { look, within } of [{ look: "3d", within: 1 }, { look: `pixel-${PIXEL}`, within: 1.5 * PIXEL }]) {
+  test(`as a way is opened the next map lies just as the one before it did, however large it is to be (${look})`, async ({ page }) => {
+    // So low that the map gets smaller with every level.
+    await page.setViewportSize({ width: 1366, height: 633 });
+    await startGame(page);
+    await hasRelics(page, ["toe-of-st-servatius", "arm-of-st-christopher", "feather-of-gabriel", "coals-of-st-lawrence"]);
+    await chooseLook(page, look);
+    await hellMap(page);
+    await noteTwoMaps(page);
+    for (const opened of [2, 3, 4, 5]) {
+      await slip(page).click();
+      await expect(map(page).locator("[data-level]")).toHaveCount(opened);
+      await expect(beingDrawn(page)).toBeVisible();
+      await expect.poll(async () => Number((await map(page).getAttribute("data-apart")) ?? Infinity)).toBeLessThanOrEqual(within);
+      await expect(map(page)).not.toHaveAttribute("data-lit");
+      // A key has the level there at once, and does nothing besides.
+      await page.keyboard.press("Escape");
+      await expect(beingDrawn(page)).toHaveCount(0, { timeout: SOONER_THAN_DRAWN });
+    }
+  });
+}
 
 test("in pixel art the map is pixel art too, in the same pixels", async ({ page }) => {
   await startGame(page);

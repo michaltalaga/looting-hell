@@ -6,17 +6,19 @@ import { expect } from "./fixtures.ts";
 /** What of a saved campaign the tests change. */
 interface Changes {
   readonly missionsDone?: readonly string[];
+  /** What it keeps of what it carried out of hell. */
+  readonly relics?: readonly string[];
   /** Buildings, by the level they are at. */
   readonly built?: Readonly<Record<string, number>>;
 }
 
 /** Has the game that is open saved with these changes and opens it again in the camp. */
 async function changeSave(page: Page, changes: Changes): Promise<void> {
-  const isSaved = await page.evaluate(async ({ missionsDone, built }) => {
+  const isSaved = await page.evaluate(async ({ missionsDone, relics, built }) => {
     const game = `/api/games/${new URLSearchParams(window.location.search).get("game")}`;
     const { state } = (await (await fetch(game)).json()) as { state: { campaign: { warband: object; home: { levels: object } } } };
     const { warband, home } = state.campaign;
-    const campaign = { ...state.campaign, phase: "camp", warband: { ...warband, ...(missionsDone ? { missionsDone } : {}) }, home: { ...home, levels: { ...home.levels, ...built } } };
+    const campaign = { ...state.campaign, phase: "camp", warband: { ...warband, ...(missionsDone ? { missionsDone } : {}), ...(relics ? { stash: relics.map((lootId) => ({ lootId, amount: 1 })) } : {}) }, home: { ...home, levels: { ...home.levels, ...built } } };
     return (await fetch(game, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ summary: {}, state: { ...state, campaign }, steps: [] }) })).ok;
   }, changes);
   expect(isSaved).toBe(true);
@@ -26,6 +28,9 @@ async function changeSave(page: Page, changes: Changes): Promise<void> {
 
 /** The band has done these missions. */
 export const hasDone = (page: Page, missionsDone: readonly string[]) => changeSave(page, { missionsDone });
+
+/** The band has these relics, and a place for them. */
+export const hasRelics = (page: Page, relics: readonly string[]) => changeSave(page, { relics, built: { reliquary: 1 } });
 
 /** The band has a place for the relics it carries out of hell, without which no mission for one can be taken. */
 export const hasReliquary = (page: Page) => changeSave(page, { built: { reliquary: 1 } });

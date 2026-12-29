@@ -9,13 +9,16 @@ import { lower, oneAfterAnother } from "./work";
 import { Writing } from "./writing";
 
 /** Seconds from the map's beginning to unroll until the pen is put to it, and from when that has done its work until the brush is. */
-const PAUSES = { pen: 1.6, brush: COMING + 0.2 } as const;
+const PAUSES = { pen: 1.9, brush: COMING + 0.2 } as const;
 /** Seconds between two sounds of a tool. */
 const HEARD_EVERY = { pen: 0.3, brush: 0.42 } as const;
 
 /** One level being drawn and then painted on a map that lies on the screen. Until it is, none of it is to be seen. */
 export class LevelDrawing implements Coming {
   readonly isHidden: Promise<void>;
+  /** Kept once all of it is there, drawn to the end or hurried. */
+  readonly isThere: Promise<void>;
+  private readonly tellThere: () => void;
   private readonly what: NewOnMap;
   private readonly tools: HandTools;
   private readonly quill: HeldTool;
@@ -37,8 +40,10 @@ export class LevelDrawing implements Coming {
     this.writings = what.names.map((name) => new Writing(name, (spot) => this.onPicture(spot)));
     what.sheet.classList.add("being-drawn");
     for (const each of [...what.names, ...what.marks]) each.classList.add("undrawn");
-    for (const type of ["click", "keydown"]) what.screen.addEventListener(type, (event) => this.skip(event), { capture: true, signal: this.skipping.signal });
+    // A key is heard wherever the keyboard is: whatever had it may have gone with the map before.
+    for (const [type, where] of [["click", what.screen], ["keydown", what.screen.ownerDocument]] as const) where.addEventListener(type, (event: Event) => this.skip(event), { capture: true, signal: this.skipping.signal });
     this.isHidden = unfinished.then((known) => this.hide(known));
+    ({ promise: this.isThere, resolve: this.tellThere } = Promise.withResolvers<void>());
   }
 
   begin(): void {
@@ -83,11 +88,12 @@ export class LevelDrawing implements Coming {
     const { sheet, marks } = this.what;
     for (const mark of marks) mark.classList.remove("undrawn");
     sheet.classList.remove("being-drawn");
+    this.tellThere();
   }
 
   /** A click or a key that hurries it does nothing besides, unless it is one on a button: so nobody who is in a hurry is out of the map at once. */
   private skip(event: Event): void {
-    if (event instanceof KeyboardEvent && event.repeat) return;
+    if (!this.what.sheet.isConnected || (event instanceof KeyboardEvent && event.repeat)) return;
     if (!(event.target instanceof Element && event.target.closest("button"))) event.stopPropagation();
     this.finish();
   }

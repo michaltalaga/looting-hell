@@ -204,8 +204,22 @@ describe("the map of hell", () => {
     expect(put[0]?.change).toMatchObject({ was: "outskirts.webp", is: "dis.webp" });
   });
 
-  it("has no roll left at the bottom of hell", () => {
-    show(mapOf({ waysOpened: ctx.theme.hell!.map(({ id }) => id) }));
+  it("begins as large and as far unrolled as the map before it was, or it would be seen to jump", () => {
+    const sizes = (when: "" | "-before") => ["--foot", "--roll", "--tall"].map((size) => at(".hell-map-sheet").style.getPropertyValue(size + when));
+    const lay = sizes("");
+    show(inDis, spread.shown());
+    expect(sizes("-before")).toEqual(lay);
+    expect(sizes(""), "and goes on from there").not.toEqual(lay);
+  });
+
+  it("has no roll left at the bottom of hell, once the last of it has run out", () => {
+    const bottom = mapOf({ waysOpened: ctx.theme.hell!.map(({ id }) => id) });
+    show(bottom);
+    expect(roll()).toBeNull();
+    show(bottom, { lookedAt: null, deepest: "dis" });
+    expect(roll().classList).toContain("running-out");
+    expect(roll().matches("button")).toBe(false);
+    show(bottom, spread.shown());
     expect(roll()).toBeNull();
   });
 
