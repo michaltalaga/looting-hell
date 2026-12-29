@@ -11,6 +11,8 @@ export interface PageOptions {
   readonly framesPerSecond: number | null;
   /** Whether the browser draws 3D. A spec that looks at none turns it off: on the CPU it would slow the tests beside it. */
   readonly draws3d: boolean;
+  /** How many dots a side a 3D view draws to a pixel of the page. Fewer than one makes its picture coarser and quicker to draw on the CPU; a spec that looks at its finest parts asks for one. */
+  readonly dotsAPixel: number;
   /** Whether the cursor that the game draws on the page near the window's edges is seen. Only a spec about the cursor asks for it: a screenshot has none otherwise, wherever a test left the mouse. */
   readonly showsCursor: boolean;
 }
@@ -21,16 +23,31 @@ export function refuse3d(): void {
   prototype.getContext = new Proxy(prototype.getContext, { apply: (contextOf, canvas, [kind, ...options]: [string, ...unknown[]]) => (kind.includes("webgl") ? null : Reflect.apply(contextOf, canvas, [kind, ...options])) });
 }
 
-/** Runs in the page: the cursor drawn on it is there, but not seen. */
-function hideCursor(): void {
+/** Runs in the page: puts a style of the tests' own over the page's. */
+function addStyle(rules: string): void {
   const style = new CSSStyleSheet();
-  style.replaceSync(".drawn-cursor { visibility: hidden !important; }");
+  style.replaceSync(rules);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
 }
 
-async function setUp(page: Page, { framesPerSecond, draws3d, showsCursor }: PageOptions): Promise<void> {
+/** Runs in the page: its 3D views take the screen for one with so many dots to a pixel. Words and all else that the browser itself draws stay as sharp as they are. */
+function drawInDots(dots: number): void {
+  Object.defineProperty(window, "devicePixelRatio", { configurable: true, get: () => dots });
+}
+
+/** The cursor drawn on the page is there, but not seen. */
+const NO_CURSOR = ".drawn-cursor { visibility: hidden !important; }";
+
+/** A picture of fewer dots is shown dot by dot, not smoothed between them: pixel art whose pixels are as large as a dot then looks as it does in all its dots. */
+const UNSMOOTHED = "canvas { image-rendering: pixelated !important; }";
+
+async function setUp(page: Page, { framesPerSecond, draws3d, dotsAPixel, showsCursor }: PageOptions): Promise<void> {
   if (!draws3d) await page.addInitScript(refuse3d);
-  if (!showsCursor) await page.addInitScript(hideCursor);
+  if (dotsAPixel !== 1) {
+    await page.addInitScript(drawInDots, dotsAPixel);
+    await page.addInitScript(addStyle, UNSMOOTHED);
+  }
+  if (!showsCursor) await page.addInitScript(addStyle, NO_CURSOR);
   if (framesPerSecond !== null) await page.addInitScript(capFrames, framesPerSecond);
   await goAt(paceOf(process.env["E2E_PACE"]), page);
 }
@@ -42,20 +59,21 @@ async function setUp(page: Page, { framesPerSecond, draws3d, showsCursor }: Page
 export const test = base.extend<PageOptions & { pageErrors: string[]; pageSetUp: void; openElsewhere: () => Promise<Page> }>({
   framesPerSecond: [null, { option: true }],
   draws3d: [true, { option: true }],
+  dotsAPixel: [1, { option: true }],
   showsCursor: [false, { option: true }],
   pageSetUp: [
-    async ({ page, framesPerSecond, draws3d, showsCursor }, use) => {
-      await setUp(page, { framesPerSecond, draws3d, showsCursor });
+    async ({ page, framesPerSecond, draws3d, dotsAPixel, showsCursor }, use) => {
+      await setUp(page, { framesPerSecond, draws3d, dotsAPixel, showsCursor });
       await use();
     },
     { auto: true },
   ],
-  openElsewhere: async ({ browser, framesPerSecond, draws3d, showsCursor }, use) => {
+  openElsewhere: async ({ browser, framesPerSecond, draws3d, dotsAPixel, showsCursor }, use) => {
     const opened: Page[] = [];
     await use(async () => {
       const page = await browser.newPage();
       opened.push(page);
-      await setUp(page, { framesPerSecond, draws3d, showsCursor });
+      await setUp(page, { framesPerSecond, draws3d, dotsAPixel, showsCursor });
       return page;
     });
     await Promise.all(opened.map((page) => page.close()));

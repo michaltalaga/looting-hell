@@ -110,13 +110,19 @@ export async function attackByClick(page: Page, { x, y }: { readonly x: number; 
   await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
 }
 
+/** Has the view go to an enemy, by their portrait, as they may stand under a button or beyond the window's edge, and says where their head is then. */
+async function headOfEnemy(page: Page, id: string): Promise<{ readonly x: number; readonly y: number }> {
+  await page.locator(`.enemies .tactics-chip[data-fighter="${id}"]`).click(DRAWN);
+  return headUnder(await atRest(page.locator(`[data-testid="fighter-tag"][data-fighter="${id}"]`)));
+}
+
 /** Has the one acting, of this name, strike an enemy in reach by a click on them, and waits until the blow has landed; says whether there was any. */
 export async function strikeInReach(page: Page, name: string): Promise<boolean> {
   const odds = page.getByTestId("hit-chance");
   if ((await odds.count()) === 0) return false;
   await expect(odds.first()).toHaveText(/^\d+%$/);
-  const head = headUnder(await atRest(page.getByTestId("fighter-tag").filter({ has: odds }).first()));
-  await attackByClick(page, head, "strike", `${name} strikes`);
+  const id = (await page.getByTestId("fighter-tag").filter({ has: odds }).first().getAttribute("data-fighter")) ?? "";
+  await attackByClick(page, await headOfEnemy(page, id), "strike", `${name} strikes`);
   return true;
 }
 
@@ -180,10 +186,8 @@ async function enemyInSight(page: Page): Promise<{ readonly x: number; readonly 
   if (!(await isPaused(page))) await press(page.getByRole("button", { name: "Pause" }));
   await framesDrawn(page);
   if ((await portrait.count()) === 0 || !(await isWalking(page))) return null;
-  // The view goes to whoever's portrait is clicked, and only with the mouse on it is their tag over their head.
-  await portrait.click(DRAWN);
-  const id = await portrait.getAttribute("data-fighter", DRAWN);
-  return headUnder(await atRest(page.locator(`[data-testid="fighter-tag"][data-fighter="${id}"]`)));
+  // Only with the mouse on their portrait is their tag over their head.
+  return headOfEnemy(page, (await portrait.getAttribute("data-fighter", DRAWN)) ?? "");
 }
 
 /**

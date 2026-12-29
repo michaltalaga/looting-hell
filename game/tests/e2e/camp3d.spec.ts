@@ -637,49 +637,53 @@ test("whoever a card is about is turned round by a drag, and is seen from anothe
   expect(await seen(), "nobody turns once let go").toBe(round);
 });
 
-test("the camp, its fighters' pictures and the band among the games are pixel art once that is chosen in the options", async ({ page }) => {
-  await openCamp(page);
-  const picture = page.locator(".fighter-card-figure img");
-  const pictureInSquares = async () => inSquaresOf(page, (await picture.getAttribute("src")) ?? "", PIXEL);
-  await band(page).first().click();
-  await expectPicturesShown(picture);
-  expect(await pictureInSquares()).toBeLessThan(1);
+test.describe("seen in all its dots, as squares are counted in them", () => {
+  test.use({ dotsAPixel: 1 });
 
-  await chooseLook(page, `pixel-${PIXEL}`);
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
-  // Whoever was picked still is, their picture taken anew.
-  await expectPicturesShown(picture);
-  await expect.poll(pictureInSquares, DRAWN).toBe(1);
-  await expect(page.locator(".fighter-card .person-stage"), "so is the sheet they stand on").toHaveClass(/piece-in-pixels/);
+  test("the camp, its fighters' pictures and the band among the games are pixel art once that is chosen in the options", async ({ page }) => {
+    await openCamp(page);
+    const picture = page.locator(".fighter-card-figure img");
+    const pictureInSquares = async () => inSquaresOf(page, (await picture.getAttribute("src")) ?? "", PIXEL);
+    await band(page).first().click();
+    await expectPicturesShown(picture);
+    expect(await pictureInSquares()).toBeLessThan(1);
 
-  // The band before Hell, among the player's games, is drawn alike.
-  await page.goto("/games");
-  const inList = page.locator("[data-game] img").first();
-  await expect.poll(async () => inSquaresOf(page, (await inList.getAttribute("src")) ?? "", PIXEL), DRAWN).toBe(1);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
-  const campInSquares = async () => inSquaresOf(page, shownAs(await page.screenshot(BARE_CAMP)), PIXEL);
-  await expect.poll(campInSquares, DRAWN).toBe(1);
-  await expectToLightUp(page, "missions");
-  // What stands in the camp can be clicked as in 3D, and the missions are read before a board drawn like the rest.
-  await plate(page, "gaping-jaw").click();
-  await expect(card(page, "gaping-jaw")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await atRest(plate(page, "gaping-jaw"));
-  await scene(page).getByRole("button", { name: "Mission board" }).click();
-  const board = page.getByTestId("board-screen");
-  await expect(board).toHaveAttribute("data-reading", "there", WALKED);
-  await expect(board.locator("[data-mission] canvas").first()).toBeVisible();
-  expect(await campInSquares()).toBe(1);
+    await chooseLook(page, `pixel-${PIXEL}`);
+    await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+    // Whoever was picked still is, their picture taken anew.
+    await expectPicturesShown(picture);
+    await expect.poll(pictureInSquares, DRAWN).toBe(1);
+    await expect(page.locator(".fighter-card .person-stage"), "so is the sheet they stand on").toHaveClass(/piece-in-pixels/);
 
-  // Changed while the missions are read, the look changes round them: they stay before the player.
-  await chooseLook(page, "3d");
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
-  await expect(board).toHaveAttribute("data-reading", "there", WALKED);
-  await expect(board.locator("[data-mission]").first()).toBeVisible();
-  // Their pictures are prints on smooth parchment again, where pixel art draws its own.
-  await expect(board.locator("[data-mission] canvas")).toHaveCount(0);
-  expect(await campInSquares()).toBeLessThan(1);
+    // The band before Hell, among the player's games, is drawn alike.
+    await page.goto("/games");
+    const inList = page.locator("[data-game] img").first();
+    await expect.poll(async () => inSquaresOf(page, (await inList.getAttribute("src")) ?? "", PIXEL), DRAWN).toBe(1);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+    const campInSquares = async () => inSquaresOf(page, shownAs(await page.screenshot(BARE_CAMP)), PIXEL);
+    await expect.poll(campInSquares, DRAWN).toBe(1);
+    await expectToLightUp(page, "missions");
+    // What stands in the camp can be clicked as in 3D, and the missions are read before a board drawn like the rest.
+    await plate(page, "gaping-jaw").click();
+    await expect(card(page, "gaping-jaw")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await atRest(plate(page, "gaping-jaw"));
+    await scene(page).getByRole("button", { name: "Mission board" }).click();
+    const board = page.getByTestId("board-screen");
+    await expect(board).toHaveAttribute("data-reading", "there", WALKED);
+    await expect(board.locator("[data-mission] canvas").first()).toBeVisible();
+    expect(await campInSquares()).toBe(1);
+
+    // Changed while the missions are read, the look changes round them: they stay before the player.
+    await chooseLook(page, "3d");
+    await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+    await expect(board).toHaveAttribute("data-reading", "there", WALKED);
+    await expect(board.locator("[data-mission]").first()).toBeVisible();
+    // Their pictures are prints on smooth parchment again, where pixel art draws its own.
+    await expect(board.locator("[data-mission] canvas")).toHaveCount(0);
+    expect(await campInSquares()).toBeLessThan(1);
+  });
 });
 
 /** Clicks something in the camp, and gives how many pictures the card it opens has, and how many of them are still to come, in the first frame that shows it. */
