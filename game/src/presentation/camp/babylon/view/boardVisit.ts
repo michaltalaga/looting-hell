@@ -1,14 +1,13 @@
-import { Vector3 } from "@babylonjs/core";
-import type { Camera, Matrix } from "@babylonjs/core";
-import type { Corners, Point } from "../../../dom/board/missionBoardView";
-import { isWithin } from "../../../dom/board/perspective";
+import type { Camera, Matrix, Vector3 } from "@babylonjs/core";
+import type { Corners } from "../../../dom/board/missionBoardView";
 import type { SheetsOver, StandingBoard } from "../../campScene";
 import { missionBoardOf } from "../../road/gathering";
 import type { Gathering } from "../../road/gathering";
-import { plankCorners, readingSpot } from "../../road/missionBoard";
+import { readingSpot } from "../../road/missionBoard";
 import type { CampStage } from "../campStage";
 import { lookOf, seenBy } from "../overlay";
 import { groundUnderfoot } from "../roadLand";
+import { MISSION_BOARD } from "../stage/placesToVisit";
 
 /** The viewer before the mission board, on the way there or on the way back. */
 interface Visit {
@@ -29,36 +28,45 @@ export interface VisitHost {
   readonly missions: () => number;
   /** Whether the player sees the camp yet. */
   readonly isSeen: () => boolean;
-  /** Called as the viewer sets off for the board, and as they turn back from it. */
+  /** Called as the viewer sets off for the board. */
   readonly setsOff: () => void;
-  readonly turnsBack: () => void;
+  /** Has the player steer the viewer over something laid over the picture too, as over the picture itself. */
+  readonly steersOver: (element: HTMLElement) => void;
 }
 
-/** The mission board standing in the camp: brings the viewer up to it to read the missions laid over the picture, and back. */
+/**
+ * The mission board standing in the camp, where the missions laid over the picture are read. The viewer is taken up to it and
+ * back as to any building; the last of the way brings them right behind those sheets, where they stay until they leave.
+ */
 export class BoardVisit implements StandingBoard {
   private readonly host: VisitHost;
   private visit: Visit | null = null;
+  /** The camp they have come up to the board in: the board of one drawn anew is another. */
+  private cameUpIn: CampStage | null = null;
 
   constructor(host: VisitHost) {
     this.host = host;
   }
 
-  /** Whether the viewer goes to the board or stands before it: they can't be moved by hand then. */
+  /** Whether the viewer goes to the board or stands before it: nothing brings them nearer to it then. */
   get isReading(): boolean {
     return this.visit !== null && this.visit.back === null;
   }
 
   comeUp(sheets: SheetsOver, atOnce: boolean): Promise<void> {
     this.host.setsOff();
+    this.host.steersOver(sheets.element);
     this.visit?.back?.();
+    this.cameUpIn = null;
     return new Promise((come) => {
       this.visit = { sheets, atOnce, come, back: null };
     });
   }
 
   goBack(atOnce: boolean): Promise<void> {
-    this.host.stage()?.camera.letBack(atOnce);
-    this.host.turnsBack();
+    const stage = this.host.stage();
+    stage?.onlooker.leave();
+    stage?.camera.letBack(atOnce);
     return new Promise((back) => {
       if (this.visit) this.visit = { ...this.visit, back };
       else back();
@@ -66,15 +74,9 @@ export class BoardVisit implements StandingBoard {
     });
   }
 
-  /** Whether the planks of the board are seen at a point of the window. */
-  isAt(at: Point): boolean {
-    const [board, stage] = [missionBoardOf(this.host.gathering), this.host.stage()];
-    if (!board || !stage) return false;
-    const ground = groundUnderfoot(stage.plan, board);
-    const { camera } = stage.camera;
-    const corners = this.cornersSeen(camera, lookOf(camera))(plankCorners(board).map(({ x, y, z }) => new Vector3(x, ground + y, z)));
-    const { left, top } = this.host.view.getBoundingClientRect();
-    return corners !== null && isWithin(corners, { x: at.x - left, y: at.y - top });
+  /** The player has steered the viewer elsewhere: whoever was at the board leaves it. */
+  steeredAway(): void {
+    if (this.isReading) this.visit?.sheets.leave();
   }
 
   /** Nobody looks any more: whoever was on their way back is there. */
@@ -90,6 +92,8 @@ export class BoardVisit implements StandingBoard {
     if (!visit || visit.back || !standing) return;
     const size = { wide: view.clientWidth, high: view.clientHeight };
     if (size.wide === 0) return;
+    if (this.cameUpIn !== stage) stage.onlooker.visit(MISSION_BOARD);
+    this.cameUpIn = stage;
     stage.camera.lead(readingSpot(standing, groundUnderfoot(stage.plan, standing), missions(), visit.sheets.room(), size, stage.camera.camera.fov), visit.atOnce);
     if (stage.camera.atSpot && isSeen()) visit.come();
   }

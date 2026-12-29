@@ -1,8 +1,8 @@
 import type { BoardScreenModel } from "../../application/view/viewModel";
-import type { LaidBoard, MissionBoardView, Point } from "../dom/board/missionBoardView";
-import { PICKED } from "../dom/clicks";
+import type { LaidBoard, MissionBoardView } from "../dom/board/missionBoardView";
 import type { Emit } from "../dom/elements";
-import type { SheetsOver, StandingBoard } from "./campScene";
+import { el } from "../dom/elements";
+import type { CampTarget, SheetsOver, StandingBoard } from "./campScene";
 import type { Room } from "./road/missionBoard";
 
 /**
@@ -12,9 +12,11 @@ import type { Room } from "./road/missionBoard";
  */
 type Reading = "planks" | "coming" | "there" | "leaving";
 
-/** The missions as they are read in the camp: laid over its screen, before the board that stands in the scene there, if it has one. */
+/** The missions as they are read in the camp: laid over its screen, before the board that stands in the scene there, if it has one. That board is come up to and left as any building is; the missions are what it has to offer. */
 export class BoardReading {
   private readonly screen: HTMLElement;
+  /** What the missions are laid in, those read now and those just read: always the same, however often they are laid out anew. */
+  private readonly over = el("div", { className: "camp-missions" });
   private readonly missions: MissionBoardView;
   private readonly standing: () => StandingBoard | null | undefined;
   /** The missions laid out to be read, and where; null while the player is about the camp. */
@@ -29,6 +31,7 @@ export class BoardReading {
     this.screen = screen;
     this.missions = missions;
     this.standing = standing;
+    screen.append(this.over);
   }
 
   get isOpen(): boolean {
@@ -42,8 +45,7 @@ export class BoardReading {
     this.putAwayLeft();
     this.laid = this.missions.board(board, emit);
     this.back = () => emit(board.back.intent);
-    this.laid.onBeside((at) => this.leaveBeside(at));
-    this.screen.append(this.laid.element);
+    this.over.append(this.laid.element);
     this.show();
   }
 
@@ -58,7 +60,12 @@ export class BoardReading {
     if (!board) return;
     if (walks) this.reading = "coming";
     this.show();
-    const sheets: SheetsOver = { room: () => this.roomForSheets(), follow: (nailed, way) => (this.laid ?? this.left)?.follow(nailed, way) ?? false };
+    const sheets: SheetsOver = {
+      element: this.over,
+      room: () => this.roomForSheets(),
+      follow: (nailed, way) => (this.laid ?? this.left)?.follow(nailed, way) ?? false,
+      leave: () => this.goBack(),
+    };
     board.comeUp(sheets, !walks).then(() => {
       if (!this.laid) return;
       this.reading = "there";
@@ -103,11 +110,14 @@ export class BoardReading {
     this.loseBoard();
   }
 
-  /** Whoever clicks beside the board they stand before goes back into the camp. */
-  private leaveBeside(at: Point): void {
-    if (this.reading !== "there" || this.standing()?.isAt(at) !== false) return;
-    this.screen.dispatchEvent(new Event(PICKED, { bubbles: true }));
-    this.back();
+  /**
+   * The player picks something in the camp round the sheets, or nothing, where there is nothing to pick. Says whether that
+   * leads them away from the missions: not from the board to itself, nor from what lies open of a mission, which is put away
+   * first, nor on the way to the board, as the second click of two would have them turn round.
+   */
+  isLeftFor(target: CampTarget | null): boolean {
+    if (target && target.kind !== "missions") return true;
+    return this.laid?.closeOpen() === false && target === null && this.reading === "there";
   }
 
   private putAwayLeft(): void {

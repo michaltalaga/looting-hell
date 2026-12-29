@@ -2,16 +2,17 @@ import type { FigureModel } from "../../application/view/figureModel";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
 import type { RelicModel } from "../../application/view/relicModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
-import type { LaidBoard, Point, SheetStrip } from "../dom/board/missionBoardView";
+import type { LaidBoard, SheetStrip } from "../dom/board/missionBoardView";
 import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";
 import type { Doing } from "./road/gathering";
 import type { Room } from "./road/missionBoard";
 import type { Whereabouts } from "./road/whereabouts";
 
-/** What the player can pick in the camp, a fighter alive or dead and a villager among it: the missions and the gate of hell are ways out of it, and everything else shows its card beside the scene. */
+/** What the player can pick in the camp, a fighter alive or dead and a villager among it: the missions and the gate of hell are ways out of it, and everything else shows its card beside the scene. A relic goes by its loot's id, and is picked where it lies, in a building. */
 export type CampTarget =
   | { readonly kind: "building"; readonly id: string }
+  | { readonly kind: "relic"; readonly id: string; readonly building: string }
   | { readonly kind: "fighter"; readonly id: string }
   | { readonly kind: "villager"; readonly id: string }
   | { readonly kind: "hire" }
@@ -114,8 +115,12 @@ export type SheetMaker = (missions: readonly MissionCardModel[]) => Promise<Shee
 
 /** The missions laid over a scene, to be read once the viewer is before the board standing in it. */
 export interface SheetsOver extends Pick<LaidBoard, "follow"> {
+  /** What they are laid in: the player steers the viewer over them as over the scene. */
+  readonly element: HTMLElement;
   /** The part of the view they are read in. */
   room(): Room;
+  /** Told that the player has steered the viewer away from the board. */
+  leave(): void;
 }
 
 /** The mission board standing in a scene, which the viewer can be brought up to. */
@@ -123,13 +128,12 @@ export interface StandingBoard {
   /**
    * Brings the viewer up to the board until it is right behind the sheets laid over the scene, and keeps it there
    * however those change. They walk there, with those sheets following its own, or stand there at once. Resolves once
-   * they are there, with the camp drawn round them when they didn't walk.
+   * they are there, with the camp drawn round them when they didn't walk. The camp round the board can be picked from
+   * and steered in meanwhile, as at a building.
    */
   comeUp(sheets: SheetsOver, atOnce: boolean): Promise<void>;
-  /** Lets the viewer walk back to where they were, the sheets following again, or has them there at once; resolves once those are of no more use. */
+  /** Lets the viewer walk back to where they were, or go on from the board to where the player has steered them, the sheets following again, or has them there at once; resolves once those are of no more use. */
   goBack(atOnce: boolean): Promise<void>;
-  /** Whether its planks are what is seen at a point of the window. */
-  isAt(at: Point): boolean;
 }
 
 /** Has the villagers of a scene do what they do there when it is asked for, rather than when its turn comes, for whoever wants to look at it. */
@@ -159,6 +163,15 @@ export interface CampScene {
 
 /** Makes a camp scene, which reports what the player picks, or null once they click where there is nothing to pick. One the player walks about in starts at their `whereabouts` and keeps them; one that shows things happen tells of them, and shows them in the `room` that nothing is laid over. */
 export type CampSceneMaker = (setting: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener, room: () => Room) => CampScene;
+
+/** The building something that is picked is, or lies in; null for whatever is in none. */
+export function buildingOf(target: CampTarget): string | null {
+  if (target.kind === "relic") return target.building;
+  return target.kind === "building" ? target.id : null;
+}
+
+/** What the player is back at once they put away what they picked: the building a relic lies in, or nothing. */
+export const behind = (target: CampTarget): CampTarget | null => (target.kind === "relic" ? { kind: "building", id: target.building } : null);
 
 /** The same target, whatever object holds it. */
 export function isSameTarget(a: CampTarget | null, b: CampTarget | null): boolean {

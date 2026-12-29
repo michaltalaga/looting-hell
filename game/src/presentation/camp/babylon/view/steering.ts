@@ -1,8 +1,9 @@
 import { Vector3 } from "@babylonjs/core";
 import { hearHeldKeys, HeldKeys, SHOWS_MORE } from "../../../dom/cameraKeys";
 import { listenForDrags } from "../../../dom/dragging";
-import type { PointerPlace } from "../../../dom/dragging";
+import type { Dragged, PointerPlace } from "../../../dom/dragging";
 import type { CampListener, Steered } from "../../campMoments";
+import { buildingOf } from "../../campScene";
 import { eyesOver } from "../../road/campView";
 import type { CampStage } from "../campStage";
 import type { Pickable } from "./pickables";
@@ -20,9 +21,9 @@ export interface SteeringHost {
   readonly stage: () => CampStage | null;
   /** What is pointed at, of what can be picked. */
   readonly pointed: () => Pickable | null;
-  /** Whether the viewer is held where they are, as before the missions they read. */
-  readonly isHeld: () => boolean;
-  /** Called when the player moves the viewer by hand. */
+  /** Whether the viewer is as near as can be to what they came up to, as before the missions they read. */
+  readonly isUpClose: () => boolean;
+  /** Called once the player has moved the viewer by hand. */
   readonly steered: () => void;
   readonly hear: CampListener;
 }
@@ -31,29 +32,32 @@ export interface SteeringHost {
 export class Steering {
   private readonly host: SteeringHost;
   private readonly keys = new HeldKeys();
-  private readonly stopListening: readonly (() => void)[];
+  private readonly dragged: Dragged;
+  /** What the mouse steers over, and what ends that. */
+  private readonly over = new Map<HTMLElement, () => void>();
+  private readonly stopKeys: () => void;
   /** What the viewer goes up to with the wheel, for as long as the pointer stays where it was: on the way it is seen elsewhere. */
   private goal: { readonly pointer: PointerPlace; readonly spot: Vector3 | null } | null = null;
 
   constructor(host: SteeringHost) {
     this.host = host;
     const { view } = host;
-    this.stopListening = [
-      listenForDrags(
-        view,
-        {
-          drag: (right, down, from) => this.steer("moves", ({ camera }) => camera.drag(right, down, pointOf(view, from), view.clientHeight)),
-          nearer: (notches, to) => {
-            const goal = notches > 0 ? this.goalAt(to) : null;
-            this.steer("nears", ({ camera }) => camera.nearer(notches, goal?.spot ?? null));
-            this.goal = goal;
-          },
-          look: (turn, tilt) => this.steer("looksRound", ({ camera }) => camera.look(turn, tilt)),
-        },
-        { rising: { begins: () => true, rise: (notches) => this.steer("rises", ({ camera }) => camera.raise(notches)) } },
-      ),
-      hearHeldKeys(this.keys, { view: view.ownerDocument.defaultView ?? window, holdable: () => [SHOWS_MORE] }),
-    ];
+    this.dragged = {
+      drag: (right, down, from) => this.steer("moves", ({ camera }) => camera.drag(right, down, pointOf(view, from), view.clientHeight)),
+      nearer: (notches, to) => {
+        const goal = notches > 0 ? this.goalAt(to) : null;
+        this.goNearer(notches, goal?.spot ?? null);
+        this.goal = goal;
+      },
+      look: (turn, tilt) => this.steer("looksRound", ({ camera }) => camera.look(turn, tilt)),
+    };
+    this.steerOver(view);
+    this.stopKeys = hearHeldKeys(this.keys, { view: view.ownerDocument.defaultView ?? window, holdable: () => [SHOWS_MORE] });
+  }
+
+  /** Has the mouse steer over this element from now on, such as one laid over the picture. */
+  steerOver(element: HTMLElement): void {
+    if (!this.over.has(element)) this.over.set(element, listenForDrags(element, this.dragged, { rising: { begins: () => true, rise: (notches) => this.steer("rises", ({ camera }) => camera.raise(notches)) } }));
   }
 
   /** Whether the player asks, by a key held, to see everything that can be picked. */
@@ -72,7 +76,7 @@ export class Steering {
   }
 
   dispose(): void {
-    for (const stop of this.stopListening) stop();
+    for (const stop of [...this.over.values(), this.stopKeys]) stop();
   }
 
   /** Moves the viewer by the keys held for so many seconds. */
@@ -88,15 +92,20 @@ export class Steering {
       });
     }
     if (turn !== 0) this.steer("looksRound", ({ camera }) => camera.look(-turn * BY_KEYS.turn * seconds, 0));
-    if (zoom !== 0) this.steer("nears", ({ camera }) => camera.nearer(zoom * BY_KEYS.nearer * seconds, null));
+    if (zoom !== 0) this.goNearer(zoom * BY_KEYS.nearer * seconds, null);
+  }
+
+  private goNearer(notches: number, to: Vector3 | null): void {
+    if (notches > 0 && this.host.isUpClose()) return;
+    this.steer("nears", ({ camera }) => camera.nearer(notches, to));
   }
 
   private steer(how: Steered, move: (stage: CampStage) => void): void {
     const stage = this.host.stage();
-    if (!stage || this.host.isHeld()) return;
+    if (!stage) return;
     this.forgetGoal();
-    this.host.steered();
     move(stage);
+    this.host.steered();
     this.host.hear({ type: "steered", how });
   }
 
@@ -109,10 +118,10 @@ export class Steering {
   /** What is seen at a place in the window: whoever stands there, or the nearest of all that does, but not the ground seen through a building. */
   private spotAt(pointer: PointerPlace): Vector3 | null {
     const [stage, pointed] = [this.host.stage(), this.host.pointed()];
-    const building = pointed?.target.kind === "building" ? pointed.target.id : null;
+    const building = pointed && buildingOf(pointed.target);
     if (pointed && building === null) return pointed.at.add(new Vector3(0, MIDDLE, 0));
     const seen = stage?.outlines.firstSeen(stage.camera.rayThrough(pointOf(this.host.view, pointer))) ?? null;
-    if (!pointed || building === null) return seen;
+    if (!pointed || building === null || pointed.isPart) return seen;
     const isOfIt = seen !== null && Math.hypot(seen.x - pointed.at.x, seen.z - pointed.at.z) < pointed.ring / 2;
     if (isOfIt) return seen;
     const top = stage?.sites.topOf(building) ?? pointed.at.y;

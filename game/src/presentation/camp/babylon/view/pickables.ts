@@ -10,7 +10,7 @@ import { RING_COLOURS } from "../rings";
 /** Something the player can pick: its button, and the ring that shows it picked. The thing itself is covered too, in its own outline, to be pointed at and clicked anywhere, and to light up. */
 export interface Pickable extends Ringed {
   readonly target: CampTarget;
-  /** Whether it is only a part of its target, as a relic is of the building it lies in: it lights up by itself, and isn't shown as picked with the rest. */
+  /** Whether it is only a part of what the viewer comes up to, as a relic is of the building it lies in: it lights up from near too, where that no longer does, and has no ring. */
   readonly isPart: boolean;
   /** The points of it furthest out on every side: what it covers, from wherever it is seen. */
   readonly outline: (stage: CampStage) => readonly Vector3[];
@@ -106,17 +106,11 @@ export class Pickables {
     this.ring();
   }
 
-  /** Nothing is pointed at any more, wherever the pointer is. */
-  pointAtNothing(): void {
-    this.pointedName = null;
-    this.mark();
-  }
-
   /** Shows what is picked and what is pointed at. */
   mark(): void {
     const selected = this.host.selected();
-    for (const [name, { target, isPart, button, covering }] of this.all) {
-      const picked = !isPart && isSameTarget(target, selected);
+    for (const [name, { target, button, covering }] of this.all) {
+      const picked = isSameTarget(target, selected);
       for (const { classList } of [button, covering]) {
         classList.toggle("selected", picked);
         classList.toggle("pointed", name === this.pointedName);

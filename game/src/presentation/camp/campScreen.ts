@@ -11,14 +11,15 @@ import { campCard, picturedCards } from "./campCards";
 import "./camp.css";
 import { cardSlot } from "./cardSlot";
 import type { CampListener } from "./campMoments";
+import { behind } from "./campScene";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter } from "./campScene";
 import type { CampStyles, StandIns } from "./campStyles";
 import { Hiring } from "./hiring";
 import { MapOver } from "./mapOver";
-import { pictureSlot } from "./picture";
 import { CardsAhead } from "./pictures/cardsAhead";
 import { leisure } from "./pictures/leisure";
 import { PromptFold } from "./promptFold";
+import { relicSlots } from "./relicSheet";
 import type { Room } from "./road/missionBoard";
 import { NOTHING_SEEN } from "./road/seenBand";
 import type { SeenBandMemory } from "./road/seenBand";
@@ -47,6 +48,9 @@ export interface CampScreenParts {
   /** Edits the types of the band's fighters, on a machine where that can be done. */
   readonly typeEditor?: FighterTypeEditor;
 }
+
+/** What is picked for as long as the missions are read. */
+const THE_BOARD: CampTarget = { kind: "missions" };
 
 /** How the ways on from the camp are pictured: the missions nailed up there, and hell behind its gate. */
 export interface WaysOnViews {
@@ -108,7 +112,7 @@ export class CampScreen {
       if (event.key !== "Escape") return;
       if (this.reading.isOpen) this.reading.goBack();
       else if (this.map.isOpen) this.map.goBack();
-      else if (this.selected && !this.hiring.stepBack()) this.select(null);
+      else if (this.selected && !this.hiring.stepBack()) this.stepBack();
     });
   }
 
@@ -123,11 +127,11 @@ export class CampScreen {
     return this.element;
   }
 
-  /** The missions, read at the board that stands in the camp: from the camp the player walks up to it. */
+  /** The missions, read at the board that stands in the camp: from the camp the player walks up to it, as to a building they pick. */
   renderBoard(board: BoardScreenModel, emit: Emit): HTMLElement {
     const isNew = !this.reading.isOpen;
     const walks = isNew && this.model !== null && this.element.isConnected;
-    this.show(board.camp, emit, () => this.reading.lay(board, emit));
+    this.show(board.camp, emit, () => this.reading.lay(board, emit), THE_BOARD);
     if (isNew) this.reading.comeUp(walks);
     return this.element;
   }
@@ -135,16 +139,16 @@ export class CampScreen {
   /** The map of hell, spread out over the camp. */
   renderMap(map: MapScreenModel, emit: Emit): HTMLElement {
     this.reading.leave();
-    const { look, pictures } = this.parts.styles.settingFor(map.camp.warbandType);
-    this.show(map.camp, emit, () => this.map.spread(map, emit, (className, lootId) => pictureSlot(className, (room) => pictures.relic(look, lootId, room), () => el("span", {}))));
+    const setting = this.parts.styles.settingFor(map.camp.warbandType);
+    this.show(map.camp, emit, () => this.map.spread(map, emit, relicSlots(setting)));
     return this.element;
   }
 
   /** The camp with something laid over it, and no card open. */
-  private show(camp: CampScreenModel, emit: Emit, lay: () => void): void {
+  private show(camp: CampScreenModel, emit: Emit, lay: () => void, picked: CampTarget | null = null): void {
     this.model = camp;
     this.emit = emit;
-    this.selected = null;
+    this.selected = picked;
     this.ahead.stop();
     lay();
     this.ensureScene(camp);
@@ -244,16 +248,22 @@ export class CampScreen {
   private haveCardsReady(): void {
     if (!this.model || !this.isOpen) return;
     const setting = this.parts.styles.settingFor(this.model.warbandType);
-    this.ahead.haveReady(setting, picturedCards(this.model, setting.look, { smallTalk: this.smallTalk, hiring: this.hiring }));
+    this.ahead.haveReady(setting, picturedCards(this.model, setting.look, { sheets: this.missions, smallTalk: this.smallTalk, hiring: this.hiring }));
   }
 
-  /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open. */
+  /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open, or leaves the missions. */
   private pick(target: CampTarget | null): void {
-    if (!target && !this.selected) return;
+    if (this.reading.isOpen ? !this.reading.isLeftFor(target) : !target && !this.selected) return;
     this.element.dispatchEvent(new Event(PICKED, { bubbles: true }));
     const leads = target && this.model && wayOn(target, this.model);
-    if (leads) this.emit(leads.intent);
-    else this.select(target);
+    if (leads) return this.emit(leads.intent);
+    this.reading.goBack();
+    this.select(target);
+  }
+
+  /** Puts away what is picked: from a relic the player is back at the building it lies in. */
+  private stepBack(): void {
+    this.select(this.selected && behind(this.selected));
   }
 
   private select(target: CampTarget | null): void {
@@ -266,13 +276,13 @@ export class CampScreen {
   private draw(): void {
     const model = this.model;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor, prompts: this.prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined }) : null;
-    if (this.selected && !card) this.selected = null;
+    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { sheets: this.missions, smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor, prompts: this.prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined }) : null;
+    if (!card && !this.reading.isOpen) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);
     const parts = [
       this.isStoodIn ? this.waysOn(model) : this.parts.hint?.element,
-      card && cardSlot(card, () => this.select(null)),
+      card && cardSlot(card, () => this.stepBack()),
     ];
     this.hud.replaceChildren(...parts.filter((part) => part != null));
   }

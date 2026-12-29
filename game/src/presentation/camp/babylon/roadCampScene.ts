@@ -5,6 +5,7 @@ import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
 import { el } from "../../dom/elements";
 import type { CampListener } from "../campMoments";
+import { buildingOf } from "../campScene";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SceneBuilding, SheetMaker } from "../campScene";
 import type { FramePace } from "../framePace";
 import type { CampLook } from "../road/campLook";
@@ -125,7 +126,8 @@ class RoadCampScene implements CampScene {
     this.pickables = new Pickables(this.overlay, {
       pick: (target) => {
         pick(target);
-        if (target.kind === "building") this.visit(target.id);
+        const building = buildingOf(target);
+        if (building !== null) this.visit(building);
       },
       selected: () => this.model?.selected ?? null,
       isVisited: (target) => this.stage?.isVisited(target) ?? false,
@@ -151,16 +153,20 @@ class RoadCampScene implements CampScene {
       stage,
       missions: () => this.model?.missions.length ?? 0,
       isSeen: () => !this.curtain.isClosed,
-      setsOff: () => {
-        this.overlay.element.hidden = true;
-        this.pickables.pointAtNothing();
-      },
-      turnsBack: () => {
-        this.overlay.element.hidden = false;
-        moved();
-      },
+      setsOff: () => this.leaveOff(),
+      steersOver: (element) => this.steering.steerOver(element),
     });
-    this.steering = new Steering({ view: this.element, stage, pointed: () => this.pickables.pointed, isHeld: () => this.board.isReading, steered: () => this.following.leaveOff(), hear });
+    this.steering = new Steering({
+      view: this.element,
+      stage,
+      pointed: () => this.pickables.pointed,
+      isUpClose: () => this.board.isReading,
+      steered: () => {
+        this.following.leaveOff();
+        this.board.steeredAway();
+      },
+      hear,
+    });
     this.resize.observe(this.element);
     this.setShown(true);
   }

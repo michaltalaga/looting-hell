@@ -21,6 +21,8 @@ export interface LootDefinition {
   readonly price?: number;
   /** Whether the band keeps it for good and never sells it, as a relic that opens a way in hell. */
   readonly kept?: boolean;
+  /** What is told of it to whoever looks at it among what the band keeps; none for what has no story yet. */
+  readonly story?: string;
   /** None: it never lies about, but is only paid out. */
   readonly carried?: CarriedLoot;
 }

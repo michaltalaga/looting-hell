@@ -40,6 +40,8 @@ export class Outlines {
       case "fighter":
       case "villager":
         return band.roomOf(target.id);
+      // A relic says so itself, by the place it lies in.
+      case "relic":
       case "hire":
         return [];
     }

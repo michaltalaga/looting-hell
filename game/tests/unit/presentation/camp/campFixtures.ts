@@ -67,7 +67,7 @@ export const LOOK: CampLook = {
 };
 
 /** A relic a band keeps, as the camp is told of it. */
-export const relic = (lootId: string): RelicModel => ({ lootId, name: `The ${lootId}`, opens: `What ${lootId} opens` });
+export const relic = (lootId: string): RelicModel => ({ lootId, name: `The ${lootId}`, story: `The story of ${lootId}`, opens: `What ${lootId} opens` });
 
 export const building = (id: string, level: number, more: Partial<SceneBuilding> = {}): SceneBuilding => ({
   id,

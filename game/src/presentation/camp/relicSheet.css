@@ -1,0 +1,16 @@
+/* A relic's sheet, where the card of the building it lies in stood: as large a likeness as leaves its story in sight in a low window. */
+.quest-relic {
+  width: min(170px, 24dvh);
+  height: min(170px, 24dvh);
+  margin: 0 auto;
+}
+.quest-relic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* A story runs over more lines than a browser balances: no last word is left alone on one. */
+[data-relic-sheet] .quest-tale {
+  text-wrap: pretty;
+}

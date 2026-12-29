@@ -1,7 +1,7 @@
 import { Vector3 } from "@babylonjs/core";
 import { el } from "../../../dom/elements";
 import { levelPips } from "../../../dom/levelPips";
-import type { CampSceneModel, SceneBuilding } from "../../campScene";
+import type { CampSceneModel, CampTarget, SceneBuilding } from "../../campScene";
 import type { CampLook } from "../../road/campLook";
 import { CEMETERY_GATE } from "../../road/cemetery";
 import { missionBoardOf } from "../../road/gathering";
@@ -13,6 +13,7 @@ import type { Overlay } from "../overlay";
 import { groundUnderfoot } from "../roadLand";
 import type { GravePlace } from "../stage/cemetery";
 import type { PersonsPlace } from "../stage/people";
+import { planksOf } from "../stage/placesToVisit";
 import type { Pickables } from "./pickables";
 import { isRelic } from "./relicButtons";
 
@@ -170,12 +171,15 @@ export class CampButtons {
     this.overlay.lay(button, at, 0);
   }
 
-  /** The board the missions are nailed to opens them. */
+  /** The board the missions are nailed to opens them. Whoever stands before it sees the camp under and over its planks, so those alone are the board to them. */
   private showBoard(plan: RoadPlan): void {
     const board = missionBoardOf(this.look.gathering);
     if (!board) return;
+    const target: CampTarget = { kind: "missions" };
     const at = pointAt(board, groundUnderfoot(plan, board));
-    const button = this.pickables.put("missions", { target: { kind: "missions" }, className: "camp-figure-button board", label: "Mission board", at, ring: RING.board, attrs: { "data-focus": "board" } });
+    const planks = planksOf(board, at.y);
+    const outline = (stage: CampStage) => (stage.isVisited(target) ? planks : stage.outlines.of(target));
+    const button = this.pickables.put("missions", { target, className: "camp-figure-button board", label: "Mission board", at, ring: RING.board, attrs: { "data-focus": "board" }, outline });
     button.replaceChildren(plate("Missions"));
     this.overlay.lay(button, at, BOARD.high, BOARD.wide / BOARD.high);
   }
