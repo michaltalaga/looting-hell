@@ -44,7 +44,7 @@ export class GroundMarksView {
       const spots = of(highlights);
       if (!isOtherView && areSame(spots, drawn.spots)) return;
       drawn.spots = spots;
-      const { positions, inside, indices } = shape(spots, storeys);
+      const { positions, inside, indices } = shape(spots, storeys, highlights);
       drawn.mesh.setEnabled(indices.length > 0);
       if (indices.length === 0) return;
       const data = new VertexData();

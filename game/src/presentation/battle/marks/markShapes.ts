@@ -1,3 +1,4 @@
+import type { Circle } from "../../../application/view/battle/boardHighlights";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
 
@@ -93,10 +94,11 @@ function shortened(way: readonly Point[], metres: number): readonly Point[] {
   return [];
 }
 
-/** The ground round all of these spots as one area, however many, its edge evened out. */
-export function areaRound(spots: readonly Point[]): MarkShape {
+/** The ground round all of these spots as one area, however many, its edge evened out; where circles are given, only as far as it lies in any of them. */
+export function areaRound(spots: readonly Point[], circles: readonly Circle[] = []): MarkShape {
   if (spots.length === 0) return noShape();
   const net = netRound(spots);
+  if (circles.length > 0) keepIn(circles, net);
   for (let time = 0; time < EVENED_OUT; time += 1) evenOut(net);
   return wovenOver(net);
 }
@@ -137,6 +139,20 @@ function netRound(spots: readonly Point[]): Net {
     }
   }
   return { columns, rows, left, near, inside, heights };
+}
+
+/** Leaves of the area only what lies in any of these circles. */
+function keepIn(circles: readonly Circle[], { columns, rows, left, near, inside }: Net): void {
+  for (let row = 0; row < rows; row += 1) {
+    const z = near + row * NET;
+    for (let column = 0; column < columns; column += 1) {
+      const x = left + column * NET;
+      let deepest = -Infinity;
+      for (const { at, metres } of circles) deepest = Math.max(deepest, metres - Math.hypot(x - at.x, z - at.z));
+      const knot = row * columns + column;
+      inside[knot] = Math.min(inside[knot] as number, deepest);
+    }
+  }
 }
 
 /** Has each knot take the mean of itself and those beside it, across the net and then along it. */

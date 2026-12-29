@@ -64,6 +64,15 @@ describe("an area marked on the ground", () => {
     expect(areaRound(spots).indices.length / 3).toBeLessThan(spots.length);
   });
 
+  it("is as round as the circle it lies in, though its spots stand in rows, and no more than its spots make of that", () => {
+    const [at, metres] = [{ x: 7, z: 7 }, 1.5];
+    const within = spotsIn(20, 20, { x: 4, z: 4 }).filter((spot) => Math.hypot(spot.x - at.x, spot.z - at.z) <= metres);
+    const atEdge = (area: MarkShape, off: number) => Array.from({ length: 24 }, (_, turn) => isInside(area, { x: at.x + Math.cos((turn * Math.PI) / 12) * off, z: at.z + Math.sin((turn * Math.PI) / 12) * off }));
+    const round = areaRound(within, [{ at, metres }]);
+    expect([new Set(atEdge(round, metres - 0.15)), new Set(atEdge(round, metres + 0.05))]).toEqual([new Set([true]), new Set([false])]);
+    expect(isInside(areaRound(within.filter(({ x }) => x < 7), [{ at, metres }]), { x: 8, z: 7 })).toBe(false);
+  });
+
   it("is nothing round no spots", () => expect(areaRound([]).indices).toEqual([]));
 });
 

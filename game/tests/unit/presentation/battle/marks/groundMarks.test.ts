@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BoardHighlights } from "../../../../../src/application/view/battle/boardHighlights";
 import { NOTHING_LIT } from "../../../../../src/application/view/battle/boardHighlights";
+import type { Point } from "../../../../../src/domain/battle/point";
 import { areSame, GROUND_MARKS } from "../../../../../src/presentation/battle/marks/groundMarks";
 import { GROUND_IN_VIEW } from "../../../../../src/presentation/battle/storeysInView";
 
@@ -10,7 +11,7 @@ const BEYOND = { x: 12, z: 5 };
 const going = (beyond: readonly { x: number; z: number }[] = []) => ({ to: THERE, route: [THERE], beyond });
 
 /** The names of what is marked. */
-const marked = (lit: Partial<BoardHighlights>) => GROUND_MARKS.filter(({ of, shape }) => shape(of({ ...NOTHING_LIT, ...lit }), GROUND_IN_VIEW).indices.length > 0).map(({ name }) => name);
+const marked = (lit: Partial<BoardHighlights>) => GROUND_MARKS.filter(({ of, shape }) => shape(of({ ...NOTHING_LIT, ...lit }), GROUND_IN_VIEW, { ...NOTHING_LIT, ...lit }).indices.length > 0).map(({ name }) => name);
 
 describe("what is marked on ground without cells", () => {
   it("is nothing while nothing is lit", () => expect(marked({})).toEqual([]));
@@ -20,8 +21,9 @@ describe("what is marked on ground without cells", () => {
   });
 
   it("is how far the weapons reach that strike by hand, and those that shoot, each inside a line of its own", () => {
-    expect(marked({ reach: { strike: [HERE], shoot: [] } })).toEqual(["reach of blows"]);
-    expect(marked({ reach: { strike: [HERE], shoot: [HERE, THERE] } })).toEqual(["reach of blows", "reach of shots"]);
+    const by = (...cells: readonly Point[]) => ({ cells, circles: cells.length > 0 ? [{ at: HERE, metres: 4 }] : [] });
+    expect(marked({ reach: { strike: by(HERE), shoot: by() } })).toEqual(["reach of blows"]);
+    expect(marked({ reach: { strike: by(HERE), shoot: by(HERE, THERE) } })).toEqual(["reach of blows", "reach of shots"]);
   });
 
   it("is the way to where the player points, in another colour as far as this turn doesn't reach", () => {

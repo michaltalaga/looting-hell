@@ -15,7 +15,19 @@ export interface WatchedCells {
 }
 
 /** The ground that weapons of the player's reach: whoever stands on it can be struck by hand, or shot at. It stays the very same one until it changes. */
-export type ReachedCells = Readonly<Record<Attack, readonly Point[]>>;
+export type ReachedCells = Readonly<Record<Attack, ReachedGround>>;
+
+/** The cells reached, and the circles that all of them lie in, by how far each fighter's weapons get at the most: the edge of the ground is as round as those. */
+export interface ReachedGround {
+  readonly cells: readonly Point[];
+  readonly circles: readonly Circle[];
+}
+
+/** All that is no further from a spot over the ground than this, in metres. */
+export interface Circle {
+  readonly at: Point;
+  readonly metres: number;
+}
 
 /** Where somebody told to go to a spot goes: over these spots, and what is left of the way from there, where it is too far for now. */
 export interface WayShown {
@@ -64,7 +76,7 @@ export const NO_GROUND: GroundCells = { open: [], closed: [] };
 export const UNWATCHED: WatchedCells = { seen: [], heard: [] };
 
 /** No ground that anybody reaches. */
-export const NOT_REACHED: ReachedCells = { strike: [], shoot: [] };
+export const NOT_REACHED: ReachedCells = { strike: { cells: [], circles: [] }, shoot: { cells: [], circles: [] } };
 
 /** Nothing lit at all, nor the grid's lines shown. */
 export const NOTHING_LIT: BoardHighlights = { ...NO_GROUND, hasLines: false, watched: UNWATCHED, walks: [], reach: NOT_REACHED, targets: [], way: null, acting: null, wayOut: [], pointed: null };

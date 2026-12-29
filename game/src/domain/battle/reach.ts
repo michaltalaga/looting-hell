@@ -1,15 +1,28 @@
 import type { BattleFighter } from "./battleState";
 import type { Point } from "./point";
+import { metresAcross } from "./point";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
 import { armsOf, weaponsReaching } from "./strikes";
 import type { TacticalState } from "./tacticalState";
 
 /** The ground that somebody's weapons reach from where they stand: whoever stands on it, they can strike. What lies on it and can be struck or shot across, such as a barrel, is a part of it too, though nobody can stand there. */
 export interface GroundInReach {
-  /** The cells they reach by hand. */
-  readonly strike: readonly Point[];
-  /** The cells they reach by a shot. */
-  readonly shoot: readonly Point[];
+  /** What they reach by hand. */
+  readonly strike: ReachedGround;
+  /** What they reach by a shot. */
+  readonly shoot: ReachedGround;
+}
+
+/** The cells reached, and how far off the furthest of them are: as cells alone they are a circle with corners. */
+export interface ReachedGround {
+  readonly cells: readonly Point[];
+  readonly circles: readonly Circle[];
+}
+
+/** All that is no further from a spot over the ground than this, in metres. */
+export interface Circle {
+  readonly at: Point;
+  readonly metres: number;
 }
 
 /** The ground that this one's weapons reach from where they stand, cell by cell by the very question the rules ask of an enemy there. */
@@ -24,12 +37,14 @@ export function groundInReach(state: TacticalState, fighter: BattleFighter, know
     if (weapons.some(({ shoots }) => !shoots)) strike.push(cell);
     if (weapons.some(({ shoots }) => shoots)) shoot.push(cell);
   }
-  return { strike, shoot };
+  return { strike: aroundOne(fighter.at, strike), shoot: aroundOne(fighter.at, shoot) };
 }
 
 /** The ground that any of several reaches. */
 export function inReachTogether(grounds: readonly GroundInReach[]): GroundInReach {
   // A cell is the very same point whoever reaches it.
-  const all = (of: keyof GroundInReach) => [...new Set(grounds.flatMap((ground) => ground[of]))];
+  const all = (of: keyof GroundInReach) => ({ cells: [...new Set(grounds.flatMap((ground) => ground[of].cells))], circles: grounds.flatMap((ground) => ground[of].circles) });
   return { strike: all("strike"), shoot: all("shoot") };
 }
+
+const aroundOne = (at: Point, cells: readonly Point[]): ReachedGround => ({ cells, circles: cells.length > 0 ? [{ at, metres: cells.reduce((most, cell) => Math.max(most, metresAcross(at, cell)), 0) }] : [] });

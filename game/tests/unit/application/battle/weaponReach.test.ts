@@ -5,6 +5,7 @@ import { Highlights } from "../../../../src/application/battle/tactics/player/hi
 import { Pointing } from "../../../../src/application/battle/tactics/player/pointing";
 import { Sight } from "../../../../src/application/battle/tactics/player/sight";
 import { WeaponReach } from "../../../../src/application/battle/tactics/player/weaponReach";
+import { NOT_REACHED } from "../../../../src/application/view/battle/boardHighlights";
 import type { Board } from "../../../../src/domain/battle/board";
 import type { Find } from "../../../../src/domain/battle/plunder";
 import type { Point } from "../../../../src/domain/battle/point";
@@ -42,17 +43,18 @@ function reachOn(board: Board, arms: Readonly<Record<string, readonly Weapon[]>>
 describe("the ground that weapons reach", () => {
   it("is told apart by hand and by a shot, each as far as the weapon that gets furthest", () => {
     const { reach, a, stateWith, knowledge } = reachOn(boardOf(), { a: [BLADE, PIKE, BOW] });
-    const { strike, shoot } = reach.of([a], stateWith(), knowledge);
+    const { strike: { cells: strike, circles }, shoot: { cells: shoot } } = reach.of([a], stateWith(), knowledge);
     expect(reaches(strike, A_BOWSHOT)).toBe(false);
     expect(reaches(shoot, A_BOWSHOT)).toBe(true);
     expect(knowledge.space.distance(HERE, strike.reduce((far, cell) => (metresBetween(cell, HERE) > metresBetween(far, HERE) ? cell : far)))).toBeGreaterThan(1.7);
     expect(furthest(shoot)).toBeGreaterThan(3 * furthest(strike) - 1);
+    expect(circles).toEqual([{ at: HERE, metres: furthest(strike) }]);
   });
 
   it("ends at a house, but goes on across what one can shoot over, that itself being a part of it", () => {
     const behind = (board: Board) => {
       const { reach, a, stateWith, knowledge } = reachOn(board, { a: [BOW] });
-      return reaches(reach.of([a], stateWith(), knowledge).shoot, A_BOWSHOT);
+      return reaches(reach.of([a], stateWith(), knowledge).shoot.cells, A_BOWSHOT);
     };
     expect(behind(boardOf({ obstacles: [HOUSE] }))).toBe(false);
     expect(behind(boardOf({ obstacles: [BARREL] }))).toBe(true);
@@ -61,16 +63,16 @@ describe("the ground that weapons reach", () => {
   it("is none for whoever has both arms full, or for nobody", () => {
     const { reach, a, stateWith, knowledge } = reachOn(boardOf(), { a: [BLADE, BOW] });
     const painting: Find = { id: "painting", lootId: "painting", amount: 1, name: "the painting", propId: "painting", bulk: "hands", worth: 120, at: HERE, carrierId: "a", isKnown: true };
-    expect(reach.of([a], stateWith(), knowledge).shoot.length).toBeGreaterThan(0);
-    expect(reach.of([a], stateWith({ plunder: { sideId: "south", wayOut: [], finds: [painting] } }), knowledge)).toEqual({ strike: [], shoot: [] });
-    expect(reach.of([], stateWith(), knowledge)).toEqual({ strike: [], shoot: [] });
+    expect(reach.of([a], stateWith(), knowledge).shoot.cells.length).toBeGreaterThan(0);
+    expect(reach.of([a], stateWith({ plunder: { sideId: "south", wayOut: [], finds: [painting] } }), knowledge)).toEqual(NOT_REACHED);
+    expect(reach.of([], stateWith(), knowledge)).toEqual(NOT_REACHED);
   });
 
   it("is that of several together, the very same until one of them stands elsewhere or a door has moved", () => {
     const { reach, a, b, stateWith, knowledge } = reachOn(boardOf(), { a: [BLADE], b: [BLADE] });
     const both = reach.of([a, b], stateWith(), knowledge);
-    expect([reaches(both.strike, { x: 10, z: 7.2 }), reaches(both.strike, { x: 4, z: 13.8 })]).toEqual([true, true]);
-    expect(new Set(both.strike).size).toBe(both.strike.length);
+    expect([reaches(both.strike.cells, { x: 10, z: 7.2 }), reaches(both.strike.cells, { x: 4, z: 13.8 })]).toEqual([true, true]);
+    expect(new Set(both.strike.cells).size).toBe(both.strike.cells.length);
     expect(reach.of([a, b], stateWith(), knowledge)).toBe(both);
     expect(reach.of([a, { ...b, at: { x: 6, z: 15 } }], stateWith(), knowledge)).not.toBe(both);
     const again = reach.of([a, b], stateWith(), knowledge);
@@ -94,33 +96,33 @@ const FIGHT = { phase: "fighting", round: 1 } as const;
 describe("how far weapons reach, as the player is shown it", () => {
   it("is in a fight that of whoever acts, from where a click would have them stop", () => {
     const { lit, orders, pointing } = player(FIGHT);
-    expect(lit.now.reach.shoot).toEqual([]);
+    expect(lit.now.reach.shoot.cells).toEqual([]);
     orders.choose("a");
-    const standing = lit.now.reach.shoot;
+    const standing = lit.now.reach.shoot.cells;
     expect(standing.length).toBeGreaterThan(0);
     const further: Point = { x: 7, z: 6 };
     const onlyFromThere: Point = { x: 5.5, z: 14.2 };
     expect(reaches(standing, onlyFromThere)).toBe(false);
     pointing.considers({ type: "pointAtCell", at: further });
-    expect(reaches(lit.now.reach.shoot, onlyFromThere)).toBe(true);
+    expect(reaches(lit.now.reach.shoot.cells, onlyFromThere)).toBe(true);
   });
 
   it("is while the band walks about only shown as the player looks the ground over, or points at an enemy", () => {
     const { lit, pointing } = player();
-    expect(lit.now.reach.shoot).toEqual([]);
+    expect(lit.now.reach.shoot.cells).toEqual([]);
     lit.isLookedOver = true;
-    expect(lit.now.reach.shoot.length).toBeGreaterThan(0);
+    expect(lit.now.reach.shoot.cells.length).toBeGreaterThan(0);
     lit.isLookedOver = false;
     pointing.considers({ type: "pointAtFighter", fighterId: "x" });
-    expect(lit.now.reach.shoot.length).toBeGreaterThan(0);
+    expect(lit.now.reach.shoot.cells.length).toBeGreaterThan(0);
     pointing.considers({ type: "pointAtCell", at: ELSEWHERE });
-    expect(lit.now.reach.shoot).toEqual([]);
+    expect(lit.now.reach.shoot.cells).toEqual([]);
   });
 
   it("is not shown on hexes", () => {
     const { lit, orders } = player(FIGHT, false);
     orders.choose("a");
     expect(lit.now.walks.length).toBeGreaterThan(0);
-    expect(lit.now.reach).toEqual({ strike: [], shoot: [] });
+    expect(lit.now.reach).toEqual(NOT_REACHED);
   });
 });
