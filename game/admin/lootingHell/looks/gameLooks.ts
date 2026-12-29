@@ -1,12 +1,12 @@
-import { GAME_LOOKS } from "../../../src/composition/gameLooks.ts";
-import type { DrawnLook } from "../../../src/composition/gameLooks.ts";
 import type { FigureSet } from "../../../src/composition/figureSets.ts";
-import type { LiquidKind, PropKind } from "../../../src/domain/model/battlefield.ts";
-import { FlatSurfaces } from "../../../src/presentation/battle/babylon/flatSurfaces.ts";
+import type { DrawnLook } from "../../../src/composition/gameLooks.ts";
+import { GAME_LOOKS } from "../../../src/composition/gameLooks.ts";
+import type { LiquidKind, PropKind } from "../../../src/domain/model/scenery.ts";
 import { inSquares } from "../../../src/presentation/battle/babylon/atmosphere/inSquares.ts";
 import { drawnForTheViewer } from "../../../src/presentation/battle/babylon/drawnFighters.ts";
-import { litForTheViewer } from "../../../src/presentation/battle/babylon/fighterLight.ts";
 import type { FighterLightFactory } from "../../../src/presentation/battle/babylon/fighterLight.ts";
+import { litForTheViewer } from "../../../src/presentation/battle/babylon/fighterLight.ts";
+import { FlatSurfaces } from "../../../src/presentation/battle/babylon/flatSurfaces.ts";
 import { perspectiveFrom } from "../../../src/presentation/battle/babylon/pixel/pixelLens.ts";
 import { TexturedSurfaces } from "../../../src/presentation/battle/babylon/texturedSurfaces.ts";
 import type { StageDressFactory } from "../../stage/smoothLook.ts";

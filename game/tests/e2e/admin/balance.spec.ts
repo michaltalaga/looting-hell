@@ -45,8 +45,8 @@ test("the editor leads to the balance page, which plays campaigns by the game's 
 });
 
 test("a computer with many threads loads what plays the campaigns once, not once for each", async ({ page }) => {
-  // With 31 threads that each loaded the game's 800 files, the browser gave up.
-  await page.addInitScript(() => Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 32 }));
+  // Half of its cores play. With 31 threads that each loaded the game's 800 files, the browser gave up.
+  await page.addInitScript(() => Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 62 }));
   await page.goto(FEW);
   const threads: string[] = [];
   const asked: string[] = [];

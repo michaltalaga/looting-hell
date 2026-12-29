@@ -1,8 +1,8 @@
 import { ChoiceOption } from "../application/options/choiceOption";
 import { CURSOR_SIZES, USUAL_CURSOR_SIZE } from "../application/options/cursorSize";
-import type { LookChoice } from "../application/options/gameLook";
 import type { PlayerOptions } from "../application/options/playerOptions";
 import { SoundOptions } from "../application/sound/soundOptions";
+import type { LookChoice } from "../application/view/offeredOptions";
 import type { SettingStore } from "../domain/ports/settingStore";
 import { PACES } from "../rules/battle/tactics/paces";
 import { GAME_LOOKS } from "./gameLooks";

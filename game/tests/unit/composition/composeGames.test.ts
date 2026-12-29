@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GamesIntent, GamesView, GamesViewModel } from "../../../src/application/games/gamesView";
+import type { GamesIntent, GamesView, GamesViewModel } from "../../../src/application/view/gamesView";
 import { composeGames } from "../../../src/composition/composeGames";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";

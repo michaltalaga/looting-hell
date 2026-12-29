@@ -1,9 +1,9 @@
-import { figureOf } from "../../../../src/application/figures";
-import type { Choice } from "../../../../src/application/options/choiceOption";
 import { ChoiceOption } from "../../../../src/application/options/choiceOption";
+import { figureOf } from "../../../../src/application/presenters/figures";
 import type { MissionCardModel } from "../../../../src/application/view/missionCardModel";
+import type { Choice } from "../../../../src/application/view/offeredOptions";
 import type { RelicModel } from "../../../../src/application/view/relicModel";
-import type { CampPictures, CampSceneMaker, CampSceneModel, SceneBuilding, SceneFighter, SheetMaker } from "../../../../src/presentation/camp/campScene";
+import type { CampPictures, CampSceneMaker, CampSceneModel, PictureRoom, SceneBuilding, SceneFighter, SheetMaker } from "../../../../src/presentation/camp/campScene";
 import type { CampStyle } from "../../../../src/presentation/camp/campStyles";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
 import type { CampFigure, CampLook, Likeness, Villager } from "../../../../src/presentation/camp/road/campLook";
@@ -114,6 +114,9 @@ export const PICTURES: CampPictures = {
   relic: (look, lootId) => Promise.resolve(look.lootModel(lootId) && `${lootId}.png`),
   weapon: (look, equipmentId) => Promise.resolve(look.weaponModel(equipmentId) && `${equipmentId}.png`),
 };
+
+/** A place on the page for a picture, laid out at a size and wanted for as long as it is said to be. */
+export const placeFor = (isWanted: () => boolean = () => true, width = 300, height = 200): PictureRoom => ({ isWanted, sizeNow: () => ({ width, height }), laidOut: () => Promise.resolve({ width, height }) });
 
 const notDrawnHere = () => Promise.reject(new Error("not drawn here"));
 /** A way to draw the made-up camp, its pictures as above and the camp itself not drawn unless told otherwise. */

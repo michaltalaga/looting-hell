@@ -13,9 +13,9 @@ const IN_HAND: PartGrowth = { times: 1.3, longest: 0.9 };
 const GROWN: Readonly<Record<string, PartGrowth>> = { socket_hand_r: IN_HAND, socket_hand_l: IN_HAND, socket_head: { times: 0.95, longest: Infinity }, socket_back: { times: 1.15, longest: Infinity } };
 
 /** What a fighter is drawn as in pixel art: its kind's own pixel fighter, holding what its look says; or, until one is made, its plain figure. */
-export function pixelFigureOf({ fighter, warbandTypeId, look, fitOf }: FigureOrder, modelUrl: ModelUrl): FighterFigure | null {
+export function pixelFigureOf({ warbandTypeId, recruitId, look, fitOf }: FigureOrder, modelUrl: ModelUrl): FighterFigure | null {
   if (!look) return null;
-  const body = modelUrl("pixel-fighters", `${warbandTypeId}.${fighter.recruitId}`);
+  const body = modelUrl("pixel-fighters", `${warbandTypeId}.${recruitId}`);
   if (!body) return figureOf(look, modelUrl, fitOf);
   const hat = look.hat && !PAINTED_ON.has(look.hat) ? look.hat : null;
   return {

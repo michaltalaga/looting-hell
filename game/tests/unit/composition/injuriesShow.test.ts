@@ -59,15 +59,16 @@ describe("the lasting injuries of the rules", () => {
     const camp = mustered(ctx);
     const [first] = camp.musterSelection;
     const { roster } = previewMuster(ctx, updateFighter(camp, first!, { lastingInjuries: LASTING }));
-    const { battle } = composeTactics({ roster, view: { show: () => undefined }, random: new SeededRandom(1), finish: () => undefined });
+    const { battle, shown } = composeTactics({ roster, view: { show: () => undefined }, random: new SeededRandom(1), finish: () => undefined });
     const byId = new Map(battle.state.battle.fighters.map((fighter) => [fighter.id, fighter]));
     const hurt = byId.get(first!) as BattleFighter;
     expect(hurt.lastingInjuries).toEqual(LASTING);
     expect([...byId.values()].filter(({ lastingInjuries = [] }) => lastingInjuries.length > 0)).toEqual([hurt]);
+    const { guise } = shown.battle.picture.fighters.find(({ id }) => id === first)!;
     const { grimdark } = looksByMood({ read: () => Promise.reject(new Error("not drawn")), modelUrl: () => null }, openingOnBand(1280, 800));
     for (const look of grimdark) {
-      const shown = look.figureOf({ fighter: hurt, warbandTypeId: roster.warbandTypeId, figure: battle.kindOf(hurt)?.figure ?? null, look: null, fitOf: () => null });
-      expect(shown?.injuries ?? [], look.id).toEqual(LASTING);
+      const figure = look.figureOf({ ...guise, fitOf: () => null });
+      expect(figure?.injuries ?? [], look.id).toEqual(LASTING);
     }
   });
 });

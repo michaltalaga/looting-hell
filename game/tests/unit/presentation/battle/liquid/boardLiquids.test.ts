@@ -1,7 +1,7 @@
 import { Mesh, NullEngine, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SceneryPiece } from "../../../../../src/domain/battle/board";
-import type { LiquidKind, PropLiquid } from "../../../../../src/domain/model/battlefield";
+import type { LiquidKind, PropLiquid } from "../../../../../src/domain/model/scenery";
 import { slabLattice } from "../../../../../src/presentation/battle/babylon/groundCover";
 import { boardLiquids, streamsOver } from "../../../../../src/presentation/battle/babylon/liquid/boardLiquids";
 import { WET_BANK } from "../../../../../src/presentation/battle/babylon/liquid/liquidBody";

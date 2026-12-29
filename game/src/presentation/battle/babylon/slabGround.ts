@@ -1,10 +1,11 @@
-import { Color3, Mesh, VertexData } from "@babylonjs/core";
 import type { Material, Scene, StandardMaterial } from "@babylonjs/core";
-import type { Board } from "../../../domain/battle/board";
+import { Color3, Mesh, VertexData } from "@babylonjs/core";
+import type { BoardPicture } from "../../../application/view/battle/boardPicture";
 import { seenFrom } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
 import { levelOf } from "../../../domain/battle/storeys";
-import type { PropDefinition } from "../../../domain/model/battlefield";
+import type { PropLook } from "../../../domain/model/scenery";
+import { fraction } from "../fraction";
 import type { BoardGround, BoardGroundFactory, TilesOf } from "./boardGround";
 import type { CellLattice, LatticeCell } from "./cellLattice";
 import { cliffOf } from "./cliffShape";
@@ -14,9 +15,6 @@ import { coverOf, PAST_DARK, slabLattice, underOf } from "./groundCover";
 import { clearOf, cutAlong, FLOOR_COVER, floorsDrawnFor, floorUnder } from "./houseFloors";
 import { boardLiquids, streamsOver } from "./liquid/boardLiquids";
 import { LiquidView } from "./liquid/liquidView";
-import { fraction } from "../fraction";
-import type { StandingHouse } from "../standingHouses";
-import { housesOn } from "../standingHouses";
 import type { SurfaceLook } from "./surfaceLook";
 
 /** The look's ground materials the slab is drawn with. */
@@ -79,10 +77,10 @@ export class SlabGround implements BoardGround {
     this.liquids = new LiquidView(scene, (kind) => look.liquid(kind));
   }
 
-  show(board: Board, props: readonly PropDefinition[]): void {
+  show(board: BoardPicture, props: readonly PropLook[]): void {
     this.clear();
     const lattice = slabLattice(this.tilesOf(board), streamsOver(board.pieces, props));
-    this.top(lattice, board, housesOn(board, props));
+    this.top(lattice, board);
     this.mesh("cliff", cliffOf(lattice.rim, underOf(board)), "ground");
     this.liquids.show(boardLiquids(board.pieces, props, lattice));
   }
@@ -102,8 +100,8 @@ export class SlabGround implements BoardGround {
   }
 
   /** The cells' tops, one mesh for each material they are drawn with; those that a house stands over are cut along its floor, and have a hole where stairs lead down from it. */
-  private top({ cells, corners }: CellLattice, board: Board, houses: readonly StandingHouse[]): void {
-    const floors = floorsDrawnFor(houses);
+  private top({ cells, corners }: CellLattice, board: BoardPicture): void {
+    const floors = floorsDrawnFor(board.houses);
     const holes = board.stairs.filter(({ at }) => levelOf(at) < 0);
     const byMaterial = new Map<GroundMaterial, Triangles>();
     const lay = (patch: readonly Point[], cover: Cover, shade: number, mapped: (at: Point) => Point) => {

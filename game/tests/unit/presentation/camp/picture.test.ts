@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PictureRoom } from "../../../../src/presentation/camp/campScene";
+import type { PictureRoom, PictureSize } from "../../../../src/presentation/camp/campScene";
 import { pictureSlot } from "../../../../src/presentation/camp/picture";
 
 /** What a slot's place on the page tells it when its size changes. */
@@ -90,5 +90,31 @@ describe("a place for a picture", () => {
     placed(slot, 60, 40);
     await vi.runAllTimersAsync();
     expect([taken.at(-1), shown(slot)]).toEqual(["60x40", "90x60.png"]);
+  });
+
+  it("shows a picture there is already in the very frame it is put on the page, and waits with any other until what is round it has settled", async () => {
+    const isThere = ({ width }: PictureSize) => width === 120;
+    const fitted = () => pictureSlot("tile", async (room) => (await room.laidOut(isThere)).width + ".png", stand);
+    const [known, unknown] = [fitted(), fitted()];
+    placed(known, 120, 80);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shown(known)).toBe("120.png");
+    placed(unknown, 90, 80);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shown(unknown)).toBeNull();
+    await vi.runAllTimersAsync();
+    expect(shown(unknown)).toBe("90.png");
+  });
+
+  it("says how large it is now, and that it can't be seen while it is hidden", () => {
+    let room: PictureRoom | null = null;
+    const slot = pictureSlot("tile", (asked) => {
+      room = asked;
+      return Promise.resolve(null);
+    }, stand);
+    const sizeNow = () => (room as PictureRoom | null)?.sizeNow();
+    expect(sizeNow()).toBeNull();
+    placed(slot, 120, 80);
+    expect(sizeNow()).toEqual({ width: 120, height: 80 });
   });
 });

@@ -698,7 +698,6 @@ describe("a turn-based battle from the muster", () => {
     const fighter = same.state.battle.fighters[0] as BattleFighter;
     expect(same.kindOf(fighter)).not.toBeNull();
     expect(same.kindOf({ ...fighter, recruitId: "nobody" })).toBeNull();
-    expect(same.sideIndex("north")).toBe(1);
   });
 });
 

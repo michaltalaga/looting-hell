@@ -1,22 +1,22 @@
 import { el } from "../elements";
-import type { CursorLooks, CursorPicture } from "./cursorPicture";
+import type { CursorLook, CursorLooks, CursorPicture } from "./cursorPicture";
 import "./gameCursor.css";
 
-type Look = keyof CursorLooks;
-
 /** What the styles ask for each of the cursor's looks by (`gameCursor.css`), and the system's own for a browser that can't show it. */
-const ASKED: Readonly<Record<Look, { readonly variable: string; readonly otherwise: string }>> = {
+const ASKED: Readonly<Record<CursorLook, { readonly variable: string; readonly otherwise: string }>> = {
   plain: { variable: "--cursor", otherwise: "default" },
   lit: { variable: "--cursor-lit", otherwise: "pointer" },
   hand: { variable: "--cursor-hand", otherwise: "pointer" },
+  strike: { variable: "--cursor-strike", otherwise: "crosshair" },
+  shoot: { variable: "--cursor-shoot", otherwise: "crosshair" },
 };
-const LOOKS = Object.keys(ASKED) as readonly Look[];
+const LOOKS = Object.keys(ASKED) as readonly CursorLook[];
 
 /** This near the window's edge, in page pixels, a picture may count as sticking out of it. */
 const SLACK = 2;
 /** A look where it isn't to be seen: a clear picture, whose address ends with a sign of which look it stands for. */
-const clear = (look: Look) => `url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7${signOf(look)}"), none`;
-const signOf = (look: Look) => `#${look}`;
+const clear = (look: CursorLook) => `url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7${signOf(look)}"), none`;
+const signOf = (look: CursorLook) => `#${look}`;
 
 /**
  * The game's own cursor, over the whole page. A browser shows a page's cursor only where all of its picture is inside
@@ -101,7 +101,7 @@ export class GameCursor {
     for (const look of LOOKS) this.set(look, `${looks[look].image} ${looks[look].tip.x} ${looks[look].tip.y}, ${ASKED[look].otherwise}`);
   }
 
-  private set(look: Look, cursor: string): void {
+  private set(look: CursorLook, cursor: string): void {
     this.page.documentElement.style.setProperty(ASKED[look].variable, cursor);
   }
 }

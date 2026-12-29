@@ -1,10 +1,10 @@
-import type { Board } from "../../../../domain/battle/board";
+import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { Footprint } from "../../../../domain/battle/footprint";
 import { liesBetween } from "../../../../domain/battle/footprint";
 import { heightOf } from "../../../../domain/battle/point";
 import { heightBelow, STOREY } from "../../../../domain/battle/storeys";
-import { fraction } from "../../fraction";
 import type { Spillage } from "../../fighterFigure";
+import { fraction } from "../../fraction";
 import type { Spill } from "./spill";
 
 /** Drops a blow spills: at least this many, more for each wound it takes, and never more than this. */
@@ -59,7 +59,7 @@ export class Spatter implements Spattered {
   private drops: readonly FlyingDrop[] = [];
   private spots: readonly Spot[] = [];
   private spilled = 0;
-  private board: Board | null = null;
+  private board: BoardPicture | null = null;
   /** What is under the walls of the board's houses, on every storey, where no doorway lets drops through. */
   private walls: readonly Footprint[] = [];
 
@@ -84,7 +84,7 @@ export class Spatter implements Spattered {
   }
 
   /** Lets the drops fly on, as far as a house's wall; those that come down on the board or on a floor stay lying there, until another board takes its place. */
-  step(seconds: number, board: Board): void {
+  step(seconds: number, board: BoardPicture): void {
     if (board !== this.board) {
       this.board = board;
       this.walls = board.obstacles.filter(({ wall }) => wall && wall.kind !== "door").map(({ footprint }) => footprint);

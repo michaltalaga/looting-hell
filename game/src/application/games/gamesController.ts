@@ -1,14 +1,14 @@
 import type { AccountStatus } from "../../domain/ports/accountStatus";
-import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { CampHeadStart } from "../../domain/ports/campHeadStart";
+import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { GameLibrary } from "../../domain/ports/gameLibrary";
 import type { PageNavigator } from "../../domain/ports/pageNavigator";
 import type { BandStart } from "../../domain/rules/bandStart";
 import type { CampaignContext } from "../campaignContext";
 import { createCampaign } from "../newCampaign";
+import type { GamesIntent, GamesView } from "../view/gamesView";
 import type { GamesStage, GamesState } from "./gamesModel";
 import { chosenStart, GAMES_ARRIVAL, gamesViewModel } from "./gamesModel";
-import type { GamesIntent, GamesView } from "./gamesView";
 
 export interface GamesDependencies {
   readonly view: GamesView;

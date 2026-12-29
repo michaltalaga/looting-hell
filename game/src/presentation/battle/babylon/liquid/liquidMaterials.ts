@@ -1,6 +1,6 @@
-import { Color3, Material, MaterialPluginBase, PBRMaterial, PointLight, ShaderLanguage } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, BaseTexture, MaterialDefines, Scene, SubMesh, UniformBuffer } from "@babylonjs/core";
-import type { LiquidKind } from "../../../../domain/model/battlefield";
+import { Color3, Material, MaterialPluginBase, PBRMaterial, PointLight, ShaderLanguage } from "@babylonjs/core";
+import type { LiquidKind } from "../../../../domain/model/scenery";
 import { MAX_LIGHTS, takeLights } from "../lightCap";
 import type { LiquidLook } from "./liquidLooks";
 import { LIQUID_LOOKS } from "./liquidLooks";

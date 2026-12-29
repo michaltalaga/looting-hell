@@ -1,14 +1,15 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, lastSideStanding } from "../../../domain/battle/battleState";
-import type { TacticalController } from "../../../domain/battle/ports/tacticalController";
 import type { Point } from "../../../domain/battle/point";
+import type { TacticalController } from "../../../domain/battle/ports/tacticalController";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalFact, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { FighterKind } from "../../../domain/model/fighterKind";
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
+import type { BoardSign } from "../../view/battle/battlePicture";
+import type { BoardIntent, TacticalIntent } from "../../view/battle/tacticalIntent";
 import { ComputersTurns } from "./computersTurns";
-import type { BoardSign } from "./goalSign";
 import { findSigns, goalSigns } from "./goalSign";
 import type { FightCommand } from "./ordersAhead";
 import { OrdersAhead } from "./ordersAhead";
@@ -22,7 +23,6 @@ import { Pointing } from "./player/pointing";
 import { Sight } from "./player/sight";
 import { Told } from "./player/told";
 import type { TacticalHighlights } from "./tacticalHighlights";
-import type { BoardIntent, TacticalIntent } from "./tacticalIntent";
 import { kindOf } from "./tacticalModel";
 import type { CalledOff } from "./whyNot";
 import { describeCalledOff } from "./whyNot";
@@ -170,11 +170,6 @@ export class TacticalBattle {
   /** What kind of fighter one on the board is, which says how it looks; null for a kind nobody knows. */
   kindOf(fighter: BattleFighter): FighterKind | null {
     return kindOf(fighter, this.state.battle.sides, this.deps.kinds);
-  }
-
-  /** Where a side stands in the order of sides, which the view colours them by. */
-  sideIndex(sideId: SideId): number {
-    return this.state.battle.sides.findIndex((side) => side.id === sideId);
   }
 
   /** Hears everything the battle announces, until unsubscribed: the board shows blows landing. */

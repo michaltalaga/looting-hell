@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clientModel, clientTerms, relicHome } from "../../../src/application/view/clientModel";
-import { lootLine } from "../../../src/application/view/lootLine";
+import { clientModel, clientTerms, relicHome } from "../../../src/application/presenters/clientModel";
+import { lootLine } from "../../../src/application/presenters/lootLine";
 import type { AftermathRecord } from "../../../src/domain/model/aftermath";
 import { relicWonBy } from "../../../src/domain/model/mission";
 import { context } from "../support/fixtures";

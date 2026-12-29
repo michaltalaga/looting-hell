@@ -12,7 +12,7 @@ import { INK_STEP, ON_DARK, ON_PALE } from "../../../../admin/lootingHell/uiKit/
 import { SHADOW_ROOM, SHADOW_STEP } from "../../../../admin/lootingHell/uiKit/steps/shadowStep.ts";
 import { STATES_STEP } from "../../../../admin/lootingHell/uiKit/steps/statesStep.ts";
 import { uiKitSteps } from "../../../../admin/lootingHell/uiKit/uiKitSteps.ts";
-import { ARROW, BUTTON, HAND, SEAL, SHEET, workOf } from "./support.ts";
+import { ARROW, BUTTON, CROSSHAIR, HAND, SEAL, SHEET, SWORD, workOf } from "./support.ts";
 
 const say = () => undefined;
 const lightness = (colour: Rgba) => colour[0] + colour[1] + colour[2];
@@ -45,6 +45,16 @@ describe("cutting the piece out", () => {
     const piece = cutOut(torn([0, 0, 0, 255]));
     const holes = piece ? Array.from({ length: piece.height }, (_, y) => pixelAt(piece, Math.floor(piece.width / 2), y)).filter((colour) => colour[0] < 10 && colour[3] === 255) : [];
     expect(holes.length).toBeGreaterThan(4);
+  });
+
+  it("takes the ground out of the middle of what is laid round things too", async () => {
+    const ring = drawn(100, 100, (x, y) => (Math.abs(Math.hypot(x - 50, y - 50) - 30) < 8 ? PARCHMENT : [0, 0, 0, 255]));
+    const cutBy = async (component: typeof SEAL) => normalOf(await CUT_OUT_STEP.run(workOf(component, ring), say));
+    const [hollow, whole] = [await cutBy(CROSSHAIR), await cutBy(SEAL)];
+    const middle = Math.floor(hollow.width / 2);
+    expect(alphaAt(hollow, middle, middle)).toBe(0);
+    expect(alphaAt(hollow, middle, 6)).toBe(255);
+    expect(alphaAt(whole, middle, middle)).toBe(255);
   });
 
   it("keeps a shadow nearly as black as the ground that runs out to the sheet's edge", () => {
@@ -213,6 +223,16 @@ describe("a cursor's steps", () => {
     expect(lightness(pixelAt(plain, ...beside))).toBeLessThan(60);
     expect(lightness(pixelAt(lit, ...beside))).toBeGreaterThan(450);
     expect(alphaAt(lit, 0, EDGE_ROOM + 20)).toBeGreaterThan(alphaAt(plain, 0, EDGE_ROOM + 20));
+  });
+
+  it("light it up in its component's own colour where it has one, and have what is laid round things point with its middle", async () => {
+    const piece = blankPicture(20, 20, [150, 110, 70, 255]);
+    const [sword, crosshair] = [await EDGE_STEP.run(workOf(SWORD, piece), say), await EDGE_STEP.run(workOf(CROSSHAIR, piece), say)];
+    const [r, g, b] = pixelAt(sword.pictures.get("hover")!, EDGE_ROOM - 2, EDGE_ROOM + 10);
+    expect(r).toBeGreaterThan(200);
+    expect(Math.max(g, b)).toBeLessThan(20);
+    expect(sword.tip).toEqual({ x: EDGE_ROOM, y: EDGE_ROOM });
+    expect(crosshair.tip).toEqual({ x: EDGE_ROOM + 10, y: EDGE_ROOM + 10 });
   });
 
   it("make no lit one where the component has none", async () => {

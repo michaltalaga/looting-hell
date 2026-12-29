@@ -255,8 +255,8 @@ function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number, p
 
 const middleOf = (corners: readonly Vector3[], axis: "x" | "z"): number => corners.reduce((sum, corner) => sum + corner[axis], 0) / corners.length;
 
-/** How many times its size a thing may be to go into this room. */
-export const scaleFor = ({ wide, tall, deep }: Fit, size: Vector3): number => Math.min(wide / size.x, tall / size.y, deep / size.z);
+/** How many times its size a thing is to be to go into this room: never larger than it is. */
+export const scaleFor = ({ wide, tall, deep }: Fit, size: Vector3): number => Math.min(1, wide / size.x, tall / size.y, deep / size.z);
 
 /** The size of a model that hasn't been put anywhere yet. */
 function sizeOf(model: TransformNode): Vector3 {

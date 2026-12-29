@@ -1,3 +1,5 @@
+import type { CursorShape } from "../../domain/model/cursorInPixels";
+
 /** How a piece fits any size: nine parts whose corners stay and whose edges and middle stretch, scaled as a whole, or at its own size. A sign is no frame: it is a small picture that stands for something, shown by itself (`signIcon`). */
 export type PieceScaling = "nine-slice" | "whole" | "fixed" | "sign";
 
@@ -53,9 +55,8 @@ export function withButtonsOf(standIn: string, kits: UiKits): UiKits {
   return { kitFor: async (warband) => new Map([...(await onlyButtons(kits).kitFor(standIn)), ...(await kits.kitFor(warband))]) };
 }
 
-/** The pieces that are the mouse's cursor (`cursor/`): the arrow, and the hand it turns into over things that can be used or taken. */
-export const CURSOR_PIECE = "cursor";
-export const CURSOR_HAND_PIECE = "cursor-hand";
+/** The pieces that are the mouse's cursor (`cursor/`), one for each of its shapes. */
+export const CURSOR_PIECES: Readonly<Record<CursorShape, string>> = { arrow: "cursor", hand: "cursor-hand", strike: "cursor-strike", shoot: "cursor-shoot" };
 
 /** The class of a screen whose kit has signs: it shows them where another has words. */
 const WITH_SIGNS = "with-signs";

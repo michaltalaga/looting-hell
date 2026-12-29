@@ -83,12 +83,28 @@ export async function chooseNext(page: Page): Promise<string> {
   return name;
 }
 
+/** The cursor the browser has for the mouse over the board. */
+export const boardCursor = (page: Page) => page.getByTestId("battlefield").evaluate((board) => getComputedStyle(board).cursor);
+
+/** Looks for the mouse over the board to be the game's own cursor for a blow by hand, or for a shot. */
+export const expectToAim = (page: Page, attack: "strike" | "shoot") =>
+  expect.poll(() =>
+    page.getByTestId("battlefield").evaluate((board, name) => {
+      const wanted = board.parentElement!.appendChild(document.createElement("i"));
+      wanted.style.cursor = `var(${name})`;
+      const { cursor } = getComputedStyle(wanted);
+      wanted.remove();
+      return getComputedStyle(board).cursor === cursor;
+    }, `--cursor-${attack}`), DRAWN).toBe(true);
+
 /** Has the one acting, of this name, strike an enemy in reach by a click on them, and waits until the blow has landed; says whether there was any. */
 export async function strikeInReach(page: Page, name: string): Promise<boolean> {
   const odds = page.getByTestId("hit-chance");
   if ((await odds.count()) === 0) return false;
   await expect(odds.first()).toHaveText(/^\d+%$/);
   const head = headUnder(await atRest(page.getByTestId("fighter-tag").filter({ has: odds }).first()));
+  await page.mouse.move(head.x, head.y);
+  await expectToAim(page, "strike");
   await page.mouse.click(head.x, head.y);
   // What the strike did is told once its blow has landed, and the fighter is then done for this round.
   await expect(page.getByTestId("news-line")).toContainText(`${name} strikes`, ENEMY_TURN);
@@ -110,10 +126,10 @@ const viewArrived = (page: Page) =>
       requestAnimationFrame(look);
     }), GLIDES);
 
-/** Turns the wheel over a spot of the window with Ctrl held, which goes away from the board where more than 0. The page is told of it, as a wheel's own event may be lost while the CPU draws the board. */
+/** Turns the wheel over a spot of the window, which goes away from the board where more than 0. The page is told of it, as a wheel's own event may be lost while the CPU draws the board. */
 export async function turnWheel(page: Page, wheel: number, across: number, down: number): Promise<void> {
   const { width, height } = page.viewportSize()!;
-  await page.getByTestId("battlefield").dispatchEvent("wheel", { deltaY: wheel, ctrlKey: true, clientX: width * across, clientY: height * down, cancelable: true });
+  await page.getByTestId("battlefield").dispatchEvent("wheel", { deltaY: wheel, clientX: width * across, clientY: height * down, cancelable: true });
   await viewArrived(page);
 }
 

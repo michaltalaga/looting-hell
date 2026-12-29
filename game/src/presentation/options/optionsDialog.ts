@@ -1,15 +1,15 @@
-import type { PlayerOptions } from "../../application/options/playerOptions";
-import type { OptionsView } from "../../application/title/titleView";
+import type { OptionsView } from "../../application/view/titleView";
 import { button, el } from "../dom/elements";
 import "./optionsDialog.css";
+import type { OfferedOptions } from "../../application/view/offeredOptions";
 import { OptionsPanel } from "./optionsPanel";
 
 /** The game's options over a page that has no bar to open them from, such as the title screen. While they are open, keys are theirs alone. */
 export class OptionsDialog implements OptionsView {
   private readonly host: HTMLElement;
-  private readonly options: PlayerOptions;
+  private readonly options: OfferedOptions;
 
-  constructor(host: HTMLElement, options: PlayerOptions) {
+  constructor(host: HTMLElement, options: OfferedOptions) {
     this.host = host;
     this.options = options;
   }

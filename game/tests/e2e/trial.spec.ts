@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeInReach } from "./battlePage.ts";
+import { boardCursor, chips, chooseNext, ENEMY_TURN, expectToAim, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeInReach } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { type Box, atRest } from "./atRest.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
@@ -30,7 +30,7 @@ const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > 
 const PERSPECTIVE = 40;
 /** How far the mouse drags the board, and its wheel turns to go nearer, in pixels. */
 const DRAG = 250;
-/** One push of the wheel toward the player, a floor down in a house, in the pixels it reports. */
+/** One push of the wheel toward the player, with Ctrl held a floor up in a house, in the pixels it reports. */
 const WHEEL_PUSH = 100;
 /** How much more of one of red, green and blue than of the others makes a pixel clearly that colour, from 0 to 255; and at least how many pixels of the small board turn green once the free hexes are lit. */
 const CLEARLY = 25;
@@ -462,7 +462,7 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
   }
 });
 
-test("dragging the board moves it, the right button turns it and the wheel with Ctrl goes nearer, as the page says to whoever turns it without, and none of them lets the chosen fighter go", async ({ page }) => {
+test("dragging the board moves it, the right button turns it and the wheel goes nearer, as in the camp, and none of them lets the chosen fighter go", async ({ page }) => {
   await openTrial(page, "&mood=bright");
   const tag = await tagOfMiddle(page);
   const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
@@ -477,20 +477,11 @@ test("dragging the board moves it, the right button turns it and the wheel with 
   await drag("right");
   await expect.poll(async () => apart(await middleOf(tag), moved), DRAWN).toBeGreaterThan(PERSPECTIVE);
   const turned = await whereItStops(page, tag);
-  // While the CPU draws the board a wheel event can be lost, so the wheel turns again until it has been heard.
-  const hint = page.getByTestId("hint");
-  await expect.poll(async () => {
-    await page.mouse.wheel(0, -DRAG);
-    return hint.textContent();
-  }, DRAWN).toContain("Hold Ctrl");
-  expect(apart(await whereItStops(page, tag), turned)).toBeLessThanOrEqual(1);
-  await page.keyboard.down("Control");
+  // While the CPU draws the board a wheel event can be lost, so the wheel turns again until the view has zoomed.
   await expect.poll(async () => {
     await page.mouse.wheel(0, -DRAG);
     return apart(await middleOf(tag), turned);
   }, DRAWN).toBeGreaterThan(1);
-  await page.keyboard.up("Control");
-  await expect(hint).not.toContainText("Hold Ctrl");
   await expect(tag).toHaveCount(1);
   await expectDragToTakeNothing(page, "the battle");
 });
@@ -631,6 +622,11 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(page.getByTestId("lit-fighter")).toHaveClass(/pointed/u, DRAWN);
       const enemy = await expectToLightUp(page, await whereItStops(page, tag));
 
+      // Over them the mouse is no arrow but what they would be attacked with.
+      const arrow = await boardCursor(page);
+      await page.mouse.move(enemy.x, enemy.y);
+      await expectToAim(page, "strike");
+      expect(await boardCursor(page)).not.toBe(arrow);
       await page.mouse.click(enemy.x, enemy.y);
       await expect(page.getByTestId("turn")).not.toHaveText("Paused", DRAWN);
       await expect(battle).toHaveAttribute("data-phase", "fighting", ENEMY_TURN);
@@ -681,14 +677,14 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect.poll(() => brightness(page, HOUSE.front), DRAWN).toBeLessThan(closed * FLOOR_DARKER);
     });
 
-    test("shows any of its floors, by the wheel, by button and by key, and is walked up and down in", async ({ page }) => {
+    test("shows any of its floors, by Ctrl and the wheel, by button and by key, and is walked up and down in", async ({ page }) => {
       await lookAtIt(page);
       const shown = page.getByTestId("storeys").locator('[aria-pressed="true"]');
       const arrow = tagIn(page).getByRole("img", { name: /^On a floor/ });
       // The page is told of the wheel, as an event of its own may be lost while the CPU draws the board.
-      const turnWheel = (deltaY: number) => page.getByTestId("battlefield").dispatchEvent("wheel", { deltaY, cancelable: true });
+      const turnWheel = (deltaY: number) => page.getByTestId("battlefield").dispatchEvent("wheel", { deltaY, ctrlKey: true, cancelable: true });
       await expect(shown).toHaveText("Roofs");
-      for (const [deltaY, floor] of [[WHEEL_PUSH, "Upper floor"], [WHEEL_PUSH, "Ground"], [-WHEEL_PUSH, "Upper floor"], [-WHEEL_PUSH, "Roofs"]] as const) {
+      for (const [deltaY, floor] of [[-WHEEL_PUSH, "Upper floor"], [-WHEEL_PUSH, "Ground"], [WHEEL_PUSH, "Upper floor"], [WHEEL_PUSH, "Roofs"]] as const) {
         await turnWheel(deltaY);
         await expect(shown).toHaveText(floor);
       }
@@ -726,7 +722,7 @@ test.describe("in a small window, which is drawn faster", () => {
       const dearest = signs.nth(prices.indexOf(Math.max(...prices)));
       const { x, y, width, height } = await atRest(dearest);
       // It stands under where the stalk of its sign ends, and the mouse is a hand over the thing itself as over its sign.
-      const cursor = () => page.getByTestId("battlefield").evaluate((board) => getComputedStyle(board).cursor);
+      const cursor = () => boardCursor(page);
       const stalk = await dearest.evaluate((sign) => Number.parseFloat((sign as HTMLElement).style.getPropertyValue("--stalk")));
       await page.mouse.move(HOUSE.beside.x, HOUSE.beside.y);
       await expect.poll(() => page.locator("[data-on-thing]").count()).toBe(0);

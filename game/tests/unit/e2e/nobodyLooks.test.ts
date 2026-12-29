@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { goalSigns } from "../../../src/application/battle/tactics/goalSign";
 import type { TacticalBattle } from "../../../src/application/battle/tactics/tacticalBattle";
-import type { TacticalIntent } from "../../../src/application/battle/tactics/tacticalIntent";
+import type { TacticalIntent } from "../../../src/application/view/battle/tacticalIntent";
 import { composeGame } from "../../../src/composition/composeGame";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import type { BattleReportSource } from "../../../src/domain/ports/battleReportSource";

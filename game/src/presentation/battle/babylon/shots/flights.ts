@@ -1,6 +1,5 @@
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
-import type { BattleFighterId } from "../../../../domain/battle/battleState";
-import type { Board } from "../../../../domain/battle/board";
+import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { Footprint } from "../../../../domain/battle/footprint";
 import { passesWithin } from "../../../../domain/battle/footprint";
 import { heightOf } from "../../../../domain/battle/point";
@@ -25,7 +24,7 @@ const WAKE = { lasts: 0.14, apart: 0.02, width: 0.024, thick: 0.35 } as const;
 
 /** An arrow or a bolt that has left a weapon. Its moments are on the battle's clock, in seconds. */
 export interface Flight {
-  readonly shooterId: BattleFighterId;
+  readonly shooterId: string;
   readonly part: HeldPart;
   /** Where its tail and its head were as it left, and where its head hits. */
   readonly tail: Vector3;
@@ -42,7 +41,7 @@ export interface Flown {
 }
 
 /** What an arrow has to know of the board it flies over. */
-type Ground = Pick<Board, "obstacles" | "floors" | "stairs">;
+type Ground = Pick<BoardPicture, "obstacles" | "floors" | "stairs">;
 const BARE: Ground = { obstacles: [], floors: [], stairs: [] };
 
 /** Something that nobody walks through: the ground it stands on, and from what height to what. */
@@ -80,7 +79,7 @@ export class Flights {
   }
 
   /** A shooter's last missile has gone into its target. */
-  wounded(shooterId: BattleFighterId): void {
+  wounded(shooterId: string): void {
     const last = this.loosed.findLast(({ flight }) => flight.shooterId === shooterId);
     this.loosed = this.loosed.filter((each) => each !== last);
   }

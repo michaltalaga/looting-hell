@@ -10,6 +10,8 @@ How `CLAUDE.md`'s provider model applies to the game. Theme, content and game ru
 
 **Presentation.** Game and rules code never touches Babylon.js. It talks to presentation interfaces for the battle view, the campaign map, the HUD and input. The Babylon 3D battle view and the 2D campaign map are providers of those interfaces.
 
+**What is shown is said apart from how it is drawn** (Michal, 2026-12-28), so that the game could move to another engine or language with what is drawn unchanged. What there is to see is in `game/src/application/view/`: plain models with every word in them, what a player may ask for (intents), and the interfaces of whatever shows it. The presentation knows that folder and a few terms the whole game shares (sums, measures of space, how the content says things look and sound), nothing else; `architecture.test.ts` holds it to that. So a view never reads the game's data and works nothing out of it: what it lacks is a new field of its model, filled in `game/src/application/presenters/`, or in `game/src/application/battle/` for a battle.
+
 **Logic decides, the picture follows.** A battle plays out the same whatever draws it (3D, pixel art or nothing), so the look can be chosen late and changed freely (Michal, 2026-12-24).
 
 - The logic works in its own units (metres, cells, seconds) and gives the view only positions, states and events. The view decides nothing, and hands back only what the player pointed at.

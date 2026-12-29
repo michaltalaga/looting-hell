@@ -1,13 +1,13 @@
 import { Mesh, NullEngine, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { covers } from "../../../../src/domain/battle/footprint";
+import { boardShown } from "../../../../src/application/battle/tactics/picture/boardShown";
+import { hexesOver } from "../../../../src/composition/battlefieldProviders";
 import type { Footprint } from "../../../../src/domain/battle/footprint";
+import { covers } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import { cutAlong } from "../../../../src/presentation/battle/babylon/houseFloors";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
-import { housesOn } from "../../../../src/presentation/battle/standingHouses";
-import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { HOUSE_PROPS, housed, TALL_HOUSE, TALL_HOUSE_PROPS } from "../../support/houses";
 
 const areaOf = (corners: readonly Point[]) => Math.abs(corners.reduce((sum, { x, z }, index) => sum + x * corners[(index + 1) % corners.length]!.z - corners[(index + 1) % corners.length]!.x * z, 0)) / 2;
@@ -51,7 +51,7 @@ describe("the ground under a house", () => {
     const scene = new Scene(engine);
     const boards = new StandardMaterial("boards", scene);
     const look = Object.assign(new FlatSurfaces(scene), { ground: (kind: string) => (kind === "planks" ? boards : null) });
-    slabGround((board) => new HexSpace(board))(scene, look).show(board, props);
+    slabGround(hexesOver)(scene, look).show(boardShown(board, props), props);
     return scene.meshes.filter((mesh): mesh is Mesh => mesh instanceof Mesh && mesh.name.startsWith("cells") && (!material || mesh.material?.name === material)).flatMap((mesh) => {
       const spots = mesh.getVerticesData(VertexBuffer.PositionKind)!;
       const corners = [...mesh.getIndices()!].map((corner) => ({ x: spots[corner * 3]!, z: spots[corner * 3 + 2]! }));
@@ -61,7 +61,7 @@ describe("the ground under a house", () => {
   const total = (triangles: readonly (readonly Point[])[]) => triangles.reduce((sum, corners) => sum + areaOf(corners), 0);
 
   it("is boards, as far as its walls and no farther, with no gap round them", () => {
-    const { floor } = housesOn(housed().board, HOUSE_PROPS)[0]!;
+    const { floor } = housed().shown.houses[0]!;
     const boards = trianglesIn(HOUSE_PROPS, "boards");
     expect(total(boards)).toBeCloseTo(floor.width * floor.depth, 1);
     expect(total(trianglesIn(HOUSE_PROPS))).toBeCloseTo(total(trianglesIn([])), 1);
@@ -69,7 +69,7 @@ describe("the ground under a house", () => {
   });
 
   it("is left as it is where the house has a floor of its own", () => {
-    const { floor } = housesOn(housed().board, HOUSE_PROPS)[0]!;
+    const { floor } = housed().shown.houses[0]!;
     const [right, front] = [floor.width / 2, floor.depth / 2];
     const outline = [{ right, front }, { right: -right, front }, { right: 0, front: -front }];
     const props = HOUSE_PROPS.map((prop) => (prop.house ? { ...prop, house: { ...prop.house, outline } } : prop));
@@ -81,7 +81,7 @@ describe("the ground under a house", () => {
     const tall = housed({}, TALL_HOUSE);
     const [up, down] = tall.board.stairs as [Footprint, Footprint];
     const boards = trianglesIn(TALL_HOUSE_PROPS, "boards", tall);
-    const { floor } = housesOn(tall.board, TALL_HOUSE_PROPS)[0]!;
+    const { floor } = tall.shown.houses[0]!;
     expect(total(boards)).toBeCloseTo(floor.width * floor.depth - down.width * down.depth, 1);
     const middles = boards.map((corners) => ({ x: corners.reduce((sum, { x }) => sum + x, 0) / 3, z: corners.reduce((sum, { z }) => sum + z, 0) / 3 }));
     expect(middles.some((middle) => covers(down, middle))).toBe(false);

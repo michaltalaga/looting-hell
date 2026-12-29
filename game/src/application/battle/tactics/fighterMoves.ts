@@ -8,6 +8,7 @@ import { armsOf, bestStrike, weaponsReaching } from "../../../domain/battle/stri
 import type { Activation, TacticalState } from "../../../domain/battle/tacticalState";
 import { having, stepsWalked } from "../../../domain/battle/tacticalState";
 import { enemiesWithinReach, walksOf, wayTo } from "../../../domain/battle/walks";
+import type { WayShown } from "../../view/battle/boardHighlights";
 import { lengthTold } from "./lengths";
 
 /** An enemy the fighter acting may strike, and what striking it would do. */
@@ -21,13 +22,6 @@ export interface Aim {
 /** The strike with these odds as an aim at this enemy; none where nothing reaches them. */
 export function aimsAt(fighterId: BattleFighterId, odds: StrikeOdds | null | undefined, { tactics, space }: Pick<TacticalKnowledge, "tactics" | "space">): readonly Aim[] {
   return odds ? [{ fighterId, odds, heardFrom: lengthTold(tactics.loudness(odds.weapon), space) }] : [];
-}
-
-/** Where somebody told to go to a spot goes: over these spots, and what is left of the way from there, where it is too far for now. */
-export interface Going {
-  readonly to: Point;
-  readonly route: readonly Point[];
-  readonly beyond: readonly Point[];
 }
 
 /** How far beside the ground they can get to the player may point for the nearest spot of it to be meant, in metres: right at a wall, or at somebody's feet. */
@@ -51,7 +45,7 @@ export class FighterMoves {
   /** The walk each enemy can be struck after who is out of reach yet. */
   private readonly comingUpTo: ReadonlyMap<BattleFighterId, Walk>;
   /** The way last asked for: it is for as long as the mouse rests. */
-  private last: { readonly to: Point; readonly going: Going | null } | null = null;
+  private last: { readonly to: Point; readonly going: WayShown | null } | null = null;
 
   /** `activation` is their turn by then: what they have done in it says what they may still do. */
   constructor(state: TacticalState, fighter: BattleFighter, activation: Activation, knowledge: TacticalKnowledge) {
@@ -78,13 +72,13 @@ export class FighterMoves {
   }
 
   /** Where they have to go first to strike this enemy; null for one they reach as it is, or can't come up to. */
-  comeTo(enemyId: BattleFighterId): Going | null {
+  comeTo(enemyId: BattleFighterId): WayShown | null {
     const walk = this.comingUpTo.get(enemyId);
     return walk ? { to: walk.to, route: walk.route, beyond: [] } : null;
   }
 
   /** Where they go who are told to go to this spot; null where nothing leads there. On cells one can see, a cell out of reach is refused instead. */
-  goingTo(at: Point): Going | null {
+  goingTo(at: Point): WayShown | null {
     const { space } = this.knowledge;
     if (!space.isSeamless) return null;
     const to = space.cellAt(at);
@@ -93,7 +87,7 @@ export class FighterMoves {
     return this.last.going;
   }
 
-  private lookFor(to: Point, at: Point): Going | null {
+  private lookFor(to: Point, at: Point): WayShown | null {
     const walk = this.ways.get(to) ?? this.nearestTo(at);
     if (walk) return { to: walk.to, route: walk.route, beyond: [] };
     const { space } = this.knowledge;

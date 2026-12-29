@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { boardModel } from "../../../src/application/view/boardModel";
-import { campModel } from "../../../src/application/view/campModel";
-import { mapModel } from "../../../src/application/view/mapModel";
-import { musterModel } from "../../../src/application/view/musterModel";
-import type { ActionModel } from "../../../src/application/view/viewModel";
 import type { Command } from "../../../src/application/commands/command";
+import { boardModel } from "../../../src/application/presenters/boardModel";
+import { campModel } from "../../../src/application/presenters/campModel";
+import { mapModel } from "../../../src/application/presenters/mapModel";
+import { musterModel } from "../../../src/application/presenters/musterModel";
+import type { ActionModel } from "../../../src/application/view/viewModel";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import { attempt, context, mustered, newCampaign, refusalOf, updateFighter, withFunds, withLevels } from "../support/fixtures";
 

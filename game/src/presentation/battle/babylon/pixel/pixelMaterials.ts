@@ -1,6 +1,8 @@
-import { Color3, Constants, RawTexture, ShaderMaterial, Texture } from "@babylonjs/core";
 import type { BaseTexture, Scene } from "@babylonjs/core";
-import type { LiquidKind } from "../../../../domain/model/battlefield";
+import { Color3, Constants, RawTexture, ShaderMaterial, Texture } from "@babylonjs/core";
+import type { LiquidKind } from "../../../../domain/model/scenery";
+import { COVERS } from "../groundCover";
+import { WIND } from "../wind/looseCloth";
 import type { LandTexture, PixelLand } from "./pixelLand";
 import { landTexture, LEVEL_LAND } from "./pixelLand";
 import type { PixelLight } from "./pixelLight";
@@ -9,8 +11,6 @@ import type { PixelKind, Tones } from "./pixelShaders";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, PRESSED_FRAGMENT, PRESSED_VERTEX, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
 import { TEXELS_GLSL } from "./pixelTexels";
 import { TILE_SIZE } from "./pixelTile";
-import { COVERS } from "../groundCover";
-import { WIND } from "../wind/looseCloth";
 import { COVER_TILES, PLAIN_SURFACE, SURFACE_ALIASES, SURFACE_TILES } from "./pixelTiles";
 
 /** Texels of a tile to a metre: about as many as the picture has pixels, so a texel is a pixel. */

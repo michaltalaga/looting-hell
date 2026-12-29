@@ -1,16 +1,15 @@
-import { Color3, Matrix, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Mesh, Scene } from "@babylonjs/core";
-import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
-import { isStanding, lyingIn } from "../../../domain/battle/battleState";
+import { Color3, Matrix, Vector3 } from "@babylonjs/core";
+import type { FighterShown } from "../../../application/view/battle/battlePicture";
+import { isStanding } from "../../../application/view/battle/battlePicture";
+import type { BattleMoment } from "../../../application/view/battle/battleToShow";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf, metresBetween } from "../../../domain/battle/point";
 import { riseAt } from "../../../domain/battle/storeys";
-import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
-import { placesOfThings } from "../../../domain/battle/thingsLying";
 import { eased, shareOf } from "../../../domain/shares";
 import type { FighterFigure } from "../fighterFigure";
-import { GROUND_IN_VIEW } from "../storeysInView";
 import { fractionOf } from "../fraction";
+import { GROUND_IN_VIEW } from "../storeysInView";
 import { TURN_SPEED, turnedToward } from "../turning";
 import type { BakedBody, ClipRows } from "./bakedBody";
 import { UNTINTED } from "./bakedBody";
@@ -26,8 +25,8 @@ import type { Fall } from "./falls";
 import { FallenBodies } from "./falls";
 import { ARMS_FULL, CLIPS, clipFor, LOADING, PLAYED, PLAYED_ONCE, RATES, REELING, STEPPED } from "./fighterClips";
 import type { HeldModel } from "./heldModel";
-import type { InstanceBatch } from "./instanceBatch";
 import type { InHand } from "./heldModels";
+import type { InstanceBatch } from "./instanceBatch";
 import { InstanceBatches } from "./instanceBatches";
 import type { ModelLibrary } from "./modelLibrary";
 import { LEVEL, placementOf } from "./placement";
@@ -37,9 +36,9 @@ import type { Loosed } from "./shots/loosed";
 import { mouthOf } from "./shots/loosed";
 import type { Puff } from "./shots/powder";
 import { paceOf, roundLasts, roundRow, standingRound } from "./standing";
+import { Strides, walkRow } from "./stride";
 import { strikeRow } from "./strikeClip";
 import { furthestStep, steppedOn, stepToStrike } from "./strikeStep";
-import { Strides, walkRow } from "./stride";
 import type { Reach } from "./weaponReach";
 
 const FLOATS_PER_POINT = 3;
@@ -110,7 +109,7 @@ export class FighterCrowd {
   private readonly isFar: FarTest;
   private readonly models: CrowdModels;
   private readonly batches = new InstanceBatches();
-  private readonly shown = new Map<BattleFighterId, Shown>();
+  private readonly shown = new Map<string, Shown>();
   private readonly scratch = { place: new Matrix(), product: new Matrix() };
   private readonly strides = new Strides();
   private readonly fallen = new FallenBodies();
@@ -138,15 +137,15 @@ export class FighterCrowd {
   }
 
   /** Draws every fighter in view where the battle has it at this time; models load the first time they are needed. */
-  draw(fighters: readonly BattleFighter[], figureOf: (fighter: BattleFighter) => FighterFigure | null, time: number, { fallen = [], board = BARE, shows = GROUND_IN_VIEW.shows, ...things }: CrowdPlace = {}): void {
+  draw(fighters: readonly FighterShown[], figureOf: (fighter: FighterShown) => FighterFigure | null, time: number, { fallen = fighters.filter((fighter) => !isStanding(fighter)), things = [], board = BARE, shows = GROUND_IN_VIEW.shows }: CrowdPlace = {}): void {
     const elapsed = Math.max(0, time - this.lastTime);
     this.lastTime = time;
     this.left = [];
     this.batches.begin();
-    const present = new Set<BattleFighterId>();
+    const present = new Set<string>();
     const wanted = new Set<FighterFigure>();
-    const ground = { ...board, things: placesOfThings(things) };
-    this.fallen.follow(lyingIn({ fighters, fallen }), (fighter) => this.models.bodyToFall(figureOf(fighter)), ground);
+    const ground = { ...board, things: things.map(({ at }) => at) };
+    this.fallen.follow(fallen, (fighter) => this.models.bodyToFall(figureOf(fighter)), ground);
     this.fallenThings.follow((id) => this.fallen.fallOf(id));
     for (const fighter of fighters) {
       present.add(fighter.id);
@@ -176,7 +175,7 @@ export class FighterCrowd {
     this.models.goOn(inAHurry, this.wanted);
   }
 
-  poseOf(fighterId: BattleFighterId, figure: FighterFigure | null): FighterPose | null {
+  poseOf(fighterId: string, figure: FighterFigure | null): FighterPose | null {
     const shown = this.shown.get(fighterId);
     const body = figure ? this.models.body(figure) : null;
     if (!shown || !figure || !body) return null;
@@ -185,7 +184,7 @@ export class FighterCrowd {
   }
 
   /** Points all over a fighter's flesh and clothes as they were last drawn, on the board; none while they aren't drawn. */
-  pointsOver(fighterId: BattleFighterId, figure: FighterFigure | null): readonly Vector3[] {
+  pointsOver(fighterId: string, figure: FighterFigure | null): readonly Vector3[] {
     const pose = this.poseOf(fighterId, figure);
     if (!pose) return [];
     const { body, row, placement } = pose;
@@ -196,12 +195,12 @@ export class FighterCrowd {
   }
 
   /** Something happened in the battle just now: a fighter whom a blow has wounded reels, unless it falls or has something else to do, or the blow is taken back. */
-  announce(event: TacticalSessionEvent): void {
+  announce(event: BattleMoment): void {
     if (event.type === "wentBack") {
       for (const each of this.shown.values()) each.reels = each.unloaded = false;
       this.flights.clear();
     }
-    if (event.type !== "struck" || event.wounds === 0) return;
+    if (event.type !== "blowLanded" || event.wounds === 0) return;
     this.flights.wounded(event.attackerId);
     const shown = this.shown.get(event.defenderId);
     if (!shown) return;
@@ -290,10 +289,10 @@ export class FighterCrowd {
   }
 
   /** Notes a shot as it leaves the weapon, and lets an arrow or a bolt fly to its target. */
-  private shoot({ id, blow, facing }: BattleFighter, target: BattleFighter | undefined, figureOf: (fighter: BattleFighter) => FighterFigure | null, time: number): void {
+  private shoot({ id, blow, facing }: FighterShown, target: FighterShown | undefined, figureOf: (fighter: FighterShown) => FighterFigure | null, time: number): void {
     const shown = this.shown.get(id);
-    if (!shown || !blow?.shot || time < blow.shot.leavesAt || shown.shotAt === blow.shot.leavesAt) return;
-    const { missile, leavesAt } = blow.shot;
+    if (!shown || !blow?.missile || time < blow.letsGoAt || shown.shotAt === blow.letsGoAt) return;
+    const { missile, letsGoAt: leavesAt } = blow;
     shown.shotAt = leavesAt;
     shown.unloaded = true;
     const way = new Vector3(facing.x, 0, facing.z).normalize();
@@ -338,7 +337,7 @@ export class FighterCrowd {
   }
 
   /** The row a fighter shows now: a strike's by its blow, a walk's or a run's by how far it has got, that of a clip played once by when it started, staying on its last, and one who stands about by how long it has. */
-  private row(shown: Shown, { id, blow }: BattleFighter, { body, rows, reach }: { readonly body: BakedBody; readonly rows: ClipRows; readonly reach: Reach | null }, time: number): number {
+  private row(shown: Shown, { id, blow }: FighterShown, { body, rows, reach }: { readonly body: BakedBody; readonly rows: ClipRows; readonly reach: Reach | null }, time: number): number {
     if (blow && reach) return strikeRow(blow, time, rows, reach);
     if (STEPPED.has(shown.clip)) return walkRow(shown.walked, this.strides.of(body, rows), rows, fractionOf(id));
     const seconds = time - shown.startedAt;
@@ -347,9 +346,9 @@ export class FighterCrowd {
   }
 
   /** How far toward the one it strikes a fighter stands, or back from it, so that what it holds lands there; it is back on its spot by the strike's end. */
-  private strikingStep(shown: Shown, fighter: BattleFighter, reach: Reach, row: number, { timeLeft, elapsed }: { readonly timeLeft: number; readonly elapsed: number }): number {
+  private strikingStep(shown: Shown, fighter: FighterShown, reach: Reach, row: number, { timeLeft, elapsed }: { readonly timeLeft: number; readonly elapsed: number }): number {
     const distance = Math.hypot(fighter.facing.x, fighter.facing.z);
-    const smooth = steppedOn(shown.step, stepToStrike(distance, reach.furthest, fighter.blow?.shot !== undefined), timeLeft, elapsed);
+    const smooth = steppedOn(shown.step, stepToStrike(distance, reach.furthest, fighter.blow?.missile != null), timeLeft, elapsed);
     // However long a weapon is and however soon it swings, it never comes out behind the target.
     return Math.min(smooth, furthestStep(distance, reach.byRow[row] ?? 0));
   }

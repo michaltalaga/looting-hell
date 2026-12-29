@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
+import type { LookChoice } from "../../../../src/application/view/offeredOptions";
 import { StylePicker } from "../../../../src/presentation/battle/stylePicker";
-import type { LookChoice } from "../../../../src/application/options/gameLook";
 
 const STYLES: LookChoice[] = [
   { id: "as-made", name: "As made", picture: null },

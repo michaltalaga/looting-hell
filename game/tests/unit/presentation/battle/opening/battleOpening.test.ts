@@ -8,10 +8,10 @@ import { LANDED } from "../../../../../src/presentation/battle/opening/openingFl
 import type { OpeningMoment } from "../../../../../src/presentation/battle/opening/openingTimeline";
 import { FIELD_SECONDS } from "../../../../../src/presentation/battle/opening/openingTimeline";
 import { openingOnBand } from "../../../../../src/presentation/battle/tactics/openingView";
-import { boardOf } from "../../../support/battleFixtures";
+import { shownBoard } from "../../../support/battleShown";
 import { ManualFrames, stubCanvases } from "../../title/titleTestKit";
 
-const board = boardOf();
+const board = shownBoard();
 const landing = openingOnBand(1280, 800)(board);
 const ASPECT = 1.6;
 const STEP = 0.1;

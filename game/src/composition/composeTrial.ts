@@ -1,4 +1,4 @@
-import type { TacticalView } from "../application/battle/tactics/tacticalView";
+import type { TacticalView } from "../application/view/battle/tacticalView";
 import type { Pace } from "../domain/battle/pace";
 import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
 import type { TerrainType } from "../domain/model/battlefield";

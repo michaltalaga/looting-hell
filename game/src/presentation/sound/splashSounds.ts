@@ -1,4 +1,4 @@
-import type { SoundPlayer } from "../../application/sound/soundPlayer";
+import type { SoundPlayer } from "../../application/view/soundPlayer";
 import type { SoundTheme } from "../../domain/model/sound";
 import type { RandomSource } from "../../domain/ports/randomSource";
 import { rollBetween } from "../../domain/ports/randomSource";

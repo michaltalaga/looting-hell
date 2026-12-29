@@ -3,11 +3,11 @@ import type { FundsReason } from "../../domain/model/campaign";
 import { findRecruit } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
 import { warbandTypeOf } from "../campaignContext";
-import { counted, duration, improvementName, money, plural, signedMoney } from "../view/words";
+import { counted, duration, improvementName, money, plural, signedMoney } from "../presenters/words";
+import type { DeedsRowModel, StatisticsPartModel, StatisticsSheetModel } from "../view/statisticsViewModel";
 import { fallenIn } from "./battleSheet";
 import type { CampaignStatistics, FighterStatistics, Purchases } from "./campaignStatistics";
 import { allDeeds, BETWEEN, blowTallies, championAmong, dealtBy, didIn, ranked } from "./deedsModel";
-import type { DeedsRowModel, StatisticsPartModel, StatisticsSheetModel } from "./statisticsViewModel";
 
 const NOTHING = "—";
 const REASONS: Readonly<Record<FundsReason, string>> = {

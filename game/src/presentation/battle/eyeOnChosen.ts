@@ -1,4 +1,4 @@
-import type { BattleFighter } from "../../domain/battle/battleState";
+import type { FighterShown } from "../../application/view/battle/battlePicture";
 import { heightOf } from "../../domain/battle/point";
 import type { Sight } from "./boardSight";
 import type { BoardStage } from "./boardStage";
@@ -28,15 +28,15 @@ interface Glide {
 export class EyeOnChosen {
   private chosen: string | null = null;
   private glide: Glide | null = null;
-  private asked: BattleFighter | null = null;
+  private asked: FighterShown | null = null;
 
   /** Goes to this fighter in the next frame, wherever they are in the picture. */
-  goTo(fighter: BattleFighter): void {
+  goTo(fighter: FighterShown): void {
     this.asked = fighter;
   }
 
   /** One frame: `chosen` are those to look at now. Those chosen before the board is first seen leave the view it opens with. */
-  frame(seconds: number, stage: BoardStage, chosen: readonly BattleFighter[], picture: Picture): void {
+  frame(seconds: number, stage: BoardStage, chosen: readonly FighterShown[], picture: Picture): void {
     const { sight } = stage;
     const key = chosen.map(({ id }) => id).join(" ");
     const isNew = this.chosen !== null && key !== this.chosen;
@@ -63,7 +63,7 @@ export class EyeOnChosen {
   }
 }
 
-function isWellInView(stage: BoardStage, { aim, metresHigh }: Sight, fighters: readonly BattleFighter[], { width, height, clear }: Picture): boolean {
+function isWellInView(stage: BoardStage, { aim, metresHigh }: Sight, fighters: readonly FighterShown[], { width, height, clear }: Picture): boolean {
   const { left, top, right, bottom } = clear();
   const within = (place: number, from: number, to: number) => Math.min(place - from, to - place) > (to - from) * EDGE_SHARE;
   const isNear = fighters.every(({ at }) => Math.hypot(at.x - aim.x, at.z - aim.z) < metresHigh);
@@ -71,7 +71,7 @@ function isWellInView(stage: BoardStage, { aim, metresHigh }: Sight, fighters: r
 }
 
 /** The sight moved to where these stand, no nearer than it was and as far off as it takes for all of them, heads too, to be well in view, in the middle of what is clear. */
-function showing(fighters: readonly BattleFighter[], sight: Sight, picture: Picture): Sight {
+function showing(fighters: readonly FighterShown[], sight: Sight, picture: Picture): Sight {
   const clear = picture.clear();
   const [clearWidth, clearHeight] = [clear.right - clear.left, clear.bottom - clear.top];
   const [sin, cos] = [Math.sin(sight.yaw), Math.cos(sight.yaw)];

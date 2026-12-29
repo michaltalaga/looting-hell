@@ -5,7 +5,7 @@ import { blankPicture, drawn } from "../../../../admin/lootingHell/uiKit/picture
 import type { Picture, Rgba } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import type { PictureFiles } from "../../../../admin/lootingHell/uiKit/pictureFiles.ts";
 import { DRAW_MODEL, drawPrompt, drawSeed, drawStep, drawnSize } from "../../../../admin/lootingHell/uiKit/steps/drawStep.ts";
-import { ARROW, BUTTON, HAND, SEAL, SHEET, STYLE, workOf } from "./support.ts";
+import { ARROW, BUTTON, CROSSHAIR, HAND, SEAL, SHEET, STYLE, SWORD, workOf } from "./support.ts";
 
 const BLACK: Rgba = [0, 0, 0, 255];
 const WHITE: Rgba = [255, 255, 255, 255];
@@ -56,6 +56,13 @@ describe("drawing a piece", () => {
     expect(new Set(ai.asked.map(({ key }) => key)).size).toBe(2);
   });
 
+  it("looks for what is laid round things beside its empty middle, and takes a pale one at once", async () => {
+    const ring = drawn(200, 200, (x, y) => (Math.abs(Math.hypot(x - 100, y - 100) - 60) < 10 ? [200, 190, 160, 255] : BLACK));
+    const ai = new FakeAi([ring]);
+    expect(normalOf(await run(ai, CROSSHAIR))).toBe(ring);
+    expect(ai.asked).toHaveLength(1);
+  });
+
   it("keeps the drawing that stands out most when none does well", async () => {
     const better = pieceOn(BLACK, [30, 30, 30, 255]);
     expect(normalOf(await run(new FakeAi([better, blankPicture(40, 40, WHITE)])))).toBe(better);
@@ -102,6 +109,10 @@ describe("drawing a piece", () => {
     const ai = new FakeAi([strip, strip]);
     for (const component of dyed) await run(ai, component);
     expect(ai.asked[1]).toEqual(ai.asked[0]);
+  });
+
+  it("draws each of what points at things by itself, though two light up in one colour", () => {
+    expect(drawSeed(workOf(SWORD))).not.toBe(drawSeed(workOf(CROSSHAIR)));
   });
 
   it("draws at about a million pixels, in the piece's shape with ground all round it", () => {

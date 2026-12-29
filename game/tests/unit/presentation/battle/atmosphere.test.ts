@@ -1,16 +1,17 @@
 import { ArcRotateCamera, Color3, Color4, DirectionalLight, Mesh, NullEngine, ParticleSystem, PointLight, Scene, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { hexesOver } from "../../../../src/composition/battlefieldProviders";
 import type { Glow } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { HELL_DUSK, HellAtmosphere } from "../../../../src/presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { applyLook } from "../../../../src/presentation/battle/babylon/atmosphere/particleLook";
 import { gradePicture, GRIM_GRADE } from "../../../../src/presentation/battle/babylon/atmosphere/pictureGrading";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
-import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
-import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { boardOf, propOf } from "../../support/battleFixtures";
+import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
+import { propOf } from "../../support/battleFixtures";
+import { shownBoard } from "../../support/battleShown";
 
 let engine: NullEngine;
 let scene: Scene;
@@ -28,7 +29,7 @@ beforeEach(() => {
 
 afterEach(() => engine.dispose());
 
-const BOARD = boardOf({ width: 30, depth: 20 });
+const BOARD = shownBoard({ width: 30, depth: 20 });
 
 function glow(propId: string, x: number, width: number, light: PointLight | null): Glow {
   return { propId, at: new Vector3(x, 1, 5), width, colour: new Color3(1, 0.5, 0.2), light };
@@ -232,21 +233,21 @@ describe("the board's glows", () => {
   it("tells where each glowing piece's fire burns, the widest first lit by real lights, the rest left dark", async () => {
     const lantern = propOf("lantern", { width: 0.4, height: 3 }, { kind: "light", glow: "#ffaa33", fires: [{ right: 0, front: 0, height: 2.7, width: 0.3 }] });
     const brazier = propOf("brazier", { width: 0.7, height: 1 }, { kind: "light", glow: "#ff5522", fires: [{ right: 0, front: 0, height: 0.9, width: 0.7 }] });
-    const board = boardOf({
+    const board = shownBoard({
       pieces: [
         ...Array.from({ length: 8 }, (_, index) => ({ propId: "lantern", at: { x: 1 + index * 2, z: 6 }, turn: 0 as const })),
         { propId: "brazier", at: { x: 10, z: 12 }, turn: 0 },
       ],
     });
     const surfaces = new FlatSurfaces(scene);
-    const view = new BoardView(scene, slabGround((shown) => new HexSpace(shown))(scene, surfaces), surfaces, new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null);
+    const view = new BoardView(scene, slabGround(hexesOver)(scene, surfaces), surfaces, new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null);
     await view.show({ board, props: [lantern, brazier] });
     expect(view.glows).toHaveLength(9);
     expect(view.glows[0]?.propId).toBe("brazier");
     expect(view.glows[0]?.light).not.toBeNull();
     expect(view.glows[0]?.at.y).toBeLessThan(1);
     expect(view.glows.filter((glow) => glow.light === null).length).toBeGreaterThan(0);
-    await view.show({ board: boardOf(), props: [lantern, brazier] });
+    await view.show({ board: shownBoard(), props: [lantern, brazier] });
     expect(view.glows).toHaveLength(0);
   });
 });

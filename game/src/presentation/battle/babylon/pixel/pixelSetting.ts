@@ -1,8 +1,7 @@
 import type { Mesh, Scene, Vector3 } from "@babylonjs/core";
-import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalHighlights";
-import type { Board } from "../../../../domain/battle/board";
-import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
-import type { PropDefinition } from "../../../../domain/model/battlefield";
+import type { BoardHighlights } from "../../../../application/view/battle/boardHighlights";
+import type { BoardCells, BoardPicture } from "../../../../application/view/battle/boardPicture";
+import type { PropLook } from "../../../../domain/model/scenery";
 import type { StoreysInView } from "../../storeysInView";
 import type { PixelBeyond } from "./pixelBeyond";
 import type { PixelCamera } from "./pixelCamera";
@@ -14,11 +13,11 @@ export interface PixelBoardGround {
   /** What of it is in the picture now. */
   readonly drawn: readonly Mesh[];
   /** Draws this board's ground, for a battle in this space, in place of the one before. */
-  show(board: Board, space: GridSpace, props: readonly PropDefinition[]): void;
+  show(board: BoardPicture, space: BoardCells, props: readonly PropLook[]): void;
   /** Shows the storey in view. Says whether there are other meshes for it than before. */
-  follow(space: GridSpace, storeys: StoreysInView): boolean;
+  follow(space: BoardCells, storeys: StoreysInView): boolean;
   /** Lights these cells, and puts out the rest; shows the grid's lines, or not. */
-  light(highlights: TacticalHighlights): void;
+  light(highlights: BoardHighlights): void;
   dispose(): void;
 }
 
@@ -28,7 +27,7 @@ export interface PixelBoardFires {
   /** What the fires, and whatever else shines, light round them. */
   readonly lamps: readonly PixelLamp[];
   /** Lights this board's glowing props in place of those before. */
-  show(board: Board, props: readonly PropDefinition[]): void;
+  show(board: BoardPicture, props: readonly PropLook[]): void;
   /** Turns those in view to the viewer. */
   draw(camera: PixelCamera, shows: (at: Vector3) => boolean): void;
   dispose(): void;

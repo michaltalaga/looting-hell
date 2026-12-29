@@ -1,5 +1,3 @@
-import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
-import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import { el } from "../../dom/elements";
 import { fontReady, pageFont } from "../../dom/fonts/pageFont";
 import type { BoardStage } from "../boardStage";
@@ -13,6 +11,8 @@ import { broughtInto } from "./blowPlace";
 import { WORDS_WEIGHT } from "./edgedWords";
 import { missWord } from "./missWord";
 import "./blowMarks.css";
+import type { FighterShown } from "../../../application/view/battle/battlePicture";
+import type { BattleMoment } from "../../../application/view/battle/battleToShow";
 
 /** How much smaller and larger a mark may be than it is drawn for: far off it must still be read, and from near it mustn't fill the picture. */
 const SCALES = { least: 0.7, most: 1.2 } as const;
@@ -23,8 +23,8 @@ const FONT = "--print";
 
 /** A blow that has landed, not shown yet: whoever fell by it is told of right after it. */
 interface Landed {
-  readonly attackerId: BattleFighterId;
-  readonly defenderId: BattleFighterId;
+  readonly attackerId: string;
+  readonly defenderId: string;
   readonly wounds: number;
   isHard: boolean;
 }
@@ -35,7 +35,7 @@ interface Mark {
   readonly picture: BlowPicture;
   /** What of it has to be in sight, in the page's pixels round where it landed. */
   readonly reads: CanvasBox;
-  hurt: BattleFighter;
+  hurt: FighterShown;
   seconds: number;
 }
 
@@ -45,10 +45,10 @@ export interface BoardSeen {
   readonly width: number;
   readonly height: number;
   /** Those the player sees. */
-  readonly fighters: readonly BattleFighter[];
+  readonly fighters: readonly FighterShown[];
   /** The part of the picture that no panel lies over. */
   readonly clear: () => CanvasBox;
-  readonly spillsOf: (fighter: BattleFighter) => Spillage;
+  readonly spillsOf: (fighter: FighterShown) => Spillage;
 }
 
 /**
@@ -72,9 +72,9 @@ export class BlowMarks {
     this.clear();
   }
 
-  hear(event: TacticalSessionEvent): void {
+  hear(event: BattleMoment): void {
     if (event.type === "wentBack") this.clear();
-    if (event.type === "strikeRolled") this.landed.push({ ...event, isHard: event.criticals > 0 });
+    if (event.type === "blowLanded") this.landed.push({ ...event, isHard: event.isCritical });
     if (event.type === "fighterDown") { for (const blow of this.landed) if (blow.defenderId === event.fighterId) blow.isHard = true; }
   }
 
@@ -124,7 +124,7 @@ export class BlowMarks {
   }
 }
 
-function spotOf(fighter: BattleFighter, { stage, width, height }: BoardSeen, part: "head" | "chest"): { readonly x: number; readonly y: number } {
+function spotOf(fighter: FighterShown, { stage, width, height }: BoardSeen, part: "head" | "chest"): { readonly x: number; readonly y: number } {
   const [spot] = stage.screenSpots([fighter], width, height, part);
   if (!spot) throw new Error(`${fighter.id} is nowhere in the picture`);
   return spot;

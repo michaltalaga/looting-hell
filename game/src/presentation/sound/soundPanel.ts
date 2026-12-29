@@ -1,5 +1,5 @@
-import type { SoundLevels, SoundOptions, VolumeId } from "../../application/sound/soundOptions";
-import { LOUDEST } from "../../application/sound/soundOptions";
+import type { SoundLevels, SoundSetting, VolumeId } from "../../application/view/soundSetting";
+import { LOUDEST } from "../../application/view/soundSetting";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { el } from "../dom/elements";
 import { InkCheckbox } from "../dom/inkCheckbox";
@@ -19,7 +19,7 @@ export class SoundPanel {
   private readonly quiet: InkCheckbox;
   private readonly stopListening: Unsubscribe;
 
-  constructor(options: SoundOptions) {
+  constructor(options: SoundSetting) {
     for (const { id, slider: { input } } of this.rows) input.addEventListener("input", () => options.change({ [id]: Number(input.value) }));
     this.quiet = new InkCheckbox((quietInBackground) => options.change({ quietInBackground }));
     this.element = el(

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
+import type { CampaignContext } from "../../../../src/application/campaignContext";
 import { GamesController } from "../../../../src/application/games/gamesController";
 import { GUEST_NOTE, UNREACHABLE } from "../../../../src/application/games/gamesModel";
-import type { GamesIntent, GamesScreenModel, GamesView, GamesViewModel } from "../../../../src/application/games/gamesView";
-import type { CampaignContext } from "../../../../src/application/campaignContext";
+import { campaignTime } from "../../../../src/application/presenters/words";
+import type { GamesIntent, GamesScreenModel, GamesView, GamesViewModel } from "../../../../src/application/view/gamesView";
 import type { BandStart } from "../../../../src/domain/rules/bandStart";
 import { BAND_STARTS, LEADER_ONLY, READY_BAND } from "../../../../src/rules/starts/bandStarts";
 import { DIVINE } from "../../../../src/themes/divine/divineTheme";
-import { campaignTime } from "../../../../src/application/view/words";
+import { context, newCampaign, RecordingNavigator, run, withFunds } from "../../support/fixtures";
 import { MemoryGameLibrary } from "../../support/memoryGameLibrary";
-import { RecordingNavigator, context, newCampaign, run, withFunds } from "../../support/fixtures";
 
 class FakeView implements GamesView {
   readonly models: GamesViewModel[] = [];

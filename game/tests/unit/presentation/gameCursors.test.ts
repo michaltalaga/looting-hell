@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const GAME = resolve(import.meta.dirname, "../../..");
-/** What a style may ask for: one of the game's own, with the system's where neither is set, or whatever is round it. */
-const OWN = /^(?:var\(--cursor(?:-lit|-hand)?, [a-z-]+\)(?: !important)?|inherit)$/;
+/** What a style may ask for: one of the game's own, with the system's where none is set, or whatever is round it. */
+const OWN = /^(?:var\(--cursor(?:-lit|-hand|-strike|-shoot)?, [a-z-]+\)(?: !important)?|inherit)$/;
 
 const read = (file: string) => readFileSync(resolve(GAME, file), "utf8");
 const files = (pattern: string) => globSync(pattern, { cwd: GAME }).map((file) => file.replaceAll("\\", "/"));

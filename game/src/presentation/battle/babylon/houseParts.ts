@@ -1,15 +1,12 @@
 import { Matrix } from "@babylonjs/core";
-import { isStanding } from "../../../domain/battle/battleState";
-import type { DoorId } from "../../../domain/battle/board";
-import type { Door } from "../../../domain/battle/doors";
-import { isDoorOpen } from "../../../domain/battle/doors";
+import { isStanding } from "../../../application/view/battle/battlePicture";
+import type { DoorShown, HouseShown } from "../../../application/view/battle/boardPicture";
 import { covers, distanceTo, seenFrom, spotOf } from "../../../domain/battle/footprint";
 import { atHeight } from "../../../domain/battle/point";
 import type { Level } from "../../../domain/battle/storeys";
 import { floorHeight } from "../../../domain/battle/storeys";
-import type { HouseStorey, PropDefinition } from "../../../domain/model/battlefield";
+import type { PropLook, StoreyLook } from "../../../domain/model/scenery";
 import { eased } from "../../../domain/shares";
-import type { StandingHouse } from "../standingHouses";
 import type { HousePick, HungLeaf, OnPage, PageSpot, Roof } from "./housePicks";
 import { isLeafAt, isRoofAt, spotUnder } from "./housePicks";
 import type { BoardSeen, MovingParts } from "./movingParts";
@@ -29,7 +26,7 @@ const NEXT_ROOM = 0.6;
 
 /** A door's leaf: how far open it is, from 0 to 1, and which way it swings: 1 into the house, -1 out of it. */
 interface Leaf {
-  readonly door: Door;
+  readonly door: DoorShown;
   readonly top: Top;
   /** Whether it hangs between two rooms, where nobody sees it from outside. */
   readonly isInside: boolean;
@@ -42,7 +39,7 @@ interface Leaf {
 
 /** A house without the walls of its ground floor, which stand there always: its other storeys, and the top, its roof with the upper part of its walls. */
 interface Top {
-  readonly house: StandingHouse;
+  readonly house: HouseShown;
   readonly roof: Roof;
   /** The highest storey shown while the house is open, down to which all over it is off; null while it is shown whole. */
   openTo: Level | null;
@@ -55,39 +52,39 @@ export class HouseParts implements MovingParts {
   /** Nothing has been shown yet: doors that stand open have stood so before. */
   private isNew = true;
 
-  constructor(houses: readonly StandingHouse[], props: readonly PropDefinition[]) {
+  constructor(houses: readonly HouseShown[], props: readonly PropLook[]) {
     const sizeOf = (propId: string) => props.find(({ id }) => id === propId)?.size;
     this.tops = houses.map((house) => {
       const foot = sizeOf(house.piece.propId)?.height ?? 0;
       const eaves = Math.max(foot, ...upperStoreys(house).map(({ prop }) => sizeOf(prop)?.height ?? 0));
-      const { height: ridge, ...sides } = sizeOf(house.house.top) ?? { ...house.floor, height: eaves };
+      const { height: ridge, ...sides } = sizeOf(house.look.top) ?? { ...house.floor, height: eaves };
       return { house, roof: { ground: { ...house.floor, ...sides }, foot, eaves, ridge }, openTo: null };
     });
     this.leaves = this.tops.flatMap((top) => {
-      const { house: { door: propId }, doors } = top.house;
+      const { look: { door: propId }, doors } = top.house;
       const size = sizeOf(propId);
       return doors.map((door): Leaf => ({ door, top, propId, isInside: isBetweenRooms(door, top.house), width: size?.width ?? door.ground.width, height: size?.height ?? 0, open: 0, way: 1 }));
     });
   }
 
   get propIds(): readonly string[] {
-    return [...new Set([...this.tops.flatMap(({ house: { house } }) => [house.top, ...storeysIn(house).map(({ prop }) => prop)]), ...this.leaves.map(({ propId }) => propId)])];
+    return [...new Set([...this.tops.flatMap(({ house: { look } }) => [look.top, ...storeysIn(look).map(({ prop }) => prop)]), ...this.leaves.map(({ propId }) => propId)])];
   }
 
   get cellarIds(): readonly string[] {
-    return this.tops.flatMap(({ house }) => storeysIn(house.house).filter(isCellar).map(({ prop }) => prop));
+    return this.tops.flatMap(({ house }) => storeysIn(house.look).filter(isCellar).map(({ prop }) => prop));
   }
 
   placesOf(propId: string): readonly Matrix[] {
     return [
-      ...this.tops.filter(({ house }) => house.house.top === propId).map(({ house, openTo }) => (openTo === null ? pieceMatrix(house.piece) : GONE)),
-      ...this.tops.flatMap((top) => storeysIn(top.house.house).filter(({ prop }) => prop === propId).map((storey) => (isShown(storey, top) ? placeOfStorey(storey, top.house) : GONE))),
+      ...this.tops.filter(({ house }) => house.look.top === propId).map(({ house, openTo }) => (openTo === null ? pieceMatrix(house.piece) : GONE)),
+      ...this.tops.flatMap((top) => storeysIn(top.house.look).filter(({ prop }) => prop === propId).map((storey) => (isShown(storey, top) ? placeOfStorey(storey, top.house) : GONE))),
       ...this.leaves.filter((leaf) => leaf.propId === propId).map(placeOf),
     ];
   }
 
-  follow({ state, looksInside, storeys }: BoardSeen, seconds: number): boolean {
-    const standing = state.fighters.filter(isStanding);
+  follow({ field, looksInside, storeys }: BoardSeen, seconds: number): boolean {
+    const standing = field.fighters.filter(isStanding);
     let moved = this.isNew;
     for (const top of this.tops) {
       const openTo = storeys.openTo(top.house.floor) ?? (looksInside ? 0 : null);
@@ -95,7 +92,7 @@ export class HouseParts implements MovingParts {
       top.openTo = openTo;
     }
     for (const leaf of this.leaves) {
-      const bound = isDoorOpen(state, leaf.door) ? 1 : 0;
+      const bound = field.openDoors.includes(leaf.door.id) ? 1 : 0;
       if (leaf.open === bound) continue;
       const { ground } = leaf.door;
       const opener = leaf.open === 0 && standing.filter(({ at }) => distanceTo(ground, at) < AT_HAND).toSorted((one, other) => distanceTo(ground, one.at) - distanceTo(ground, other.at))[0];
@@ -117,26 +114,26 @@ export class HouseParts implements MovingParts {
   }
 
   /** The door whose leaf is there. */
-  private doorAt(spot: PageSpot, onPage: OnPage): DoorId | null {
+  private doorAt(spot: PageSpot, onPage: OnPage): string | null {
     return this.leaves.find((leaf) => isLeafAt({ ...leaf, place: placeOf(leaf), seenFrom: sidesSeen(leaf) }, spot, onPage))?.door.id ?? null;
   }
 }
 
-const storeysIn = ({ storeys = [] }: StandingHouse["house"]): readonly HouseStorey[] => storeys;
-const isCellar = ({ level }: HouseStorey): boolean => level < 0;
-const upperStoreys = ({ house }: StandingHouse): readonly HouseStorey[] => storeysIn(house).filter((storey) => !isCellar(storey));
+const storeysIn = ({ storeys = [] }: HouseShown["look"]): readonly StoreyLook[] => storeys;
+const isCellar = ({ level }: StoreyLook): boolean => level < 0;
+const upperStoreys = ({ look }: HouseShown): readonly StoreyLook[] => storeysIn(look).filter((storey) => !isCellar(storey));
 
 /** Upper storeys are there until the house is open to one under them; the cellar only while one can look down into it. */
-function isShown(storey: HouseStorey, { openTo }: Top): boolean {
+function isShown(storey: StoreyLook, { openTo }: Top): boolean {
   return isCellar(storey) ? openTo !== null && openTo <= 0 : openTo === null || storey.level <= openTo;
 }
 
 /** A cellar's model stands on its own floor, the others on the ground, as the house does. */
-function placeOfStorey(storey: HouseStorey, { piece }: StandingHouse): Matrix {
+function placeOfStorey(storey: StoreyLook, { piece }: HouseShown): Matrix {
   return pieceMatrix(isCellar(storey) ? { ...piece, at: atHeight(piece.at, floorHeight(storey.level)) } : piece);
 }
 
-function isBetweenRooms({ ground }: Door, { floor }: StandingHouse): boolean {
+function isBetweenRooms({ ground }: DoorShown, { floor }: HouseShown): boolean {
   return [NEXT_ROOM, -NEXT_ROOM].every((ahead) => covers(floor, spotOf(ground, 0, ahead)));
 }
 

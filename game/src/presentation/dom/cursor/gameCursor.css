@@ -1,6 +1,7 @@
 /*
  * The game's own cursor (`gameCursor.ts`), on every page of it. A style never names one of the system's: it asks for `--cursor`,
- * for `--cursor-lit` over whatever a click does something to, or for `--cursor-hand` over a thing of the game's world that somebody can use or take, with the system's as what is shown where neither is set, as in the editor.
+ * for `--cursor-lit` over whatever a click does something to, for `--cursor-hand` over a thing of the game's world that somebody can use or take, or for
+ * `--cursor-strike` or `--cursor-shoot` over an enemy whom a click attacks, by hand or from afar, with the system's as what is shown where none is set, as in the editor.
  */
 :root {
   cursor: var(--cursor, default);

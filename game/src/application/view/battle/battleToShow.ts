@@ -1,0 +1,69 @@
+import type { Point } from "../../../domain/battle/point";
+import type { Unsubscribe } from "../../../domain/ports/eventBus";
+import type { BattlePicture, FighterShown } from "./battlePicture";
+import type { BoardHighlights } from "./boardHighlights";
+import type { BoardIntent, TacticalIntent } from "./tacticalIntent";
+
+/** An enemy the player may strike now, with what is said of that over them. */
+export interface AimShown {
+  readonly fighterId: string;
+  /** The chance that each attack hits, such as "67%". */
+  readonly chance: string;
+  /** All there is to know of the strike, in a line. */
+  readonly details: string;
+}
+
+/** What comes of where the player points without clicking. */
+export interface PointedAt {
+  readonly highlights: BoardHighlights;
+  readonly aims: readonly AimShown[];
+  /** Whoever in sight stands there, friend or enemy. */
+  readonly fighter: FighterShown | null;
+  /** What lies there to be taken, by the id of its sign. */
+  readonly findId: string | null;
+  /** Whether it is a thing the player's fighters can do something with, such as a door. */
+  readonly isThing: boolean;
+}
+
+/** Everybody and everything that may come into sight in a battle, enemies nobody has seen yet too: only for whatever draws them to be ready, never to be shown. */
+export interface BattleCast {
+  /** Everybody, as they are now and as they may be seen to carry things later. */
+  readonly fighters: readonly FighterShown[];
+  /** The props of all that may lie about to be taken up, one for each thing. */
+  readonly things: readonly string[];
+}
+
+/** Something that happens in a battle and is shown as it does. */
+export type BattleMoment =
+  | { readonly type: "fightBegan" }
+  /** Nobody who knows of the player's fighters is left standing, and they walk about freely again; `isFieldClear`: nobody of the enemy is left at all. */
+  | { readonly type: "fightEnded"; readonly isFieldClear: boolean }
+  /** A blow has reached whoever it was struck at: with this many wounds, none where it missed. */
+  | { readonly type: "blowLanded"; readonly attackerId: string; readonly defenderId: string; readonly wounds: number; readonly isCritical: boolean }
+  /** A fighter fell here. */
+  | { readonly type: "fighterDown"; readonly fighterId: string; readonly at: Point }
+  /** Somebody got away here with what they had come for. */
+  | { readonly type: "gotAway"; readonly at: Point }
+  | { readonly type: "retreated" }
+  | { readonly type: "battleWon" }
+  /** The battle is back at an earlier moment. */
+  | { readonly type: "wentBack" };
+
+/**
+ * A battle for whatever shows it, frame by frame, and what it is told of the player's doings on the board. What the
+ * battle says in words and offers in buttons comes by itself, as a model for the `TacticalView`.
+ */
+export interface BattleToShow {
+  /** The battle as it is now. */
+  readonly picture: BattlePicture;
+  readonly cast: BattleCast;
+  /** Has the battle go on for the time since the last frame. */
+  goOn(seconds: number): void;
+  /** What comes of the player pointing at this, or at nothing, without clicking. */
+  pointAt(considered: BoardIntent | null): PointedAt;
+  /** Shows which cells can be walked on and which are closed, until told to stop. */
+  lookOverGround(looking: boolean): void;
+  handle(intent: TacticalIntent): void;
+  /** Tells of what happens in it from now on, until unsubscribed. */
+  listen(listener: (moment: BattleMoment) => void): Unsubscribe;
+}

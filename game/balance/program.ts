@@ -1,7 +1,9 @@
 // The simulator's program: asked for a study, it prints it; started as a thread, it plays what it is sent. `run.ts` starts it.
 
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { isMainThread } from "node:worker_threads";
+import { threadsFor } from "./crew/crew.ts";
 import { crewOnThreads, playWhatIsSent } from "./crew/threads.ts";
 import { lootingHellWorld } from "./lootingHellWorld.ts";
 import { battlesInFile } from "./memory/battlesInFile.ts";
@@ -24,7 +26,7 @@ async function main(): Promise<void> {
     console.log(USAGE);
     return;
   }
-  const crew = crewOnThreads(new URL(import.meta.url));
+  const crew = crewOnThreads(new URL(import.meta.url), options.threads ?? threadsFor(availableParallelism()));
   let said = Date.now();
   try {
     const text = await answer(crew, lootingHellWorld, options, (what, done, all) => {

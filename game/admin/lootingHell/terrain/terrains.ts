@@ -1,10 +1,10 @@
 import type { LayoutName, PlacementName } from "../../../src/composition/battlefieldProviders.ts";
+import type { Soil } from "../../../src/domain/model/scenery.ts";
 import { uniqueId } from "../../editor/ids.ts";
 import { idOf } from "../../editor/json.ts";
 import type { Collection, RecordSchema } from "../../editor/schema.ts";
-import { PLACE_SOUND } from "../sounds/sounds.ts";
 import { optionsOf } from "../../editor/schema.ts";
-import type { Soil } from "../../../src/domain/model/battlefield.ts";
+import { PLACE_SOUND } from "../sounds/sounds.ts";
 
 /** How a terrain's generator lays out a battlefield. Each is a generator of its own in the game. */
 export const LAYOUTS = optionsOf<LayoutName>({ open: "Open ground", street: "Street with houses", square: "Town square", cave: "Cave" });

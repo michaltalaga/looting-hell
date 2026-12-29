@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
 import { encounterOf, previewMuster } from "../../../src/application/queries";
+import type { TacticalViewModel } from "../../../src/application/view/battle/tacticalViewModel";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { covers } from "../../../src/domain/battle/footprint";

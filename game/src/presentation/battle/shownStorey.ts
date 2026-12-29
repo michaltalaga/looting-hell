@@ -1,5 +1,5 @@
-import type { BattleFighter, BattleFighterId } from "../../domain/battle/battleState";
-import { isStanding } from "../../domain/battle/battleState";
+import type { FighterShown } from "../../application/view/battle/battlePicture";
+import { isStanding } from "../../application/view/battle/battlePicture";
 import type { HouseStoreys, Level } from "../../domain/battle/storeys";
 import { isOnFloor, levelOf } from "../../domain/battle/storeys";
 import type { House } from "./storeysInView";
@@ -15,6 +15,9 @@ export function turnsOf({ floors }: Pick<HouseStoreys, "floors">): readonly Turn
   return floors.length === 0 ? [] : [ROOFS, ...[...new Set(floors.map(({ at }) => levelOf(at)))].toSorted((one, other) => other - one)];
 }
 
+/** Somebody, and where they are. */
+type Somebody = Pick<FighterShown, "id" | "at">;
+
 /**
  * What of the houses is shown. By itself, each is open to the storey of whoever in sight is in it, those picked before others, and whole
  * where nobody is. The player may turn all of them to one storey, or to their roofs, until they pick somebody who isn't on that one.
@@ -27,7 +30,7 @@ export class ShownStorey {
   /** Those who were picked when last looked at, and on which storey each was. */
   private followed = "";
   /** Those whose house is seen from inside, if they are in any: those picked, or whom the player went to since. */
-  private leading: ReadonlySet<BattleFighterId> = new Set();
+  private leading: ReadonlySet<string> = new Set();
   /** Whether any of these is in a house, on the storey shown. */
   private isInside = false;
   private board: HouseStoreys | null = null;
@@ -36,7 +39,7 @@ export class ShownStorey {
   private view = GROUND_IN_VIEW;
 
   /** Several who are on different storeys leave the one that is shown, as long as one of them is on it. */
-  follow(picked: readonly BattleFighter[]): void {
+  follow(picked: readonly Somebody[]): void {
     const now = picked.map(({ id, at }) => `${id} ${levelOf(at)}`).join();
     if (now === this.followed) return;
     this.followed = now;
@@ -49,7 +52,7 @@ export class ShownStorey {
   }
 
   /** Shows somebody the player goes to, picked or not. */
-  goTo(fighter: BattleFighter): void {
+  goTo(fighter: Somebody): void {
     this.chosen = null;
     this.lead([fighter]);
   }
@@ -65,7 +68,7 @@ export class ShownStorey {
   }
 
   /** What is in view of this board now, with these fighters in sight: the same as before for as long as nothing changes. */
-  inView(board: HouseStoreys, inSight: readonly BattleFighter[]): StoreysInView {
+  inView(board: HouseStoreys, inSight: readonly FighterShown[]): StoreysInView {
     if (board !== this.board) this.houses = housesIn(board);
     const base = this.chosen === null ? this.level : this.chosen === ROOFS ? 0 : this.chosen;
     this.isInside = inSight.some((fighter) => this.leading.has(fighter.id) && levelOf(fighter.at) === this.level && this.houses.some((house) => isIn(house, fighter)));
@@ -80,7 +83,7 @@ export class ShownStorey {
     return this.view;
   }
 
-  private lead(fighters: readonly BattleFighter[]): void {
+  private lead(fighters: readonly Somebody[]): void {
     this.leading = new Set(fighters.map(({ id }) => id));
     const levels = fighters.map(({ at }) => levelOf(at));
     if (levels.length === 0) return;
@@ -89,7 +92,7 @@ export class ShownStorey {
   }
 
   /** The storey that a house is open to; null for one shown whole. */
-  private openTo(house: House, base: Level, inSight: readonly BattleFighter[]): Level | null {
+  private openTo(house: House, base: Level, inSight: readonly FighterShown[]): Level | null {
     // Under the ground, all cellars show.
     if (this.chosen !== null || base < 0) return this.chosen !== ROOFS && house.levels.includes(base) ? base : null;
     const inside = inSight.filter((fighter) => (isStanding(fighter) || this.leading.has(fighter.id)) && isIn(house, fighter));
@@ -100,4 +103,4 @@ export class ShownStorey {
   }
 }
 
-const isIn = ({ floors }: House, { at }: BattleFighter): boolean => floors.some((floor) => isOnFloor(floor, at));
+const isIn = ({ floors }: House, { at }: FighterShown): boolean => floors.some((floor) => isOnFloor(floor, at));

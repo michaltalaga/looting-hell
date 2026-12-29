@@ -1,4 +1,4 @@
-import type { LookChoice } from "../../application/options/gameLook";
+import type { LookChoice } from "../../application/view/offeredOptions";
 import { lookCard } from "../dom/lookCard";
 import { ChoiceTray } from "./choiceTray";
 

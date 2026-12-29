@@ -1,7 +1,7 @@
-import { NOTHING_LIT } from "../../../src/application/battle/tactics/tacticalHighlights.ts";
+import { NOTHING_LIT } from "../../../src/application/view/battle/boardHighlights.ts";
 import type { EmptyBattlefield } from "../../../src/composition/composeBattlefield.ts";
-import { BattleViewport } from "../../../src/presentation/battle/battleViewport.ts";
 import type { EngineFactory } from "../../../src/presentation/battle/babylon/battleStage.ts";
+import { BattleViewport } from "../../../src/presentation/battle/battleViewport.ts";
 import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
 import type { GridStage } from "../../../src/presentation/battle/boardStage.ts";
 import { setTip } from "../../../src/presentation/dom/tooltip/tip.ts";
@@ -57,7 +57,7 @@ export class BattlefieldView {
     this.field = field;
     this.name.textContent = `No. ${number}`;
     this.back.disabled = number === 1;
-    this.element.setAttribute("data-pieces", String(field.state.board.pieces.length));
+    this.element.setAttribute("data-pieces", String(field.field.board.pieces.length));
     this.setReady(false);
   }
 
@@ -86,10 +86,10 @@ export class BattlefieldView {
   private frame(seconds: number): void {
     this.viewport.tick(seconds);
     if (!this.field) return;
-    const { state, space, props } = this.field;
+    const { field, space, props } = this.field;
     const { stage } = this.viewport;
-    const board = this.look.boardAs?.(state.board) ?? state.board;
-    stage.draw({ state: { ...state, board }, active: new Set(), atRest: new Set(), bound: [], props, sideIndex: () => 0, figureOf: () => null });
+    const board = this.look.boardAs?.(field.board) ?? field.board;
+    stage.draw({ field: { ...field, board }, props, figureOf: () => null });
     stage.drawCells(space, this.hexesShown ? { ...HEXES, open: space.cells, closed: space.closed } : HEXES);
     stage.render();
     this.setReady(stage.isReady);

@@ -416,6 +416,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     it("goes up before the player's eyes, says so, and is then heard to stand", async () => {
       scene.show(CAMP);
       await draw();
+      moments = [];
       scene.show(raised());
       await draw(4);
       expect(scene.element.dataset["state"]).toBe("building");
@@ -428,7 +429,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     it("comes down again when it is lost, and nothing is heard to stand", async () => {
       scene.show(raised());
       await draw();
-      expect(moments).toEqual([]);
+      expect(moments).toEqual([{ type: "opened" }]);
       scene.show(CAMP);
       await draw(RAISING);
       expect(scene.element.dataset["state"]).toBe("ready");
@@ -490,7 +491,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       scene.show(raised());
       await draw(4);
       expect(scene.element.dataset["state"]).toBe("ready");
-      expect(moments).toEqual([]);
+      expect(moments).toEqual([{ type: "opened" }]);
     });
   });
 
@@ -920,7 +921,9 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       pointer("pointerup", ...to, button);
     };
     const RIGHT = 2;
-    const wheel = (notches: number, x = SIZE.width / 2, y = SIZE.height / 2) => at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: -100 * notches, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    const wheel = (notches: number, x = SIZE.width / 2, y = SIZE.height / 2, more: WheelEventInit = {}) => at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: -100 * notches, clientX: x, clientY: y, bubbles: true, cancelable: true, ...more }));
+    /** Turns the wheel with Ctrl held, more than 0 to go up. */
+    const rise = (notches: number) => wheel(-notches, undefined, undefined, { ctrlKey: true });
     /** How far off the middle of the picture a spot in the camp is seen, as a share of the way to its edge. */
     const offMiddle = (spot: Vector3) => {
       const { x, y } = Vector3.TransformCoordinates(spot, camera().getViewMatrix(true).multiply(camera().getProjectionMatrix(true)));
@@ -955,6 +958,74 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       await draw(10);
       expect(camera().position.equalsWithEpsilon(start, 0.01)).toBe(true);
       expect(camera().rotation.y).toBeCloseTo(0, 3);
+    });
+
+    it("goes straight up and down with the wheel and Ctrl held, over the ground, the way it looks unchanged, and stays as high while it moves about", async () => {
+      scene.show(CAMP);
+      await draw();
+      const [start, gaze] = [camera().position.clone(), camera().rotation.clone()];
+      rise(3);
+      await draw(5);
+      const up = camera().position.clone();
+      expect(up.y).toBeGreaterThan(start.y + 4);
+      expect([up.x, up.z]).toEqual([expect.closeTo(start.x), expect.closeTo(start.z)]);
+      expect(camera().rotation.equalsWithEpsilon(gaze, 0.001)).toBe(true);
+      sweep([600, 500], [600, 600]);
+      await draw(5);
+      expect(camera().position.z).toBeGreaterThan(start.z + 1);
+      expect(camera().position.y).toBeGreaterThan(up.y - 0.5);
+
+      rise(-40);
+      await draw(5);
+      const low = camera().position.clone();
+      expect(low.y).toBeLessThan(start.y - 3);
+      expect(low.y).toBeGreaterThan(EYE);
+      // However long the wheel was turned the other way, each notch is seen at once.
+      rise(1);
+      await draw(5);
+      expect(camera().position.y).toBeGreaterThan(low.y + 1);
+      wheel(-30);
+      await draw(10);
+      expect(camera().position.equalsWithEpsilon(start, 0.1)).toBe(true);
+    });
+
+    it("comes to its usual height on the way up to somebody, from however high or low", async () => {
+      scene.show(CAMP);
+      await draw();
+      const fighter = whereabouts.band.fighters.find(({ id }) => id === "b");
+      if (!fighter) throw new Error("Nobody there");
+      const them = new Vector3(fighter.x, EYE, fighter.z);
+      for (const notches of [2, -40]) {
+        rise(notches);
+        await draw(5);
+        const { x, y } = figureOf("b");
+        at('[data-fighter="b"]').dispatchEvent(new MouseEvent("pointerenter"));
+        wheel(14, x, y);
+        await draw(10);
+        expect(Vector3.Distance(camera().position, them)).toBeLessThan(6);
+        expect(offMiddle(them)).toBeLessThan(0.4);
+        wheel(-30);
+        await draw(10);
+      }
+    });
+
+    it("walks up to a building picked at its usual height, however high it was, and back as high as before", async () => {
+      const pick = async (selected: CampTarget | null) => {
+        scene.show({ ...CAMP, selected });
+        await draw(60);
+        return camera().position.clone();
+      };
+      scene.show(CAMP);
+      await draw();
+      at('[data-covers="building smithy"]').click();
+      const near = await pick({ kind: "building", id: "smithy" });
+      await pick(null);
+      rise(4);
+      await draw(5);
+      const high = camera().position.clone();
+      at('[data-covers="building smithy"]').click();
+      expect(Vector3.Distance(await pick({ kind: "building", id: "smithy" }), near)).toBeLessThan(0.1);
+      expect(Vector3.Distance(await pick(null), high)).toBeLessThan(0.1);
     });
 
     it("lights up whoever is pointed at less from near, so that they can be seen", async () => {
@@ -1031,10 +1102,12 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     it("tells each way the player looks about", async () => {
       scene.show(CAMP);
       await draw();
+      moments = [];
       sweep([600, 500], [600, 520]);
       sweep([600, 500], [600, 520], RIGHT);
       wheel(1);
-      expect(moments).toEqual([{ type: "steered", how: "moves" }, { type: "steered", how: "looksRound" }, { type: "steered", how: "nears" }]);
+      rise(1);
+      expect(moments).toEqual([{ type: "steered", how: "moves" }, { type: "steered", how: "looksRound" }, { type: "steered", how: "nears" }, { type: "steered", how: "rises" }]);
     });
   });
 
@@ -1047,9 +1120,11 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     await draw();
     expect(scene.element.classList.contains("curtained")).toBe(true);
     expect(drawn().getFrameId()).toBe(0);
+    expect(moments).toEqual([]);
     bringGate();
     await draw(3);
     expect(scene.element.classList.contains("curtained")).toBe(false);
+    expect(moments).toEqual([{ type: "opened" }]);
     expect(drawn().getFrameId()).toBeGreaterThan(0);
     // The buttons already lie where the camera shows their buildings.
     const plate = at('[data-plot="smithy"]').style.cssText;

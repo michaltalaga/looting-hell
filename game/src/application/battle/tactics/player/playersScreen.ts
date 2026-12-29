@@ -1,12 +1,12 @@
 import type { SideId } from "../../../../domain/battle/battleState";
 import type { FighterKinds } from "../../../../domain/model/fighterKind";
 import type { EndByHand } from "../../../debug/endByHand";
+import type { TacticalView } from "../../../view/battle/tacticalView";
 import { battleHistory } from "../battleHistory";
 import { lengthTold } from "../lengths";
 import type { OrdersAhead } from "../ordersAhead";
 import { tacticalModel } from "../tacticalModel";
 import type { TacticalSession } from "../tacticalSession";
-import type { TacticalView } from "../tacticalView";
 import type { Chosen } from "./chosen";
 import type { Pause } from "./pause";
 import type { Sight } from "./sight";

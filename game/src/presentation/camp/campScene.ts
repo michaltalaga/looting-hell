@@ -1,4 +1,4 @@
-import type { FigureModel } from "../../application/figures";
+import type { FigureModel } from "../../application/view/figureModel";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
 import type { RelicModel } from "../../application/view/relicModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
@@ -75,8 +75,12 @@ export interface PictureSize {
 export interface PictureRoom {
   /** Whether whoever asked for the picture still has a place for it. */
   isWanted(): boolean;
-  /** How large that place is, once the page has laid it out. */
-  laidOut(): Promise<PictureSize>;
+  /** How large that place is now; null while it isn't seen. */
+  sizeNow(): PictureSize | null;
+  /** The same, once the page has laid it out and what is round it has settled; at once if there is a picture of that size already, which `isThere` says. */
+  laidOut(isThere?: (size: PictureSize) => boolean): Promise<PictureSize>;
+  /** Whether nobody looks at that place yet, so that others may go first. */
+  readonly isAhead?: boolean;
 }
 
 /** Somebody of the camp who stands there to be turned round and looked at from every side. */

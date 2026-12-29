@@ -1,6 +1,6 @@
-import { figureOf } from "../../../../src/application/figures";
-import type { MusterChoiceModel, MusterScreenModel } from "../../../../src/application/view/viewModel";
+import { figureOf } from "../../../../src/application/presenters/figures";
 import type { Intent } from "../../../../src/application/view/intent";
+import type { MusterChoiceModel, MusterScreenModel } from "../../../../src/application/view/viewModel";
 import { mission } from "../camp/campFixtures";
 
 // A small made-up band to pick a team from, for this screen's tests.

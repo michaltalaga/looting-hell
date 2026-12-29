@@ -5,9 +5,9 @@ import type { JsonObject } from "../../../admin/editor/json.ts";
 import { battlefieldPanel } from "../../../admin/lootingHell/terrain/battlefieldPanel.ts";
 import { TERRAINS } from "../../../admin/lootingHell/terrain/terrains.ts";
 import type { Version, Versions } from "../../../admin/stage/versions.ts";
-import { composeBattlefield } from "../../../src/composition/composeBattlefield.ts";
 import type { TacticalHighlights } from "../../../src/application/battle/tactics/tacticalHighlights.ts";
-import type { Board } from "../../../src/domain/battle/board.ts";
+import type { BoardPicture } from "../../../src/application/view/battle/boardPicture";
+import { composeBattlefield } from "../../../src/composition/composeBattlefield.ts";
 import type { GridSpace } from "../../../src/domain/battle/ports/gridSpace.ts";
 import type { FieldSize } from "../../../src/domain/model/battlefield.ts";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom.ts";
@@ -28,7 +28,7 @@ class FakeLook implements BoardLook {
   readonly id: string;
   readonly name: string;
   readonly picture = "";
-  readonly boards: Board[] = [];
+  readonly boards: BoardPicture[] = [];
   standing = 0;
   isReady = true;
   /** The cells of the battlefield drawn last, and those lit on it. */
@@ -48,8 +48,8 @@ class FakeLook implements BoardLook {
       get isReady() {
         return isReady();
       },
-      draw: ({ state }: StageFrame) => {
-        if (this.boards.at(-1) !== state.board) this.boards.push(state.board);
+      draw: ({ field }: StageFrame) => {
+        if (this.boards.at(-1) !== field.board) this.boards.push(field.board);
       },
       dispose: () => {
         this.standing -= 1;
@@ -120,7 +120,7 @@ const press = (name: string) => {
 };
 const back = () => host.querySelector<HTMLButtonElement>('[aria-label="Previous battlefield"]')!;
 const shownIn = (version: keyof typeof looks) => looks[version].boards.at(-1)!;
-const propsOn = (board: Board, propId: string) => board.pieces.filter((piece) => piece.propId === propId);
+const propsOn = (board: BoardPicture, propId: string) => board.pieces.filter((piece) => piece.propId === propId);
 
 describe("a battlefield's preview", () => {
   it("shows a battlefield of the kind, then another for each press of Next, and the same ones again on the way back", () => {

@@ -1,5 +1,5 @@
 import type { DirectionalLight, Scene, Texture } from "@babylonjs/core";
-import type { Board } from "../../../../domain/battle/board";
+import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { AtmosphereStage, BoardAtmosphere, Glow } from "./boardAtmosphere";
 import { DriftingAir } from "./driftingAir";
 import { Fires } from "./fires";
@@ -50,7 +50,7 @@ export class HellAtmosphere implements BoardAtmosphere {
     this.grading = gradePicture(scene, camera, light.grade, bloom);
   }
 
-  show(board: Board, glows: readonly Glow[]): void {
+  show(board: BoardPicture, glows: readonly Glow[]): void {
     this.light.intensity = this.fromAbove;
     this.smoke.resize(Math.max(board.width, board.depth) * SMOKE_RADIUS);
     this.embers.rise(board);

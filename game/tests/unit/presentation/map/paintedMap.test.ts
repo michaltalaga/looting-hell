@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mapModel } from "../../../../src/application/presenters/mapModel";
 import type { Intent } from "../../../../src/application/view/intent";
-import { mapModel } from "../../../../src/application/view/mapModel";
 import type { MapShown, SpreadMap } from "../../../../src/presentation/dom/map/hellMapView";
 import type { MapChange, MapHand, NewOnMap } from "../../../../src/presentation/dom/map/mapHand";
-import { waysOn } from "../board/sheetFixtures";
 import { context, newCampaign, run } from "../../support/fixtures";
+import { waysOn } from "../board/sheetFixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);

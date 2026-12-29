@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { growthModel } from "../../../src/application/view/growthModel";
+import { growthModel } from "../../../src/application/presenters/growthModel";
 import type { FighterAftermath } from "../../../src/domain/model/aftermath";
 import { ADVANCE_THRESHOLDS } from "../../../src/rules/standard/advancement";
 import { context, fighterNamed, newCampaign, updateFighter } from "../support/fixtures";

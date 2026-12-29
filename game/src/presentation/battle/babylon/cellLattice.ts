@@ -1,4 +1,4 @@
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
+import type { BoardCells } from "../../../application/view/battle/boardPicture";
 import type { Point } from "../../../domain/battle/point";
 import { atHeight, heightOf } from "../../../domain/battle/point";
 
@@ -38,7 +38,7 @@ export interface CellLattice {
  * beyond, up to `most` cells out). A cell's neighbour is its mirror image across the edge they share, so it works
  * for any grid of one regular shape, such as hexes or squares.
  */
-export function latticeOf(space: GridSpace, most: number, keeps: (cell: FoundCell) => boolean): CellLattice {
+export function latticeOf(space: BoardCells, most: number, keeps: (cell: FoundCell) => boolean): CellLattice {
   const first = space.cells[0];
   if (!first) return { cells: [], corners: [], rim: [] };
   const corners = space.outline(first).map((corner) => ({ x: corner.x - first.x, z: corner.z - first.z }));

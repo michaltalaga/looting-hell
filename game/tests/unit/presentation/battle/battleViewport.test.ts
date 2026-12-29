@@ -232,21 +232,20 @@ describe("the mouse over the board", () => {
     expect(look()).toEqual(nearer);
   });
 
-  it("has the wheel climb where the input does, and goes nearer with Ctrl held then, which it tells of", () => {
+  it("has the wheel climb a floor at each push with Ctrl held where the input has floors, and go nearer without", () => {
     const { viewport, look } = boardUnderMouse();
-    const [climb, nears] = [vi.fn(), vi.fn()];
-    viewport.attach({ click: () => {}, key: () => false, holdable: [], climb, nears });
-    const wheel = (ctrlKey: boolean) => {
-      viewport.canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, ctrlKey, cancelable: true }));
+    const climb = vi.fn();
+    viewport.attach({ click: () => {}, key: () => false, holdable: [], climb });
+    const wheel = (deltaY: number, ctrlKey = false) => {
+      viewport.canvas.dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey, cancelable: true }));
       viewport.tick(FRAME_SECONDS);
     };
-    wheel(false);
-    expect(climb.mock.calls).toEqual([[1]]);
-    expect(nears).not.toHaveBeenCalled();
+    wheel(-100, true);
+    wheel(250, true);
+    expect(climb.mock.calls).toEqual([[-1], [1]]);
     expect(look()).toEqual(SIGHT);
-    wheel(true);
-    expect(climb).toHaveBeenCalledOnce();
-    expect(nears).toHaveBeenCalledOnce();
+    wheel(-100);
+    expect(climb).toHaveBeenCalledTimes(2);
     expect(look().metresHigh).toBeLessThan(SIGHT.metresHigh);
   });
 

@@ -1,9 +1,9 @@
-import type { Board } from "../../../domain/battle/board";
+import type { BoardPicture } from "../../../application/view/battle/boardPicture";
 import type { BoardStage } from "../boardStage";
-import type { OpeningFlight } from "./openingFlight";
-import { cutOver, flightOver, LANDED } from "./openingFlight";
 import { takeAnyKey } from "../splash/anyKey";
 import type { SplashEnvironment } from "../splash/battleSplash";
+import type { OpeningFlight } from "./openingFlight";
+import { cutOver, flightOver, LANDED } from "./openingFlight";
 import { OpeningSplash } from "./openingSplash";
 import type { OpeningListener, OpeningStage } from "./openingTimeline";
 import { OpeningTimeline } from "./openingTimeline";
@@ -48,7 +48,7 @@ export class BattleOpening {
   }
 
   /** One frame: the camera flies on, before the board is drawn. */
-  frame(seconds: number, stage: BoardStage, board: Board, aspect: number): void {
+  frame(seconds: number, stage: BoardStage, board: BoardPicture, aspect: number): void {
     if (this.landed) {
       this.fading += seconds;
       return;

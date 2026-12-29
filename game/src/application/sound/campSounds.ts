@@ -2,7 +2,7 @@ import type { DomainEvent } from "../../domain/events";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { GameSound, SoundTheme } from "../../domain/model/sound";
 import type { SessionEvent } from "../campaignSession";
-import type { SoundPlayer } from "./soundPlayer";
+import type { SoundPlayer } from "../view/soundPlayer";
 
 /** What each thing that happens in a campaign sounds like; most happen quietly, or are heard as they are seen, as a building going up is. */
 const HEARD: Readonly<Partial<Record<DomainEvent["type"], GameSound>>> = {

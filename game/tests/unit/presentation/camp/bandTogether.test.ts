@@ -24,18 +24,6 @@ describe("a band shown together", () => {
     expect(places[3]?.querySelector("svg")).not.toBeNull();
   });
 
-  it("is seen once everybody's picture is there, not one fighter after another", async () => {
-    let come: () => void = () => undefined;
-    const late = new Promise<string | null>((resolve) => (come = () => resolve("late.png")));
-    const { element } = bandTogether({ look: LOOK, pictures: { ...pictures, fighter: (look, likeness, wounded, room) => (wounded ? late : pictures.fighter(look, likeness, wounded, room)) } }, BAND);
-    await settle();
-    expect(element.classList.contains("band-awaited")).toBe(true);
-    come();
-    await settle();
-    expect(element.classList.contains("band-awaited")).toBe(false);
-    expect(element.querySelectorAll(".picture-pending")).toHaveLength(0);
-  });
-
   it("stands as it is told to, those in front drawn over those behind, its leader foremost", () => {
     band.stand(largestIn(band.portraits, 1, 1), 120);
     expect(band.element.style.getPropertyValue("--metre")).toBe("120px");

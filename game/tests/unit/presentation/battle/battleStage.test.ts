@@ -1,37 +1,39 @@
 import { Color3, DirectionalLight, HemisphericLight, Matrix, Mesh, NullEngine, PointLight, Scene, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BattleFighter, BattleState } from "../../../../src/domain/battle/battleState";
-import type { PropDefinition, PropKind } from "../../../../src/domain/model/battlefield";
+import type { FieldPicture, FighterShown } from "../../../../src/application/view/battle/battlePicture";
+import type { BattleMoment } from "../../../../src/application/view/battle/battleToShow";
+import { hexesOver } from "../../../../src/composition/battlefieldProviders";
+import type { PropDefinition } from "../../../../src/domain/model/battlefield";
 import type { FighterLook } from "../../../../src/domain/model/look";
-import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
+import type { PropKind } from "../../../../src/domain/model/scenery";
+import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import type { BakeOptions } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { BAKE_FPS } from "../../../../src/presentation/battle/babylon/bakedRows";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
-import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
 import { FALLS } from "../../../../src/presentation/battle/babylon/falls";
 import { FighterCrowd } from "../../../../src/presentation/battle/babylon/fighterCrowd";
+import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import { InstanceBatch } from "../../../../src/presentation/battle/babylon/instanceBatch";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { partName } from "../../../../src/presentation/battle/babylon/modelPieces";
 import { applyMood } from "../../../../src/presentation/battle/babylon/mood";
 import { placeholderShape } from "../../../../src/presentation/battle/babylon/placeholders";
-import { fraction } from "../../../../src/presentation/battle/fraction";
-import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
-import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
+import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
 import type { FighterFigure } from "../../../../src/presentation/battle/fighterFigure";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
+import { fraction } from "../../../../src/presentation/battle/fraction";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
-import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
-import { battleOf, boardOf, fighterOf, propOf } from "../../support/battleFixtures";
 import { atOnce } from "../../support/atOnce";
+import { propOf } from "../../support/battleFixtures";
+import { fieldOf, shownBoard, shownFighter } from "../../support/battleShown";
 
 /** A prop's width, in metres: much wider than a fighter. */
 const HOUSE_WIDTH = 6;
-const ground = slabGround((board) => new HexSpace(board));
+const ground = slabGround(hexesOver);
 /** Seconds to a frame. */
 const STEP = 1 / 60;
 const FILES: Record<string, Uint8Array> = {
@@ -46,7 +48,7 @@ const FILES: Record<string, Uint8Array> = {
 const MADE = new Set(Object.keys(FILES));
 const modelUrl: ModelUrl = (collection, id) => (MADE.has(modelPath(collection, id)) ? modelPath(collection, id) : null);
 /** What the battle tells of a blow by "b" at "a". */
-const blowAt = (wounds: number): TacticalSessionEvent => ({ type: "struck", attackerId: "b", defenderId: "a", weaponId: "club", result: wounds > 0 ? "wounded" : "missed", wounds });
+const blowAt = (wounds: number): BattleMoment => ({ type: "blowLanded", attackerId: "b", defenderId: "a", wounds, isCritical: false });
 const LOOK: FighterLook = { body: "man", skin: "#c08060", head: null, hat: null, rightHand: "club", leftHand: null, back: null, clothes: {} };
 const FIGURE = figureOf(LOOK, modelUrl, () => null) as FighterFigure;
 /** One that has a clip for being hit. */
@@ -118,7 +120,7 @@ describe("the board view", () => {
   }
 
   const groundMeshes = (scene: Scene) => scene.meshes.filter((mesh) => mesh.metadata === "ground");
-  const board = boardOf({
+  const board = shownBoard({
     pieces: [
       { propId: "house", at: { x: 3, z: 10 }, turn: 1 },
       { propId: "house", at: { x: 17, z: 10 }, turn: 3 },
@@ -146,7 +148,7 @@ describe("the board view", () => {
   it("puts the next board in place of the last, and draws nothing for a board overtaken before it loaded", async () => {
     const { scene, view: boardView } = view();
     const first = boardView.show({ board, props: PROPS });
-    const second = boardView.show({ board: boardOf(), props: PROPS });
+    const second = boardView.show({ board: shownBoard(), props: PROPS });
     expect(await first).toBe(false);
     expect(await second).toBe(true);
     expect(drawnCount(scene, "house")).toBe(0);
@@ -221,7 +223,7 @@ describe("a body being made ready", () => {
 });
 
 describe("the fighter crowd", () => {
-  async function crowdWith(fighters: readonly BattleFighter[], figure: FighterFigure | null = FIGURE) {
+  async function crowdWith(fighters: readonly FighterShown[], figure: FighterFigure | null = FIGURE) {
     const scene = new Scene(engine);
     const crowd = new FighterCrowd(scene, new ModelLibrary(scene, read));
     crowd.draw(fighters, () => figure, 0);
@@ -234,7 +236,7 @@ describe("the fighter crowd", () => {
   }
 
   it("draws every fighter's shown meshes as instances of one mesh each, once its body has loaded", async () => {
-    const fighters = [fighterOf("a", "south"), fighterOf("b", "north", { at: { x: 5, z: 5 }, activity: "walking" })];
+    const fighters = [shownFighter("a", "south"), shownFighter("b", "north", { at: { x: 5, z: 5 }, activity: "walking" })];
     const { scene, crowd } = await crowdWith(fighters);
     expect(crowd.loading).toBe(false);
     expect(drawnCount(scene, "baked body")).toBe(2);
@@ -248,7 +250,7 @@ describe("the fighter crowd", () => {
     const files: Record<string, Uint8Array> = { [modelPath("bodies", "man")]: tinyFigure(["body", "head", "far-body"]) };
     const library = new ModelLibrary(scene, (url) => (files[url] ? Promise.resolve(files[url]) : Promise.reject(new Error("no such file"))));
     const crowd = new FighterCrowd(scene, library, (at) => at.x > 3);
-    const fighters = [fighterOf("a", "south", { at: { x: 1, z: 1 } }), fighterOf("b", "north", { at: { x: 5, z: 5 } })];
+    const fighters = [shownFighter("a", "south", { at: { x: 1, z: 1 } }), shownFighter("b", "north", { at: { x: 5, z: 5 } })];
     crowd.draw(fighters, () => FIGURE, 0);
     await crowd.settled();
     await settle();
@@ -264,17 +266,17 @@ describe("the fighter crowd", () => {
   });
 
   it("hangs held parts at the bones the body has, and only there, placed by their fit", async () => {
-    const { scene, crowd } = await crowdWith([fighterOf("a", "south")], HOLDING);
-    crowd.draw([fighterOf("a", "south")], () => HOLDING, 0.2);
+    const { scene, crowd } = await crowdWith([shownFighter("a", "south")], HOLDING);
+    crowd.draw([shownFighter("a", "south")], () => HOLDING, 0.2);
     expect(drawnCount(scene, "held blade")).toBe(1);
-    const raised = await crowdWith([fighterOf("a", "south")], RAISED);
-    raised.crowd.draw([fighterOf("a", "south")], () => RAISED, 0.2);
+    const raised = await crowdWith([shownFighter("a", "south")], RAISED);
+    raised.crowd.draw([shownFighter("a", "south")], () => RAISED, 0.2);
     const bladeOf = (where: Scene) => (where.meshes.find((mesh) => mesh.name.includes("held blade")) as Mesh).thinInstanceGetWorldMatrices()[0]!.getTranslation();
     expect(Vector3.Distance(bladeOf(scene), bladeOf(raised.scene))).toBeCloseTo(0.5);
   });
 
   it("leaves out fighters with no figure, and those whose body can't be read", async () => {
-    const fighters = [fighterOf("a", "south"), fighterOf("b", "north", { at: { x: 5, z: 5 } })];
+    const fighters = [shownFighter("a", "south"), shownFighter("b", "north", { at: { x: 5, z: 5 } })];
     const { scene, crowd } = await crowdWith(fighters);
     crowd.draw(fighters, (fighter) => (fighter.id === "b" ? null : FIGURE), 0.2);
     expect(drawnCount(scene, "baked body")).toBe(1);
@@ -284,7 +286,7 @@ describe("the fighter crowd", () => {
   });
 
   it("tells where a fighter stands and what it shows, for what is drawn on it", async () => {
-    const { crowd } = await crowdWith([fighterOf("a", "south", { at: { x: 4, z: 6 }, facing: { x: 1, z: 0 } })]);
+    const { crowd } = await crowdWith([shownFighter("a", "south", { at: { x: 4, z: 6 }, facing: { x: 1, z: 0 } })]);
     const pose = crowd.poseOf("a", FIGURE)!;
     expect(pose.position.x).toBe(4);
     expect(pose.position.z).toBe(6);
@@ -295,7 +297,7 @@ describe("the fighter crowd", () => {
   });
 
   it("turns fighters smoothly toward where they face, and forgets fighters gone from the board", async () => {
-    const fighter = fighterOf("a", "south", { facing: { x: 0, z: 1 } });
+    const fighter = shownFighter("a", "south", { facing: { x: 0, z: 1 } });
     const { crowd } = await crowdWith([fighter]);
     const turned = { ...fighter, facing: { x: 0, z: -1 } };
     crowd.draw([turned], () => FIGURE, 0.15);
@@ -309,7 +311,7 @@ describe("the fighter crowd", () => {
   });
 
   it("has no two of a band breathe together, nor one always as much ahead of the other", async () => {
-    const pair = [fighterOf("mob-f1", "south"), fighterOf("mob-f2", "south", { at: { x: 5, z: 5 } })];
+    const pair = [shownFighter("mob-f1", "south"), shownFighter("mob-f2", "south", { at: { x: 5, z: 5 } })];
     const { crowd } = await crowdWith(pair);
     const { start, end } = crowd.bakedBodies()[0]!.clips.get("idle")!;
     const apartAt = (time: number) => {
@@ -324,14 +326,14 @@ describe("the fighter crowd", () => {
   });
 
   it("stands a fighter as at the start of its breath once it has done what it did", async () => {
-    const walking = fighterOf("a", "south", { activity: "walking" });
+    const walking = shownFighter("a", "south", { activity: "walking" });
     const { crowd } = await crowdWith([walking]);
     crowd.draw([{ ...walking, activity: "idle" }], () => FIGURE, 7.3);
     expect(crowd.poseOf("a", FIGURE)!.row).toBe(crowd.bakedBodies()[0]!.clips.get("idle")!.start);
   });
 
   it("plays a fallen fighter's clip once and holds its last frame", async () => {
-    const fallen = fighterOf("a", "south", { activity: "down" });
+    const fallen = shownFighter("a", "south", { activity: "down" });
     const { crowd } = await crowdWith([fallen]);
     crowd.draw([fallen], () => FIGURE, 30);
     const held = crowd.poseOf("a", FIGURE)!.row;
@@ -341,9 +343,9 @@ describe("the fighter crowd", () => {
   });
 
   describe("lays two who die on one spot", () => {
-    const standing = [fighterOf("mob-f1", "south"), fighterOf("mob-f2", "south", { at: { x: 5, z: 5 } })];
+    const standing = [shownFighter("mob-f1", "south"), shownFighter("mob-f2", "south", { at: { x: 5, z: 5 } })];
     const lying = standing.map((fighter) => ({ ...fighter, at: { x: 10, z: 10 }, activity: "down" as const }));
-    const order = { fallen: ["mob-f2", "mob-f1"] };
+    const order = { fallen: lying.toReversed() };
     /** Which clip each of them shows, on which of its rows and how it is turned. */
     const shown = (crowd: FighterCrowd) => lying.map(({ id }) => {
       const { row, turn, body } = crowd.poseOf(id, FALLING)!;
@@ -388,13 +390,13 @@ describe("the fighter crowd", () => {
   describe("shows a fighter whom a blow wounds", () => {
     /** Longer than a tiny figure's clip, in seconds. */
     const LONG = 1.5;
-    const standing = fighterOf("a", "south");
+    const standing = shownFighter("a", "south");
 
     /** A crowd of that one fighter, which `shows` the clip it plays after a moment more, doing what it is given to do. */
     async function struckCrowd(figure: FighterFigure = REELING) {
       const { crowd } = await crowdWith([standing], figure);
       let time = 0.1;
-      const shows = (seconds: number, fighter: BattleFighter = standing) => {
+      const shows = (seconds: number, fighter: FighterShown = standing) => {
         time += seconds;
         crowd.draw([fighter], () => figure, time);
         const { row, body } = crowd.poseOf("a", figure)!;
@@ -435,7 +437,7 @@ describe("the fighter crowd", () => {
       const { crowd, shows } = await struckCrowd();
       crowd.announce(blowAt(2));
       expect(shows(STEP)).toBe("hit");
-      crowd.announce({ type: "wentBack", to: 1 });
+      crowd.announce({ type: "wentBack" });
       expect(shows(STEP)).toBe("idle");
     });
 
@@ -488,16 +490,16 @@ describe("the battle stage", () => {
   const WIDTH = 800;
   const HEIGHT = 600;
   const DARK = { sky: "#102030", fog: "#203040", darkness: 90 };
-  const STATE: BattleState = battleOf([fighterOf("a", "south", { at: { x: 8, z: 4 } }), fighterOf("b", "north", { at: { x: 12, z: 16 } }), fighterOf("c", "north", { at: { x: 12, z: 14 }, activity: "down" })]);
-  const frame = (state: BattleState = STATE) => ({ state, active: new Set(["a"]), atRest: new Set<string>(), bound: [], props: [propOf("crate")], sideIndex: () => 0, figureOf: () => FIGURE });
+  const STATE: FieldPicture = fieldOf([shownFighter("a", "south", { at: { x: 8, z: 4 } }), shownFighter("b", "north", { at: { x: 12, z: 16 } }), shownFighter("c", "north", { at: { x: 12, z: 14 }, activity: "down" })]);
+  const frame = (field: FieldPicture = STATE) => ({ field: { ...field, active: new Set(["a"]) }, props: [propOf("crate")], figureOf: () => FIGURE });
 
   /** Draws frames until everything has loaded: a body's held parts load once the body has. */
-  async function drawUntilReady(stage: BattleStage, state: BattleState = STATE) {
+  async function drawUntilReady(stage: BattleStage, field: FieldPicture = STATE) {
     for (let tries = 0; tries < 5 && !stage.isReady; tries += 1) {
       await stage.ready;
       await stage.crowd.settled();
       await settle();
-      stage.draw(frame(state));
+      stage.draw(frame(field));
     }
   }
 
@@ -543,10 +545,10 @@ describe("the battle stage", () => {
   it("shows blood where a blow wounds, flying and then lying on the ground, and none for a miss", async () => {
     const stage = await readyStage();
     const drawn = (name: string) => drawnCount(stage.scene, name);
-    stage.announce({ type: "struck", attackerId: "a", defenderId: "b", weaponId: "sword", result: "missed", wounds: 0 });
+    stage.announce({ type: "blowLanded", attackerId: "a", defenderId: "b", wounds: 0, isCritical: false });
     stage.draw(frame());
     expect(drawn("blood drops")).toBe(0);
-    stage.announce({ type: "struck", attackerId: "a", defenderId: "b", weaponId: "sword", result: "wounded", wounds: 2 });
+    stage.announce({ type: "blowLanded", attackerId: "a", defenderId: "b", wounds: 2, isCritical: false });
     engine.getDeltaTime = () => 1000 * STEP;
     stage.draw(frame());
     const spilled = drawn("blood drops");
@@ -591,14 +593,13 @@ describe("the battle stage", () => {
     const stage = await readyStage();
     const BOX = propOf("box", { width: 0.6, depth: 0.6, height: 1.2 });
     const at = { x: 10, z: 9 };
-    const pickedWith = (carrierId: string | null) => {
-      const state = battleOf(STATE.fighters, { prize: { propId: "box", name: "the box", sideId: "south", at, carrierId, wayOut: [] } });
-      stage.draw({ ...frame(state), props: [BOX] });
+    const pickedAmong = (things: FieldPicture["things"]) => {
+      stage.draw({ ...frame(fieldOf(STATE.fighters, { things })), props: [BOX] });
       const [middle] = stage.screenSpots([{ id: "box", at }], WIDTH, HEIGHT, "chest");
       return stage.pick(middle!.x, middle!.y, WIDTH, HEIGHT, STATE.fighters);
     };
-    expect(pickedWith(null)).toEqual({ ground: at });
-    const behind = pickedWith("a");
+    expect(pickedAmong([{ propId: "box", at }])).toEqual({ ground: at });
+    const behind = pickedAmong([]);
     expect(behind && "ground" in behind && behind.ground.z).toBeGreaterThan(at.z + 0.3);
     stage.dispose();
   });
@@ -645,7 +646,7 @@ describe("the battle stage", () => {
     });
     const late = (url: string) => (url === modelPath("props", "house") ? arrived.then(() => read(url)) : read(url));
     const stage = new BattleStage(engine, late, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground, atmosphere: stillAir });
-    const state = { ...STATE, board: boardOf({ pieces: [{ propId: "house", at: { x: 3, z: 10 }, turn: 1 as const }] }) };
+    const state = { ...STATE, board: shownBoard({ pieces: [{ propId: "house", at: { x: 3, z: 10 }, turn: 1 as const }] }) };
     const shown = { ...frame(state), props: [propOf("house", { width: HOUSE_WIDTH })] };
     for (let frames = 0; frames < 100 && (frames === 0 || stage.crowd.loading); frames += 1) {
       stage.draw(shown);
@@ -663,7 +664,7 @@ describe("the battle stage", () => {
 
   it("shows a new board when the battle has one", async () => {
     const stage = await readyStage();
-    const wider = { ...STATE, board: boardOf({ width: 40 }) };
+    const wider = { ...STATE, board: shownBoard({ width: 40 }) };
     stage.draw(frame(wider));
     expect(stage.isReady).toBe(false);
     await drawUntilReady(stage, wider);
@@ -689,7 +690,7 @@ describe("the battle stage", () => {
     await drawUntilReady(stage, withCrate);
     expect(stage.scene.fogDensity).toBe(fog);
     expect(stage.camera.alpha).toBeCloseTo(opening + 0.5);
-    const cave = { ...STATE, board: boardOf({ terrainId: "cave", mood: DARK }) };
+    const cave = { ...STATE, board: shownBoard({ terrainId: "cave", mood: DARK }) };
     stage.draw(frame(cave));
     await drawUntilReady(stage, cave);
     expect(stage.scene.fogDensity).toBeGreaterThan(fog);

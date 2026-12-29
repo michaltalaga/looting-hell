@@ -1,13 +1,11 @@
-import type { TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
-import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
-import type { TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
-import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
-import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
-import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
-import { propsOfThings } from "../../../domain/battle/thingsLying";
-import type { PropDefinition } from "../../../domain/model/battlefield";
+import type { BattlePicture, FighterShown } from "../../../application/view/battle/battlePicture";
+import type { BattleMoment, BattleToShow } from "../../../application/view/battle/battleToShow";
+import type { BoardCells } from "../../../application/view/battle/boardPicture";
+import type { TacticalIntent } from "../../../application/view/battle/tacticalIntent";
+import type { TacticalView } from "../../../application/view/battle/tacticalView";
+import type { TacticalViewModel } from "../../../application/view/battle/tacticalViewModel";
 import type { PartDefinition } from "../../../domain/model/look";
+import type { PropLook } from "../../../domain/model/scenery";
 import type { Unsubscribe } from "../../../domain/ports/eventBus";
 import { SHOWS_MORE } from "../../dom/cameraKeys";
 import { el } from "../../dom/elements";
@@ -19,7 +17,7 @@ import type { GridStage } from "../boardStage";
 import type { EndingScript } from "../ending/battleEnding";
 import { EyeOnChosen } from "../eyeOnChosen";
 import { spillageOf } from "../fighterFigure";
-import { sideLight } from "../footLight";
+import { SIDE_LIGHTS } from "../footLight";
 import type { OpeningScript } from "../opening/battleOpening";
 import { StylePicker } from "../stylePicker";
 import { BattleFigures } from "./battleFigures";
@@ -36,14 +34,12 @@ import "./tactics.css";
 
 /** What a turn-based battle's screen draws besides the battle: its grid, and the scenery and parts its models need. */
 export interface TacticsScene {
-  readonly battle: TacticalBattle;
-  readonly space: GridSpace;
-  readonly props: readonly PropDefinition[];
+  readonly battle: BattleToShow;
+  readonly space: BoardCells;
+  readonly props: readonly PropLook[];
   readonly parts: readonly PartDefinition[];
-  /** The prop that small finds are carried in; none: it is seen on nobody. */
-  readonly pack?: string;
-  /** Whoever follows the battle frame by frame as the player sees it, such as its footsteps. */
-  readonly follow?: (shown: BattleState) => void;
+  /** Whoever follows the battle frame by frame, once it has gone on, such as its footsteps. */
+  readonly follow?: () => void;
 }
 
 /**
@@ -84,7 +80,7 @@ export class TacticsScreen implements TacticalView {
       leave: (intent) => interludes.leave(() => emit(intent)),
     });
     const { slots, portraits, details } = this.panels;
-    this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle ?? null, interludes, floors, tell: (why) => this.panels.tell(why), closeDetails: () => details.close(), emit });
+    this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle.picture ?? null, interludes, floors, closeDetails: () => details.close(), emit });
     const { canvas, light, box, tags, frameRate } = viewport;
     this.element.append(canvas, light, box, tags, this.blows.element, details.element, slots.bar, el("div", { className: "side-slot first" }, portraits.band.element), el("div", { className: "side-slot last" }, portraits.enemies.element), floors.element, slots.hint, slots.ways, interludes.walkingSign.element, slots.banner, frameRate);
     root.append(this.element);
@@ -146,7 +142,7 @@ export class TacticsScreen implements TacticalView {
 
   show(model: TacticalViewModel): void {
     this.element.setAttribute("data-phase", model.phase);
-    if (model.banner && this.scene) this.interludes.end(model.banner.won, this.scene.battle.state.battle);
+    if (model.banner && this.scene) this.interludes.end(model.banner.won);
     this.panels.show(model);
   }
 
@@ -175,59 +171,55 @@ export class TacticsScreen implements TacticalView {
     if (!scene) return;
     const { battle } = scene;
     // The battle waits until its opening is over, or guards would walk by unseen under it, and while its end is being picked, so that nobody falls meanwhile.
-    if (!interludes.isOpening && !this.panels.isTrayOpen) battle.frame(seconds);
+    if (!interludes.isOpening && !this.panels.isTrayOpen) battle.goOn(seconds);
     battle.lookOverGround(viewport.isHeld(SHOWS_MORE));
-    const { shown } = battle;
-    interludes.frame(seconds, { stage: viewport.stage, board: shown.board, aspect: viewport.width / viewport.height });
+    const { picture } = battle;
+    interludes.frame(seconds, { stage: viewport.stage, board: picture.board, aspect: viewport.width / viewport.height });
     // While the battle ends, the camera has a way of its own; while it opens too, but then nobody new is looked at, as the battle waits.
     // While a box is drawn it stays too, or the box would slip off those it is drawn round.
-    if (!interludes.isEnding && !this.orders.isBoxing) this.eye.frame(seconds, viewport.stage, shown.fighters.filter(({ id }) => battle.selection.has(id)), viewport.pictureUnder(this.panels.overBoard));
-    scene.follow?.(shown);
+    if (!interludes.isEnding && !this.orders.isBoxing) this.eye.frame(seconds, viewport.stage, picture.fighters.filter(({ id }) => picture.lookedAt.has(id)), viewport.pictureUnder(this.panels.overBoard));
+    scene.follow?.();
     // The houses open to whoever is picked, or, once the battle is over, to the last to fall.
-    this.floors.openTo(interludes.isEnding ? interludes.fallenLast(battle.state.battle) : shown.fighters.filter(({ id }) => battle.followed.has(id)), shown);
-    this.drawBoard(scene, shown);
-    this.drawPointed(scene, shown);
-    this.drawBlows(seconds, shown);
+    this.floors.openTo(interludes.isEnding ? interludes.fallenLast : picture.fighters.filter(({ id }) => picture.followed.has(id)), picture);
+    this.drawBoard(scene, picture);
+    this.drawPointed(scene, picture);
+    this.drawBlows(seconds, picture);
     viewport.stage.render();
     const readiness = viewport.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== readiness) this.element.setAttribute("data-state", readiness);
     this.element.toggleAttribute("data-expecting", viewport.stage.isExpecting);
   }
 
-  private drawBoard({ battle, props }: TacticsScene, shown: BattleState): void {
+  private drawBoard({ battle, props }: TacticsScene, picture: BattlePicture): void {
     const { look, viewport } = this;
     viewport.stage.draw({
-      state: look.boardAs ? { ...shown, board: look.boardAs(shown.board) } : shown,
-      active: battle.active,
-      atRest: battle.atRest,
-      bound: battle.bound,
-      lastSeen: battle.lastSeenAt,
+      field: look.boardAs ? { ...picture, board: look.boardAs(picture.board) } : picture,
       looksInside: viewport.isHeld(SHOWS_MORE) || this.interludes.isEnding,
       storeys: this.floors.inView,
       props,
-      things: propsOfThings(battle.state.battle),
-      sideIndex: (sideId) => battle.sideIndex(sideId),
+      things: battle.cast.things,
       figureOf: (fighter) => this.figures?.of(fighter) ?? null,
     });
   }
 
   /** Draws what comes of where the player points: the mouse's cursor, whoever stands there lit up, the cells a click has to do with, and what is said over fighters and over where they are to go. */
-  private drawPointed({ battle, space }: TacticsScene, { fighters }: BattleState): void {
+  private drawPointed({ battle, space }: TacticsScene, picture: BattlePicture): void {
     const { viewport, floors: { inView } } = this;
-    battle.considers(this.orders.considered);
-    const { highlights, pointedFighter, isAtThing } = battle;
-    viewport.canvas.toggleAttribute("data-on-thing", isAtThing);
-    viewport.canvas.toggleAttribute("data-walks-there", highlights.pointed?.does === "walk");
-    viewport.lightUp(pointedFighter?.id ?? null, pointedFighter ? sideLight(battle.sideIndex(pointedFighter.sideId)) : "");
+    const pointed = battle.pointAt(this.orders.considered);
+    const { highlights, fighter } = pointed;
+    viewport.canvas.toggleAttribute("data-on-thing", pointed.isThing);
+    // What a click there does, which the mouse's cursor tells.
+    for (const does of ["walk", "strike", "shoot"] as const) viewport.canvas.toggleAttribute(`data-would-${does}`, highlights.pointed?.does === does);
+    viewport.lightUp(fighter?.id ?? null, fighter ? SIDE_LIGHTS[fighter.side] : "");
     viewport.stage.drawCells(space, highlights);
-    const tags = battleTags(battle, inView);
+    const tags = battleTags(picture, pointed, inView);
     viewport.placeTags(tags.fighters, tags);
-    viewport.placeMarks(fighters.filter((fighter) => battle.active.has(fighter.id) && !tags.fighters.includes(fighter)));
-    viewport.placeSigns(battleSigns(battle, inView), this.panels.overBoard);
+    viewport.placeMarks(picture.fighters.filter((each) => picture.active.has(each.id) && !tags.fighters.includes(each)));
+    viewport.placeSigns(battleSigns(picture, pointed, inView), this.panels.overBoard);
   }
 
   /** Draws what the last blows came to, beside whoever they were struck at. */
-  private drawBlows(seconds: number, { fighters }: BattleState): void {
+  private drawBlows(seconds: number, { fighters }: BattlePicture): void {
     const { stage, width, height } = this.viewport;
     this.blows.frame(seconds, {
       stage,
@@ -239,28 +231,28 @@ export class TacticsScreen implements TacticalView {
     });
   }
 
-  private hear(event: TacticalSessionEvent): void {
+  private hear(event: BattleMoment): void {
     this.stage.announce(event);
     this.blows.hear(event);
-    if (this.scene) this.interludes.hear(event, this.scene.battle.state.battle);
+    if (this.scene) this.interludes.hear(event);
   }
 
   /** Works out what everybody is drawn as in this look, and has the stage make them all ready. */
   private dress(scene: TacticsScene): void {
-    this.figures = new BattleFigures(scene, this.look);
-    this.stage.expect(this.figures.all);
+    this.figures = new BattleFigures(scene.parts, this.look);
+    this.stage.expect(this.figures.all(scene.battle.cast.fighters));
   }
 
-  private fighterBy(fighterId: BattleFighterId): BattleFighter | undefined {
-    return this.scene?.battle.state.battle.fighters.find(({ id }) => id === fighterId);
+  private fighterBy(fighterId: string): FighterShown | undefined {
+    return this.scene?.battle.picture.fighters.find(({ id }) => id === fighterId);
   }
 
-  private portraitOf(fighterId: BattleFighterId): string | null {
+  private portraitOf(fighterId: string): string | null {
     const fighter = this.fighterBy(fighterId);
     return (fighter && this.figures?.portraitOf(fighter)) ?? null;
   }
 
-  private goTo(fighterId: BattleFighterId): void {
+  private goTo(fighterId: string): void {
     const fighter = this.fighterBy(fighterId);
     if (!fighter) return;
     this.eye.goTo(fighter);
@@ -268,7 +260,6 @@ export class TacticsScreen implements TacticalView {
   }
 
   private readonly emit = (intent: TacticalIntent): void => {
-    this.panels.tell(null);
     this.scene?.battle.handle(intent);
     if (intent.type === "chooseFighter") this.floors.followAnew();
   };

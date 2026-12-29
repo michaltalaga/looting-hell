@@ -1,6 +1,6 @@
-import { Color3, StandardMaterial } from "@babylonjs/core";
 import type { Material, Scene } from "@babylonjs/core";
-import type { LiquidKind } from "../../../domain/model/battlefield";
+import { Color3, StandardMaterial } from "@babylonjs/core";
+import type { LiquidKind } from "../../../domain/model/scenery";
 import { MAX_LIGHTS, takeLights } from "./lightCap";
 import { LIQUID_LOOKS } from "./liquid/liquidLooks";
 import type { SurfaceName } from "./shapeBuilder";

@@ -1,12 +1,11 @@
-import type { Board } from "../../../domain/battle/board";
+import type { BoardCells, BoardPicture } from "../../../application/view/battle/boardPicture";
 import { distanceTo } from "../../../domain/battle/footprint";
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
 import { contains } from "../../../domain/battle/point";
-import type { Soil } from "../../../domain/model/battlefield";
+import type { Soil } from "../../../domain/model/scenery";
+import { fraction } from "../fraction";
 import type { CellLattice, LatticeCell } from "./cellLattice";
 import { latticeOf } from "./cellLattice";
-import { fraction } from "../fraction";
 
 /** The board as a slab cut along its cells: which cells it has, and what each is covered with. Every look that draws a slab shares it. */
 
@@ -56,7 +55,7 @@ const WORN: Readonly<Partial<Record<Soil, Cover>>> = { grass: "earth", earth: "e
 const SURFACE_COVERS: Readonly<Record<string, Cover>> = { road: "cobble" };
 
 /** Which ground covers a cell of this board. */
-export function coverOf(cell: LatticeCell, board: Board): Cover {
+export function coverOf(cell: LatticeCell, board: BoardPicture): Cover {
   const mix = MIXES[board.soil];
   const surface = board.surfaces.find(({ area }) => contains(area, cell.at));
   const laid = surface ? SURFACE_COVERS[surface.kind] : undefined;
@@ -78,11 +77,11 @@ function patchiness(at: Point): number {
 }
 
 /** What this board's slab is made of. */
-export function underOf(board: Board): Under {
+export function underOf(board: BoardPicture): Under {
   return MIXES[board.soil].under;
 }
 
 /** The slab's cells: the grid's own, a whole ring past them, and a ragged one past that, whole where `keeps` says, so that a river running off the edge has no holes in its bed. */
-export function slabLattice(space: GridSpace, keeps: (at: Point) => boolean): CellLattice {
+export function slabLattice(space: BoardCells, keeps: (at: Point) => boolean): CellLattice {
   return latticeOf(space, CELLS_PAST, (cell) => cell.past === 1 || keeps(cell.at) || fraction(Math.round(cell.at.x * 97) * 31 + Math.round(cell.at.z * 89)) < RAGGED_SHARE);
 }

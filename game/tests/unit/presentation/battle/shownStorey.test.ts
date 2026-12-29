@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
-import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { FighterShown } from "../../../../src/application/view/battle/battlePicture";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { Level } from "../../../../src/domain/battle/storeys";
 import type { Turned } from "../../../../src/presentation/battle/shownStorey";
 import { ROOFS, ShownStorey, turnsOf } from "../../../../src/presentation/battle/shownStorey";
 import { housesIn } from "../../../../src/presentation/battle/storeysInView";
-import { boardOf, fighterOf } from "../../support/battleFixtures";
+import { shownBoard, shownFighter } from "../../support/battleShown";
 import { housed, TALL_HOUSE } from "../../support/houses";
 
 /** A house with an upper floor and a cellar, and one with neither far from it. */
 const [tall, low] = [housed({ width: 60 }, TALL_HOUSE), housed({ width: 20 })];
 const board = { ...tall.board, floors: [...tall.board.floors, ...low.board.floors] };
 const [TALL, LOW] = housesIn(board).map(({ floors }) => floors[0]!) as [typeof board.floors[number], typeof board.floors[number]];
-const inTall = (level: Level, id = "one") => fighterOf(id, "south", { at: tall.at(0.5, 0, level) });
-const inLow = (id: string) => fighterOf(id, "north", { at: low.at(0.5, 0) });
-const outside = (id = "one", at: Point = tall.at(6.5, 0)) => fighterOf(id, "south", { at });
+const inTall = (level: Level, id = "one") => shownFighter(id, "south", { at: tall.at(0.5, 0, level) });
+const inLow = (id: string) => shownFighter(id, "north", { at: low.at(0.5, 0) });
+const outside = (id = "one", at: Point = tall.at(6.5, 0)) => shownFighter(id, "south", { at });
 
 /** What is shown once these are picked and those in sight besides: the storey looked at, and the storeys the two houses are open to. */
-function look(shown: ShownStorey, picked: readonly BattleFighter[], others: readonly BattleFighter[] = []) {
+function look(shown: ShownStorey, picked: readonly FighterShown[], others: readonly FighterShown[] = []) {
   shown.follow(picked);
   const view = shown.inView(board, [...picked, ...others]);
   return { level: view.level, open: [view.openTo(TALL), view.openTo(LOW)] };
@@ -27,7 +27,7 @@ describe("what of the houses is shown", () => {
   it("can be turned to their roofs and to each storey they have, from the top down, and to nothing without houses", () => {
     expect(turnsOf(board)).toEqual([ROOFS, 1, 0, -1]);
     expect(turnsOf(low.board)).toEqual([ROOFS, 0]);
-    expect(turnsOf(boardOf({}))).toEqual([]);
+    expect(turnsOf(shownBoard({}))).toEqual([]);
   });
 
   it("is each house whole, but for the storey of whoever is in it", () => {
@@ -49,7 +49,7 @@ describe("what of the houses is shown", () => {
     expect(look(shown, picked, [inTall(1, "foe"), inTall(0, "other")]).open).toEqual([1, null]);
     expect(look(shown, picked, [inTall(0, "foe")]).open).toEqual([0, null]);
     expect(look(shown, picked, [inTall(-1, "foe")]).open).toEqual([0, null]);
-    expect(look(shown, picked, [fighterOf("dead", "north", { at: tall.at(0.5, 0), activity: "down", woundsLeft: 0 })]).open).toEqual([null, null]);
+    expect(look(shown, picked, [shownFighter("dead", "north", { at: tall.at(0.5, 0), activity: "down", woundsLeft: 0 })]).open).toEqual([null, null]);
     expect(shown.turned).toBe(ROOFS);
   });
 
@@ -87,7 +87,7 @@ describe("what of the houses is shown", () => {
   });
 
   it("stays as turned until somebody is picked who isn't there, or whoever is picked goes up or down", () => {
-    const turnedAfter = (turned: Turned, picked: BattleFighter, next: readonly BattleFighter[]) => {
+    const turnedAfter = (turned: Turned, picked: FighterShown, next: readonly FighterShown[]) => {
       const shown = new ShownStorey();
       look(shown, [picked]);
       shown.turnTo(turned);
@@ -132,6 +132,6 @@ describe("what of the houses is shown", () => {
     expect(shown.inView(board, [outside(), inLow("foe")])).not.toBe(first);
     shown.turnTo(1);
     expect(shown.inView(board, [])).not.toBe(first);
-    expect(shown.inView(boardOf({}), [])).not.toBe(shown.inView(board, []));
+    expect(shown.inView(shownBoard({}), [])).not.toBe(shown.inView(board, []));
   });
 });

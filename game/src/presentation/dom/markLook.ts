@@ -1,4 +1,4 @@
-import type { GameLook } from "../../application/options/gameLook";
+import type { GameLook } from "../../application/view/offeredOptions";
 
 /** Marks the page with the look of this id, so that its styles can draw everything in it: `:root[data-game-look="pixel-2"]`. */
 export function markPage(page: HTMLElement, lookId: string): void {

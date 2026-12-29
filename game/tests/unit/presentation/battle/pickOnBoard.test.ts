@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Point } from "../../../../src/domain/battle/point";
 import { onBoard, pickOnBoard } from "../../../../src/presentation/battle/pickOnBoard";
-import { boardOf, fighterOf } from "../../support/battleFixtures";
+import { shownBoard, shownFighter } from "../../support/battleShown";
 
-const ANNA = fighterOf("anna", "south", { at: { x: 2, z: 5 } });
-const FALLEN = fighterOf("fallen", "north", { at: { x: 7, z: 5 }, woundsLeft: 0, activity: "down" });
-const BOARD = boardOf({ width: 20, depth: 10 });
+const ANNA = shownFighter("anna", "south", { at: { x: 2, z: 5 } });
+const FALLEN = shownFighter("fallen", "north", { at: { x: 7, z: 5 }, woundsLeft: 0, activity: "down" });
+const BOARD = shownBoard({ width: 20, depth: 10 });
 const DOOR = { doorId: "door-1" };
 /** Pixels to a metre, on a board seen from straight above. */
 const METRE = 40;

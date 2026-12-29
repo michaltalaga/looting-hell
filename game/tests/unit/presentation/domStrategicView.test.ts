@@ -1,22 +1,22 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Intent } from "../../../src/application/view/intent";
 import { STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
 import { MILESTONES } from "../../../src/application/debug/milestones";
+import { strategicViewModel } from "../../../src/application/presenters/strategicViewModel";
 import { missionsOffered } from "../../../src/application/queries";
-import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
 import { statisticsModel } from "../../../src/application/statistics/statisticsModel";
-import type { StatisticsModel, StatisticsSheetModel } from "../../../src/application/statistics/statisticsViewModel";
+import type { Intent } from "../../../src/application/view/intent";
+import type { StatisticsModel, StatisticsSheetModel } from "../../../src/application/view/statisticsViewModel";
 import type { HistoryModel, StrategicViewModel } from "../../../src/application/view/viewModel";
+import { PLAIN_VIEWS } from "../../../src/composition/plainViews";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
-import { PLAIN_VIEWS } from "../../../src/composition/plainViews";
 import { plainCampScene } from "../../../src/presentation/camp/plainCampScene";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
-import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, needing, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
-import { campStyles, settle, twoLooks } from "./camp/campFixtures";
+import { context, d100, fighterNamed, mustered, needing, newCampaign, NOW, report, run, ScriptedRandom, updateFighter, withFunds, withLevels } from "../support/fixtures";
 import { parchments, waysOn } from "./board/sheetFixtures";
+import { campStyles, settle, twoLooks } from "./camp/campFixtures";
 import { sumsInWords } from "./dom/asSeen";
 
 const ctx = context();
