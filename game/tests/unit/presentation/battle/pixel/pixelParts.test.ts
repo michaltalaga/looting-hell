@@ -1,6 +1,6 @@
 import { NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { gridOf } from "../../../../../src/composition/battlefieldProviders";
+import { hexGridOf } from "../../../../../src/composition/battlefieldProviders";
 import type { Point } from "../../../../../src/domain/battle/point";
 import { engineVector } from "../../../../../src/presentation/battle/babylon/engineSpace";
 import { PixelCamera } from "../../../../../src/presentation/battle/babylon/pixel/pixelCamera";
@@ -25,7 +25,7 @@ const HEX_SIDES = 6;
 const cellAt = (x: number, z: number): LatticeCell => ({ at: { x, z }, past: 0, open: 0 });
 
 describe("the ground's cells", () => {
-  const space = gridOf(boardOf({ width: 10, depth: 10 }));
+  const space = hexGridOf(boardOf({ width: 10, depth: 10 }));
   const lattice = latticeOf(space, 2, () => true);
   const grid = lattice.cells.filter((cell) => cell.past === 0);
 

@@ -71,7 +71,7 @@ export function walkTowards(battle: BattleState, fighter: BattleFighter, goal: P
   if (right) return right;
   // Looked for from there, so that the search ends at the first of them it comes to.
   const ends = new Set([...walks.map(({ to }) => to), space.cellAt(fighter.at) ?? fighter.at]);
-  const first = space.nearest(goal, ANYWHERE, (cell) => ends.has(cell));
+  const first = space.nearest(goal, ANYWHERE, (cell) => ends.has(cell), { at: fighter.at, steps });
   if (!first) return null;
   const asNear = new Set(space.reachable(goal, first.steps, ANYWHERE).map(({ to }) => to));
   return asNear.has(space.cellAt(fighter.at) ?? fighter.at) ? null : walks.find(({ to }) => asNear.has(to)) ?? null;

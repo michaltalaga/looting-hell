@@ -43,7 +43,7 @@ function walkingHint(snapshot: TacticalSnapshot): string {
   if (laden) return `${laden.name} can't strike with both hands full. ${capitalised(inBothHands(battle, laden)?.name ?? "")} is yours once it is on the way out, lit in gold.`;
   if (enemiesInSight(snapshot).length > 0) {
     const hasShooter = fightersOf(state, sideId).some((fighter) => isStanding(fighter) && state.arms[fighter.id]?.some(({ shoots }) => shoots));
-    return `Inside the red line they would notice you. Click an enemy to attack: ${hasShooter ? "a shooter picked alone shoots from afar, others strike first only from behind" : "from behind you strike first, from the front they notice you"}.`;
+    return `Where they watch they would notice you: point at one to see their ground, or hold Left Alt for all of it. Click an enemy to attack: ${hasShooter ? "a shooter picked alone shoots from afar, others strike first only from behind" : "from behind you strike first, from the front they notice you"}.`;
   }
   if (snapshot.lostSight) return "A red light marks where an enemy was last seen. Click where they are to go.";
   return `Click where they are to go,${doorsOf(battle.board).length > 0 ? " a door to open," : ""}${knownFinds(lyingFinds(battle)).length > 0 ? " a thing to take" : ""} or an enemy to attack. Shift and drag picks several, Ctrl+A everybody, Tab the next one.`;

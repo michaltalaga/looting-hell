@@ -22,7 +22,7 @@ export interface ScreenDeps {
   readonly kinds: readonly FighterKinds[];
   /** Lets the player end the battle as they like; without it, only fighting or leaving does. */
   readonly endByHand?: EndByHand;
-  /** What the battle is called, such as the mission it is; the hex battle unless told otherwise. */
+  /** What the battle is called, such as the mission it is; a name for any battle unless told otherwise. */
   readonly title?: string;
   /** What the button that leaves the field says; counting the losses, which comes next in a campaign, unless told otherwise. */
   readonly leaveLabel?: string;

@@ -7,6 +7,7 @@ import type { OfferedOptions } from "../../../../src/application/view/offeredOpt
 import { composeOptions } from "../../../../src/composition/composeOptions";
 import { GAME_LOOKS } from "../../../../src/composition/gameLooks";
 import { PageSurface } from "../../../../src/presentation/dom/ui/pageSurface";
+import { MOVEMENTS } from "../../../../src/composition/movements";
 import { OptionsDialog } from "../../../../src/presentation/options/optionsDialog";
 import type { OptionsLink } from "../../../../src/presentation/options/optionsTray";
 import { optionsTray } from "../../../../src/presentation/options/optionsTray";
@@ -67,6 +68,7 @@ describe("the options' tray", () => {
 
   it.each([
     ["the pace", "Movement speed in battle", ({ pace }: PlayerOptions): ChoiceOption<{ readonly id: string }> => pace as never, PACES],
+    ["how fighters get about", "Movement in battle", ({ movement }: PlayerOptions): ChoiceOption<{ readonly id: string }> => movement as never, MOVEMENTS],
     ["the cursor's size", "Cursor size", ({ cursorSize }: PlayerOptions): ChoiceOption<{ readonly id: string }> => cursorSize as never, CURSOR_SIZES],
   ])("sets %s, lights the one chosen, here or elsewhere, and stays open meanwhile", (_what, heading, optionIn, offered) => {
     const options = optionsOf();
@@ -89,6 +91,20 @@ describe("the options' tray", () => {
     tray.remove();
     option.choose(first!.id);
     expect(gone.querySelector("[aria-pressed=true]")!.getAttribute("data-option"), "it listens to nothing once it is gone").toBe(second!.id);
+  });
+});
+
+describe("how fighters get about in battles", () => {
+  it("is freely unless hexes were chosen, or the page's address asks for the other", () => {
+    const openedAt = (search: string, last: string | null) => composeOptions({ read: (key) => (key === "battle-movement" ? last : null), write: () => undefined }, search).movement.chosen.id;
+    expect([openedAt("", null), openedAt("", "hexes"), openedAt("?move=hexes", null), openedAt("?move=free", "hexes"), openedAt("?move=flying", "hexes")]).toEqual(["free", "hexes", "hexes", "free", "hexes"]);
+  });
+
+  it("isn't offered where a page leaves it out, as in the middle of a battle", () => {
+    const { movement: _left, ...offered } = optionsOf();
+    shown(offered);
+    expect(document.body.querySelector('[aria-label="Movement in battle"]')).toBeNull();
+    expect(document.body.querySelector('[aria-label="Movement speed in battle"]')).not.toBeNull();
   });
 });
 

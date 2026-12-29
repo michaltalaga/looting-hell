@@ -2,17 +2,17 @@ import { describe, expect, it } from "vitest";
 import { FighterMoves } from "../../../../src/application/battle/tactics/fighterMoves";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Board } from "../../../../src/domain/battle/board";
-import { metresBetween } from "../../../../src/domain/battle/point";
+import { METRES_A_STEP, metresBetween } from "../../../../src/domain/battle/point";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalKnowledge } from "../../../../src/domain/battle/ports/tacticalRules";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
-import { FreeSpace, STEP } from "../../../../src/rules/battle/free/freeSpace";
+import { FreeSpace } from "../../../../src/rules/battle/free/freeSpace";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf } from "../../support/battleFixtures";
 
 const HERE: Point = { x: 5, z: 10 };
 /** As far as an average fighter's Move takes them, in metres. */
-const FAR = 4 * STEP;
+const FAR = 4 * METRES_A_STEP;
 const fighter = fighterOf("a", "south", { at: HERE });
 
 function movesOn(board: Board, others: readonly BattleFighter[] = [], isFree = true): { readonly moves: FighterMoves; readonly knowledge: TacticalKnowledge } {
@@ -60,7 +60,7 @@ describe("what a fighter can be told to do where nobody sees any cells", () => {
     expect(route.at(-1)).toEqual(to);
     expect(knowledge.space.touches(to, near.at)).toBe(true);
     // No nearer to them than need be.
-    expect(metresBetween(to, near.at)).toBeGreaterThan(STEP);
+    expect(metresBetween(to, near.at)).toBeGreaterThan(METRES_A_STEP);
   });
 
   it("is nothing of the kind on hexes, where a cell is picked first", () => {

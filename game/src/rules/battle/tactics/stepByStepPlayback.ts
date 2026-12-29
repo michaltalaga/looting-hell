@@ -30,6 +30,7 @@ export const stepByStep = (pace: () => Pace): Playback => ({
   strike: strikeOf,
   gait: () => pace().gait,
   busy: (state) => state.fighters.some((fighter) => isStanding(fighter) && (fighter.route.length > 0 || fighter.blow !== null)),
+  untilNextSpot: (state) => Math.min(Infinity, ...state.fighters.filter(isStanding).flatMap(({ at, route: [next] }) => (next ? [metresBetween(at, next) / pace().speed] : []))),
   advance: (state, seconds) => {
     const clock = state.clock + seconds;
     return { ...state, clock, fighters: state.fighters.map((fighter) => playedOut(fighter, seconds, clock, pace())) };

@@ -14,6 +14,12 @@ export interface WalkLimits {
   readonly stopsAt: (cell: Point) => boolean;
 }
 
+/** Where all that is looked for lies: no more than so many steps from a spot, as the crow flies. */
+export interface Whereabouts {
+  readonly at: Point;
+  readonly steps: number;
+}
+
 /**
  * A space cut into cells, what turn-based battles are fought on: hexes with room for one fighter each, or cells so small that nobody
  * notices them and a fighter takes many. Rules ask it about distances and ways, never knowing the cells' shape or size or doing
@@ -56,8 +62,8 @@ export interface GridSpace {
   neighbours(cell: Point): readonly Point[];
   /** Every cell a fighter here can walk to in at most this many steps, with the way there, the nearest first; the cell it stands on is not among them. */
   reachable(from: Point, steps: number, limits: WalkLimits): readonly Walk[];
-  /** The way from here to the nearest cell that will do, however far that is, the first of those `reachable` gives without end; null where none can be got to. */
-  nearest(from: Point, limits: WalkLimits, will: (cell: Point) => boolean): Walk | null;
+  /** The way from here to the nearest cell that will do, however far that is, the first of those `reachable` gives without end; null where none can be got to. It is found far sooner by whoever says where all such cells lie. */
+  nearest(from: Point, limits: WalkLimits, will: (cell: Point) => boolean, lie?: Whereabouts): Walk | null;
   /** Every open cell joined to these, going from each cell to the next over none but those let in; the ones it starts from are among them. */
   joinedTo(from: readonly Point[], letIn: (cell: Point) => boolean): readonly Point[];
   /** How many steps it takes from here over all of these spots. */

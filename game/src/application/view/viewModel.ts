@@ -256,7 +256,7 @@ export interface MusterScreenModel {
   readonly abilities: readonly AbilityCardModel[];
   /** Fights a quick simulated battle. */
   readonly fight: ActionModel;
-  /** Leads the fighters into a turn-based battle on the hex board. */
+  /** Leads the fighters into a turn-based battle on the board. */
   readonly fightOnBoard: ActionModel;
   /** Home, past the board of missions. */
   readonly toCamp: ActionModel;

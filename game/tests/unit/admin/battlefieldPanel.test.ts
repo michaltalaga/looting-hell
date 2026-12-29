@@ -194,10 +194,10 @@ describe("a battlefield's preview", () => {
     expect([looks.full.standing, looks.pixel.standing]).toEqual([1, 0]);
   });
 
-  it("shows which of its hexes are blocked and which are free, once asked to, on every battlefield and in every look until told not to", () => {
+  it("shows where on it one can walk and what is closed, once asked to, on every battlefield and in every look until told not to", () => {
     const lit = (version: keyof typeof looks) => looks[version].ground!.lit;
     expect([lit("full").open, lit("full").closed]).toEqual([[], []]);
-    press("Blocked hexes");
+    press("Walkable ground");
     press("Next");
     const { space } = looks.full.ground!;
     expect(space.closed.length).toBeGreaterThan(0);
@@ -205,7 +205,7 @@ describe("a battlefield's preview", () => {
     pressVersion(host, pixel.label);
     frame();
     expect(lit("pixel").closed).toEqual(space.closed);
-    press("Blocked hexes");
+    press("Walkable ground");
     expect([lit("pixel").open, lit("pixel").closed]).toEqual([[], []]);
   });
 

@@ -58,6 +58,13 @@ export class Pointing {
     return this.knownOn(considered.at) !== undefined || this.isPrizeOn(considered.at);
   }
 
+  /** Whether the player points at this one of the enemy, or at a spot where they would notice somebody. */
+  isAtGroundOf(watcher: BattleFighter): boolean {
+    const { considered, session: { context: { space, tactics } } } = this;
+    if (this.fighter) return this.fighter.id === watcher.id;
+    return considered?.type === "pointAtCell" && tactics.notices(watcher, space.cellAt(considered.at) ?? considered.at, space) !== null;
+  }
+
   /** What a click where the player points would ask. */
   get command(): TacticalCommand | null {
     return this.considered && this.asks(this.considered);

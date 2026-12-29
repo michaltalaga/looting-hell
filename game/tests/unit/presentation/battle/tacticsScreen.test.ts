@@ -3,7 +3,7 @@ import { NullEngine } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encounterOf, previewMuster } from "../../../../src/application/queries";
 import { NOTHING_LIT } from "../../../../src/application/view/battle/boardHighlights";
-import { gridOf, hexesOver } from "../../../../src/composition/battlefieldProviders";
+import { hexBattlefieldOf, hexesOver } from "../../../../src/composition/battlefieldProviders";
 import type { ComposedTactics, TacticsHost } from "../../../../src/composition/composeTactics";
 import { composeTactics } from "../../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
@@ -82,6 +82,12 @@ function open(more: Partial<TacticsHost> = {}, look = LOOKS[0] as BoardLook): vo
   tactics.battle.start();
 }
 
+/** The same battle on hexes one can see, in place of the one just opened. */
+function openOnHexes(): void {
+  close();
+  open({ fields: hexBattlefieldOf(LOOTING_HELL) });
+}
+
 function close(): void {
   screen.dispose();
   root.remove();
@@ -150,8 +156,8 @@ function drawBox(from: CanvasSpot, to: CanvasSpot): void {
   shifted("pointerup", to);
 }
 
-/** The hexes the battle is fought on. */
-const grid = () => gridOf(tactics.battle.state.battle.board);
+/** The ground the battle is fought on. */
+const grid = () => tactics.battle["deps"].session.context.space;
 const own = () => tactics.battle.state.battle.fighters.filter(({ sideId }) => sideId === tactics.battle.sideId);
 /** The ids of those whose lines say that they are picked. */
 const picked = () => [...root.querySelectorAll('.tactics-chip[aria-pressed="true"]')].map((chip) => chip.getAttribute("data-fighter"));
@@ -196,8 +202,8 @@ async function untilReady(): Promise<void> {
   }).toBe("ready");
 }
 
-describe("the hex battle's screen", () => {
-  it("opens with the band walking about unnoticed: everybody picked, no hexes drawn, and what a click does", async () => {
+describe("the battle's screen", () => {
+  it("opens with the band walking about unnoticed: everybody picked, nothing drawn on the ground, and what a click does", async () => {
     expect(root.querySelector(".tactics")?.getAttribute("data-phase")).toBe("walking");
     expect(text("round")).toBe("Unnoticed");
     expect(picked()).toHaveLength(own().length);
@@ -228,22 +234,23 @@ describe("the hex battle's screen", () => {
     expect(drawn.mock.lastCall?.[0].field.bound).toHaveLength(2);
   });
 
-  it("lights the hex the mouse rests on, where a click sends those picked, until the mouse is gone, and none while the battle opens", async () => {
+  it.each([["the spot", () => {}], ["the hex", openOnHexes]])("lights %s the mouse rests on, where a click sends those picked, until the mouse is gone, and none while the battle opens", async (_what, opened) => {
+    opened();
     await untilReady();
     const drawn = vi.spyOn(screen.stage, "drawCells");
     const pointed = () => {
       screen.frame(0.016);
       return drawn.mock.lastCall?.[1].pointed;
     };
-    const rims = () => board()["cells"]["rim"]!.mesh.thinInstanceCount;
+    const isLit = () => (grid().isSeamless ? board()["marks"].drawn.some((mesh) => mesh.name === "pointed ground" && mesh.isEnabled()) : (board()["cells"]["rim"]?.mesh.thinInstanceCount ?? 0) > 0);
     const walksThere = () => boardView().classList.contains("would-walk");
     const at = freeSpot();
     const spot = onScreen(at);
     expect(pointed()).toBeNull();
-    expect(rims()).toBe(0);
+    expect(isLit()).toBe(false);
     mouse("pointermove", spot.x, spot.y);
     expect(pointed()).toEqual({ at, does: "walk" });
-    expect(rims()).toBe(1);
+    expect(isLit()).toBe(true);
     expect(walksThere()).toBe(true);
     const chest = chestOf(own()[0] as BattleFighter);
     mouse("pointermove", chest.x, chest.y);
@@ -719,7 +726,8 @@ describe("the hex battle's screen", () => {
     expect(reports).toHaveLength(1);
   });
 
-  it("shows the ground while left Alt is held, wherever on the page the last click was, each hex lit once", () => {
+  it("shows the hexes while left Alt is held, wherever on the page the last click was, each lit once", () => {
+    openOnHexes();
     begin(tactics.battle);
     const chip = root.querySelector(".band .tactics-chip") as HTMLButtonElement;
     chip.click();
@@ -747,7 +755,7 @@ describe("the hex battle's screen", () => {
     const battle = tactics.battle;
     const first = battle.state.battle.fighters.find((fighter) => fighter.sideId === "south") as BattleFighter;
     const enemy = battle.state.battle.fighters.find((fighter) => fighter.sideId === "north") as BattleFighter;
-    const next = grid().neighbours(first.at).find((cell) => !battle.state.battle.fighters.some((one) => grid().sameCell(one.at, cell))) as Point;
+    const next = grid().within(first.at, 1).find((cell) => grid().touches(cell, first.at) && !battle.state.battle.fighters.some((one) => grid().crowds(one.at, cell))) as Point;
     const session = battle["deps"].session;
     session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: next } : one)) } };
     (root.querySelector(`.tactics-chip[data-fighter="${first.id}"]`) as HTMLButtonElement).click();
@@ -755,12 +763,14 @@ describe("the hex battle's screen", () => {
     const odds = root.querySelector('[data-testid="hit-chance"]');
     expect(odds?.textContent).toMatch(/^\d+%$/);
     expect(odds?.getAttribute("aria-description")).toContain("attacks");
+    const mark = () => root.querySelector('[data-testid="blow-mark"]');
+    // What the enemy's own blow came to may still be shown.
+    for (let frame = 0; frame < 30 && mark(); frame += 1) screen.frame(0.1);
     const before = text("news-line");
     battle.handle({ type: "pointAtFighter", fighterId: enemy.id });
     expect(text("news-line")).toBe(before);
-    const told = vi.spyOn(screen.stage, "announce");
-    const mark = () => root.querySelector('[data-testid="blow-mark"]');
     expect(mark()).toBeNull();
+    const told = vi.spyOn(screen.stage, "announce");
     screen.frame(1);
     expect(text("news-line")).toContain(`${first.name} strikes`);
     expect(mark()?.getAttribute("data-fighter")).toBe(enemy.id);
@@ -898,7 +908,7 @@ describe("the hex battle's screen", () => {
     const { session } = tactics.battle["deps"];
     const space = grid();
     const steps = (cell: Point) => Math.min(...own().map(({ at }) => space.distance(cell, at)));
-    const ahead = space.cells.filter((cell) => steps(cell) === 10).reduce((best, cell) => (cell.x > best.x ? cell : best));
+    const ahead = space.cells.filter((cell) => Math.round(steps(cell)) === 10).reduce((best, cell) => (cell.x > best.x ? cell : best));
     const [enemy] = session.state.battle.fighters.filter(({ sideId }) => sideId !== tactics.battle.sideId) as [BattleFighter];
     session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: ahead, facing: { x: 0, z: 1 } } : one)) } };
     const clock = () => tactics.battle.state.battle.clock;
@@ -990,8 +1000,8 @@ describe("the hex battle's screen", () => {
     const space = grid();
     const session = battle["deps"].session;
     const [first] = own() as [BattleFighter];
-    const isFree = (cell: Point) => space.isOpen(cell) && !battle.state.battle.fighters.some(({ at }) => space.sameCell(at, cell));
-    const near = (from: Point, but: readonly Point[] = []) => space.neighbours(from).find((cell) => isFree(cell) && !but.some((one) => space.sameCell(one, cell))) as Point;
+    const isFree = (cell: Point, but: readonly Point[]) => space.isOpen(cell) && ![...battle.state.battle.fighters.map(({ at }) => at), ...but].some((one) => space.crowds(one, cell));
+    const near = (from: Point, but: readonly Point[] = []) => space.within(from, 2).find((cell) => space.distance(cell, from) >= 1 && isFree(cell, but)) as Point;
     const at = near(first.at);
     const wayOut = [near(at, [first.at])];
     session["current"] = { ...session.state, battle: { ...session.state.battle, prize: { propId: "strongbox", name: "the strongbox", sideId: "south", at, wayOut, carrierId: null } } };
@@ -1264,7 +1274,7 @@ describe("the hex battle's screen", () => {
   });
 
   it("shows whoever is looked at clear of what a page lays over the board itself", async () => {
-    const LAID_TO = 400;
+    const LAID_TO = 300;
     screen.layBesides((place) => ({ ...box({ name: "laid-over" }), place }));
     root.querySelector(".laid-over")!.getBoundingClientRect = () => new DOMRect(0, 0, WIDTH, LAID_TO);
     await untilReady();

@@ -43,6 +43,11 @@ export function isDoorwayFree({ ground }: Door, { fighters }: Pick<BattleState, 
   return !fighters.some((fighter) => isStanding(fighter) && metresTo(ground, fighter.at) < IN_DOORWAY);
 }
 
+/** Whether a closed door is between two spots of one storey. */
+export function isDoorShutBetween(battle: Pick<BattleState, "board" | "openDoors">, one: Point, other: Point): boolean {
+  return doorsOf(battle.board).some((door) => levelOf(door.ground.at) === levelOf(one) && !isDoorOpen(battle, door) && liesBetween(door.ground, one, other));
+}
+
 /** The first closed door somebody on their way is about to come through, and who. */
 export function comesThrough(battle: BattleState): { readonly door: Door; readonly fighter: BattleFighter } | null {
   const closed = doorsOf(battle.board).filter((door) => !isDoorOpen(battle, door));

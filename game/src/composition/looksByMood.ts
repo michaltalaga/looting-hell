@@ -16,7 +16,7 @@ import { grimBoard } from "../presentation/battle/grimBoard";
 import { grimScenery } from "../presentation/battle/grimScenery";
 import { injured } from "../presentation/battle/injuredFigure";
 import { portraitName } from "../presentation/battle/portraitName";
-import { hexesOver } from "./battlefieldProviders";
+import { smallTiles } from "./battleGrounds";
 import type { LookChoices, LookSources, Setting3D } from "./boardLooks";
 import { boardLooks } from "./boardLooks";
 import { FIGURE_SETS } from "./figureSets";
@@ -38,7 +38,7 @@ const pixelsInHell = (tilesOf: TilesOf): PixelSetting => ({ beyond: HELL_BEYOND,
 
 /** How a page has boards drawn, in every look, where not as the game's battles do. */
 export interface BoardDrawing extends Pick<LookChoices, "lens"> {
-  /** The cells that the ground is cut along: those a battle is fought on, unless told otherwise. */
+  /** The pieces that the ground is drawn in: small ones that nobody notices, unless told otherwise. */
   readonly tilesOf?: TilesOf | undefined;
 }
 
@@ -58,7 +58,7 @@ export function looksByMood(sources: LookSources, opening: OpeningSight, how: Bo
 }
 
 /** The looks of a battle, each drawing the figures made for it. In ordinary 3D the scenery is the one made grim, as the figures are. */
-function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, { lens, tilesOf = hexesOver }: BoardDrawing): readonly BoardLook[] {
+function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, { lens, tilesOf = smallTiles }: BoardDrawing): readonly BoardLook[] {
   return boardLooks(sources, { setting: adriftInHell(light, tilesOf), pixelSetting: pixelsInHell(tilesOf), drawnSetting: drawnInHell(light, tilesOf), sights, lens, smoothModels: grimScenery })
     .map((look) => drawing(look, FIGURES_IN.get(look.id) ?? "pixel"));
 }

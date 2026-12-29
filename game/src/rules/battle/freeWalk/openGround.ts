@@ -3,12 +3,11 @@ import type { Board } from "../../../domain/battle/board";
 import type { Footprint } from "../../../domain/battle/footprint";
 import { cornersOf, liesBetween, seenFrom, sharesOver } from "../../../domain/battle/footprint";
 import { inTheWayFrom } from "../../../domain/battle/inTheWay";
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
+import type { GridSpace, Whereabouts } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
-import { heightOf, isSameSpot, metresBetween, metresFromWay, partWay } from "../../../domain/battle/point";
+import { heightOf, isSameSpot, METRES_A_STEP, metresBetween, metresFromWay, partWay } from "../../../domain/battle/point";
 import type { Stairs } from "../../../domain/battle/storeys";
 import { A_HAIR, flightAt, floorUnder, heightOn, levelOf } from "../../../domain/battle/storeys";
-import { HEX_ACROSS } from "../hexLattice";
 
 /** How near somebody walks past what stands on the board, from their middle to its edge, in metres. The middle of an open cell is never nearer (`HexLattice.under`). */
 const BESIDE_THINGS = 0.34;
@@ -19,7 +18,7 @@ export const SQUEEZED = 0.6;
 /** How far off the middle of stairs somebody on them may be, in metres: they go up and down in single file, and nobody steps over their side. */
 const ON_STAIRS = 0.01;
 /** How far beyond both ends of stairs people still go in line with them, in metres: to the middle of the cell there. */
-const BEYOND_STAIRS = HEX_ACROSS / 2 + ON_STAIRS;
+const BEYOND_STAIRS = METRES_A_STEP / 2 + ON_STAIRS;
 
 /** Whoever is this near to a doorway they go through, in metres, is in it. */
 const DOORSTEP = 0.6;
@@ -88,14 +87,23 @@ export class OpenGround {
     return this.space.isAtStairs(cell);
   }
 
-  /** The shortest way from a spot to the nearest cell that will do, round these people, as straight as it can be; null where none can be got to. */
-  wayTo(from: Point, will: (cell: Point) => boolean, people: readonly Point[]): readonly Point[] | null {
-    return this.wayPast(from, will, people, { taken: [...people, ...this.behindOnStairs(from, people)], beside: BESIDE_PEOPLE });
+  /** The shortest way from a spot to the nearest cell that will do, round these people, as straight as it can be; null where none can be got to. `lie`: where all of them are, if that is known. */
+  wayTo(from: Point, will: (cell: Point) => boolean, people: readonly Point[], lie?: Whereabouts): readonly Point[] | null {
+    return this.wayPast(from, { will, lie }, people, { taken: [...people, ...this.behindOnStairs(from, people)], beside: BESIDE_PEOPLE });
   }
 
   /** The same for one who squeezes through between them, where they leave no way round. */
-  wayThrough(from: Point, will: (cell: Point) => boolean, people: readonly Point[]): readonly Point[] | null {
-    return this.wayPast(from, will, people, { taken: [], beside: SQUEEZED });
+  wayThrough(from: Point, will: (cell: Point) => boolean, people: readonly Point[], lie?: Whereabouts): readonly Point[] | null {
+    return this.wayPast(from, { will, lie }, people, { taken: [], beside: SQUEEZED });
+  }
+
+  /** The same right to one spot, round these people or between them. */
+  wayRightTo(from: Point, spot: Point, people: readonly Point[]): readonly Point[] | null {
+    return this.wayTo(from, (cell) => isSameSpot(cell, spot), people, { at: spot, steps: 0 });
+  }
+
+  wayRightThrough(from: Point, spot: Point, people: readonly Point[]): readonly Point[] | null {
+    return this.wayThrough(from, (cell) => isSameSpot(cell, spot), people, { at: spot, steps: 0 });
   }
 
   private narrowOn(from: Point, to: Point): Narrow | null {
@@ -111,13 +119,13 @@ export class OpenGround {
   }
 
   /** `taken`: whose places can't be come through; `beside`: how near people are passed. */
-  private wayPast(from: Point, will: (cell: Point) => boolean, people: readonly Point[], { taken, beside }: { readonly taken: readonly Point[]; readonly beside: number }): readonly Point[] | null {
+  private wayPast(from: Point, { will, lie }: { readonly will: (cell: Point) => boolean; readonly lie: Whereabouts | undefined }, people: readonly Point[], { taken, beside }: { readonly taken: readonly Point[]; readonly beside: number }): readonly Point[] | null {
     const start = this.stepOnto(from, taken);
     if (!start) return null;
     const isTaken = this.space.crowding(people);
     const free = (cell: Point) => will(cell) && !isTaken(cell);
     if (free(start)) return this.straightened(from, [start], people, beside);
-    const walk = this.space.nearest(start, { occupied: inTheWayFrom(from, taken, this.space), stopsAt: () => false }, free);
+    const walk = this.space.nearest(start, { occupied: inTheWayFrom(from, taken, this.space), stopsAt: () => false }, free, lie);
     if (!walk) return null;
     const route = [start, ...walk.route];
     // Whoever stands on the way itself is to be moved on, not walked round.

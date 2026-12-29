@@ -1,3 +1,4 @@
+import { METRES_A_STEP } from "../../domain/battle/point";
 import type { BattleOutcome } from "../../domain/model/aftermath";
 import type { FundsReason } from "../../domain/model/campaign";
 import { findRecruit } from "../../domain/model/warband";
@@ -56,7 +57,7 @@ export function battlesCounted({ battles }: CampaignStatistics): string {
 
 function rowOf(fighter: FighterStatistics, among: readonly FighterStatistics[]): DeedsRowModel {
   const { fighterId, name, deeds, battles } = fighter;
-  return { fighterId, name, dealt: dealtBy(fighter, among), details: [[...(deeds ? [...didIn(deeds), `walked ${plural(deeds.walked, "hex", "hexes")}`] : []), ...(battles > 1 ? [`${battles} battles`] : [])].join(BETWEEN)], fell: null };
+  return { fighterId, name, dealt: dealtBy(fighter, among), details: [[...(deeds ? [...didIn(deeds), `walked ${Math.round(deeds.walked * METRES_A_STEP)} m`] : []), ...(battles > 1 ? [`${battles} battles`] : [])].join(BETWEEN)], fell: null };
 }
 
 function bought({ hired, raised, healed }: CampaignStatistics, warbandTypeId: string, context: CampaignContext): StatisticsPartModel {

@@ -7,7 +7,7 @@ import type { FieldPicture, FighterShown } from "../../../../../src/application/
 import type { BoardHighlights } from "../../../../../src/application/view/battle/boardHighlights";
 import { NOTHING_LIT } from "../../../../../src/application/view/battle/boardHighlights";
 import type { BoardPicture } from "../../../../../src/application/view/battle/boardPicture";
-import { gridOf, hexesOver } from "../../../../../src/composition/battlefieldProviders";
+import { hexGridOf, hexesOver } from "../../../../../src/composition/battlefieldProviders";
 import type { WatchedGround } from "../../../../../src/domain/battle/noticing";
 import type { Point } from "../../../../../src/domain/battle/point";
 import { PixelBoard } from "../../../../../src/presentation/battle/babylon/pixel/pixelBoard";
@@ -256,7 +256,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
 
   it("lights the cells and draws the lights and the blood of the floor of a house that is shown, and none on any other", async () => {
     const { board: fought, shown: board, at } = housed({}, TALL_HOUSE);
-    const space = gridOf(fought);
+    const space = hexGridOf(fought);
     const [high, low] = [at(0.5, 0, 1), at(0.5, 0)];
     const frameAt = (level: number): StageFrame => ({ ...frameOf([shownFighter("a", "south", { at: high }), shownFighter("b", "north", { at: low })], board), props: TALL_HOUSE_PROPS, storeys: new StoreysInView(board, level) });
     const raised = () => [...ground["raised"]?.["data"] ?? []].filter((value, index) => index % 4 === 1 && value > 0).length;

@@ -1,10 +1,11 @@
-/* The looks in the options: small cards in two rows, each a picture with its name under it. */
+/* The looks in the options: small cards side by side, each a picture with its name under it. */
 .look-panel {
   text-align: left;
 }
 .look-panel-cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   gap: 6px;
   margin-top: 6px;
 }
@@ -26,12 +27,6 @@
   object-fit: cover;
   /* Heads rather than hems. */
   object-position: 50% 30%;
-}
-/* So that all of the options fit a low window. */
-@media (max-height: 720px) {
-  .look-panel .look-picture {
-    aspect-ratio: 11 / 4;
-  }
 }
 /* At its own size, so that the pixels are seen as large as they will be. */
 .look-panel [data-look^="pixel"] .look-picture {

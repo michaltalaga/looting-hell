@@ -2,6 +2,7 @@ import type { PickedInjury } from "./application/debug/endByHand";
 import type { PlayerOptions } from "./application/options/playerOptions";
 import type { SoundPlayer } from "./application/view/soundPlayer";
 import { battleLooks, battleScreen } from "./composition/battleScreen";
+import { FIELDS_FOR, TILES_FOR } from "./composition/battleGrounds";
 import { boardLookIn } from "./composition/boardLooks";
 import { hearBattle } from "./composition/composeSound";
 import { composeTactics } from "./composition/composeTactics";
@@ -11,6 +12,7 @@ import type { BattleReport } from "./domain/contracts/battleReport";
 import type { RepeatableRandom } from "./domain/ports/randomSource";
 import type { CardOf } from "./presentation/battle/tactics/fighterDetails";
 import type { SplashListener } from "./presentation/sound/splashSounds";
+import { THEME } from "./composition/theme";
 import { siteFiles } from "./siteFiles";
 import { siteMoves } from "./siteMoves";
 
@@ -32,19 +34,21 @@ export interface MissionHost {
 }
 
 /**
- * A mission fought turn by turn on the hex board, opened over the camp. It is drawn in the game's look, as the trial battle
+ * A mission fought turn by turn, opened over the camp. It is drawn in the game's look, as the trial battle
  * draws it grimdark, and changes with it. Resolves with the battle's report once the player leaves the field; one that can't
  * start leaves nothing lying over the camp.
  */
 export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { opens, random, options, sounds, announce, injuries, goesBack, cardOf }: MissionHost): Promise<BattleReport> {
-  const looks = (await battleLooks(siteFiles, siteMoves)).grimdark;
+  // This battle is fought to its end as it began, so how fighters get about isn't offered in its options.
+  const { movement: { chosen: { id: movement } }, ...offered } = options;
+  const looks = (await battleLooks(siteFiles, siteMoves, { tilesOf: TILES_FOR[movement] })).grimdark;
   /** What to put away as the battle is left, in the order it was set up. */
   const setUp: (() => void)[] = [];
   const leave = () => setUp.reverse().forEach((putAway) => putAway());
   try {
     const host = document.body.appendChild(document.createElement("div"));
     setUp.push(() => host.remove());
-    const { screen, dispose } = battleScreen(host, { look: boardLookIn(looks, options.look.chosen), warbandTypeId: roster.warbandTypeId, place: encounter?.name ?? "", announce, options, opens });
+    const { screen, dispose } = battleScreen(host, { look: boardLookIn(looks, options.look.chosen), warbandTypeId: roster.warbandTypeId, place: encounter?.name ?? "", announce, options: offered, opens });
     setUp.push(dispose);
     setUp.push(options.look.listen((chosen) => screen.wear(boardLookIn(looks, chosen))));
     screen.offerDetails(cardOf);
@@ -52,6 +56,7 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
       const tactics = composeTactics({
         roster,
         ...(encounter ? { encounter } : {}),
+        fields: FIELDS_FOR[movement](THEME),
         view: screen,
         random,
         pace: () => options.pace.chosen,

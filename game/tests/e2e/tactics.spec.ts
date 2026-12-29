@@ -37,7 +37,7 @@ const STRUCK_AT = /^([1-9]\d* wounds?|Miss)$/;
 const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
 /** For a look at what is so already. */
 const AT_ONCE = { timeout: 1_000 };
-/** How far apart two fighters are who can't reach each other by hand in that window, in pixels: more than two hexes. */
+/** How far apart two fighters are who can't reach each other by hand in that window, in pixels: more than two steps. */
 const OUT_OF_ARMS_REACH = 100;
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });
@@ -352,16 +352,8 @@ test.describe("in a small window, which is drawn faster", () => {
       await openBoard(page);
       await meetTheEnemy(page);
       await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-      // Two who have nobody to strike from where they stand, so that a click beside them can only send them there.
-      const free: Mine[] = [];
-      for (const id of await chips(page, "ready").evaluateAll((all) => all.map((chip) => chip.getAttribute("data-fighter")))) {
-        const mine = { chip: page.locator(`.tactics-chip[data-fighter="${id}"]`), tag: nameTagOf(page, id) };
-        await mine.chip.click();
-        await framesDrawn(page);
-        if ((await page.getByTestId("hit-chance").count()) === 0) free.push(mine);
-        if (free.length === 2) break;
-      }
-      const [first, second] = free as [Mine, Mine];
+      const ids = await chips(page, "ready").evaluateAll((all) => all.map((chip) => chip.getAttribute("data-fighter")));
+      const [first, second] = ids.map((id): Mine => ({ chip: page.locator(`.tactics-chip[data-fighter="${id}"]`), tag: nameTagOf(page, id) })) as [Mine, Mine];
       // Found before the page stands still, as it says where a click sends somebody only as it draws.
       const [forFirst, forSecond] = await whereBothWalk(page, first, second);
 
@@ -378,7 +370,8 @@ test.describe("in a small window, which is drawn faster", () => {
         await expect(second.chip).toHaveClass(/standing-acting/);
         await endActivation.click();
         await expect(second.chip).toHaveClass(/standing-ordered/);
-        await expect(page).toHaveScreenshot("ordered-ahead.png", FIGHT_LAYOUT_ONLY);
+        // Their portrait alone, as whether the first one has steps left goes by the way they took.
+        await expect(second.chip).toHaveScreenshot("ordered-ahead.png", FIGHT_LAYOUT_ONLY);
         // All of it is taken back, that the first one's turn ends there too.
         await page.keyboard.press("Escape");
         await expect(first.chip).toHaveClass(isUsedUp ? /standing-underWay/ : /standing-acting/);
@@ -394,8 +387,8 @@ test.describe("in a small window, which is drawn faster", () => {
       const hasActed = async ({ chip }: Mine) => ((await chip.getAttribute("class")) ?? "").includes("standing-spent");
       await expect.poll(async () => (await isCalledOff()) || (await hasActed(first)), ENEMY_TURN).toBe(true);
       await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-      // Whoever's way an enemy stepped into is still the one chosen, and has gone nowhere.
-      if (await isCalledOff()) return expect(second.chip).toHaveClass(/standing-(ready|acting)/);
+      // Whoever's way an enemy stepped into is still the one chosen, and has gone nowhere; or an enemy's blow felled them before their turn came.
+      if (await isCalledOff()) return expect(second.chip).toHaveClass(/standing-(ready|acting|down)/);
       // Their walk may have used up their turn, or left them steps, or an enemy to strike, until they are told that they are done.
       await expect(second.chip).toHaveClass(/standing-(acting|spent)/);
       if (((await second.chip.getAttribute("class")) ?? "").includes("standing-acting")) await page.keyboard.press("Space");

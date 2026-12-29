@@ -4,10 +4,10 @@ import { doorsOf } from "../../../../../src/domain/battle/doors";
 import type { Footprint } from "../../../../../src/domain/battle/footprint";
 import { distanceTo, spotOf } from "../../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../../src/domain/battle/point";
-import { heightOf, metresBetween } from "../../../../../src/domain/battle/point";
+import { heightOf, METRES_A_STEP, metresBetween } from "../../../../../src/domain/battle/point";
 import type { Walk, WalkLimits } from "../../../../../src/domain/battle/ports/gridSpace";
 import type { PropDefinition } from "../../../../../src/domain/model/battlefield";
-import { FreeSpace, STEP } from "../../../../../src/rules/battle/free/freeSpace";
+import { FreeSpace } from "../../../../../src/rules/battle/free/freeSpace";
 import { boardOf, obstacleOn } from "../../../support/battleFixtures";
 import { HOUSE, TALL_HOUSE } from "../../../support/houses";
 
@@ -37,8 +37,8 @@ describe("ground on which fighters go anywhere", () => {
       expect(space.sameCell(walk.to, to)).toBe(true);
       expect(lengthOf(from, walk)).toBeCloseTo(metresBetween(from, walk.to), 1);
       // What it costs is counted from cell to cell, which is hardly any longer.
-      expect(walk.steps * STEP).toBeGreaterThan(metresBetween(from, walk.to) - 0.4);
-      expect(walk.steps * STEP).toBeLessThan(metresBetween(from, walk.to) * 1.06 + 0.4);
+      expect(walk.steps * METRES_A_STEP).toBeGreaterThan(metresBetween(from, walk.to) - 0.4);
+      expect(walk.steps * METRES_A_STEP).toBeLessThan(metresBetween(from, walk.to) * 1.06 + 0.4);
     }
   });
 
@@ -48,13 +48,33 @@ describe("ground on which fighters go anywhere", () => {
     const walks = space.reachable(from, 4, ANYWHERE);
     for (const { to, steps } of walks) {
       expect(steps).toBeLessThanOrEqual(4);
-      expect(metresBetween(from, to)).toBeLessThanOrEqual(4 * STEP + 0.3);
+      expect(metresBetween(from, to)).toBeLessThanOrEqual(4 * METRES_A_STEP + 0.3);
     }
     for (const turn of [0, 25, 90, 200, 310]) {
-      const rim = spotOf({ at: from, turn }, 0, 3.7 * STEP);
+      const rim = spotOf({ at: from, turn }, 0, 3.7 * METRES_A_STEP);
       expect(walks.some(({ to }) => space.sameCell(to, rim))).toBe(true);
     }
     expect(space.reachable(from, 0.3, ANYWHERE)).toEqual([]);
+  });
+
+  it("finds the same walk when told where to look, and none where all there is taken or nothing there will do", () => {
+    const { space, middle } = housed(HOUSE, 25);
+    const from = { x: 3, z: 14 };
+    const lie = { at: { x: middle.x + 8, z: middle.z + 3 }, steps: 1.5 };
+    const near = new Set(space.within(lie.at, lie.steps).map((cell) => space.cellAt(cell)));
+    const will = (cell: Point) => near.has(space.cellAt(cell));
+    const walk = space.nearest(from, ANYWHERE, will) as Walk;
+    const told = space.nearest(from, ANYWHERE, will, lie) as Walk;
+    expect(told.steps).toBeCloseTo(walk.steps, 5);
+    expect(metresBetween(told.to, walk.to)).toBeLessThan(0.5);
+    let asked = 0;
+    const counting = (answer: boolean) => () => {
+      asked += 1;
+      return answer;
+    };
+    expect(space.nearest(from, { ...ANYWHERE, occupied: will }, will, lie)).toBeNull();
+    expect(space.nearest(from, ANYWHERE, counting(false), lie)).toBeNull();
+    expect(asked).toBeLessThanOrEqual(near.size);
   });
 
   it("tells the open ground round a spot, whatever stands between", () => {
@@ -139,6 +159,15 @@ describe("houses on such ground", () => {
     for (const spot of route) for (const wall of walls) expect(distanceTo(wall, spot)).toBeGreaterThan(ROOM);
     const shut = space.joinedTo([from], (cell) => !doors.some(({ ground }) => distanceTo(ground, cell) === 0));
     expect(shut.some((cell) => space.sameCell(cell, middle))).toBe(false);
+  });
+
+  it.each([0, 13, 25, 71, 160])("let whoever stops anywhere in a doorway go on from there, turned by %i degrees", (turn) => {
+    const { board, space } = housed(HOUSE, turn);
+    for (const { ground } of doorsOf(board)) {
+      for (const beyond of [-0.8, -0.6, -0.5, -0.4, -0.2, 0, 0.2, 0.4, 0.5, 0.6, 0.8]) {
+        for (const aside of [-0.08, 0, 0.08]) expect(space.reachable(spotOf(ground, aside, beyond), 2, ANYWHERE).length).toBeGreaterThan(0);
+      }
+    }
   });
 
   it.each([0, 40, 111])("have stairs one goes up and down along their middle, turned by %i degrees", (turn) => {

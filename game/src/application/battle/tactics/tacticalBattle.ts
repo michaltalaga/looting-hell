@@ -152,9 +152,9 @@ export class TacticalBattle {
     return this.pointing.isAtThing;
   }
 
-  /** Shows which cells can be walked on and which are closed, until told to stop. */
+  /** Shows all the ground that enemies in sight watch, and which cells can be walked on and which are closed, until told to stop. */
   lookOverGround(looking: boolean): void {
-    this.lit.isGroundShown = looking;
+    this.lit.isLookedOver = looking;
   }
 
   /** What the player points at without clicking, or that they point at nothing: `highlights` says where a click there would send somebody. */

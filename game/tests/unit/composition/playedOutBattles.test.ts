@@ -13,11 +13,11 @@ const ctx = context();
 const [mission] = missionsOffered(ctx, newCampaign(ctx));
 if (!mission) throw new Error("No mission is offered");
 const encounter = encounterOf(ctx, mission);
-const fight = (seed: number, fields = keptBoards(LOOTING_HELL)) => playedOutBattles({ theme: LOOTING_HELL, random: new SeededRandom(seed), fields }).fight(wholeBand(), encounter);
+const fight = (seed: number, fields = keptBoards(battlefieldOf(LOOTING_HELL))) => playedOutBattles({ theme: LOOTING_HELL, random: new SeededRandom(seed), fields }).fight(wholeBand(), encounter);
 
 describe("a mission's battle played out by the turn-based rules", () => {
   it("comes to a report on everybody who went, and the same one from the same dice, whatever was fought on its boards before", async () => {
-    const fields = keptBoards(LOOTING_HELL);
+    const fields = keptBoards(battlefieldOf(LOOTING_HELL));
     const first = await fight(1, fields);
     const sent = wholeBand().fighters.map(({ id }) => id);
     expect(first.fighters.map(({ fighterId }) => fighterId)).toEqual(expect.arrayContaining(sent));
@@ -34,7 +34,7 @@ describe("boards kept to be fought on again and again", () => {
   const [terrain, other] = battlefield.terrains as [TerrainType, TerrainType];
 
   it("are a few of each kind, the same whoever makes them, each with one grid", () => {
-    const [mine, theirs] = [keptBoards(LOOTING_HELL, 2), keptBoards(LOOTING_HELL, 2)];
+    const [mine, theirs] = [keptBoards(battlefieldOf(LOOTING_HELL), 2), keptBoards(battlefieldOf(LOOTING_HELL), 2)];
     const random = new SeededRandom(5);
     const boards = Array.from({ length: 12 }, () => mine.generator.generate(terrain, battlefield.props, random));
     expect(new Set(boards).size).toBe(2);

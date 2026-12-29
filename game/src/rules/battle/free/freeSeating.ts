@@ -1,7 +1,7 @@
 import type { Footprint } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
+import { METRES_A_STEP } from "../../../domain/battle/point";
 import type { Seating } from "../../../domain/battle/ports/seating";
-import { STEP } from "./freeSpace";
 
 /** By how many degrees one way to turn a thing differs from the next: so finely that things stand as they happen to. */
 const TURN_BY = 15;
@@ -10,7 +10,7 @@ const TURN_BY = 15;
 export class FreeSeating implements Seating {
   readonly turns = Array.from({ length: 360 / TURN_BY }, (_, index) => index * TURN_BY);
   /** Small things are left together on as much ground as one fighter takes. */
-  readonly cellRadius = STEP / 2;
+  readonly cellRadius = METRES_A_STEP / 2;
 
   middleNear(at: Point): Point {
     return at;

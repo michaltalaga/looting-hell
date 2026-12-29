@@ -1,5 +1,8 @@
 import { within } from "../shares";
 
+/** How far one step leads, in metres: what Move, ranges and how far a blow is heard are counted in. */
+export const METRES_A_STEP = 1.2;
+
 /** A spot on the battlefield: across (x) and along (z) the board, in metres from its corner. */
 export interface Point {
   readonly x: number;
@@ -36,7 +39,15 @@ export function isSameSpot(one: Point, other: Point): boolean {
 
 /** How many metres two spots are apart, their heights and all. */
 export function metresBetween(one: Point, other: Point): number {
-  return Math.hypot(one.x - other.x, heightOf(one) - heightOf(other), one.z - other.z);
+  const [x, y, z] = [one.x - other.x, heightOf(one) - heightOf(other), one.z - other.z];
+  // `Math.hypot` takes several times as long, and a battle asks this many thousands of times.
+  return Math.sqrt(x * x + y * y + z * z);
+}
+
+/** How many metres two spots are apart over the board, whatever their heights. */
+export function metresAcross(one: Point, other: Point): number {
+  const [x, z] = [one.x - other.x, one.z - other.z];
+  return Math.sqrt(x * x + z * z);
 }
 
 /** The spot this share of the way from one to another. */
@@ -51,6 +62,5 @@ export function metresFromWay(spot: Point, from: Point, to: Point): number {
   const length = x * x + y * y + z * z;
   const share = length === 0 ? 0 : within(((spot.x - from.x) * x + (heightOf(spot) - heightOf(from)) * y + (spot.z - from.z) * z) / length);
   const [offX, offY, offZ] = [from.x + share * x - spot.x, heightOf(from) + share * y - heightOf(spot), from.z + share * z - spot.z];
-  // `Math.hypot` takes several times as long, and ways are looked for by many thousands of these.
   return Math.sqrt(offX * offX + offY * offY + offZ * offZ);
 }

@@ -53,7 +53,7 @@ export interface BattleDrawnWith extends BoardDrawnWith {
 }
 
 /**
- * The turn-based battle's screen: the 3D board with its hexes filling the window, and over it the panels and what plays
+ * The turn-based battle's screen: the 3D board filling the window, and over it the panels and what plays
  * between the battle's moments, such as its opening and its ending, which the panels wait for. What each of these
  * shows, how each fighter looks, which floor of the houses is seen and what the mouse and the keys ask for are pieces
  * of their own; this one draws the board, frame by frame.

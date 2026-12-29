@@ -1,13 +1,14 @@
 import type { TacticalBattle } from "../../../src/application/battle/tactics/tacticalBattle";
 import { previewMuster } from "../../../src/application/queries";
 import type { TacticalViewModel } from "../../../src/application/view/battle/tacticalViewModel";
-import { gridOf } from "../../../src/composition/battlefieldProviders";
 import type { TacticsHost } from "../../../src/composition/composeTactics";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { lastSideStanding } from "../../../src/domain/battle/battleState";
 import type { Point } from "../../../src/domain/battle/point";
 import { stepsWalked } from "../../../src/domain/battle/tacticalState";
+import { metresBetween } from "../../../src/domain/battle/point";
+import { walkTowards } from "../../../src/domain/battle/walks";
 import type { BattleReadyRoster } from "../../../src/domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../../../src/domain/contracts/battleReport";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
@@ -56,7 +57,7 @@ export function openedBattle(host: Partial<TacticsHost> = {}, seed = 5) {
   const random = new SeededRandom(seed);
   const tactics = composeTactics({ view, random, finish: (report) => reports.push(report), ...host, roster });
   const stop = tactics.battle.start();
-  return { ...tactics, space: gridOf(tactics.battle.state.battle.board), view, reports, roster, random, stop };
+  return { ...tactics, space: tactics.battle["deps"].session.context.space, view, reports, roster, random, stop };
 }
 
 /** Lets frames pass until nobody moves and the computer is done, or the fight is over, or the time runs out. */
@@ -96,8 +97,10 @@ export function playOn(battle: TacticalBattle, goesOn: () => boolean = () => tru
     const { state, highlights } = battle;
     if (!state.activation) battle.handle({ type: "chooseFighter", fighterId: nextOf(battle) });
     else if (highlights.aims[0]) battle.handle({ type: "pointAtFighter", fighterId: highlights.aims[0].fighterId });
-    else if (stepsWalked(state.activation) === 0 && highlights.walks.length > 0) battle.handle({ type: "pointAtCell", at: nearestToEnemies(battle) });
-    else battle.handle({ type: "endActivation" });
+    else {
+      const to = stepsWalked(state.activation) === 0 ? towardsEnemies(battle) : null;
+      battle.handle(to ? { type: "pointAtCell", at: to } : { type: "endActivation" });
+    }
   }
 }
 
@@ -122,8 +125,14 @@ export function nextOf({ state, sideId }: TacticalBattle): string {
   return next.id;
 }
 
-function nearestToEnemies({ state, sideId, highlights }: TacticalBattle): Point {
-  const enemies = state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && fighter.woundsLeft > 0);
-  const farness = ({ x, z }: Point) => Math.min(...enemies.map(({ at }) => Math.hypot(at.x - x, at.z - z)));
-  return highlights.walks.toSorted((a, b) => farness(a) - farness(b))[0] as Point;
+/** Where whoever acts walks to come nearer to the nearest of the enemy, seen or not, round whatever stands between them; null where they get no nearer, or by less than what a click on themselves is. */
+function towardsEnemies(battle: TacticalBattle): Point | null {
+  const { state, sideId } = battle;
+  const { context } = battle["deps"].session;
+  const acting = state.battle.fighters.find(({ id }) => id === state.activation?.fighterId);
+  if (!acting) return null;
+  const farness = ({ at }: BattleFighter) => metresBetween(at, acting.at);
+  const [nearest] = state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && fighter.woundsLeft > 0).toSorted((a, b) => farness(a) - farness(b));
+  const walk = nearest && walkTowards(state.battle, acting, nearest.at, context.tactics.steps(acting, state.battle), context);
+  return walk && !context.space.treadsOn(walk.to, acting.at) ? walk.to : null;
 }

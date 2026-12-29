@@ -39,8 +39,12 @@ export function stairsLane(stairs: Stairs): Lane {
 }
 
 /** The number of the spot of a lane that somebody here is at, or null where they are beside it, or under or over it. */
-export function spotIn({ ground, spots }: Lane, at: Point): number | null {
-  if (!covers(ground, at)) return null;
+export function spotIn(lane: Lane, at: Point): number | null {
+  return covers(lane.ground, at) ? spotNear(lane, at) : null;
+}
+
+/** The number of the spot of a lane that is nearest to somebody here, or null where they are under or over it. */
+export function spotNear({ spots }: Lane, at: Point): number | null {
   const nearest = spots.reduce((best, spot, index) => (flat(spot, at) < flat(spots[best] as Point, at) ? index : best), 0);
   return Math.abs(heightOf(spots[nearest] as Point) - heightOf(at)) < STOREY / 2 ? nearest : null;
 }

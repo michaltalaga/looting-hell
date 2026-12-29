@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { lengthTold } from "../../../../src/application/battle/tactics/lengths";
 import { setUpTactics } from "../../../../src/application/battle/tactics/setUpTactics";
 import { FIGHT_OPENS_AFTER } from "../../../../src/application/battle/tactics/computersTurns";
 import type { TacticalBattle } from "../../../../src/application/battle/tactics/tacticalBattle";
@@ -16,6 +17,7 @@ import type { TacticalState } from "../../../../src/domain/battle/tacticalState"
 import type { RosterFighter } from "../../../../src/domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import type { Theme } from "../../../../src/domain/model/theme";
+import { hexBattlefieldOf } from "../../../../src/composition/battlefieldProviders";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { GUARDED_GROUND } from "../../../../src/rules/battle/tactics/guardedGround";
@@ -28,6 +30,7 @@ import { begin, FRAME, meet, NOBODY_IN_SIGHT, openedBattle, playOn, settle, unbe
 const SLOW_FRAME = 3;
 
 const open = (seed = NOBODY_IN_SIGHT, theme: Theme = LOOTING_HELL) => openedBattle({ theme }, seed);
+const openOnHexes = () => openedBattle({ fields: hexBattlefieldOf(LOOTING_HELL) }, NOBODY_IN_SIGHT);
 
 const mine = (battle: TacticalBattle) => battle.state.battle.fighters.filter((one) => one.sideId === "south");
 const theirs = (battle: TacticalBattle) => battle.state.battle.fighters.filter((one) => one.sideId === "north");
@@ -38,11 +41,13 @@ const ahead = (battle: TacticalBattle): Point => {
 };
 /** The band's first look round: whoever can be seen from the edge already is sighted now, not once the band has set off, which would stop it. */
 const lookRound = (battle: TacticalBattle) => battle.frame(FRAME);
+/** The nearest spot the one acting can walk to that is a step away: a click nearer than that is one on themselves. */
+const aStepAway = ({ highlights: { walks, acting } }: TacticalBattle): Point => walks.find((at) => metresBetween(at, acting as Point) >= 1) as Point;
 /** Puts one of the enemy right next to one of the player's fighters, and tells where. */
 function putBeside(battle: TacticalBattle, fighter: BattleFighter, enemy: BattleFighter): Point {
   const { session } = battle["deps"];
   const { space } = session.context;
-  const next = space.neighbours(fighter.at).find((cell) => !battle.state.battle.fighters.some((one) => space.sameCell(one.at, cell))) as Point;
+  const next = space.within(fighter.at, 1).find((cell) => space.touches(cell, fighter.at) && !battle.state.battle.fighters.some((one) => space.crowds(one.at, cell))) as Point;
   session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: next } : one)) } };
   return next;
 }
@@ -171,21 +176,22 @@ describe("walking about before a fight", () => {
     expect(mine(battle)[0]?.at).not.toEqual(from[0]);
   });
 
-  it("marks the hex pointed at: whoever is picked would go there, or to the nearest one free", () => {
+  it("marks the spot pointed at: whoever is picked would go there, or to the nearest one free", () => {
     const { battle, space } = open();
     const pointed = () => battle.highlights.pointed;
     expect(pointed()).toBeNull();
     const at = ahead(battle);
     battle.considers({ type: "pointAtCell", at });
-    const hex = pointed();
-    expect(hex?.does).toBe("walk");
-    expect(space.sameCell(hex?.at as Point, at)).toBe(true);
+    const spot = pointed();
+    expect(spot?.does).toBe("walk");
+    expect(space.sameCell(spot?.at as Point, at)).toBe(true);
     const [first, second] = mine(battle) as [BattleFighter, BattleFighter];
-    // One who stays has their hex; whoever is sent takes one beside it, and that very one is marked.
+    // One who stays has their place; whoever is sent takes one beside it, and that very one is marked.
     battle.handle({ type: "chooseFighter", fighterId: second.id });
     battle.considers({ type: "pointAtCell", at: first.at });
     const beside = pointed()?.at as Point;
-    expect(space.distance(beside, first.at)).toBe(1);
+    expect(space.crowds(beside, first.at)).toBe(false);
+    expect(metresBetween(beside, first.at)).toBeLessThan(2.5);
     battle.handle({ type: "pointAtCell", at: first.at });
     expect(battle.bound).toEqual([beside]);
     battle.considers({ type: "pointAtFighter", fighterId: first.id });
@@ -196,7 +202,7 @@ describe("walking about before a fight", () => {
     expect(pointed()).toBeNull();
   });
 
-  it("marks no other hex because of an enemy nobody sees", () => {
+  it("marks no other spot because of an enemy nobody sees", () => {
     const { battle, space } = open();
     const [enemy] = theirs(battle) as [BattleFighter];
     battle.considers({ type: "pointAtCell", at: enemy.at });
@@ -336,17 +342,28 @@ describe("a guard in sight", () => {
     expect(battle.state.phase).toBe("fighting");
   });
 
-  it("shows the ground they watch, which goes as the ground is looked over, or they are out of sight", () => {
+  it("shows the ground they watch while the player points at them or at that ground, or looks the ground over, and only while they are in sight", () => {
     const { battle } = open();
     const watched = () => battle.highlights.watched.seen.length;
-    expect(watched()).toBe(0);
     sight(battle);
-    expect(watched()).toBeGreaterThan(0);
-    expect(battle.highlights.watched).toBe(battle.highlights.watched);
-    battle.lookOverGround(true);
+    const guards = theirs(battle).filter(({ id }) => battle.shown.fighters.some((seen) => seen.id === id));
+    const [guard] = guards as [BattleFighter];
     expect(watched()).toBe(0);
+    battle.lookOverGround(true);
+    const all = watched();
+    expect(all).toBeGreaterThan(0);
+    expect(battle.highlights.watched).toBe(battle.highlights.watched);
     battle.lookOverGround(false);
-    expect(watched()).toBeGreaterThan(0);
+    expect(watched()).toBe(0);
+    battle.considers({ type: "pointAtFighter", fighterId: guard.id });
+    const theirsAlone = watched();
+    expect(theirsAlone).toBeGreaterThan(0);
+    expect(theirsAlone).toBeLessThanOrEqual(all);
+    battle.considers({ type: "pointAtCell", at: { x: guard.at.x + 2 * guard.facing.x, z: guard.at.z + 2 * guard.facing.z } });
+    expect(watched()).toBeGreaterThanOrEqual(theirsAlone);
+    battle.considers({ type: "pointAtFighter", fighterId: mine(battle)[0]?.id as string });
+    expect(watched()).toBe(0);
+    battle.lookOverGround(true);
     const { session } = battle["deps"];
     session["current"] = { ...session.state, unaware: [] };
     expect(watched()).toBe(0);
@@ -452,15 +469,15 @@ describe("a field with nobody of the enemy left", () => {
 });
 
 describe("a turn-based battle from the muster", () => {
-  it("lets the player's fighter walk where they click, lit hexes showing where it may", () => {
-    const { battle, view } = open();
+  it("lets the player's fighter walk where they click, what is lit showing where it may", () => {
+    const { battle, view, space } = open();
     begin(battle);
     expect(view.last.turn).toBe("Your turn");
     const walker = mine(battle).find((one) => {
       battle.handle({ type: "chooseFighter", fighterId: one.id });
       return battle.highlights.walks.length > 3;
     }) as BattleFighter;
-    expect(view.last.fighters.find((card) => card.id === walker.id)?.status).toBe(`${walker.stats["move"]} steps left`);
+    expect(view.last.fighters.find((card) => card.id === walker.id)?.status).toBe(`${lengthTold(walker.stats["move"] as number, space)} left`);
     const walks = battle.highlights.walks;
     expect(battle.highlights.acting).toEqual(walker.at);
     const to = walks.at(-1) as Point;
@@ -471,16 +488,19 @@ describe("a turn-based battle from the muster", () => {
     expect(mine(battle).find((one) => one.id === walker.id)?.at).toEqual(to);
   });
 
-  it("marks a hex pointed at only where the one acting may walk, and says why not everybody can be picked", () => {
-    const { battle, view } = open();
+  it("marks the spot pointed at, or the last one on the way there that the one acting gets to, and says why not everybody can be picked", () => {
+    const { battle, view, space } = open();
     begin(battle);
     const [first] = mine(battle) as [BattleFighter];
     battle.handle({ type: "chooseFighter", fighterId: first.id });
     const { walks } = battle.highlights;
-    battle.considers({ type: "pointAtCell", at: walks[0] as Point });
-    expect(battle.highlights.pointed).toEqual({ at: walks[0], does: "walk" });
-    battle.considers({ type: "pointAtCell", at: { x: first.at.x, z: battle.state.battle.board.depth - 1 } });
-    expect(battle.highlights.pointed).toBeNull();
+    const near = aStepAway(battle);
+    battle.considers({ type: "pointAtCell", at: near });
+    expect(battle.highlights.pointed).toEqual({ at: near, does: "walk" });
+    const far = space.cells.findLast((cell) => space.distance(cell, first.at) > 10) as Point;
+    battle.considers({ type: "pointAtCell", at: far });
+    expect(battle.highlights.pointed?.at).not.toEqual(far);
+    expect(walks).toContainEqual(battle.highlights.pointed?.at);
     battle.considers({ type: "pointAtCell", at: first.at });
     expect(battle.highlights.pointed).toBeNull();
     battle.handle({ type: "pickEverybody" });
@@ -488,8 +508,12 @@ describe("a turn-based battle from the muster", () => {
     expect(battle.state.activation?.fighterId).toBe(first.id);
   });
 
-  it("shows the ground only while the player looks it over: what is closed, and what is free of anyone they see", () => {
-    const { battle, space } = open();
+  it("shows hexes only while the player looks the ground over: those closed, and those free of anyone they see; no ground without hexes", () => {
+    const seamless = open().battle;
+    begin(seamless);
+    seamless.lookOverGround(true);
+    expect([seamless.highlights.open, seamless.highlights.closed]).toEqual([[], []]);
+    const { battle, space } = openOnHexes();
     begin(battle);
     const isIn = (cells: readonly Point[], at: Point) => cells.some((cell) => space.sameCell(cell, at));
     expect([battle.highlights.open, battle.highlights.closed]).toEqual([[], []]);
@@ -543,7 +567,7 @@ describe("a turn-based battle from the muster", () => {
     expect(acting()).toBe(after);
     battle.handle({ type: "nextFighter", back: true });
     expect(acting()).toBe(before);
-    battle.handle({ type: "pointAtCell", at: battle.highlights.walks[0] as Point });
+    battle.handle({ type: "pointAtCell", at: aStepAway(battle) });
     settle(battle);
     const walked = acting();
     battle.handle({ type: "nextFighter" });
@@ -592,29 +616,29 @@ describe("a turn-based battle from the muster", () => {
   });
 
   it("tells the player why a click can't be done", () => {
-    const { battle, view } = open();
+    const { battle, view, space } = open();
     begin(battle);
     const [first, second] = mine(battle) as [BattleFighter, BattleFighter];
     battle.handle({ type: "chooseFighter", fighterId: first.id });
-    battle.handle({ type: "pointAtCell", at: { x: first.at.x, z: battle.state.battle.board.depth - 1 } });
+    const shut = space.closed.find((cell) => !space.cells.some((other) => metresBetween(cell, other) < 1)) as Point;
+    battle.handle({ type: "pointAtCell", at: shut });
     expect(view.last.notice).toBe("That is out of reach.");
-    battle.handle({ type: "pointAtCell", at: battle.highlights.walks[0] as Point });
+    battle.handle({ type: "pointAtCell", at: aStepAway(battle) });
     settle(battle, 5);
     battle.handle({ type: "pointAtFighter", fighterId: second.id });
     expect(view.last.notice).toBe("Another fighter is acting: end its activation first.");
   });
 
-  it("strikes an enemy in sight next to the fighter acting, when clicked or its hex is", () => {
+  it("strikes an enemy in sight next to the fighter acting, when clicked or where they stand is", () => {
     const { battle, view } = open();
     begin(battle);
     const [first] = mine(battle) as [BattleFighter];
     const enemy = theirs(battle)[0] as BattleFighter;
     const next = putBeside(battle, first, enemy);
     battle.handle({ type: "chooseFighter", fighterId: first.id });
-    expect(battle.highlights.targets).toEqual([next]);
+    expect(battle.highlights.targets).toContainEqual(next);
     // The tag over the enemy offers the strike of the fighter's best weapon, with its chance to hit.
-    const [aim] = battle.highlights.aims;
-    expect(aim?.fighterId).toBe(enemy.id);
+    const aim = battle.highlights.aims.find(({ fighterId }) => fighterId === enemy.id);
     expect(battle.state.arms[first.id]?.map((weapon) => weapon.id)).toContain(aim?.odds.weapon.id);
     expect(aim?.odds.hitChance).toBeGreaterThan(0);
     for (const pointing of [{ type: "pointAtCell", at: next }, { type: "pointAtFighter", fighterId: enemy.id }] as const) {

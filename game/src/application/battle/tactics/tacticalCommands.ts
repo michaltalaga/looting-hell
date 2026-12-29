@@ -9,14 +9,13 @@ import type { GuardDuty } from "../../../domain/battle/ports/guardDuty";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import { inBothHands, lyingFinds } from "../../../domain/battle/plunder";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
-import type { Point } from "../../../domain/battle/point";
 import { isSameSpot, metresBetween } from "../../../domain/battle/point";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalFact, Way } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { Activation, Deed, DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
 import { isInFight, stepsWalked } from "../../../domain/battle/tacticalState";
-import { bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
+import { bestStrike } from "../../../domain/battle/strikes";
 import { takesUp } from "../../../domain/battle/thingsLying";
 import { walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
@@ -26,6 +25,7 @@ import { loadingUp } from "./loadingUp";
 import { settingOut } from "./settingOut";
 import { striking } from "./striking";
 import { afterActivation } from "./turns";
+import { waysToStrike } from "./waysToStrike";
 import { mayFinish, mayRetreat } from "./winning";
 
 /** The providers one turn-based battle runs on. */
@@ -95,8 +95,7 @@ function attack(state: TacticalState, { sideId, fighterIds, targetId }: Extract<
   if (!target) return refused({ code: "unknownFighter", fighterId: targetId });
   if (target.sideId === sideId) return refused({ code: "notAnEnemy", fighterId: targetId });
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: targetId });
-  const reaches = (fighter: BattleFighter, at: Point) => weaponsReaching(state, { ...fighter, at }, target, context).length > 0;
-  const ways = context.walk.waysWhere(state.battle, fighterIds, reaches);
+  const ways = waysToStrike(state, fighterIds, target, context);
   const areLaden = ways.length === 0 && fighterIds.every((id) => inBothHands(state.battle, { id }));
   return areLaden ? refused({ code: "handsFull", fighterId: fighterIds[0] as string }) : setOut(state, ways, targetId);
 }
