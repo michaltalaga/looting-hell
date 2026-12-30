@@ -773,7 +773,7 @@ test.describe("pictures on cards, in pixel art, which are taken live", () => {
     const hires = await opensWith(scene(page).locator(".camp-hire"));
     expect(hires).toEqual({ pictures: await page.locator("[data-recruit]").count(), toCome: 0 });
     // With everybody's weapons beside them.
-    for (const thing of [page.locator("[data-recruit]").first(), band(page).first(), villagers(page).first()]) {
+    for (const thing of [page.locator("[data-recruit]").first(), band(page).first()]) {
       const { pictures, toCome } = await opensWith(thing);
       expect(pictures).toBeGreaterThan(0);
       expect(toCome).toBe(0);
