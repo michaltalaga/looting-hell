@@ -71,8 +71,8 @@ export interface CampLook {
   readonly roadside: readonly (Scenery | Spot)[];
   /** Where a notice hangs at the gate of Hell, by what it is of, and what it hangs on; null for one that hangs nowhere. */
   noticeAt(noticeId: string): Scenery | null;
-  /** The models every camp has: the gate at the road's end, the bridge, a bed, a stretcher and a rope it is let down into a grave by, a plot nobody built on, one being built on, the chest a band's loot goes into, and the long shovel for relics with the board that swings on its end. */
-  readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "stretcher" | "rope" | "emptyPlot" | "buildingSite" | "chest" | "peel" | "peelBoard", string>>;
+  /** The models every camp has: the gate at the road's end, the bridge, a bed, a stretcher and a rope it is let down into a grave by, a plot nobody built on, one being built on, the chest a band's loot goes into, the desk of Hell's customs with whatever they sit on, made from where their feet are, and the long shovel for relics with the board that swings on its end. */
+  readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "stretcher" | "rope" | "emptyPlot" | "buildingSite" | "chest" | "customsDesk" | "peel" | "peelBoard", string>>;
   /** What whoever has carried off small things has them in, on their back; null: it is seen on nobody. */
   readonly pack: string | null;
   /** The cemetery's models: its gate, one length of its fence, the hole of a grave, the earth thrown out of it and the same back in it, lump by lump, and what lies on a grave for each marker. */

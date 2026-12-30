@@ -7,6 +7,8 @@ import type { Loads } from "../troupe/loads";
 
 /** The id under which whoever had the mission done is there, whom nobody of the band shares. */
 export const CLIENT = "the client";
+/** And the one of whoever sits at the desk of Hell's customs. */
+export const CUSTOMS = "the customs";
 
 /** What everybody there is drawn as: with a new scar once its fate is known, and with what they brought in their arms and in their pack. One figure each, as what lies against a body is worked out once for each figure. */
 export class FiguresSeen {
@@ -50,8 +52,8 @@ export class FiguresSeen {
 
   private drawn(id: string): CampFigure | null {
     const fighter = this.fought.get(id);
-    const { client } = this.haul;
-    const likeness = fighter ? (this.known.has(id) ? scarred(fighter) : fighter) : id === CLIENT && client ? { villagerId: client.villagerId } : null;
+    const awaiting = id === CLIENT ? this.haul.client : id === CUSTOMS ? this.haul.customs : null;
+    const likeness = fighter ? (this.known.has(id) ? scarred(fighter) : fighter) : awaiting && { villagerId: awaiting.villagerId };
     const figure = likeness && this.look.figureOf(likeness);
     const pack = this.loads.of.get(id)?.inPack.length ? this.look.pack : null;
     const packed = figure && pack ? wearingPack(figure, pack) : figure;

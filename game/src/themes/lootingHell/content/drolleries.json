@@ -20,5 +20,13 @@
     "chance": 0.15,
     "lasts": "for-good",
     "suits": "seasoned"
+  },
+  {
+    "id": "customs",
+    "name": "Anything to declare?",
+    "tells": "As the band comes home with something large in its arms, a devil of Hell's customs sits at a desk before the gate. The leader says no, everybody looks at the sky, and the paper is stamped.",
+    "chance": 0.3,
+    "needs": "laden",
+    "suits": "nobody-died"
   }
 ]

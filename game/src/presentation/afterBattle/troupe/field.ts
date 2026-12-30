@@ -79,9 +79,9 @@ export class Field {
 
   /** Those of the band who can walk now. */
   get able(): readonly string[] {
-    return [...this.members.values()].filter(({ id, fell, isClient }) => {
+    return [...this.members.values()].filter(({ id, fell, awaits }) => {
       const fate = this.fates.get(id);
-      return !isClient && (!fell || (fate !== undefined && isUpAfter(fate)));
+      return awaits === undefined && (!fell || (fate !== undefined && isUpAfter(fate)));
     }).map(({ id }) => id);
   }
 
@@ -116,7 +116,7 @@ export class Field {
 
   /** Somebody in their place with nothing to do. */
   atHome(id: string): Stance {
-    return standing(this.homeOf(id), this.gaitOf(id).stands);
+    return standing(this.homeOf(id), this.members.get(id)?.pose ?? this.gaitOf(id).stands);
   }
 
   /** The room somebody takes in their place. */

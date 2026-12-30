@@ -12,8 +12,10 @@ import type { Phase } from "./afterBattleLaidOut";
 import { laidOut } from "./afterBattleLaidOut";
 import type { AfterBattleListener } from "./afterBattleMoments";
 import type { AfterBattleView, AfterBattleViewMaker } from "./afterBattleView";
-import { ClientTag } from "./clientTag";
+import type { AwaitingTag } from "./awaitingTag";
+import { clientTag, customsTag } from "./awaitingTag";
 import type { FateTag } from "./fighterTag";
+import type { AwaitingTags } from "./haulOf";
 import { haulOf } from "./haulOf";
 import { Heart } from "./heart";
 import { PickedCard } from "./pickedCard";
@@ -60,7 +62,7 @@ export class AfterBattleScreen {
   private readonly sheet = new Place();
   private readonly fighters: WhoFought;
   private readonly takings: Takings;
-  private readonly client: ClientTag | null;
+  private readonly awaiting: AwaitingTags;
   private readonly card: PickedCard;
   private readonly waits = new Waits();
   private readonly heart = new Heart(() => {
@@ -83,7 +85,7 @@ export class AfterBattleScreen {
     this.emit = emit;
     this.fighters = new WhoFought(model, (fighterId) => this.click(fighterId));
     this.takings = new Takings(model);
-    this.client = model.client && new ClientTag(model.client);
+    this.awaiting = { client: model.client && clientTag(model.client), customs: model.customs && customsTag(model.customs) };
     this.card = new PickedCard(model.cards, (picked) => {
       this.fighters.mark(picked);
       this.changes.tell();
@@ -132,7 +134,7 @@ export class AfterBattleScreen {
   }
 
   private shown(make: AfterBattleViewMaker): void {
-    const view = make(this.setting, this.fighters.shown, haulOf(this.model, this.takings.sum, this.client), { room: this.room, sheet: this.sheet });
+    const view = make(this.setting, this.fighters.shown, haulOf(this.model, this.takings.sum, this.awaiting), { room: this.room, sheet: this.sheet });
     this.view = view;
     this.hurry();
     void this.begin(view);
@@ -216,12 +218,14 @@ export class AfterBattleScreen {
     if (keyboard.focused === tag.key) keyboard.focusOn(this.fighters.tagOf(next.fighterId)?.key ?? tag.key);
   }
 
-  /** Whoever had the mission done pays, what was carried out is sold, what everybody learnt is seen, and whoever rises a level does. */
+  /** Hell's customs are told that there is nothing to declare, whoever had the mission done pays, what was carried out is sold, what everybody learnt is seen, and whoever rises a level does. */
   private async tellWhatTheyGot(view: AfterBattleView): Promise<void> {
+    const { client, customs } = this.awaiting;
     this.turnTo("looting");
+    if (customs) await this.unlessOver(view.declare(() => this.stamp(customs)));
     await this.unlessOver(view.bringLoot({
       answered: () => {
-        if (!this.isOver) this.client?.answer();
+        if (!this.isOver) client?.answer();
       },
       thrownDown: ({ inArms }) => {
         if (!this.isOver) this.parts.announce({ type: "findThrownDown", isLarge: inArms });
@@ -238,6 +242,12 @@ export class AfterBattleScreen {
       if (risen.length > 0) await this.unlessOver(view.raiseUp(risen, (fighterId) => this.rise(fighterId)));
     }
     this.end();
+  }
+
+  private stamp(customs: AwaitingTag): void {
+    if (this.isOver) return;
+    customs.answer();
+    this.parts.announce({ type: "declarationStamped" });
   }
 
   private land(spoil: number, share: number): void {
@@ -257,7 +267,8 @@ export class AfterBattleScreen {
     const { view } = this;
     if (!view || this.isOver) return;
     for (const { fighterId } of this.fighters.unknown) this.tell(fighterId);
-    this.client?.answer();
+    this.awaiting.customs?.answer();
+    this.awaiting.client?.answer();
     this.takings.countAll();
     this.fighters.tellWhatTheyLearnt();
     this.fighters.lookAway();

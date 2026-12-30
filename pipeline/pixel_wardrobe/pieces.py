@@ -13,6 +13,7 @@ import heads
 import headwear
 import injuries
 import kitchen
+import office
 import weaponry
 from paints import BEARD, CLOAK, CLOTH, FUR, HAIR, HIDE, HOOD, LEGWEAR, RAGS, SCARF, WRAPS
 from tools import Part, Tool
@@ -90,6 +91,7 @@ HELD_THINGS: dict[str, Callable[[], list[Part] | Tool]] = {
     "arquebus": weaponry.arquebus,
     "hammer": weaponry.hammer,
     "spade": weaponry.spade,
+    "stamp": office.stamp,
     "bow": bows.bow,
     "arrow": bows.arrow,
     "crossbow": bows.crossbow,

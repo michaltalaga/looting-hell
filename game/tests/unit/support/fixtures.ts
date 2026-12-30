@@ -65,8 +65,8 @@ export function context(theme: Theme = LOOTING_HELL, random: RandomSource = new 
   return campaignContext(theme, random, whims);
 }
 
-/** The theme with these funny things in place of its own, and so without the missions that are a part of its own. */
-export function withDrolleries(drolleries: readonly Drollery[], theme: Theme = LOOTING_HELL): Theme {
+/** The theme with these funny things in place of its own, and so without the missions and the customs that are a part of its own. */
+export function withDrolleries(drolleries: readonly Drollery[], { customs: _its, ...theme }: Theme = LOOTING_HELL): Theme {
   return { ...theme, drolleries, missions: theme.missions.filter(({ drollery }) => drollery === undefined) };
 }
 

@@ -1,13 +1,12 @@
-import { placesRound } from "../../camp/onFoot/placesRound";
 import { LADEN, roomThere, STANDS, STROLL } from "../../camp/onFoot/rooms";
 import type { Room } from "../../battle/room/room";
-import { endOf, standing, stays, walks } from "../../camp/onFoot/walking";
+import { standing, stays } from "../../camp/onFoot/walking";
 import type { Standing } from "../../camp/road/ground";
 import type { Pose } from "../../camp/road/poses";
 import { POSES } from "../../camp/road/poses";
 import { emptiesPockets, HAND_OPENS, LASTS, refuses, talks } from "./acts";
+import { comesUp } from "./comingUp";
 import type { Field } from "./field";
-import { PACE } from "./field";
 import type { Throw } from "./member";
 
 /** What the client was to have, on its way from somebody's arms into theirs, and when that begins. */
@@ -36,8 +35,6 @@ export interface Answer {
   readonly brings: string | null;
 }
 
-/** The ways one may stand from the client to speak with them, in degrees from the way they face. */
-const BEFORE = [0, 15, -15, 30, -30, 45, -45, 60, -60] as const;
 /** Whoever stands before the client is looked at for so long before anybody does anything, in seconds. */
 const LOOKED_AT = 0.4;
 /** How often the client's pockets are emptied to pay. */
@@ -82,26 +79,10 @@ function nearestTo(field: Field, at: Standing, now: number): string | null {
 
 /** Somebody walks up to the client, and says what there is to say unless they have what the client wants in their arms; says when they stand there. */
 function goesTo(field: Field, id: string, clientId: string, now: number): number {
-  const performer = field.performerOf(id);
-  const from = Math.max(now, performer.freeAt);
-  const place = placeBefore(field, id, clientId, from);
-  const gait = field.gaitOf(id);
-  const there = field.steps(id, performer.at(from), place, PACE.usual, from);
-  const arrived = performer.thereafter(from, walks(there, gait));
-  const stood = endOf(there, place);
-  performer.thereafter(arrived, field.isLaden(id) ? stays(standing(stood, gait.stands), 0) : talks(stood), stays(standing(stood, gait.stands), 0));
+  const isLaden = field.isLaden(id);
+  const { arrived, stood } = comesUp(field, id, { id: clientId, room: roomOfClient(field, clientId) }, isLaden ? [] : [POSES.talk], now);
+  if (!isLaden) field.performerOf(id).thereafter(arrived, talks(stood), stays(standing(stood, field.gaitOf(id).stands), 0));
   return arrived;
-}
-
-function placeBefore(field: Field, id: string, clientId: string, now: number): Standing {
-  const at = field.spotOf(clientId);
-  const about = [
-    ...field.roomOfThings.map((room) => ({ room })),
-    ...[...field.members.keys()].filter((other) => other !== clientId).map((other) => ({ of: other, room: field.roomNow(other, now) })),
-  ];
-  const room = field.rooms(id, [field.gaitOf(id).stands, ...(field.isLaden(id) ? [] : [POSES.talk])]);
-  const [[mine] = []] = placesRound({ room: roomOfClient(field, clientId), middle: at, ways: BEFORE.map((way) => at.turn + way), about }, [{ id, from: field.spotOf(id), room }]);
-  return mine?.place ?? at;
 }
 
 /** The room the client takes, whatever they do there. */

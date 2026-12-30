@@ -5,7 +5,7 @@ import type { Likeness } from "../camp/road/campLook";
 import { Changes } from "../ui/changes";
 import type { Child, PieceOf } from "../ui/piece";
 import { box, doll, live } from "../ui/pieces";
-import type { AfterBattleView, AfterBattleViewMaker, Befalling, ClientSeen, Fought, Haul, LootTold } from "./afterBattleView";
+import type { AfterBattleView, AfterBattleViewMaker, AwaitingSeen, Befalling, Fought, Haul, LootTold } from "./afterBattleView";
 import { scarred } from "./scarred";
 
 /** How tall a painted figure stands in for a picture that can't be taken, in pixels. */
@@ -52,6 +52,11 @@ class BandInPictures implements AfterBattleView {
     this.lookAt(null);
   }
 
+  declare(stamped: () => void): Promise<void> {
+    stamped();
+    return Promise.resolve();
+  }
+
   bringLoot(told: LootTold): Promise<void> {
     const { finds, pay, client } = this.haul;
     if (client) told.answered();
@@ -89,8 +94,8 @@ class BandInPictures implements AfterBattleView {
   }
 
   private everybody(): PieceOf<"part"> {
-    const { finds, pay, client, sum } = this.haul;
-    return box({ name: "after-battle-view in-pictures", marks: { view: "pictures", state: "ready" } }, finds.length + pay.length > 0 && sum, ...this.fought.map((each) => this.placeOf(each)), client && this.clientsPlace(client));
+    const { finds, pay, client, customs, sum } = this.haul;
+    return box({ name: "after-battle-view in-pictures", marks: { view: "pictures", state: "ready" } }, finds.length + pay.length > 0 && sum, customs && this.placeOfAwaiting(customs), ...this.fought.map((each) => this.placeOf(each)), client && this.placeOfAwaiting(client));
   }
 
   /** Whoever fell lies there until it is known that they got up. */
@@ -101,7 +106,7 @@ class BandInPictures implements AfterBattleView {
     return box({ name: `fought-place ${id === this.lookedAt ? "looked-at" : ""} ${fate ? `fate-${fate}` : ""}`, key: id }, this.pictureFor(isUp ? scarred(fighter) : fighter, fell && !isUp, doll(figure, STAND_IN_HEIGHT)), over.tag);
   }
 
-  private readonly clientsPlace = ({ villagerId, tag }: ClientSeen): PieceOf<"part"> => box({ name: "fought-place client-place" }, this.pictureFor({ villagerId }, false), tag);
+  private readonly placeOfAwaiting = ({ villagerId, tag }: AwaitingSeen): PieceOf<"part"> => box({ name: "fought-place awaiting-place", key: villagerId }, this.pictureFor({ villagerId }, false), tag);
 
   private readonly pictureFor = (likeness: Likeness, down: boolean, standIn?: Child): PieceOf<"picture"> => pictureOfPerson(this.setting, likeness, down, { name: "fate-figure", standIn });
 }

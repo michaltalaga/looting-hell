@@ -14,6 +14,7 @@ import { LANDSKNECHTS } from "./landsknechts";
 import { MAD_MEGS_MOB } from "./madMegsMob";
 import { VILLAGERS } from "./villagers";
 import abilities from "./content/abilities.json";
+import customs from "./content/customs.json";
 import drolleries from "./content/drolleries.json";
 import epitaphs from "./content/epitaphs.json";
 import equipment from "./content/equipment.json";
@@ -55,6 +56,7 @@ export const LOOTING_HELL: Theme = {
   abilities: abilities as readonly AbilityDefinition[],
   loot: loot as readonly LootDefinition[],
   permits: permits as readonly PermitDefinition[],
+  customs,
   pack: "backpack",
   rivals: ["the Malebranche", "the hypocrites' procession", "a landsknecht company", "the mendicant friars"],
   battlefield: BATTLEFIELD,

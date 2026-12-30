@@ -18,6 +18,7 @@ import { drolleryProblems } from "./drolleries/drolleryCheck";
 import { OCCASIONS } from "./drolleries/occasions";
 import { epitaphProblems } from "./epitaphCheck";
 import { hellProblems } from "./hellCheck";
+import { customsProblems } from "./customsCheck";
 import { permitProblems } from "./permitCheck";
 
 /**
@@ -56,6 +57,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...[...theme.missions, ...raidsOf(theme.hell ?? [])].flatMap((mission) => [...missionProblems(mission, known), ...keepsakeProblems(mission, theme.loot), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
     ...hellProblems(theme),
     ...permitProblems(theme),
+    ...customsProblems(theme),
     ...drolleryProblems(theme.drolleries ?? [], OCCASIONS),
     ...(theme.epitaphs ? epitaphProblems(theme.epitaphs, ruleset.deaths) : []),
     ...theme.loot.flatMap((loot) => lootProblems(loot, known)),

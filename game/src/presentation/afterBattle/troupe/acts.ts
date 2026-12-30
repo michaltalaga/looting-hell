@@ -11,20 +11,31 @@ import { POSES } from "../../camp/road/poses";
 /** The arm that goes on holding what it holds while the other one does something. */
 const RIGHT_ARM: Limb = { from: "clavicle_r", on: "spine_03" };
 /** How long a move takes that is played once, in seconds. */
-export const LASTS = { emptyPocket: 2.7, unpack: 3.3, exult: 1.8, goLimp: 1.6, tend: 5.17, throwDown: 1.5, talk: 2.93, refuse: 2.5 } as const;
+export const LASTS = { emptyPocket: 2.7, unpack: 3.3, exult: 1.8, goLimp: 1.6, tend: 5.17, throwDown: 1.5, talk: 2.93, refuse: 2.5, lookUp: 3.4, stamp: 1.8 } as const;
 /** When, in a move that throws down what is in a pocket or in a pack, the hand opens, once for each thing, and when, in the one that throws down what both arms hold, these let go of it, in seconds. */
 export const HAND_OPENS = { emptyPocket: [1.02, 2.14], unpack: [1.29, 2.73] } as const;
 export const ARMS_OPEN = 0.66;
+/** When, in the move that stamps something, the stamp comes down on it, in seconds. */
+export const STAMP_FALLS = 0.72;
 /** The clip that throws down what both arms hold. */
 const THROW_DOWN = "carry-throw";
 /** Down on a knee over somebody who lies on the ground, and up again. */
 const TENDING: Pose = { ...POSES.stand, clip: "tend" };
+/** At a desk with a stamp in their hand, waiting, and bringing it down. */
+export const AT_DESK: Pose = { clip: "at-desk", holds: true, raised: 0 };
+export const STAMPS: Pose = { ...AT_DESK, clip: "stamp" };
+/** Finding something to look at in the sky, with free arms and with both round something. */
+const LOOK_UP = "look-up";
+const LOOKS_UP_LADEN: Pose = { ...LADEN.stands, clip: "carry-look-up" };
 /** The moves somebody may play here besides standing: once on their feet, and as long as they are down. */
 export const MOVES = {
   onFeet: ["walk", TENDING.clip, "unpack", "exult", POSES.talk.clip, ON_THE_GROUND.clip],
   fallen: ["cling", "go-limp", "get-up"],
   laden: [LADEN.stands.clip, LADEN.walk, THROW_DOWN],
   client: ["empty-pocket", POSES.refuse.clip, LADEN.stands.clip],
+  declaring: [POSES.refuse.clip, LOOK_UP],
+  declaringLaden: [LOOKS_UP_LADEN.clip],
+  officer: [AT_DESK.clip, STAMPS.clip],
 } as const;
 /** From this far up, a fallen fighter sits rather than lies. */
 const SITS = 0.25;
@@ -86,6 +97,11 @@ const doesOnce = (pose: Pose, lasts: number) => (at: Standing): Act => ({ lasts,
 /** Says what there is to say, or says no to it. */
 export const talks = doesOnce(POSES.talk, LASTS.talk);
 export const refuses = doesOnce(POSES.refuse, LASTS.refuse);
+/** Looks up at the sky, one way and the other, as if there were anything there. */
+export const looksUp = standingDoes(LOOK_UP, LASTS.lookUp, RIGHT_ARM);
+export const looksUpLaden = doesOnce(LOOKS_UP_LADEN, LASTS.lookUp);
+/** Brings a stamp down on what lies on the desk. */
+export const stamps = doesOnce(STAMPS, LASTS.stamp);
 /** Raises what they hold to the sky. */
 export const exults = standingDoes("exult", LASTS.exult);
 

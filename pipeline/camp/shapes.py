@@ -5,6 +5,7 @@ import altarpiece
 import anvil_work
 import bridge
 import cemetery
+import customs
 import forge
 import gate
 import gathering
@@ -59,6 +60,7 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "whetstone": gathering.whetstone,
     "mission-board": gathering.mission_board,
     "permit-notice": notice.notice,
+    "customs-desk": customs.customs_desk,
     **cemetery.GRAVES,
     **anvil_work.HOT,
     **anvil_work.COLD,
