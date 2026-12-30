@@ -6264,6 +6264,134 @@
     ],
     "fleshless": false
   },
+  "tenant": {
+    "model": "/models/wardrobe/man/body.glb",
+    "hide": [
+      "skin-shoulders",
+      "skin-chest",
+      "skin-hips",
+      "skin-thighs",
+      "skin-knees",
+      "skin-upper-arms"
+    ],
+    "tints": {
+      "skin-collar": "#cfa88e",
+      "skin-shoulders": "#cfa88e",
+      "skin-chest": "#cfa88e",
+      "skin-hips": "#cfa88e",
+      "skin-thighs": "#cfa88e",
+      "skin-knees": "#cfa88e",
+      "skin-shins": "#cfa88e",
+      "skin-feet": "#cfa88e",
+      "skin-upper-arms": "#cfa88e",
+      "skin-forearms": "#cfa88e",
+      "skin-hands": "#cfa88e"
+    },
+    "worn": [
+      {
+        "model": "/models/wardrobe/man/head-old.glb",
+        "tints": {
+          "skin": "#cfa88e"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/hair-matted.glb",
+        "tints": {
+          "skin": "#cfa88e",
+          "dyed-crown": "#8f8878",
+          "dyed-lengths": "#8f8878"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/beard.glb",
+        "tints": {
+          "skin": "#cfa88e",
+          "dyed": "#8f8878"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/tunic.glb",
+        "tints": {
+          "skin": "#cfa88e",
+          "dyed": "#b9ad92"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/trousers.glb",
+        "tints": {
+          "skin": "#cfa88e",
+          "dyed": "#5d5142"
+        }
+      }
+    ],
+    "injuries": [],
+    "shapes": {
+      "stout": 0
+    },
+    "moves": [
+      {
+        "id": "idle",
+        "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
+        "id": "walk",
+        "clip": "walk"
+      },
+      {
+        "id": "run",
+        "clip": "jog"
+      },
+      {
+        "id": "attack",
+        "clip": "punch"
+      },
+      {
+        "id": "block",
+        "clip": "block"
+      },
+      {
+        "id": "dodge",
+        "clip": "dodge"
+      },
+      {
+        "id": "hit",
+        "clip": "hit"
+      },
+      {
+        "id": "knockback",
+        "clip": "knockback"
+      },
+      {
+        "id": "get-up",
+        "clip": "get-up"
+      },
+      {
+        "id": "death",
+        "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
+      }
+    ],
+    "fleshless": false
+  },
   "undertaker": {
     "model": "/models/wardrobe/man/body.glb",
     "hide": [

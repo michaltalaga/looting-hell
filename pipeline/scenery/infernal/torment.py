@@ -1,5 +1,7 @@
 """Places of torment. Those that hold a sinner are made empty, with room for a fighter-sized figure (1.75 m) to be put in
 later: a cage to stand in, a cauldron to sit in to the chest, a stake to hang on."""
+from collections.abc import Sequence
+
 import numpy as np
 
 import remains
@@ -62,25 +64,46 @@ def slab_of_iron(at: tuple[float, float, float], half: tuple[float, float, float
 
 def hanging_cage() -> Prop:
     """A gibbet: a man-high cage of iron hung from a post, its floor at the height of a man's chest."""
-    parts = [beam((0.10, 0.02, 0.09), (1.38, -0.02, 0.11), 0.22, 0.20, "dark_wood", 10, (0, 0, 1), cuts=2, rough=0.10), beam((0.76, -0.64, 0.10), (0.74, 0.64, 0.10), 0.22, 0.18, "dark_wood", 11, (0, 0, 1), cuts=2, rough=0.10)]
-    parts += [beam((0.75, 0, 0.12), (0.77, 0.01, 4.30), 0.24, 0.23, "wood", 12, bend=0.012, rough=0.10, cuts=4, ends=("sawn", "broken")), beam((1.00, 0, 4.12), (-0.94, 0, 4.20), 0.20, 0.19, "wood", 13, cuts=3, rough=0.10), beam((0.70, 0, 3.32), (-0.02, 0, 4.12), 0.14, 0.13, "dark_wood", 14, cuts=1, rough=0.10)]
-    parts += [beam((0.75 + side * 0.52, 0, 0.16), (0.75 + side * 0.06, 0, 0.82), 0.11, 0.10, "dark_wood", 15 + side, cuts=0, rough=0.10) for side in (-1, 1)] + [remains.lashing((0.76, 0, 4.12), (0, 0, 1), 0.17, 0.20, 17), remains.lashing((-0.55, 0, 4.18), (1, 0, 0), 0.135, 0.14, 18)]
-    parts += remains.chain([(-0.55, 0, 4.10), (-0.55, 0, 3.52)], 0.13, 20) + [ring((-0.55, 0, 3.50), 0.07, 0.018, (90, 0, 0), seed=21)]
-    parts += in_the_air(24)
+    parts = [*gibbet(), *in_the_air(24)]
     parts += [remains.skull((0.76, -0.20, 2.42), 0.26, (-6, 0, -8), True, 260, seed=50), remains.nail((0.76, -0.115, 2.60), (0, -1, 0), 0.03, 51), *remains.parchment((0.76, -0.125, 2.05), (0, -1, 0), 0.19, 0.32, 52)]
     # Two crows' worth of rags, and what fell through its floor.
     parts += [remains.rag(((-0.80, -0.32, 1.12), (-0.40, -0.40, 1.12)), 0.46, "cloth", 54, 5, 4, 0.02), remains.skull((-0.52, -0.16, 0.11), 0.23, (-24, 20, 30), False, 200, seed=55), *bones([((-0.86, 0.04, 0.03), (-0.60, 0.26, 0.03)), ((-0.36, 0.14, 0.03), (-0.10, 0.02, 0.03))], 0.020, 56), *spikes([((0.94, 0, 4.20), (1.02, 0, 4.36)), ((0.55, 0, 4.24), (0.53, 0, 4.38))], 0.02, 58)]
     return Prop(parts, 1024, mud=0.45, moss=0.35, shade_reach=0.4, stains=(Stain("blood", (-0.55, 0, 1.08), (0.45, 0.45, 0.10)), Stain("blood", (-0.55, -0.1, 0.0), (0.45, 0.4, 0.06)), Stain("blood", (0.76, -0.12, 2.25), (0.09, 0.06, 0.22))))
 
 
-def in_the_air(seed: int) -> list[Part]:
-    """The cage itself: a floor and a crown of iron with bars bellied out between them, big enough to stand in."""
+def gibbet() -> list[Part]:
+    """The post, and the chain that the cage hangs on from its arm."""
+    parts = [beam((0.10, 0.02, 0.09), (1.38, -0.02, 0.11), 0.22, 0.20, "dark_wood", 10, (0, 0, 1), cuts=2, rough=0.10), beam((0.76, -0.64, 0.10), (0.74, 0.64, 0.10), 0.22, 0.18, "dark_wood", 11, (0, 0, 1), cuts=2, rough=0.10)]
+    parts += [beam((0.75, 0, 0.12), (0.77, 0.01, 4.30), 0.24, 0.23, "wood", 12, bend=0.012, rough=0.10, cuts=4, ends=("sawn", "broken")), beam((1.00, 0, 4.12), (-0.94, 0, 4.20), 0.20, 0.19, "wood", 13, cuts=3, rough=0.10), beam((0.70, 0, 3.32), (-0.02, 0, 4.12), 0.14, 0.13, "dark_wood", 14, cuts=1, rough=0.10)]
+    parts += [beam((0.75 + side * 0.52, 0, 0.16), (0.75 + side * 0.06, 0, 0.82), 0.11, 0.10, "dark_wood", 15 + side, cuts=0, rough=0.10) for side in (-1, 1)] + [remains.lashing((0.76, 0, 4.12), (0, 0, 1), 0.17, 0.20, 17), remains.lashing((-0.55, 0, 4.18), (1, 0, 0), 0.135, 0.14, 18)]
+    return [*parts, *remains.chain([(-0.55, 0, 4.10), (-0.55, 0, 3.52)], 0.13, 20), ring((-0.55, 0, 3.50), 0.07, 0.018, (90, 0, 0), seed=21)]
+
+
+BARS = np.linspace(0, 2 * np.pi, 10, endpoint=False) + 0.3
+"""How far round the hanging cage each of its bars stands."""
+
+
+def in_the_air(seed: int, left_out: Sequence[int] = ()) -> list[Part]:
+    """The cage itself: a floor and a crown of iron with bars bellied out between them, big enough to stand in. Where the bars of a door are `left_out`, the bands stop on either side of it."""
     x = -0.55
     made = [lathe([(0.0, 1.05), (0.40, 1.05), (0.42, 1.12), (0.0, 1.13)], "iron", 10, (x, 0, 0), seed=seed), lathe([(0.45, 3.04), (0.43, 3.12), (0.24, 3.34), (0.07, 3.46), (0.0, 3.47)], "iron", 10, (x, 0, 0), seed=seed + 1, smooth_skin=False)]
-    for index, turn in enumerate(np.linspace(0, 2 * np.pi, 10, endpoint=False) + 0.3):
-        way = np.array((np.cos(turn), np.sin(turn)))
-        made.append(pole([(x + 0.40 * way[0], 0.40 * way[1], 1.10), (x + 0.46 * way[0], 0.46 * way[1], 1.75), (x + 0.45 * way[0], 0.45 * way[1], 2.50), (x + 0.43 * way[0], 0.43 * way[1], 3.08)], [0.019] * 4, "iron", 4, seed=seed + 2 + index, rough=0.05, ends=(False, False)))
-    return made + [band(0.468, (x, 0, high), 0.06, 0.012, sides=10, seed=seed + 14 + index) for index, high in enumerate((1.62, 2.50))] + spikes([((x + 0.40 * np.cos(turn), 0.40 * np.sin(turn), 1.08), (x + 0.52 * np.cos(turn), 0.52 * np.sin(turn), 0.92)) for turn in np.linspace(0, 2 * np.pi, 5, endpoint=False)], 0.022, seed + 18)
+    made += [upright((x, 0), turn, seed + 2 + index) for index, turn in enumerate(BARS) if index not in left_out]
+    bands = [(seed + 14 + index, high) for index, high in enumerate((1.62, 2.50))]
+    made += [hoop((x, 0, high), (BARS[max(left_out) + 1], BARS[min(left_out) - 1] + 2 * np.pi), of) for of, high in bands] if left_out else [band(0.468, (x, 0, high), 0.06, 0.012, sides=10, seed=of) for of, high in bands]
+    return made + spikes([((x + 0.40 * np.cos(turn), 0.40 * np.sin(turn), 1.08), (x + 0.52 * np.cos(turn), 0.52 * np.sin(turn), 0.92)) for turn in np.linspace(0, 2 * np.pi, 5, endpoint=False)], 0.022, seed + 18)
+
+
+def upright(middle: tuple[float, float], turn: float, seed: int) -> Part:
+    """A bar of the hanging cage, so far round its middle."""
+    (x, y), way = middle, np.array((np.cos(turn), np.sin(turn)))
+    return pole([(x + out * way[0], y + out * way[1], high) for out, high in ((0.40, 1.10), (0.46, 1.75), (0.45, 2.50), (0.43, 3.08))], [0.019] * 4, "iron", 4, seed=seed, rough=0.05, ends=(False, False))
+
+
+def hoop(middle: tuple[float, float, float], turns: tuple[float, float], seed: int) -> Part:
+    """What there is of a band round the hanging cage from here round to there."""
+    x, y, z = middle
+    line = [(x + 0.474 * np.cos(turn), y + 0.474 * np.sin(turn), z) for turn in np.linspace(*turns, max(3, round((turns[1] - turns[0]) / 0.6) + 1))]
+    return pole(line, [0.022] * len(line), "iron", 4, seed=seed, rough=0.05)
 
 
 POT = [(0.0, 0.42), (0.40, 0.42), (0.72, 0.55), (0.94, 0.82), (1.02, 1.14), (0.97, 1.42), (0.94, 1.50), (1.05, 1.60), (1.04, 1.66), (0.95, 1.65), (0.87, 1.56), (0.87, 1.36), (0.0, 1.36)]

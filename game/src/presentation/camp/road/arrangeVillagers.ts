@@ -4,14 +4,17 @@ import type { CampLook } from "./campLook";
 import { CEMETERY_GATE, hasOwnGrave } from "./cemetery";
 import type { Cemetery } from "./cemetery";
 import { isThere } from "./gathering";
-import type { Call, Job, Keeper, Stop } from "./gathering";
+import type { Call, Job, Keeper, Scenery, Stop } from "./gathering";
 import { besideOf } from "./ground";
 import type { Standing } from "./ground";
+import { allScenery, isEverThereWith, isThereWith } from "./sceneryNow";
 
 /** Where villagers belong: in the places of the camp that have some, at the buildings that stand, in the cemetery as it is, and by whoever lies wounded. */
 export interface VillagersPlaces extends Pick<BandArrangement, "bedsides"> {
   readonly buildings: readonly LivelyPlace[];
   readonly cemetery: Pick<Cemetery, "graves" | "next" | "walls">;
+  /** The drolleries there now, by id: some have people of their own. */
+  readonly drolleries: readonly string[];
 }
 
 /** Whoever keeps a grave stands no nearer to the cemetery's fence than this, in metres. */
@@ -22,7 +25,7 @@ const FROM_ELSEWHERE = { z: -33, file: 0.7, apart: 1.4 } as const;
 const GRAVES_VISITED = 2;
 
 /** Has every villager at what they look after, where the band gathers or, if they look after the wounded and there are any, by their beds; and says where each goes from there. */
-export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "gathering" | "cemeteryLife">, { buildings, cemetery, bedsides }: VillagersPlaces): readonly Placement[] {
+export function arrangeVillagers({ gathering, roadside, cemeteryLife }: Pick<CampLook, "gathering" | "roadside" | "cemeteryLife">, { buildings, cemetery, bedsides, drolleries }: VillagersPlaces): readonly Placement[] {
   const last = cemetery.next ?? cemetery.graves.findLast((_, index) => hasOwnGrave(index));
   const visited = cemetery.graves.filter((_, index) => hasOwnGrave(index)).slice(-GRAVES_VISITED);
   const seesToGraves = (keeper: Keeper, by: Placement): Placement => {
@@ -33,6 +36,7 @@ export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "ga
   };
   return [
     ...gathering.villagers.map(({ villager, ...place }) => ({ id: villager, ...place })),
+    ...allScenery({ gathering, roadside }).filter((thing) => isThereWith(thing, drolleries)).flatMap(keepersOf),
     ...buildings.flatMap(({ plot, level, life, isWhole }) => (life.keepers ?? []).filter((keeper) => isThere(keeper, level)).map((keeper) => keeps(keeper, { plot, level, isWhole }, bedsides))),
     ...cemeteryLife.gate.map((keeper) => seesToGraves(keeper, { id: keeper.villager, ...stopAt(keeper, CEMETERY_GATE) })),
     ...(last ? cemeteryLife.graveside.map((keeper) => seesToGraves(keeper, { id: keeper.villager, ...besideGrave(keeper, last, cemetery.walls) })) : []),
@@ -42,11 +46,15 @@ export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "ga
 /** Has these, who live elsewhere and come only to lend a hand, where nobody sees them until they are needed. */
 export const arrangeOthers = (ids: readonly string[]): readonly Placement[] => ids.map((id, index) => ({ id, x: index % 2 === 0 ? -FROM_ELSEWHERE.file : FROM_ELSEWHERE.file, z: FROM_ELSEWHERE.z - Math.floor(index / 2) * FROM_ELSEWHERE.apart, turn: 0, doing: "stand" }));
 
-/** Who of the villagers is ever seen in a camp where these buildings may stand, by id; with none, those who are always about. */
-export function villagersOf({ gathering, cemeteryLife, lifeAt }: Pick<CampLook, "gathering" | "cemeteryLife" | "lifeAt">, buildingIds: readonly string[]): readonly string[] {
+/** Who of the villagers is ever seen in a camp where these buildings may stand, and drolleries turn up, by id; with none of either, those who are always about. */
+export function villagersOf({ gathering, roadside, cemeteryLife, lifeAt }: Pick<CampLook, "gathering" | "roadside" | "cemeteryLife" | "lifeAt">, buildingIds: readonly string[], drolleries: readonly string[] = []): readonly string[] {
   const keepers = buildingIds.flatMap((id) => lifeAt(id).keepers ?? []);
-  return [...new Set([...gathering.villagers, ...cemeteryLife.gate, ...cemeteryLife.graveside, ...keepers].map(({ villager }) => villager))];
+  const atThings = allScenery({ gathering, roadside }).filter((thing) => isEverThereWith(thing, drolleries)).flatMap((thing) => thing.keepers ?? []);
+  return [...new Set([...gathering.villagers, ...atThings, ...cemeteryLife.gate, ...cemeteryLife.graveside, ...keepers].map(({ villager }) => villager))];
 }
+
+/** Whoever is to be found at a thing that stands about the camp. */
+const keepersOf = (thing: Scenery): readonly Placement[] => (thing.keepers ?? []).map((keeper) => ({ id: keeper.villager, ...stopAt(keeper, thing, thing.scale), round: roundOf(keeper, thing, 1, thing.scale) }));
 
 /** Whoever keeps a building, at their place there, or by the first of the wounded, if they look after those. From there they see to the next one and to their work by turns. */
 function keeps(keeper: Keeper, { plot, level, isWhole }: Omit<LivelyPlace, "life">, bedsides: readonly Stop[]): Placement {
@@ -58,7 +66,7 @@ function keeps(keeper: Keeper, { plot, level, isWhole }: Omit<LivelyPlace, "life
 /** Where else somebody goes who keeps a thing, as it is at this level. */
 const roundOf = ({ round = [] }: Keeper, thing: Standing, level = 1, scale?: number): readonly Stop[] => round.filter((job) => isThere(job, level)).map((job) => stopAt(job, thing, scale));
 
-const stopAt = ({ up, doing, ...at }: Call, thing: Standing, scale = 1): Stop => ({ ...besideOf(thing, at, scale), doing, ...(up && { up: { ...besideOf(thing, up, scale), rungs: up.rungs, scale } }) });
+const stopAt = ({ up, doing, high, ...at }: Call, thing: Standing, scale = 1): Stop => ({ ...besideOf(thing, at, scale), doing, ...(high !== undefined && { high: high * scale }), ...(up && { up: { ...besideOf(thing, up, scale), rungs: up.rungs, scale } }) });
 
 /** One of these, then one of those, and so on, until all of both have come at least once. */
 function byTurns(these: readonly Stop[], those: readonly Stop[]): readonly Stop[] {

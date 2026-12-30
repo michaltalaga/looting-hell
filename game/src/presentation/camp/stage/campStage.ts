@@ -190,10 +190,11 @@ export class CampStage implements Curtained {
    */
   settle(model: CampSceneModel, isLookedAt: boolean): Bound {
     const { look, whereabouts, goings, returns } = this;
+    this.furnishings.settle(model.drolleries);
     this.relics.settle(model.buildings);
     const lively = this.buildings.lively(model.buildings);
     const band = whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, whereabouts.band);
-    const residents = arrangeVillagers(look, { buildings: lively, cemetery: layCemetery(model.dead.length), bedsides: band.bedsides });
+    const residents = arrangeVillagers(look, { buildings: lively, cemetery: layCemetery(model.dead.length), bedsides: band.bedsides, drolleries: model.drolleries });
     this.helpers.settle([...band.fighters, ...residents]);
     this.figures.dress(model, residents);
     this.cemetery.settle(model.dead);

@@ -309,6 +309,30 @@ test("for an admin of the site a villager goes and does at a click on their card
 test.describe("on the computer that serves the game", () => {
   test.use(OWN_COMPUTER);
 
+  test("somebody lives in the hanging cage only while an admin has it so: they are there at once, and tell why at a click", async ({ page }) => {
+    await openCamp(page);
+    const tenant = villager(page, "tenant");
+    await expect(tenant).toHaveCount(0);
+    await switchDrollery(page, "The tenant");
+    await expect(tenant).toHaveCount(1);
+    // They never walk in, as a cage has no way up, so they are at rest from the first.
+    await atRest(tenant);
+    await tenant.click();
+    await expect(tenant.locator(".plate-trade")).toHaveText("Tenant");
+    const talk = page.locator("[data-villager-card='tenant']");
+    await expectPicturesShown(talk.locator("img"));
+    const saying = talk.getByRole("status");
+    const first = await saying.textContent();
+    expect(first).not.toBe("");
+    await talk.getByRole("button", { name: "Talk on" }).click();
+    await expect(saying).not.toHaveText(first ?? "");
+    await expectToFit(page, "the card of the tenant");
+    await page.mouse.click(BARE.x, BARE.y);
+    await expect(talk).toHaveCount(0);
+    await switchDrollery(page, "The tenant");
+    await expect(tenant).toHaveCount(0);
+  });
+
   test("a fighter given a wound by hand lies in the bed at the bonesetter's, and once healed for gold gets up and walks back, and the player goes along", async ({ page }) => {
     // Who wants no motion sees everybody in their new place at once.
     await page.emulateMedia({ reducedMotion: "reduce" });

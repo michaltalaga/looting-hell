@@ -1,0 +1,58 @@
+{
+  "id": "tenant",
+  "name": "Joost Pauwels",
+  "trade": "Tenant",
+  "work": "Lives in the hanging cage, of his own free will",
+  "sayings": [
+    "Out? And live where? Have you seen the rents?",
+    "The last tenant left in pieces. That is why it was cheap.",
+    "They opened it at Easter and told me I was free. I asked if I might stay on.",
+    "It turns with the wind, so I have the sun on both sides.",
+    "They have put the rent up again. For the view."
+  ],
+  "figure": {
+    "id": "tenant",
+    "body": {
+      "build": "man",
+      "skin": "#cfa88e",
+      "bone": "#d6c69e",
+      "stoutness": 0
+    },
+    "head": {
+      "head": "head-old",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "hair-matted",
+      "hairColour": "#8f8878",
+      "beard": "beard",
+      "beardColour": "#8f8878",
+      "hat": "none",
+      "hatColour": "#6e6558",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "tunic",
+      "mainColour": "#b9ad92",
+      "legs": "trousers",
+      "legsColour": "#5d5142",
+      "over": "none",
+      "apron": "none",
+      "belt": "none",
+      "ribs": "none",
+      "neck": "none",
+      "neckColour": "#5a2348",
+      "back": "none",
+      "backColour": "#2a272c",
+      "shoulder": "none",
+      "arms": "none",
+      "armsColour": "#d8cbb0",
+      "feet": "none",
+      "feetColour": "#b5a68c"
+    },
+    "hands": {
+      "right": null,
+      "left": null
+    }
+  }
+}

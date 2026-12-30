@@ -1609,6 +1609,16 @@
       "held": []
     }
   },
+  "tenant": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/tenant.glb",
+      "held": []
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/tenant.glb",
+      "held": []
+    }
+  },
   "undertaker": {
     "smooth": {
       "body": "models/trial/dressed/smooth/undertaker.glb",

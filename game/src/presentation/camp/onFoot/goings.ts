@@ -73,7 +73,7 @@ export class Goings {
     this.dispatch = new Dispatch(everybody, errands, new Line(everybody, surroundings, clock), departures, clock);
   }
 
-  /** Everybody is to be in these places from now on. They go there on foot, whoever is new from where one comes into the camp; with no such place, everybody is where they belong at once. */
+  /** Everybody is to be in these places from now on. They go there on foot, whoever is new from where one comes into the camp; with no such place, everybody is where they belong at once, as is whoever is new where nobody can get to. */
   settle({ fighters, villagers, beds }: Arrangement, comesIn: GroundPoint | null): void {
     const { everybody, errands, clock: { now } } = this;
     const added = this.beds.settle(beds, comesIn === null);
@@ -92,7 +92,7 @@ export class Goings {
       return goer ? [rebound(goer, bound, now)] : [];
     }));
     const ways = this.movements.movers.map((goer) => this.movements.wayAhead(goer));
-    for (const own of all) if (!everybody.get(own.id)) everybody.put(comingFrom(this.entranceOf(own.id, comesIn, ways), own));
+    for (const own of all) if (!everybody.get(own.id)) everybody.put(own.high === undefined ? comingFrom(this.entranceOf(own.id, comesIn, ways), own) : atRest(own));
     for (const bed of added) this.standsInTheWay(bedRoom(bed));
   }
 

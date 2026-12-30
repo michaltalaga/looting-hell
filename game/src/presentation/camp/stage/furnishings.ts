@@ -8,6 +8,7 @@ import type { TallThing } from "../road/headroom";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
 import { GATE_FOOT } from "../road/roadPlan";
+import { allScenery, isThereWith } from "../road/sceneryNow";
 import type { CampModels } from "./campModels";
 
 /** Nobody comes nearer to the gate of Hell than on the road through it, this far to either side, in metres. */
@@ -20,22 +21,24 @@ const NOTHING: readonly Vector3[] = [];
 /** What every camp has, by the names it is put down under. */
 const FIXTURES = ["gate", "bridge", "cemetery gate"] as const;
 
-/** What stands in the camp whoever is there and whatever happens: what every camp has, what stands where this band gathers, and what stands along the road. */
+/** What stands in the camp whoever is there and whatever is built: what every camp has, what stands where this band gathers, and what stands along the road, some of it only while a drollery is there. */
 export class Furnishings {
   private readonly models: CampModels;
   private readonly plan: RoadPlan;
   private readonly faceOutline: readonly Vector3[];
+  private readonly sceneryModel: CampLook["sceneryModel"];
   /** By the names it is put down under. */
   private readonly scenery: readonly (readonly [name: string, thing: Scenery])[];
   /** The name the board of missions is put down under; null where there is none. */
   readonly board: string | null;
 
-  constructor(models: CampModels, plan: RoadPlan, { gathering, roadside }: Pick<CampLook, "gathering" | "roadside">) {
+  constructor(models: CampModels, plan: RoadPlan, look: Pick<CampLook, "gathering" | "roadside" | "sceneryModel">) {
     this.models = models;
     this.plan = plan;
     this.faceOutline = faceOf(plan);
-    this.scenery = [...gathering.scenery, ...roadside].map((thing, index) => [`scenery ${index}`, thing]);
-    const board = missionBoardOf(gathering);
+    this.sceneryModel = look.sceneryModel;
+    this.scenery = allScenery(look).map((thing, index) => [`scenery ${index}`, thing]);
+    const board = missionBoardOf(look.gathering);
     this.board = this.scenery.find(([, thing]) => thing === board)?.[0] ?? null;
   }
 
@@ -44,13 +47,21 @@ export class Furnishings {
     return this.models.outlineOf("gate").length > 0 ? this.faceOutline : NOTHING;
   }
 
-  /** Puts all of it down. */
-  putDown({ models, cemetery, sceneryModel }: Pick<CampLook, "models" | "cemetery" | "sceneryModel">): void {
+  /** Puts down what every camp has. */
+  putDown({ models, cemetery }: Pick<CampLook, "models" | "cemetery">): void {
     const { gate, throat, bridge } = this.plan;
     this.models.place("gate", { ...gate, model: models.gate, height: this.plan.heightAt(gate), passed: { from: throat, to: { x: gate.x, z: GATE_FOOT }, clear: GATE_PASSED } });
     this.models.place("bridge", { ...bridge, model: models.bridge, height: 0 });
     this.models.place("cemetery gate", { ...CEMETERY_GATE, model: cemetery.gate, height: groundUnderfoot(this.plan, CEMETERY_GATE) });
-    for (const [name, { model, x, z, turn, scale }] of this.scenery) this.models.place(name, { x, z, turn, ...(scale === undefined ? {} : { scale }), model: sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
+  }
+
+  /** Has the rest stand there as it does with these drolleries, by id. */
+  settle(drolleries: readonly string[]): void {
+    for (const [name, thing] of this.scenery) {
+      const { model, x, z, turn, scale } = thing;
+      if (isThereWith(thing, drolleries)) this.models.place(name, { x, z, turn, ...(scale === undefined ? {} : { scale }), model: this.sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
+      else this.models.remove(name);
+    }
   }
 
   get names(): readonly string[] {

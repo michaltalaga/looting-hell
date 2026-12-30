@@ -11,6 +11,12 @@ export interface Scenery extends Standing {
   readonly scale?: number;
   /** What a click on it opens; without it, nobody clicks it. */
   readonly opens?: "missions";
+  /** The drollery that it is part of, by id: it stands there only while that is there. */
+  readonly during?: string;
+  /** The drollery that takes its place meanwhile, by id. */
+  readonly unless?: string;
+  /** Who of the villagers is to be found at it. */
+  readonly keepers?: readonly Keeper[];
 }
 
 /** A light over the gathering place, such as a tavern's lamps: how high it hangs, in metres. */
@@ -42,6 +48,8 @@ export interface Stop extends Standing {
   readonly doing: Doing;
   /** The ladder they climb to it, where it is on a loft. */
   readonly up?: Ladder;
+  /** How high over the ground it is where nobody gets up to it or down, such as in a hanging cage, in metres: whoever has it has been there all along. */
+  readonly high?: number;
 }
 
 /** Where a villager stands, and what they do there. */
@@ -92,6 +100,8 @@ export interface Job extends Beside {
   readonly doing: Doing;
   /** The levels of the building it is there at; without them, all. */
   readonly levels?: readonly number[];
+  /** How high over the ground it is where nobody gets up to it or down, in metres as the thing was made. */
+  readonly high?: number;
 }
 
 export const isThere = ({ levels }: Job, level: number): boolean => level > 0 && (levels?.includes(level) ?? true);

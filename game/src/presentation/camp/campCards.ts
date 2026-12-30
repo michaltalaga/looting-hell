@@ -62,9 +62,9 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
 
 /** Every card with pictures on it that the player may open in the camp as it is now, whoever is there to hire first. An admin's tools take no room on them, so they are left out. */
 export function picturedCards(model: CampScreenModel, look: CampLook, { sheets, smallTalk, hiring }: Pick<CardParts, "sheets" | "smallTalk" | "hiring">): readonly CardMaker[] {
-  const { hires, roster, dead, improvements } = model;
+  const { hires, roster, dead, improvements, drolleries } = model;
   const standing = improvements.filter(({ level }) => level > 0).map(({ improvementId }) => improvementId);
-  const villagers = villagersOf(look, standing).flatMap((id) => look.villager(id) ?? []);
+  const villagers = villagersOf(look, standing, drolleries).flatMap((id) => look.villager(id) ?? []);
   return [
     ...(hires.length > 0 ? [(setting: CampSetting) => hiring.all(model, setting)] : []),
     ...roster.map((row) => (setting: CampSetting) => fighterCard(row, setting, { actions: actionsOf(row, NOTHING) })),

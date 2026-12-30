@@ -1,7 +1,7 @@
 import type { RecruitType, WarbandType } from "../domain/model/warband";
 import { injured } from "../presentation/battle/injuredFigure";
 import type { CampFigure, CampLook, CampLooks } from "../presentation/camp/road/campLook";
-import type { BuildingLife, CemeteryLife, Gathering } from "../presentation/camp/road/gathering";
+import type { BuildingLife, CemeteryLife, Gathering, Scenery } from "../presentation/camp/road/gathering";
 import type { FigureSource } from "../presentation/battle/figureSource";
 import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS } from "./theme";
 import { FIGURE_SETS } from "./figureSets";
@@ -20,6 +20,7 @@ interface CampBuilding extends BuildingLife {
 const BUILDINGS = CAMP_BUILDINGS as Readonly<Record<string, CampBuilding>>;
 const PLACES = GATHERINGS as Readonly<Record<string, Gathering>>;
 const CEMETERY = CEMETERY_LIFE as CemeteryLife;
+const ALONG_THE_ROAD = ROADSIDE as readonly Scenery[];
 /** What a piece of loot looks like: made for the camp, or as it lies about in a battle, for coin the chest it lies in there. */
 function lootModel(lootId: string): string | null {
   const made = LOOT_MODELS[lootId];
@@ -54,7 +55,7 @@ function lookOf(warband: WarbandType, figures: FigureSource, weaponModel: CampLo
   const standIn = dressed(STAND_IN_FIGURE, figures);
   return {
     gathering,
-    roadside: ROADSIDE,
+    roadside: ALONG_THE_ROAD,
     models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), stretcher: campModel("stretcher"), rope: campModel("rope"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site"), chest: campModel("war-chest"), peel: campModel("peel"), peelBoard: campModel("peel-board") },
     pack: THEME.pack ? modelAt(`props/${THEME.pack}`) : null,
     cemetery: {

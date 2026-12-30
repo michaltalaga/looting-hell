@@ -18,10 +18,11 @@ export interface CampPicture {
 
 /** Every picture that any warband's camp may show, each once: whoever lives there, and its fighter types, whole and wounded, and with each lasting injury that shows on them; each weapon there is, and each relic they may bring home. Several injuries at once are too many to make ahead, so they are taken live. */
 export function everyCampPicture(theme: Theme, looks: CampLooks): readonly CampPicture[] {
+  const drolleries = (theme.drolleries ?? []).map(({ id }) => id);
   const pictures = theme.warbandTypes.flatMap((warband) => {
     const look = looks.lookFor(warband.id);
     const buildings = homeForWarband(theme.home, warband.id).improvements.map(({ id }) => id);
-    return [...fightersOf(warband, look), ...villagersOf(look, buildings).flatMap((villagerId) => villagerIn(look, villagerId)), ...theme.equipment.flatMap(({ id }) => weaponIn(look, id)), ...theme.loot.flatMap(({ id, kind }) => (kind === "item" ? relicIn(look, id) : []))];
+    return [...fightersOf(warband, look), ...villagersOf(look, buildings, drolleries).flatMap((villagerId) => villagerIn(look, villagerId)), ...theme.equipment.flatMap(({ id }) => weaponIn(look, id)), ...theme.loot.flatMap(({ id, kind }) => (kind === "item" ? relicIn(look, id) : []))];
   });
   return [...new Map(pictures.map((picture) => [picture.name, picture])).values()];
 }

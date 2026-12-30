@@ -17,6 +17,7 @@ import { besideOf } from "../../../src/presentation/camp/road/ground";
 import { PLANKS } from "../../../src/presentation/camp/road/missionBoard";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
+import { allScenery } from "../../../src/presentation/camp/road/sceneryNow";
 import { CAMP_BUILDINGS, GATHERINGS } from "../../../src/themes/lootingHell/camp";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
@@ -26,6 +27,7 @@ import { isServed, readModel } from "../support/publicFiles";
 const looks = campLooks();
 const warbands = LOOTING_HELL.warbandTypes.map((warband) => ({ warband, look: looks.lookFor(warband.id), buildings: homeForWarband(LOOTING_HELL.home, warband.id).improvements }));
 const recruits = new Set(LOOTING_HELL.warbandTypes.flatMap((warband) => warband.recruits.map(({ id }) => id)));
+const DROLLERIES = (LOOTING_HELL.drolleries ?? []).map(({ id }) => id);
 /** The most fighters a camp is laid out for. */
 const FULL_BAND = 20;
 /** Even the plainest building is put up from more pieces than this. */
@@ -35,8 +37,10 @@ const READER = { away: 3.6, shoulder: 0.45, behind: 0.2 };
 
 describe("what each warband's camp is made of", () => {
   it.each(warbands)("has every model $warband.id's camp shows: its buildings at every level, its scenery and its fighters", ({ warband, look, buildings }) => {
-    const { gathering, roadside, models } = look;
-    for (const model of [...Object.values(models), ...[...gathering.scenery, ...roadside].map((scenery) => look.sceneryModel(scenery.model))]) expect(isServed(model), model).toBe(true);
+    const scenery = allScenery(look);
+    for (const model of [...Object.values(look.models), ...scenery.map((thing) => look.sceneryModel(thing.model))]) expect(isServed(model), model).toBe(true);
+    // What comes and goes does so with a drollery there is.
+    expect(scenery.flatMap(({ during, unless }) => [during ?? [], unless ?? []].flat()).filter((id) => !DROLLERIES.includes(id))).toEqual([]);
     for (const { id, levels } of buildings) {
       for (const [index] of levels.entries()) {
         const model = look.buildingModel(id, index + 1);
@@ -51,7 +55,7 @@ describe("what each warband's camp is made of", () => {
 
   it("has every move that somebody carried home needs, of them and of whoever carries them and sees to them there, for every kind of body", () => {
     const moves = [...liesIn(true), ...liesIn(false), ...movesOf("front").all, ...movesOf("rear").all, POSES.bless.clip, POSES.shovel.clip, POSES.dig.clip];
-    const figures = warbands.flatMap(({ warband, look, buildings }) => [...warband.recruits.map(({ id }) => look.figureOf({ recruitId: id })), ...villagersOf(look, buildings.map(({ id }) => id)).map((id) => look.figureOf({ villagerId: id }))]);
+    const figures = warbands.flatMap(({ warband, look, buildings }) => [...warband.recruits.map(({ id }) => look.figureOf({ recruitId: id })), ...villagersOf(look, buildings.map(({ id }) => id), DROLLERIES).map((id) => look.figureOf({ villagerId: id }))]);
     const files = new Set(figures.flatMap((figure) => figure?.campClips ?? []));
     expect(files.size).toBeGreaterThan(1);
     for (const file of files) {
@@ -66,7 +70,7 @@ describe("what each warband's camp is made of", () => {
 
   it.each(warbands)("has somebody at every building of $warband.id's camp, and villagers about whatever was built, some of whom lend a hand", ({ look, buildings }) => {
     for (const { id } of buildings) expect(villagersOf(look, [id]).length, id).toBeGreaterThan(villagersOf(look, []).length);
-    const everybody = villagersOf(look, buildings.map(({ id }) => id)).map((id) => ({ id, villager: look.villager(id), figure: look.figureOf({ villagerId: id }) }));
+    const everybody = villagersOf(look, buildings.map(({ id }) => id), DROLLERIES).map((id) => ({ id, villager: look.villager(id), figure: look.figureOf({ villagerId: id }) }));
     for (const { id, villager, figure } of everybody) {
       expect(villager?.sayings.length, id).toBeGreaterThan(1);
       expect(figure?.body, id).toContain(id);
@@ -79,7 +83,7 @@ describe("what each warband's camp is made of", () => {
   });
 
   it("has a place in some camp for every villager there is", () => {
-    const seen = new Set(warbands.flatMap(({ look, buildings }) => villagersOf(look, buildings.map(({ id }) => id))));
+    const seen = new Set(warbands.flatMap(({ look, buildings }) => villagersOf(look, buildings.map(({ id }) => id), DROLLERIES)));
     expect([...VILLAGERS.keys()].filter((id) => !seen.has(id))).toEqual([]);
   });
 

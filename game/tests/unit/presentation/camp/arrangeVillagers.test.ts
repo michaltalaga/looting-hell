@@ -4,6 +4,7 @@ import { arrangeBand } from "../../../../src/presentation/camp/road/arrangeBand"
 import type { CampFighter, LivelyPlace } from "../../../../src/presentation/camp/road/arrangeBand";
 import { arrangeVillagers, villagersOf } from "../../../../src/presentation/camp/road/arrangeVillagers";
 import { CEMETERY_GATE, hasOwnGrave, layCemetery } from "../../../../src/presentation/camp/road/cemetery";
+import type { Scenery } from "../../../../src/presentation/camp/road/gathering";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import { LOOK, YARD } from "./campFixtures";
 
@@ -12,11 +13,11 @@ const standing = (...levels: readonly (readonly [id: string, level: number])[]):
 const ALWAYS = ["porter", "priest", "undertaker"];
 
 /** Who of the villagers is where, with these buildings, this many wounded and this many dead. */
-function about(buildings: readonly LivelyPlace[], { hurt = 0, dead = 0 } = {}) {
+function about(buildings: readonly LivelyPlace[], { hurt = 0, dead = 0, drolleries = [] as readonly string[] } = {}) {
   const band = Array.from({ length: hurt }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: "rioter", leads: false, recovering: true, owed: false }));
   const { bedsides, beds } = arrangeBand(band, YARD, buildings);
   const cemetery = layCemetery(dead);
-  const villagers = arrangeVillagers(LOOK, { buildings, cemetery, bedsides });
+  const villagers = arrangeVillagers(LOOK, { buildings, cemetery, bedsides, drolleries });
   return { ids: villagers.map(({ id }) => id).sort(), at: (id: string) => villagers.find((villager) => villager.id === id)!, beds, cemetery };
 }
 
@@ -54,6 +55,17 @@ describe("the villagers about the camp", () => {
     const [stop] = about([{ plot, level: 1, life: LOOK.lifeAt("smithy"), isWhole: true }]).at("smith").round!;
     expect(Math.hypot(stop!.x - plot.x, stop!.z - plot.z)).toBeCloseTo(Math.hypot(3, 2) * plot.scale);
     expect(round(about([], { dead: 1 }), "undertaker")).toEqual([]);
+  });
+
+  it("are at a thing that turns up with a drollery while that is there, high in it where they are to be, and never otherwise", () => {
+    const cage: Scenery = { model: "cage", x: 5, z: 40, turn: 0, scale: 1.5, during: "tenant", keepers: [{ villager: "tenant", x: 1, out: 0, turn: 0, doing: "sit", high: 0.8 }] };
+    const look = { ...LOOK, roadside: [...LOOK.roadside, cage] };
+    const now = (drolleries: readonly string[]) => arrangeVillagers(look, { buildings: [], cemetery: layCemetery(0), bedsides: [], drolleries }).find(({ id }) => id === "tenant");
+    const tenant = now(["dog", "tenant"])!;
+    expect(tenant).toMatchObject({ doing: "sit", high: expect.closeTo(0.8 * 1.5) });
+    expect(Math.hypot(tenant.x - cage.x, tenant.z - cage.z)).toBeCloseTo(1.5);
+    expect([now([]), now(["dog"])]).toEqual([undefined, undefined]);
+    expect([villagersOf(look, []), villagersOf(look, [], ["tenant"])].map((ids) => ids.includes("tenant"))).toEqual([false, true]);
   });
 
   it("climb a ladder to a place on their building's loft, but not while anything is built or torn down there", () => {

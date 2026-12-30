@@ -19,7 +19,7 @@ export interface Kept {
 }
 
 /** What somebody is to do elsewhere, and where; or how they are to go there and stand there then, on the very spot, whatever else is near it. */
-export interface Errand extends Pick<Placement, "x" | "z" | "turn" | "doing" | "up"> {
+export interface Errand extends Pick<Placement, "x" | "z" | "turn" | "doing" | "up" | "high"> {
   readonly goes?: Gait;
   /** How many rounds of steps they take a second on their way there, who go as they usually do; as many as usual unless told otherwise. */
   readonly rounds?: number;
@@ -51,7 +51,10 @@ export interface Goer {
 
 const poseIn = ({ doing, goes }: Pick<Bound, "doing" | "goes">): Pose => goes?.stands ?? POSES[doing];
 /** How somebody is who is where they belong. */
-export const inPlace = (at: Bound): Stance => (at.up ? upOn(at.up, at, poseIn(at)) : standing(at, poseIn(at)));
+export function inPlace(at: Bound): Stance {
+  if (at.up) return upOn(at.up, at, poseIn(at));
+  return at.high === undefined ? standing(at, poseIn(at)) : { ...standing(at, { ...poseIn(at), raised: at.high }), isHung: true };
+}
 
 /** Somebody who is where they belong, and has been all along. */
 export const atRest = (bound: Bound): Goer => ({ bound, performer: new Performer(inPlace(bound)), waits: false, isCutOff: false, rises: -Infinity, setsOff: -Infinity, arrives: -Infinity, rests: -Infinity, leaves: null, comesBy: null, appears: -Infinity, lent: null });

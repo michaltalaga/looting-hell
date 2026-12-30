@@ -23,6 +23,8 @@ import { box } from "../../../src/presentation/ui/pieces";
 import type { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
+/** All of them at once: whoever comes with one has to be clear of the others too. */
+const DROLLERIES = (LOOTING_HELL.drolleries ?? []).map(({ id }) => id);
 const SCREENS = [{ width: 1366, height: 633 }, { width: 390, height: 844 }];
 const BANDS = [4, 7, 10, 14, 20];
 const HURT = [1, 2, 3, 4];
@@ -85,7 +87,7 @@ describe("picking fighters in the camp", () => {
           for (const places of [[], plan.plots.map((plot) => ({ plot, level: 1, life: look.lifeAt(plot.id), isWhole: true }))]) {
             const band = Array.from({ length: size }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: warband.recruits[index % warband.recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= Math.min(hurt, size - 2), owed: false }));
             const { fighters, bedsides } = arrangeBand(band, look.gathering, places);
-            const everybody = [...fighters, ...arrangeVillagers(look, { buildings: places, cemetery: layCemetery(0), bedsides })];
+            const everybody = [...fighters, ...arrangeVillagers(look, { buildings: places, cemetery: layCemetery(0), bedsides, drolleries: DROLLERIES })];
             const boxes = buttonsOf(everybody.map((person) => placeOf({ ...inPlace(person), id: person.id }, plan)), pointAt(look.gathering.hire, plan.heightAt(look.gathering.hire)), plan, screen);
             for (const box of boxes) {
               const clear = clearOf(box, boxes);

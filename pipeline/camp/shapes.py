@@ -8,6 +8,7 @@ import cemetery
 import forge
 import gate
 import gathering
+import lodging
 import loot
 import peel
 import plots
@@ -59,6 +60,7 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     **cemetery.GRAVES,
     **anvil_work.HOT,
     **anvil_work.COLD,
+    "tenants-cage": lodging.tenants_cage,
     "war-chest": spoils.war_chest,
     "toe-reliquary": relics.toe_reliquary,
     "arrow-reliquary": relics.arrow_reliquary,

@@ -6,6 +6,7 @@ import type { CastMember } from "../camp/people/cast";
 import type { CampLook } from "../camp/road/campLook";
 import type { GroundPoint } from "../camp/road/ground";
 import { groundUnderfoot } from "../camp/road/roadLand";
+import { isThereWith } from "../camp/road/sceneryNow";
 import { pointAt } from "../camp/road/thing";
 import { CampModels } from "../camp/stage/campModels";
 import { Curtain } from "../camp/view/curtain";
@@ -90,7 +91,7 @@ export class GateStage {
     this.engine = this.canvas.camp(campPlaceOf(this.ground, lamp, () => this.viewer.eye, daylight));
     this.models = new CampModels(this.engine.things, () => undefined, (at) => this.heightAt(at));
     this.models.place("gate", { ...gate, model: look.models.gate, height: this.ground.heightAt(gate) });
-    for (const [index, { model, ...at }] of look.roadside.entries()) if (at.z > SCENERY_FROM) this.models.place(`roadside ${index}`, { ...at, model: look.sceneryModel(model), height: this.ground.heightAt(at) });
+    for (const [index, { model, ...at }] of look.roadside.entries()) if (at.z > SCENERY_FROM && isThereWith(at, [])) this.models.place(`roadside ${index}`, { ...at, model: look.sceneryModel(model), height: this.ground.heightAt(at) });
     this.band = new CampBand(this.engine.figures);
   }
 
