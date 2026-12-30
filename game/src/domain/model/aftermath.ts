@@ -1,3 +1,5 @@
+import type { Death } from "./death";
+
 export type BattleOutcome = "won" | "lost" | "draw";
 
 export interface StatAdvance {
@@ -18,6 +20,8 @@ export interface FighterAftermath {
   readonly takenOutBy: string | null;
   readonly injuryId: string | null;
   readonly died: boolean;
+  /** How, of one who died; not said in an older save. */
+  readonly death?: Death;
   readonly experienceGained: number;
   readonly advances: readonly StatAdvance[];
 }

@@ -1,4 +1,5 @@
 import type { AbilityGrant } from "./abilities";
+import type { Death } from "./death";
 import type { Fighter } from "./fighter";
 import type { FighterKind } from "./fighterKind";
 import type { StartingImprovement } from "./home";
@@ -48,9 +49,19 @@ export interface WarbandType {
   readonly namePool: readonly string[];
 }
 
-/** A fighter as they were when they died, and the battle they fell in: the band's how manieth it was, and for what mission. None for one who didn't fall in battle. */
+/** The battle one of the dead fell in. */
+export interface FellIn {
+  /** The band's how manieth it was. */
+  readonly battle: number;
+  /** For what mission. */
+  readonly missionId: string | null;
+  /** How they died there; not known of one who died before that was noted. */
+  readonly death?: Death;
+}
+
+/** A fighter as they were when they died, and the battle they fell in; none for one who didn't fall in battle. */
 export interface DeadFighter extends Fighter {
-  readonly fellIn?: { readonly battle: number; readonly missionId: string | null };
+  readonly fellIn?: FellIn;
 }
 
 export interface Warband {
@@ -94,10 +105,20 @@ export function raised(warband: Warband, fighterId: string): Warband {
   return { ...warband, fighters: [...warband.fighters, risen], dead: (warband.dead ?? []).filter((fighter) => fighter !== buried) };
 }
 
+/** What a battle left a band with: what it was fought for and whether that is done, and who died in it, by id, and how, where that is known. */
+export interface BattleBehind {
+  readonly missionId?: string | null;
+  readonly fallen: ReadonlyMap<string, Death | undefined>;
+  readonly isDone: boolean;
+}
+
 /** The band after one more battle, in which these of its dead fell. */
-export function fought(warband: Warband, { missionId = null, fallen, isDone }: { readonly missionId?: string | null; readonly fallen: readonly string[]; readonly isDone: boolean }): Warband {
+export function fought(warband: Warband, { missionId = null, fallen, isDone }: BattleBehind): Warband {
   const battle = warband.battlesPlayed + 1;
-  const dead = warband.dead?.map((fighter) => (fallen.includes(fighter.id) ? { ...fighter, fellIn: { battle, missionId } } : fighter));
+  const dead = warband.dead?.map((fighter) => {
+    const death = fallen.get(fighter.id);
+    return fallen.has(fighter.id) ? { ...fighter, fellIn: { battle, missionId, ...(death && { death }) } } : fighter;
+  });
   const home = { ...warband, battlesPlayed: battle, ...(dead ? { dead } : {}) };
   return isDone && missionId !== null ? havingDone(home, missionId) : home;
 }

@@ -7,7 +7,7 @@ import { box } from "../ui/pieces";
 
 /** The card of whoever the player picked among those who fought, as in camp: all that is told of them. */
 export class PickedCard {
-  private readonly rows: readonly RosterRowModel[];
+  private rows: readonly RosterRowModel[];
   private readonly picks: (fighterId: string | null) => void;
   private picked: string | null = null;
 
@@ -15,6 +15,11 @@ export class PickedCard {
   constructor(rows: readonly RosterRowModel[], picks: (fighterId: string | null) => void) {
     this.rows = rows;
     this.picks = picks;
+  }
+
+  /** Takes over what the cards of the same people tell now. */
+  renew(rows: readonly RosterRowModel[]): void {
+    this.rows = rows;
   }
 
   /** The card as it is while fighters are drawn so; nothing on its place while nobody is picked. */

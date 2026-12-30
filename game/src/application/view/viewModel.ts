@@ -72,6 +72,8 @@ export interface RosterRowModel extends LinedUpFighterModel {
   readonly statuses: readonly ChoiceModel[];
   /** Whether they are dead, and no more of the band. */
   readonly dead: boolean;
+  /** What is written on their grave besides their name; null where nothing is, as nobody is buried there. */
+  readonly epitaph: string | null;
   /** What they bring into a battle; null for the dead. */
   readonly facts: FighterFactsModel | null;
 }

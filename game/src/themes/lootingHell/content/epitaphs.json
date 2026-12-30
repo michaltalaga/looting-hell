@@ -1,0 +1,79 @@
+{
+  "with-the-prize": [
+    "Said {prize} was no weight at all.",
+    "Nearly got away with {prize}."
+  ],
+  "hands-full": [
+    "Could have put down {loot}.",
+    "Had both hands full of {loot}."
+  ],
+  "went-back": [
+    "Went back for {loot}.",
+    "Thought there was time for {loot}."
+  ],
+  "opened-the-door": [
+    "Opened the door to see who was there.",
+    "Did not knock."
+  ],
+  "felled-many": [
+    "Did for {count} of them. There were more.",
+    "Got {count} of them. Not the right ones."
+  ],
+  "surrounded": [
+    "Had {count} of them surrounded.",
+    "Said {count} to one was fair."
+  ],
+  "started-it": [
+    "Started it.",
+    "Said it would be a surprise. It was."
+  ],
+  "was-winning": [
+    "Was winning.",
+    "Nearly had that {foe}."
+  ],
+  "missed-all": [
+    "Missed {count} times. The {foe} did not.",
+    "Was only getting started."
+  ],
+  "was-noticed": [
+    "Was sure nobody had seen.",
+    "Said the way was clear."
+  ],
+  "was-the-last": [
+    "Stayed to the end.",
+    "Said there was no need to run."
+  ],
+  "went-ahead": [
+    "Went on ahead to have a look.",
+    "Said the others would catch up."
+  ],
+  "one-blow": [
+    "Was in perfect health.",
+    "Had never felt better."
+  ],
+  "only-a-scratch": [
+    "Said it was only a scratch.",
+    "Was not going home over a scratch.",
+    "Told the {foe} it did not hurt."
+  ],
+  "by-a-foe": [
+    "The {foe} was quicker.",
+    "One {foe} too many.",
+    "The {foe} had a better day."
+  ],
+  "by-nobody": [
+    "Nobody saw how.",
+    "Nobody will say how."
+  ],
+  "unseen": [
+    "It was quick.",
+    "Nobody stayed to look."
+  ],
+  "unwritten": [
+    "Nobody wrote down how."
+  ],
+  "at-home": [
+    "Was fine that morning.",
+    "Died at home, of all places."
+  ]
+}

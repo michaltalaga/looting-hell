@@ -52,7 +52,7 @@ export class AfterBattleScreen {
   readonly piece: PieceOf<"live">;
   private readonly changes = new Changes();
   private readonly parts: AfterBattleParts;
-  private readonly model: AftermathScreenModel;
+  private model: AftermathScreenModel;
   private readonly emit: Emit;
   private readonly whole = new Place();
   /** The part of the screen that is left for everybody, and the mission's sheet. */
@@ -92,6 +92,12 @@ export class AfterBattleScreen {
     this.hurry();
     this.turnTo("opening");
     this.show();
+  }
+
+  /** Takes over what is told of the same battle now, as an admin's switch may change it, for the next time the screen is drawn. */
+  renew(model: AftermathScreenModel): void {
+    this.model = model;
+    this.card.renew(model.cards);
   }
 
   dispose(): void {

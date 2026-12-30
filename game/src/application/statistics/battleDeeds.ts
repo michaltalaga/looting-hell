@@ -1,6 +1,6 @@
-import { applyTacticalEvent } from "../../domain/battle/applyTacticalEvent";
 import type { BattleFighterId } from "../../domain/battle/battleState";
 import { findBattleFighter } from "../../domain/battle/battleState";
+import { retold } from "../../domain/battle/retold";
 import type { TacticalFact } from "../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../domain/battle/tacticalState";
 import type { BattleCourse } from "../../domain/contracts/battleReport";
@@ -42,15 +42,11 @@ export function together(all: readonly Deeds[]): Deeds {
 /** What each fighter of the campaign's side did in a battle, by their id. */
 export function deedsIn({ sideId, events }: BattleCourse): ReadonlyMap<BattleFighterId, Deeds> {
   const deeds = new Map<BattleFighterId, Deeds>();
-  let battle: TacticalState | null = null;
-  for (const event of events) {
-    const before: TacticalState | null = battle;
-    if (event.type === "battleOpened") battle = event.battle;
-    else if (battle) battle = applyTacticalEvent(battle, event);
-    if (!before) continue;
-    for (const [id, done] of doneIn(event, before)) deeds.set(id, together([deeds.get(id) ?? NO_DEEDS, { ...NO_DEEDS, ...done }]));
+  for (const { event, before } of retold(events)) {
+    const own = doneIn(event, before).filter(([id]) => findBattleFighter(before.battle, id)?.sideId === sideId);
+    for (const [id, done] of own) deeds.set(id, together([deeds.get(id) ?? NO_DEEDS, { ...NO_DEEDS, ...done }]));
   }
-  return new Map([...deeds].filter(([id]) => battle && findBattleFighter(battle.battle, id)?.sideId === sideId));
+  return deeds;
 }
 
 /** One of those a battle was fought against. */

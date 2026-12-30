@@ -162,6 +162,7 @@ describe("standard ruleset", () => {
     expect(standardRuleset().postBattle.map((step) => step.id)).toEqual([
       "recovery",
       "injuries",
+      "deaths",
       "experience",
       "underdog",
       "advancement",

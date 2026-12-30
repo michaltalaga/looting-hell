@@ -3,6 +3,7 @@ import { atRest } from "./atRest.ts";
 import { KIT_LAYOUT, band, card, chooseMission, funds, learnAll, readMission, scene, villagers } from "./campPage.ts";
 import type { Locator, Page } from "@playwright/test";
 import { drawingsWhile } from "./drawings.ts";
+import { switchDrollery } from "./drolleries.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
@@ -334,7 +335,7 @@ test.describe("on the computer that serves the game", () => {
     expect(Math.max(...back.map((away, index) => away - (back[index - 1] ?? inBed)))).toBeLessThan((before - inBed) * A_STEP);
   });
 
-  test("a fighter given death by hand is buried in the cemetery, where the grave opens their card, and rises from it once brought back", async ({ page }) => {
+  test("a fighter given death by hand is buried in the cemetery, where the grave tells how they died, once an admin has it so, and opens their card, and rises from it once brought back", async ({ page }) => {
     // They lie in their grave at once: how they are carried there the test below watches.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openCamp(page);
@@ -365,8 +366,15 @@ test.describe("on the computer that serves the game", () => {
     await atRest(grave);
     await expect(page).toHaveScreenshot("cemetery-3d.png", { ...KIT_LAYOUT, ...DRAWN });
     await expectToLightUp(page, `grave ${id}`);
+    const written = grave.locator(".plate-trade");
+    await expect(written).toHaveCount(0);
+    await switchDrollery(page, "Epitaphs");
+    await expectToLightUp(page, `grave ${id}`);
+    await expect(written).toBeVisible();
+    const epitaph = (await written.textContent()) ?? "";
     await grave.click();
     await expect(page.locator("[data-fighter-card]")).toHaveAttribute("data-fighter-card", id);
+    await expect(page.getByTestId("epitaph")).toHaveText(epitaph);
     await expect(figure.locator("img")).toHaveAttribute("src", inHealth ?? "", DRAWN);
     await expect(figure).toHaveCSS("filter", /grayscale\(1\)/);
     // Statuses stay unfolded, as they were left.

@@ -16,11 +16,12 @@ import type { EffectEngine } from "../domain/rules/effects";
 import type { Ruleset } from "../domain/rules/ruleset";
 import { drolleryProblems } from "./drolleries/drolleryCheck";
 import { OCCASIONS } from "./drolleries/occasions";
+import { epitaphProblems } from "./epitaphCheck";
 import { hellProblems } from "./hellCheck";
 
 /**
  * Lists every broken reference in a theme: unknown stats, gear, abilities, recruits, improvements, effects,
- * loot, foes, battlefields or warband types, levels of hell that nothing opens, drolleries that never turn up, warbands without fighter types, weapons and armour without their numbers, and costs the game doesn't know. The composition root
+ * loot, foes, battlefields or warband types, levels of hell that nothing opens, drolleries that never turn up, deaths with nothing to write on a grave, warbands without fighter types, weapons and armour without their numbers, and costs the game doesn't know. The composition root
  * refuses to start with any.
  */
 export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEngine): string[] {
@@ -52,6 +53,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...[...theme.missions, ...raidsOf(theme.hell ?? [])].flatMap((mission) => [...missionProblems(mission, known), ...relicProblems(mission, theme.loot), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
     ...hellProblems(theme),
     ...drolleryProblems(theme.drolleries ?? [], OCCASIONS),
+    ...(theme.epitaphs ? epitaphProblems(theme.epitaphs, ruleset.deaths) : []),
     ...theme.loot.flatMap((loot) => lootProblems(loot, known)),
     ...(theme.pack && !known.props.has(theme.pack) ? [`unknown prop "${theme.pack}" to carry small loot in`] : []),
     ...(theme.battlefield?.props ?? []).flatMap((prop) => hoardProblems(`prop ${prop.id}`, prop.household, theme.loot)),

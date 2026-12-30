@@ -1,6 +1,7 @@
 import type { AbilityDefinition } from "./abilities";
 import type { BattlefieldContent } from "./battlefield";
 import type { ClientDefinition } from "./client";
+import type { Epitaphs } from "./death";
 import type { Drollery } from "./drollery";
 import type { EquipmentDefinition } from "./equipment";
 import type { FoeType } from "./foe";
@@ -66,6 +67,8 @@ export interface Theme {
   readonly battlefield?: BattlefieldContent;
   /** What is funny in it, and turns up now and then. */
   readonly drolleries?: readonly Drollery[];
+  /** What is written on the graves of its dead; none: nothing but a name. */
+  readonly epitaphs?: Epitaphs;
   /** The parts its fighters' looks hold, wear and carry. */
   readonly parts?: readonly PartDefinition[];
 }

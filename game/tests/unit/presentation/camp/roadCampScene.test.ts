@@ -302,6 +302,17 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(ringColour()).toEqual(ofTheBand);
   });
 
+  it("has on a grave, for whoever points at it, the name and what is written there, if anything, as it is by now", () => {
+    const written = () => at('[data-grave="x"]').textContent;
+    scene.show({ ...CAMP, dead: [fighter("x")] });
+    expect(written()).toBe("Fighter x");
+    scene.show({ ...CAMP, dead: [fighter("x", { epitaph: "Was winning." })] });
+    expect(written()).toContain("Was winning.");
+    expect(at('[data-grave="x"]').ariaLabel).toContain("Was winning.");
+    scene.show({ ...CAMP, dead: [fighter("x")] });
+    expect(written()).toBe("Fighter x");
+  });
+
   it("covers everybody, every grave and the board where they are seen, under every button", async () => {
     scene.show({ ...CAMP, dead: [fighter("x"), fighter("y")] });
     await draw();

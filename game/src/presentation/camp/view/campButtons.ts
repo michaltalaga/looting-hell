@@ -147,8 +147,8 @@ export class CampButtons {
   private showGrave({ id, ground }: GravePlace): void {
     const fighter = this.model?.dead.find((candidate) => candidate.id === id);
     if (!fighter) return;
-    const { name, role } = fighter.figure;
-    const button = this.pickables.put(`grave ${id}`, { target: { kind: "fighter", id }, look: "camp-figure-button", key: `fighter:${id}`, label: `The grave of ${name}, ${role}`, at: ground, ring: RING.grave, marks: { grave: id }, face: [plate(name)], outline: (stage) => stage.outlines.ofGrave(id) });
+    const { figure: { name, role }, epitaph } = fighter;
+    const button = this.pickables.put(`grave ${id}`, { target: { kind: "fighter", id }, look: "camp-figure-button", key: `fighter:${id}`, label: `The grave of ${name}, ${role}${epitaph ? `. ${epitaph}` : ""}`, at: ground, ring: RING.grave, marks: { grave: id }, face: [plate(name, epitaph && trade(epitaph))], outline: (stage) => stage.outlines.ofGrave(id) });
     this.overlay.lay(button, ground.add(new Vector3(0, 0, -GRAVE.before)), GRAVE.tall, GRAVE.wide);
   }
 

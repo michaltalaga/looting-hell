@@ -1,11 +1,13 @@
 import type { Ruleset } from "../../domain/rules/ruleset";
 import { ADVANCE_THRESHOLDS, AutomaticChoice, GROWTHS, StatBranches, ThresholdAdvancement } from "./advancement";
+import { WAYS_TO_DIE } from "./deaths/waysToDie";
 import { AT_ONCE, FewAtATime } from "./drolleries";
 import { InjuryHealing } from "./healing";
 import { ExperienceRating } from "./rating";
 import { INJURY_TABLE } from "./injuries";
 import { RisesWithLevels } from "./payScale";
 import { AdvancementStep } from "./postBattle/advancementStep";
+import { DeathStep } from "./postBattle/deathStep";
 import { ExperienceStep, STANDARD_EXPERIENCE } from "./postBattle/experienceStep";
 import { InjuryStep } from "./postBattle/injuryStep";
 import { LootStep } from "./postBattle/lootStep";
@@ -36,10 +38,12 @@ export function standardRuleset(): Ruleset {
     ordinary: ORDINARY_HUMAN,
     pricing: new PointsPricing(),
     injuries,
+    deaths: WAYS_TO_DIE,
     advancement,
     postBattle: [
       new RecoveryStep(healing),
       new InjuryStep(INJURY_TABLE, STANDARD_STATS),
+      new DeathStep(WAYS_TO_DIE),
       new ExperienceStep(STANDARD_EXPERIENCE),
       new UnderdogStep(STANDARD_UNDERDOG),
       new AdvancementStep(advancement),

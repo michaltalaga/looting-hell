@@ -14,6 +14,7 @@ import { MAD_MEGS_MOB } from "./madMegsMob";
 import { VILLAGERS } from "./villagers";
 import abilities from "./content/abilities.json";
 import drolleries from "./content/drolleries.json";
+import epitaphs from "./content/epitaphs.json";
 import equipment from "./content/equipment.json";
 import foes from "./content/foes.json";
 import hell from "./content/hell.json";
@@ -56,4 +57,5 @@ export const LOOTING_HELL: Theme = {
   battlefield: BATTLEFIELD,
   parts: PARTS,
   drolleries: drolleries as readonly Drollery[],
+  epitaphs,
 };

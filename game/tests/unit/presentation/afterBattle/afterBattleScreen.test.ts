@@ -27,7 +27,7 @@ const veteran = (id: string, growth: GrowthModel | null = learnt()): VeteranMode
 const line = (lootId: string, funds: number, pieces = 1): LootLineModel => ({ lootId, isCoin: lootId === "coin", pieces, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: `${lootId} detail`, funds, amount: `+${funds}` });
 const fallen = (id: string, fate: Fate): FallenModel => ({ ...veteran(id), fate, verdict: `${fate} verdict`, consequence: `${fate} consequence`, scar: fate === "scarred" ? "lost-eye" : null });
 /** As the camp tells of them. */
-const row = (fighter: VeteranModel): RosterRowModel => ({ ...fighter, level: "", advances: 0, recovering: false, wounds: [], wage: "", owed: false, detail: "", progress: [], badge: null, action: null, statuses: [], dead: fighter.fighterId === "c", facts: null });
+const row = (fighter: VeteranModel): RosterRowModel => ({ ...fighter, level: "", advances: 0, recovering: false, wounds: [], wage: "", owed: false, detail: "", progress: [], badge: null, action: null, statuses: [], dead: fighter.fighterId === "c", epitaph: null, facts: null });
 const MODEL: AftermathScreenModel = {
   kind: "aftermath",
   battleId: "battle",
@@ -229,6 +229,17 @@ describe("the screen after a battle", () => {
     tag("a").click();
     tag("a").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect([card(), picked()]).toEqual([null, []]);
+  });
+
+  it("tells on an open card what is told of the same battle now", async () => {
+    await open();
+    await askAll(["a", "b", "c"]);
+    tag("c").click();
+    const epitaph = () => page.querySelector('[data-testid="epitaph"]')?.textContent ?? null;
+    expect(epitaph()).toBeNull();
+    screen.renew({ ...MODEL, cards: MODEL.cards.map((row) => ({ ...row, epitaph: row.fighterId === "c" ? "Was winning." : null })) });
+    new PageSurface(page).show(screen.piece);
+    expect(epitaph()).toBe("Was winning.");
   });
 
   /** How long it is from one beat of the heart to the next, before a fate befalls somebody and after it, in milliseconds. */

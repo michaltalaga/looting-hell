@@ -347,6 +347,6 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
   };
 }
 
-function sceneFighterOf({ fighterId, recruitId, lastingInjuries, figure, recovering, owed, level, advances, wounds }: RosterRowModel): SceneFighter {
-  return { id: fighterId, recruitId, lastingInjuries, figure, recovering, owed, level, advances, wounds };
+function sceneFighterOf({ fighterId, recruitId, lastingInjuries, figure, recovering, owed, level, advances, wounds, epitaph }: RosterRowModel): SceneFighter {
+  return { id: fighterId, recruitId, lastingInjuries, figure, recovering, owed, level, advances, wounds, epitaph };
 }

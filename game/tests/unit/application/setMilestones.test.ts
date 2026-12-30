@@ -90,7 +90,8 @@ describe("what of it there is to choose from", () => {
   const outcome = (state: CampaignState, id: string) => choices(state).find((choice) => choice.id === id)?.outcome;
 
   it("is every relic there is and every mission done but once, those the band has lit", () => {
-    const ids = choices(camp).map(({ id }) => id);
+    // Drolleries stand there too: drolleries.test.ts looks at those.
+    const ids = choices(camp).map(({ id }) => id).filter((id) => !id.startsWith("drollery "));
     expect(new Set(ids)).toEqual(new Set([...ctx.theme.loot.filter(({ kept }) => kept).map(({ id }) => `relic ${id}`), ...missionsOffered(ctx, camp).map(({ id }) => `mission ${id}`)]));
     expect(ids).toHaveLength(new Set(ids).size);
     expect(choices(camp).some(({ isOn }) => isOn)).toBe(false);

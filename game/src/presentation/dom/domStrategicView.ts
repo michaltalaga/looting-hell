@@ -157,6 +157,7 @@ export class DomStrategicView implements StrategicView {
   /** What a battle led to is told once, from its beginning to its end, however often the screen is drawn meanwhile. */
   private aftermath(screen: AftermathScreenModel): Piece {
     this.afterBattle ??= { battleId: screen.battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, standIn: this.standIns.afterBattle, quests: this.quests, announce: this.announce, pace: this.pace, keyboard: this.page }, this.emit) };
+    this.afterBattle.screen.renew(screen);
     return this.afterBattle.screen.piece;
   }
 

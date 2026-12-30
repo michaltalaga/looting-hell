@@ -48,6 +48,12 @@ describe("a fighter's card", () => {
     expect([...dead.querySelectorAll(".stat-row small")].map(({ textContent }) => textContent)).toEqual(leader.progress.map(({ label }) => label));
   });
 
+  it("tells of one of the dead what is written on their grave, if anything is", () => {
+    const written = (epitaph: string | null) => cardOf({ ...leader, dead: true, facts: null, epitaph }).querySelector('[data-testid="epitaph"]')?.textContent;
+    expect(written("Was winning.")).toBe("Was winning.");
+    expect(written(null)).toBeUndefined();
+  });
+
   it("tells what ails somebody beside what they can do, and stamps it there; one of the dead is stamped by their name", () => {
     const hurt = { ...leader, wounds: ["cracked skull", "lost an eye"], badge: { text: "Misses 2 missions", tone: "ember" } } as const;
     const partWith = (card: HTMLElement, words: string) => [...card.children].findIndex((part) => part.textContent.includes(words));

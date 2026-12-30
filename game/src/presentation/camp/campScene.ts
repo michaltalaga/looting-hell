@@ -52,6 +52,8 @@ export interface SceneFighter {
   readonly advances: number;
   /** What is wrong with them; nothing for somebody unhurt. */
   readonly wounds: readonly string[];
+  /** What is written on the grave of one of the dead besides their name, if anything. */
+  readonly epitaph?: string | null;
 }
 
 /** What the scene shows now: its buildings, its band, the missions on offer, and what the player picked. */

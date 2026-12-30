@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "id": "epitaphs",
+    "name": "Epitaphs",
+    "tells": "How each of the dead really died, on their grave as you point at it, and on their card.",
+    "chance": 0.5,
+    "lasts": "for-good"
+  }
+]

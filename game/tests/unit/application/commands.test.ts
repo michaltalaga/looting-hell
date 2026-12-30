@@ -444,11 +444,11 @@ describe("recordBattle", () => {
     const deadly = { ...ctx, random: new ScriptedRandom([d100(1)]) };
     const after = run(mustering, { type: "recordBattle", report: report(mustering, { takenOut: [matriarch.id] }) }, deadly);
     const fellIn = { battle: 1, missionId: firstMission(ctx, camp).id };
-    expect(after.warband.dead).toEqual([expect.objectContaining({ id: matriarch.id, name: matriarch.name, fellIn })]);
+    expect(after.warband.dead).toEqual([expect.objectContaining({ id: matriarch.id, name: matriarch.name, fellIn: expect.objectContaining(fellIn) })]);
     const again = inPhase(after, "muster");
     const later = run(again, { type: "recordBattle", report: report(again) }, ctx);
     expect(later.warband.battlesPlayed).toBe(2);
-    expect(later.warband.dead?.map((fighter) => fighter.fellIn)).toEqual([fellIn]);
+    expect(later.warband.dead?.map((fighter) => fighter.fellIn)).toEqual([expect.objectContaining(fellIn)]);
   });
 
   it("goes on under a new leader when the leader dies, and announces them", () => {

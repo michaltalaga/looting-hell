@@ -10,6 +10,8 @@ const MINUS = "−";
 const SECONDS_A_MINUTE = 60;
 const MINUTES_AN_HOUR = 60;
 
+const NUMBERS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
 /** The way home, such as "Back to camp". */
 export function backHome(context: CampaignContext): string {
   return `Back to ${context.theme.skin.phaseNames.camp.toLowerCase()}`;
@@ -18,6 +20,11 @@ export function backHome(context: CampaignContext): string {
 /** "25 gold". */
 export function money(amount: number, context: CampaignContext): string {
   return `${amount} ${context.theme.skin.currencyName}`;
+}
+
+/** A small number as it is written within a sentence, such as "three"; a larger one in figures. */
+export function inWords(count: number): string {
+  return NUMBERS[count] ?? String(count);
 }
 
 /** "25", or "−5 to 60" when it may come to anything between. */

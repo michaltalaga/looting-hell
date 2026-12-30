@@ -85,7 +85,7 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
         ...state,
         warband: fought(state.warband, {
           missionId: event.aftermath.missionId ?? null,
-          fallen: event.aftermath.fighters.filter((fighter) => fighter.died).map(({ fighterId }) => fighterId),
+          fallen: new Map(event.aftermath.fighters.filter((fighter) => fighter.died).map(({ fighterId, death }) => [fighterId, death])),
           isDone: isMissionDone(event.aftermath),
         }),
         lastAftermath: event.aftermath,

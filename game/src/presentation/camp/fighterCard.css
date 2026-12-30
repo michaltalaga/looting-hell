@@ -11,6 +11,12 @@
   display: grid;
   place-items: end center;
 }
+/* What is written on the grave of one of the dead comes before all else that is told of them. */
+.fighter-epitaph {
+  margin: 0;
+  font-size: 1.15em;
+  text-wrap: balance;
+}
 .fighter-wounds {
   margin: 2px 0 0;
   color: var(--gold-tag-text);

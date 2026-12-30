@@ -3,6 +3,7 @@ import type { HomeState } from "../model/home";
 import type { StatDefinition, Stats } from "../model/stats";
 import type { AdvancementRule } from "./advancement";
 import type { DrolleryRule } from "./drolleries";
+import type { WayToDie } from "./deaths";
 import type { PayScale } from "./payScale";
 import type { FighterPricing } from "./pricing";
 import type { EquipmentDefinition } from "../model/equipment";
@@ -120,6 +121,8 @@ export interface Ruleset {
   /** What a fighter type is worth, suggested to whoever sets its price. */
   readonly pricing: FighterPricing;
   readonly injuries: readonly InjuryDefinition[];
+  /** The ways to die in battle that are told of the dead, the most telling first. */
+  readonly deaths: readonly WayToDie[];
   readonly advancement: AdvancementRule;
   readonly postBattle: readonly PostBattleStep[];
   /** Which drolleries chance has there from one battle to the next. */

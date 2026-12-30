@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { band, building, chooseMission, coffer, funds, hellMap, KIT_CARD_LAYOUT, lineUp, mapInFront, missions, takeMission } from "./campPage.ts";
+import { band, building, chooseMission, coffer, funds, hellMap, KIT_CARD_LAYOUT, learnAll, lineUp, mapInFront, missions, takeMission } from "./campPage.ts";
+import { switchDrollery } from "./drolleries.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
@@ -189,4 +190,23 @@ test("an admin gives the band relics, with which it opens levels of hell, and mi
   await page.getByRole("button", { name: "Back to camp" }).click();
   await hellMap(page);
   await expect(districts).toHaveCount(5);
+});
+
+test("an admin has how the dead really died written on their cards, and has it gone again", async ({ page }) => {
+  await signInAs(page);
+  await startGame(page);
+  await chooseMission(page, "Plunder the sunken farm");
+  // With the tests' seed the first quick battle kills the leader.
+  await page.getByRole("button", { name: "Quick battle" }).click();
+  const afterBattle = await learnAll(page);
+  const card = page.locator("[data-fighter-card].is-dead");
+  const epitaph = card.getByTestId("epitaph");
+  await afterBattle.locator("[data-fighter]").first().click();
+  await expect(card).toBeVisible();
+  await expect(epitaph).toHaveCount(0);
+  await switchDrollery(page, "Epitaphs");
+  await expect(epitaph).toHaveText(/^[A-Z].+\.$/);
+  await expect(card).toHaveScreenshot("epitaph.png", KIT_CARD_LAYOUT);
+  await switchDrollery(page, "Epitaphs");
+  await expect(epitaph).toHaveCount(0);
 });

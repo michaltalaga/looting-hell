@@ -15,6 +15,7 @@ import type { StatModel } from "../view/fighterFactsModel";
 import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, LastBattle, RosterRowModel, TearDownModel } from "../view/viewModel";
 import { relicHome } from "./clientModel";
 import { commandAction } from "./commandAction";
+import { epitaphsOf } from "./epitaphs";
 import { fighterFacts } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
@@ -62,9 +63,10 @@ function lastBattleOf({ lastAftermath }: CampaignState, context: CampaignContext
 
 /** All that is told of everybody in the band, and of its dead. */
 export function bandRows(state: CampaignState, context: CampaignContext, statuses: readonly FighterStatus[] = []): Pick<CampScreenModel, "roster" | "dead"> {
+  const epitaphs = epitaphsOf(state, context);
   return {
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, statuses, state, context)),
-    dead: (state.warband.dead ?? []).map((fighter) => deadRow(fighter, statuses, state, context)),
+    dead: (state.warband.dead ?? []).map((fighter) => ({ ...deadRow(fighter, statuses, state, context), epitaph: epitaphs.get(fighter.id) ?? null })),
   };
 }
 
@@ -87,6 +89,7 @@ export function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], 
     action: healAction(fighter, state, context),
     statuses: statuses.map((status) => statusModel(status, fighter, state, context)),
     dead: false,
+    epitaph: null,
     facts: fighterFacts(fighter, context),
   };
 }
