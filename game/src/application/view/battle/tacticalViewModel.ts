@@ -19,7 +19,7 @@ export interface BattleHistoryModel {
 }
 
 /** Where a fighter is in the battle. */
-export type FighterStanding = "unaware" | "alarmed" | "waiting" | "underWay" | "ready" | "acting" | "ordered" | "spent" | "down" | "stood" | "fled";
+export type FighterStanding = "unaware" | "alarmed" | "reading" | "lettingBy" | "waiting" | "underWay" | "ready" | "acting" | "ordered" | "spent" | "down" | "stood" | "fled";
 
 /** A weapon somebody carries, as the panels show it. */
 export interface CarriedWeapon {

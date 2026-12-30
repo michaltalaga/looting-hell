@@ -1,7 +1,9 @@
-"""What the creatures strike with, for pixel art: larger than life, of a few flat faces, with a bright edge. They lie as
+"""What the creatures strike with, and a paper that some of them read, for pixel art: larger than life, of a few flat faces, with a bright edge. They lie as
 those for ordinary 3D do: upward from the grip, their edges to the side."""
 import numpy as np
 from tools import BLOOD, DARK_IRON, EDGE, GRIP, Part, edgewise, plate, round_thing
+
+from stances import PERMIT
 
 
 def flaying_blade() -> list[Part]:
@@ -76,4 +78,19 @@ def maw() -> list[Part]:
     )
 
 
-HELD = {"flaying-blade": flaying_blade, "jaws": jaws, "maw": maw}
+PAPER, INK, SEAL = "#f0e4bd", "#33231b", "#c01712"
+
+
+def permit() -> list[Part]:
+    """One sheet of paper about its middle, the side that is read ahead: few lines, as more would blur, and a great red seal."""
+    wide, high = PERMIT
+
+    def laid(colour: str, left: float, right: float, low: float, top: float, off: float) -> Part:
+        """A strip on the sheet, its sides as shares of its width and height, so far off its middle."""
+        return plate(colour, [(-right * wide, low * high), (-left * wide, low * high), (-left * wide, top * high), (-right * wide, top * high)], 0.002, off)
+
+    lines = [laid(INK, -0.76, right, middle - 0.060, middle + 0.060, 0.006) for middle, right in ((0.70, 0.40), (0.36, 0.76), (0.08, 0.62), (-0.20, 0.76))]
+    return edgewise(plate(PAPER, [(-wide, -high), (wide, -high), (wide, high), (-wide, high)], 0.004), *lines, laid(INK, -0.76, 0.0, -0.74, -0.64, 0.006), laid(SEAL, 0.22, 0.72, -0.84, -0.46, 0.008))
+
+
+HELD = {"flaying-blade": flaying_blade, "jaws": jaws, "maw": maw, "permit": permit}

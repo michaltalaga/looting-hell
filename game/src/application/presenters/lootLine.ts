@@ -1,12 +1,13 @@
 import type { AftermathRecord, LootLine } from "../../domain/model/aftermath";
 import type { LootDefinition } from "../../domain/model/loot";
+import { isRelic } from "../../domain/model/loot";
 import type { CampaignContext } from "../campaignContext";
 import type { ClientModel, LootLineModel } from "../view/viewModel";
 import { lootName, signedMoney } from "./words";
 
 const NOTHING = "—";
 
-/** One kind of loot a battle brought: what it is, who carried it out or that it is the mission's pay, where it went and what it was worth. `client`: whoever had the mission done, who takes a relic home. */
+/** One kind of loot a battle brought: what it is, who carried it out or that it is the mission's pay, where it went and what it was worth. `client`: whoever had the mission done, who takes a relic home, and nails up what is of a permit. */
 export function lootLine(line: LootLine, { fighters }: Pick<AftermathRecord, "fighters">, client: Pick<ClientModel, "name"> | null, context: CampaignContext): LootLineModel {
   const loot = context.theme.loot.find(({ id }) => id === line.lootId);
   const isCoin = loot?.kind === "currency";
@@ -23,7 +24,7 @@ export function lootLine(line: LootLine, { fighters }: Pick<AftermathRecord, "fi
     isTakenHome,
     funds: line.funds,
     name: nameOf(line, loot, context),
-    detail: [...from, isCoin ? "Into the coffer" : isTakenHome ? `Taken home by ${client.name}` : fateOf(line)].join(" · "),
+    detail: [...from, isCoin ? "Into the coffer" : isTakenHome ? takenBy(client, loot) : fateOf(line)].join(" · "),
     amount: line.funds > 0 ? signedMoney(line.funds, context) : NOTHING,
   };
 }
@@ -35,6 +36,9 @@ function nameOf({ lootId, by }: LootLine, loot: LootDefinition | undefined, cont
   const bare = carried.name.replace(/^the /, "");
   return bare.charAt(0).toUpperCase() + bare.slice(1);
 }
+
+/** What whoever had the mission done does with what the band keeps. */
+const takenBy = ({ name }: Pick<ClientModel, "name">, loot: LootDefinition): string => (isRelic(loot) ? `Taken home by ${name}` : `Nailed up at the gate by ${name}`);
 
 /** Where a thing went: sold, or kept. */
 const fateOf = ({ amount, funds }: LootLine): string => `${funds > 0 ? "Sold" : "Kept"}${amount > 1 ? `, ×${amount}` : ""}`;

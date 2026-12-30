@@ -65,6 +65,8 @@ export const CREATURE_MOVES: readonly FigureMove[] = [
   endingMove("burrow", "Burrow"),
   endingMove("emerge", "Emerge"),
   move("sit", "Sit"),
+  move("read", "Read"),
+  move("read-along", "Read along"),
 ];
 
 /** Held in one hand: only the blow differs. */

@@ -1147,6 +1147,138 @@
     ],
     "fleshless": false
   },
+  "customs-devil": {
+    "model": "/models/wardrobe/man/body.glb",
+    "hide": [
+      "skin-shoulders",
+      "skin-chest",
+      "skin-hips",
+      "skin-thighs",
+      "skin-knees",
+      "skin-upper-arms",
+      "skin-shins",
+      "skin-feet"
+    ],
+    "tints": {
+      "skin-collar": "#7d6c66",
+      "skin-shoulders": "#7d6c66",
+      "skin-chest": "#7d6c66",
+      "skin-hips": "#7d6c66",
+      "skin-thighs": "#7d6c66",
+      "skin-knees": "#7d6c66",
+      "skin-shins": "#7d6c66",
+      "skin-feet": "#7d6c66",
+      "skin-upper-arms": "#7d6c66",
+      "skin-forearms": "#7d6c66",
+      "skin-hands": "#7d6c66"
+    },
+    "worn": [
+      {
+        "model": "/models/wardrobe/man/head-goat.glb",
+        "tints": {
+          "skin": "#7d6c66",
+          "dyed": "#5a4638"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/dress.glb",
+        "tints": {
+          "skin": "#7d6c66",
+          "dyed": "#4a1f1e"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/belt.glb",
+        "tints": {
+          "skin": "#7d6c66"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/scarf.glb",
+        "tints": {
+          "skin": "#7d6c66",
+          "dyed": "#d8cdb2"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/boots.glb",
+        "tints": {
+          "skin": "#7d6c66"
+        }
+      }
+    ],
+    "injuries": [],
+    "shapes": {
+      "stout": 0.55
+    },
+    "moves": [
+      {
+        "id": "idle",
+        "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
+        "id": "ready",
+        "clip": "one-hand-ready"
+      },
+      {
+        "id": "walk",
+        "clip": "walk"
+      },
+      {
+        "id": "run",
+        "clip": "jog"
+      },
+      {
+        "id": "attack",
+        "clip": "one-hand-chop"
+      },
+      {
+        "id": "block",
+        "clip": "one-hand-block"
+      },
+      {
+        "id": "dodge",
+        "clip": "dodge"
+      },
+      {
+        "id": "hit",
+        "clip": "one-hand-hit"
+      },
+      {
+        "id": "knockback",
+        "clip": "knockback"
+      },
+      {
+        "id": "get-up",
+        "clip": "get-up"
+      },
+      {
+        "id": "death",
+        "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
+      }
+    ],
+    "fleshless": false
+  },
   "day-labourer": {
     "model": "/models/wardrobe/man/body.glb",
     "hide": [

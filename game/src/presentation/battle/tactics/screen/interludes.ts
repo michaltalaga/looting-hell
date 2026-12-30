@@ -8,6 +8,7 @@ import { BattleEnding } from "../../ending/battleEnding";
 import type { OpeningScript } from "../../opening/battleOpening";
 import { BattleOpening } from "../../opening/battleOpening";
 import { FightSign } from "../../opening/fightSign";
+import { PermitSign } from "../../permit/permitSign";
 import { WalkingSign } from "../walkingSign";
 
 /** What a frame of the battle is drawn on: the board, and how much wider than high the picture is. */
@@ -29,6 +30,7 @@ interface Fallen {
  */
 export class Interludes {
   private readonly walkingSign: WalkingSign;
+  private readonly permitSign: PermitSign;
   /** Has all of it shown again. */
   private readonly changed: () => void;
   private opening: BattleOpening | null = null;
@@ -44,11 +46,12 @@ export class Interludes {
   constructor(changed: () => void) {
     this.changed = changed;
     this.walkingSign = new WalkingSign(changed);
+    this.permitSign = new PermitSign(changed);
   }
 
   /** What of it lies over everything else on the screen. */
   get pieces(): readonly Child[] {
-    return [this.fightSign?.piece, this.opening?.piece, this.ending?.piece];
+    return [this.permitSign.piece, this.fightSign?.piece, this.opening?.piece, this.ending?.piece];
   }
 
   /** The note that a fight is over, which stands among the panels. */
@@ -94,16 +97,24 @@ export class Interludes {
   }
 
   hear(event: BattleMoment): void {
-    if (event.type === "fightBegan") this.fightSign?.show();
+    // Whoever asks for a permit comes up as if to fight, and it looks just like it until they have it in hand.
+    if (event.type === "fightBegan" || event.type === "permitAsked") this.fightSign?.show();
     if (event.type === "fightEnded") this.walkingSign.tell(event.isFieldClear);
     if (event.type === "fightBegan" || event.type === "battleWon" || event.type === "wentBack") this.walkingSign.takeDown();
-    if (event.type === "battleWon" || event.type === "wentBack") this.fightSign?.takeDown();
+    if (event.type === "battleWon" || event.type === "wentBack" || event.type === "permitHanded") this.fightSign?.takeDown();
+    this.hearOfPermit(event);
     if (event.type === "fighterDown") this.lastFallen = { id: event.fighterId, at: event.at };
     if (event.type === "gotAway") this.gotAwayAt = event.at;
     if (event.type === "retreated" || event.type === "fightEnded" || event.type === "wentBack") this.lastFallen = null;
     if (event.type !== "wentBack") return;
     this.gotAwayAt = null;
     this.takeBackEnding();
+  }
+
+  private hearOfPermit({ type }: BattleMoment): void {
+    if (type === "permitHanded") this.permitSign.hand();
+    if (type === "permitAccepted") this.permitSign.accept();
+    if (type === "fightBegan" || type === "battleWon" || type === "retreated" || type === "wentBack") this.permitSign.takeDown();
   }
 
   /** The battle is over: its ending starts, once, and shows whoever decided it, by falling last or by getting away with the prize. */
@@ -129,6 +140,7 @@ export class Interludes {
     this.opening?.dispose();
     this.fightSign?.dispose();
     this.walkingSign.dispose();
+    this.permitSign.dispose();
     this.ending?.dispose();
   }
 

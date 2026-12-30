@@ -274,6 +274,11 @@ export class TacticalBattle {
         this.pause.awaitOrder(false);
         this.computer.openFight();
         break;
+      case "permitAsked":
+      case "permitAccepted":
+        this.told.of(event);
+        this.pause.set(false);
+        break;
       case "fightEnded":
         this.orders.callOff();
         this.chosen.pickEverybody();

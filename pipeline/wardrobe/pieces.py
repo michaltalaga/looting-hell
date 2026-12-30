@@ -21,6 +21,7 @@ import kitchen
 import quiver
 import skins
 import smithy
+import stamps
 import tools
 from build import Build
 from cloth import Wearer
@@ -146,6 +147,7 @@ HELD: dict[str, Callable[[Path], Made]] = {
     "notched-sword": lambda plain: blades.notched_sword(),
     "spade": lambda plain: digging.spade(),
     "hammer": lambda plain: smithy.hammer(),
+    "stamp": lambda plain: stamps.stamp(),
     "bow": lambda plain: bows.bow(),
     "arrow": lambda plain: bows.arrow(),
     "crossbow": lambda plain: bows.crossbow(),

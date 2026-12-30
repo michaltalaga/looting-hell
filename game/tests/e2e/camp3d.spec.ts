@@ -12,6 +12,7 @@ import { chooseLook, openInLook } from "./optionsTray.ts";
 import { goAt, hurry } from "./pace.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
+import { hasPapers } from "./savedGame.ts";
 import { signInAs } from "./signInPage.ts";
 
 // The 3D camp draws its models on the CPU, so it runs with the other heavy 3D specs, one at a time.
@@ -63,6 +64,8 @@ const WENT_OFF = 0.3;
 const PATCH = { x: 120, y: 200, width: 600, height: 300 };
 const BARE_CAMP = { clip: PATCH, style: ".view-overlay, .camp-hud, [data-testid='board-screen'] { visibility: hidden }", ...DRAWN };
 
+/** What the notice at the gate of Hell says above all. */
+const NOTICE = "No looting without a permit";
 /** A relic, and its model, which the camp loads only to show it. */
 const RELIC = { id: "arm-of-st-christopher", model: "/arm-on-cushion-" };
 /** A saved game whose band has that relic, as winning it takes missions. */
@@ -241,6 +244,23 @@ test("the gate of Hell lights up under the mouse, by its face alone, and a click
   await page.keyboard.press("Escape");
   await expect(map).toHaveCount(0);
   await expect(plate(page, "gaping-jaw")).toBeVisible();
+});
+
+test("a notice hangs at the gate of Hell while it asks for a permit; a click on it shows it from near, with what of the permit the band has", async ({ page }) => {
+  await startGame(page);
+  const notice = scene(page).getByRole("button", { name: NOTICE });
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+  await expect(notice).toHaveCount(0);
+  await hasPapers(page, 1);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+  await notice.click();
+  const sheet = page.locator("[data-notice-sheet]");
+  await expect(sheet).toBeInViewport({ ...WHOLE, ...WALKED });
+  await expect(sheet.locator(".notice-paper.had")).toHaveText([/form/i]);
+  await expect(sheet.locator(".notice-paper.missing")).toHaveCount(2);
+  await expectToFit(page, "the notice at the gate");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
 });
 
 /** What somebody said, as the page showed it: by whom, whether the whole of it was in the window, and whether it stood over them and clear of their name. */

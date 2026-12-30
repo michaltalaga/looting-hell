@@ -1,5 +1,5 @@
 {
-  "about": "The empty parchments for the titles of a battle's splashes, whose words are real text. Each is cut from a draft made on tAIverns and then cleaned up.",
+  "about": "The empty parchments for the titles of a battle's splashes, and the band's permit, whose words are real text. Each is cut from a draft made on tAIverns and then cleaned up.",
   "models": {
     "flux-3-image-klein": "FLUX Kommunity licence: commercial use of its images is allowed while revenue is under $5M a year.",
     "ming-image-0.2-design": "MIT."
@@ -7,6 +7,7 @@
   "pictures": {
     "battle-begins.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "the lettering taken off (flux-3-image-klein drew the parchment without it, and that paper was laid in where the letters were), then the parchment cut out of its black, holes and all, with a dark haze left round it" },
     "victory.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "made as battle-begins.webp was" },
-    "defeat.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "made as battle-begins.webp was" }
+    "defeat.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "made as battle-begins.webp was" },
+    "permit.webp": { "model": "ming-image-0.2-design", "draft": "official permit, seed 11, 2026-12-30", "made": "its lines of made-up writing taken off (the paper round them drawn over them), the seal and the signature kept, then cut out of its black with a dark haze left round it" }
   }
 }

@@ -51,8 +51,8 @@ describe("Looting Hell's sounds", () => {
     for (const { id, sound } of [...(LOOTING_HELL.battlefield?.terrains ?? []), ...TRIAL_TERRAINS]) if (sound) expect(places[sound], id).toBeDefined();
   });
 
-  it("give every kind of body a voice of its own: a new one would speak as a man", () => {
-    expect(new Set(BODIES.map(({ id }) => voiceOf(id).dies)).size).toBe(BODIES.length);
+  it("give nobody but a man a man's voice, as a new kind of body would have one", () => {
+    expect(BODIES.filter(({ id }) => voiceOf(id).dies === voiceOf("man").dies).map(({ id }) => id)).toEqual(["man"]);
   });
 });
 

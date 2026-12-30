@@ -10,6 +10,7 @@ import { SHOW_LAST_BATTLE } from "../statistics/statisticsModel";
 import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "../view/viewModel";
 import { bandRows } from "./campModel";
 import { clientModel } from "./clientModel";
+import { customsModel } from "./customsModel";
 import { figureInBand } from "./figures";
 import { growthModel } from "./growthModel";
 import { lootLine } from "./lootLine";
@@ -58,6 +59,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext, d
       isOpen: detailsOpen,
     },
     statistics: SHOW_LAST_BATTLE,
+    customs: customsModel(state, context),
     drolleries: drolleriesNow(state, context),
     continue: {
       label: backHome(context),

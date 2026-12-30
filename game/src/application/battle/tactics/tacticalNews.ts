@@ -20,6 +20,10 @@ export function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
       const others = Math.max(news.whom.length, snapshot.awaitsOrder ? enemiesInSight(snapshot).length : 0) - 1;
       return `${nameOf(news.whom[0] as BattleFighterId)}${others > 0 ? ` and ${others} more` : ""} in sight.${snapshot.awaitsOrder ? " Time stands still until you give an order." : ""}`;
     }
+    case "permitAsked":
+      return `${nameOf(news.cause.by)} has noticed ${nameOf(news.cause.whom)}, and wants to see your permit.`;
+    case "permitAccepted":
+      return `Your permit is in order. ${news.who.length > 1 ? "They let" : `${nameOf(news.by)} lets`} you pass.`;
     case "joinedFight":
       return `${nameOf(news.cause.by)} has noticed the fight${news.aware.length > 1 ? ` and brings ${news.aware.length - 1} more` : ""}.`;
     case "prizeTaken":

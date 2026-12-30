@@ -244,7 +244,7 @@ describe("a body of another shape", () => {
   });
 
   it("is a model of its own, while bodies of one kind are one", () => {
-    expect(modelsOf(bodies).map(({ id, bodies: kinds }) => [id, kinds.map((body) => body.id)])).toEqual([["human", ["woman", "man"]], ["skeleton", ["skeleton"]], ["flayer", ["flayer"]], ["hellhound", ["hellhound"]], ["dog", ["dog"]]]);
+    expect(modelsOf(bodies).map(({ id, bodies: kinds }) => [id, kinds.map((body) => body.id)])).toEqual([["human", ["woman", "man"]], ["skeleton", ["skeleton"]], ["flayer", ["flayer"]], ["hellhound", ["hellhound"]], ["doorkeeper", ["doorkeeper"]], ["dog", ["dog"]]]);
   });
 
   it("may be given to a figure dressed as a person, which keeps what it wore for later but puts none of it on, nor holds a thing", () => {

@@ -1,3 +1,4 @@
+import type { BattleFighter } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import { weaponsReaching } from "../../../domain/battle/strikes";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
@@ -10,9 +11,9 @@ export function goingRound(state: TacticalState, { duty }: Pick<TacticalContext,
   return onTheirWays(state, duty.settingOut(state));
 }
 
-/** What passes while the guards stand where they are: each goes on with their way after it. */
-export function whileGuardsStand(state: TacticalState, pass: (state: TacticalState) => TacticalState): TacticalState {
-  const guards = state.battle.fighters.filter(({ id }) => state.unaware.includes(id));
+/** What passes while the guards, or those of them this asks for, stand where they are: each goes on with their way after it. */
+export function whileGuardsStand(state: TacticalState, pass: (state: TacticalState) => TacticalState, stands: (guard: BattleFighter) => boolean = () => true): TacticalState {
+  const guards = state.battle.fighters.filter((fighter) => state.unaware.includes(fighter.id) && stands(fighter));
   const passed = pass(onTheirWays(state, guards.map(({ id }) => ({ fighterId: id, route: [] }))));
   return onTheirWays(passed, guards.map(({ id, route }) => ({ fighterId: id, route })));
 }

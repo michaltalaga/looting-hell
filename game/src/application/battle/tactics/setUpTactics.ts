@@ -25,6 +25,8 @@ export interface TacticalSetup {
   readonly intruders: SideToField;
   /** Those who keep watch, and know nothing of them. */
   readonly guards: SideToField;
+  /** Those of them who let the intruders pass once they have seen their permit, by id; none: nobody does. */
+  readonly letBy?: readonly string[];
   /** What the intruders have come for; none: only to beat the others. */
   readonly objective?: BattleObjective;
   /** What else there is for them to take; none: nothing. */
@@ -35,7 +37,7 @@ export interface TacticalSetup {
 const INWARDS = { x: 0, z: 1 };
 
 /** A battle as it opens: the intruders at the edge they come in over, the others keeping watch in their groups. Whoever finds no room stays out. */
-export function setUpTactics({ board, space, plan, tactics, random, intruders, guards, objective, plunder }: TacticalSetup): TacticalState {
+export function setUpTactics({ board, space, plan, tactics, random, intruders, guards, letBy = [], objective, plunder }: TacticalSetup): TacticalState {
   const entrance = plan.entrance(board, space, intruders.fighters.length);
   const posted = guards.fighters.values();
   const planned = plan.watches(board, space, entrance, guards.fighters.length, random);
@@ -73,7 +75,9 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
     },
     phase: "walking",
     watches: watches.map(({ group }) => group.map(({ id }) => id)),
-    patrols: watches.map(({ group, round }) => ({ who: group.map(({ id }) => id), stops: round })),
+    // Whoever asks for a permit does so at the door they keep.
+    patrols: watches.map(({ group, round }) => ({ who: group.map(({ id }) => id), stops: group.some(({ id }) => letBy.includes(id)) ? round.slice(0, 1) : round })),
+    ...(letBy.length > 0 ? { permit: { asking: letBy, letBy: [], shown: null } } : {}),
     unaware: watching.map(({ id }) => id),
     hunts: {},
     round: 0,

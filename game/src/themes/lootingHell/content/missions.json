@@ -145,5 +145,163 @@
         "max": 240
       }
     ]
+  },
+  {
+    "id": "permit-form",
+    "name": "Fetch a form",
+    "description": "No looting without a permit, says the notice at the gate. The form for one is kept in the Library of Sins, by clerks who have never handed one out.",
+    "warbands": [
+      "mad-megs-mob"
+    ],
+    "terrains": [
+      "library-of-sins"
+    ],
+    "guards": {
+      "name": "the clerks",
+      "groups": [
+        {
+          "foe": "clerk-devil",
+          "count": 5
+        }
+      ]
+    },
+    "objective": {
+      "type": "bring",
+      "propId": "permit-form",
+      "name": "the form"
+    },
+    "client": "watchman",
+    "reward": [
+      {
+        "lootId": "permit-form",
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "drollery": "permit"
+  },
+  {
+    "id": "permit-seal",
+    "name": "Have the form sealed",
+    "description": "A form without a seal is only paper. The seal of Hell lies in Mammon's vault, and its warden lends it to nobody.",
+    "warbands": [
+      "mad-megs-mob"
+    ],
+    "terrains": [
+      "mammons-vault"
+    ],
+    "size": "medium",
+    "guards": {
+      "name": "the keepers of the seal",
+      "groups": [
+        {
+          "foe": "horned-warden",
+          "count": 1
+        },
+        {
+          "foe": "imp",
+          "count": 5
+        }
+      ]
+    },
+    "objective": {
+      "type": "bring",
+      "propId": "permit-seal",
+      "name": "the seal"
+    },
+    "client": "watchman",
+    "reward": [
+      {
+        "lootId": "permit-seal",
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "after": [
+      "permit-form"
+    ],
+    "drollery": "permit"
+  },
+  {
+    "id": "permit-signature",
+    "name": "Get it signed",
+    "description": "Only the notary of Hell may sign, and he was caught at a forgery. They cut off his hand for it, as the law has it. It is kept under guard, quill and all, and still signs whatever is put before it.",
+    "warbands": [
+      "mad-megs-mob"
+    ],
+    "terrains": [
+      "torture-yard"
+    ],
+    "size": "medium",
+    "guards": {
+      "name": "the hand's guards",
+      "groups": [
+        {
+          "foe": "horned-warden",
+          "count": 3
+        },
+        {
+          "foe": "clerk-devil",
+          "count": 2
+        }
+      ]
+    },
+    "objective": {
+      "type": "bring",
+      "propId": "notarys-hand",
+      "name": "the notary's hand"
+    },
+    "client": "watchman",
+    "reward": [
+      {
+        "lootId": "notarys-hand",
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "after": [
+      "permit-seal"
+    ],
+    "drollery": "permit"
+  },
+  {
+    "id": "last-door",
+    "name": "Before the last door",
+    "description": "The two largest devils in Hell stand before the last door. Nobody who went there has come back. Lambrecht Vos pays well for the strongbox they keep.",
+    "warbands": [
+      "mad-megs-mob"
+    ],
+    "terrains": [
+      "last-door"
+    ],
+    "size": "medium",
+    "guards": {
+      "name": "the doorkeepers",
+      "before": "dis-gate",
+      "groups": [
+        {
+          "foe": "doorkeeper",
+          "count": 2,
+          "asksFor": "looting"
+        }
+      ]
+    },
+    "objective": {
+      "type": "bring",
+      "propId": "iron-strongbox",
+      "name": "the strongbox"
+    },
+    "client": "fence",
+    "reward": [
+      {
+        "lootId": "mammons-gold",
+        "min": 250,
+        "max": 350
+      }
+    ],
+    "after": [
+      "permit-signature"
+    ],
+    "drollery": "permit"
   }
 ]

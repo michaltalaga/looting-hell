@@ -50,6 +50,12 @@ export type TacticalFact =
   | { readonly type: "sent"; readonly ways: readonly Way[]; readonly targetId: BattleFighterId | null; readonly errand?: DoorErrand }
   /** While the side walked about freely, these of the enemy came in its sight, the first of their group, this one of its own the nearest to see them: those on their way stop, each on a cell near where they are. */
   | { readonly type: "sighted"; readonly by: BattleFighterId; readonly whom: readonly BattleFighterId[]; readonly ways: readonly Way[] }
+  /** While the side walked about freely, one who goes by its permit noticed somebody: these come up to have it shown to them, and whoever was on their way stops. */
+  | { readonly type: "permitAsked"; readonly cause: FightCause; readonly who: readonly BattleFighterId[]; readonly ways: readonly Way[] }
+  /** This one has it in their hands now, from that one, and they read it. */
+  | { readonly type: "permitHanded"; readonly by: BattleFighterId; readonly to: BattleFighterId }
+  /** It is in order: these let the side pass from now on, and step aside. */
+  | { readonly type: "permitAccepted"; readonly by: BattleFighterId; readonly who: readonly BattleFighterId[]; readonly ways: readonly Way[] }
   /** Those still on their way had come this far: noted before anything that the way itself doesn't lead to. */
   | { readonly type: "cameThisFar"; readonly places: readonly Place[] }
   /** The two sides meet: these know of it from now on, and everybody takes these cells. */
@@ -118,7 +124,7 @@ export type TacticalEvent = TacticalFact | WentBack;
 export type StrikeRolled = Extract<TacticalFact, { type: "strikeRolled" }>;
 
 /** What the player is told of as it happens. */
-export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "sighted" | "fightBegan" | "joinedFight" | "prizeTaken" | "prizeDropped" | "findsSeen" | "findTaken" | "findsDropped" }>;
+export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "sighted" | "permitAsked" | "permitAccepted" | "fightBegan" | "joinedFight" | "prizeTaken" | "prizeDropped" | "findsSeen" | "findTaken" | "findsDropped" }>;
 
 /** Everything a turn-based battle announces: its facts, and the commands it turned down. */
 export type TacticalSessionEvent = TacticalEvent | { readonly type: "tacticalRefused"; readonly refusal: TacticalRefusal };

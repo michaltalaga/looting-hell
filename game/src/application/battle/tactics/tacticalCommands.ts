@@ -153,9 +153,10 @@ function setOut(state: TacticalState, ways: readonly Way[], targetId: string | n
   return { ok: true, ...settingOut(state, { type: "sent", ways, targetId, ...(errand ? { errand } : {}) }) };
 }
 
-/** Why these can't be sent anywhere: their side doesn't walk about freely, or one of them can't go. */
+/** Why these can't be sent anywhere: their side doesn't walk about freely, or its permit is being read, or one of them can't go. */
 function walkingProblem(state: TacticalState, sideId: SideId, fighterIds: readonly string[]): TacticalRefusal | null {
   if (state.phase !== "walking") return { code: "wrongPhase" };
+  if (state.permit?.shown) return { code: "permitShown" };
   if (fighterIds.length === 0) return { code: "nobodySent" };
   for (const fighterId of fighterIds) {
     const fighter = findBattleFighter(state.battle, fighterId);

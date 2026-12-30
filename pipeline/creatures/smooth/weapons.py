@@ -1,13 +1,16 @@
-"""What the creatures strike with: rigid things made about the hand's grip, reaching upward from it, their edges to the
-side."""
+"""What the creatures hold. What they strike with are rigid things made about the hand's grip, reaching upward from it, their edges to the side."""
 import grim
 import numpy as np
 from blades import blade, eaten, leather, notch
 from figure import Piece
-from forms import Clay, ball, limb
+from forms import Clay, ball, limb, slab
 from kitchen import GRIP, black_iron
 from model import Made
+from noise import cloudy
+from paint import Coat, Spots, mix, rgb, rise
 from tools import ground
+
+from stances import PERMIT
 
 TEETH = np.arange(0.250, 0.820, 0.080)
 """How high each saw tooth of the flaying blade starts."""
@@ -35,5 +38,32 @@ def flaying_blade() -> Made:
     return Made([Piece(Clay(forms), "fighter", 0.0030, 620)], {**grim.PAINTS, "leather": leather, "blade": steel, "iron": eaten(black_iron)}, side=512)
 
 
-HELD = {"flaying-blade": flaying_blade}
+LINE_EVERY = 0.036
+"""How far one written line of a permit is from the next, in metres."""
+
+
+def permit() -> Made:
+    """One sheet of paper about its middle, the side that is read ahead: a heading, lines in a clerk's hand, a great red seal and a signature."""
+    wide, high = PERMIT
+    paper, ink, wax = rgb("#e2d3a6"), rgb("#1c120e"), rgb("#a3130f")
+
+    def written(spots: Spots) -> Coat:
+        x, _, z = spots.at.T
+        read = spots.out[:, 1] < -0.5
+        worn = mix(paper * 0.80, paper, rise(cloudy(spots.at, 0.060, 11), 0.35, 0.60))
+        row = (z + high) / LINE_EVERY
+        words = np.sin(x * 95 + 7 * np.floor(row)) + 0.8 * np.sin(x * 210 + 3 * np.floor(row)) > -0.75
+        lines = (np.abs(row % 1 - 0.5) < 0.17) & words & (np.abs(x) < 0.78 * wide) & (z < 0.52 * high) & (z > -0.42 * high)
+        heading = (np.abs(z - 0.72 * high) < 0.022) & (np.abs(x) < 0.62 * wide) & (np.sin(x * 120) > -0.8)
+        signed = np.abs(z + 0.70 * high - 0.022 * np.sin(x * 105) * np.cos(x * 31)) < 0.0065
+        signed &= (x < 0.10 * wide) & (x > -0.80 * wide)
+        colour = mix(worn, ink, 0.92 * (read & (lines | heading | signed)))
+        return Coat(colour, 0.9)
+
+    sealed = ball((0.52 * wide, -0.006, -0.66 * high), (0.036, 0.011, 0.036), GRIP, "sealing wax")
+    coats = {"paper": written, "sealing wax": lambda spots: Coat(np.broadcast_to(wax, spots.at.shape), 0.35, 0, 0.004 * cloudy(spots.at, 0.014, 5))}
+    return Made([Piece(Clay([slab((0, 0, 0), (wide, 0.0045, high), GRIP, "paper", rounding=0.002)]), "fighter", 0.0040, 60), Piece(Clay([sealed]), "fighter", 0.0030, 90)], {**grim.PAINTS, **coats}, side=512)
+
+
+HELD = {"flaying-blade": flaying_blade, "permit": permit}
 """What is made for ordinary 3D, by the names its models have."""

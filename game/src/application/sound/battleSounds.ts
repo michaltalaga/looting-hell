@@ -55,7 +55,7 @@ export class BattleSounds {
     const { battle, terrain, props } = this.heard;
     this.player.music([]);
     this.player.surround(surroundingsOf(this.theme, terrain, battle.shown.board, props));
-    this.player.prepare(["order", "round-drum", "war-cry", "far-shout", "parchment", "refusal", "fall", "relic-lands", this.theme.steps[terrain.soil]]);
+    this.player.prepare(["order", "round-drum", "war-cry", "far-shout", "parchment", "refusal", "fall", "relic-lands", "stamp", this.theme.steps[terrain.soil]]);
     const stopListening = battle.listen((event) => this.hear(event));
     return () => {
       stopListening();
@@ -86,6 +86,19 @@ export class BattleSounds {
         break;
       case "fightBegan":
         this.player.play("war-cry");
+        break;
+      // They come up as if to fight; then all is quiet but for the paper.
+      case "permitAsked":
+        this.player.play("war-cry");
+        this.player.play("round-drum");
+        break;
+      case "permitHanded":
+        this.player.music([]);
+        this.player.play("parchment");
+        break;
+      case "permitAccepted":
+        this.player.play("stamp");
+        this.player.music(this.theme.music.battle);
         break;
       case "heard":
         // Whoever heard the blow calls the others of the group from where they are.

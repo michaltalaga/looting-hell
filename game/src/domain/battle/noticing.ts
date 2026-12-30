@@ -1,5 +1,6 @@
 import type { BattleFighter, BattleFighterId } from "./battleState";
 import { isStanding } from "./battleState";
+import { goesByPermit, letsBy } from "./permit";
 import type { Point } from "./point";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
 import { metresBetween } from "./point";
@@ -10,8 +11,10 @@ import type { TacticalState } from "./tacticalState";
 export function noticed(state: TacticalState, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): FightCause | null {
   if (state.unaware.length === 0) return null;
   const standing = state.battle.fighters.filter(isStanding);
+  // Whoever goes by a permit minds no fight, and nobody at all once they have seen it.
+  const minds = (id: BattleFighterId) => state.unaware.includes(id) && !(state.phase === "fighting" ? goesByPermit : letsBy)(state, id);
   let nearest: { readonly cause: FightCause; readonly metres: number } | null = null;
-  for (const watcher of standing.filter(({ id }) => state.unaware.includes(id))) {
+  for (const watcher of standing.filter(({ id }) => minds(id))) {
     const group = watchOf(state, watcher.id);
     // Whoever steals up on somebody of theirs isn't heard.
     const isStealingUp = ({ id }: BattleFighter) => group.includes(state.hunts[id] ?? "");

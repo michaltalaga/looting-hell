@@ -30,10 +30,12 @@ export interface FieldMore {
   /** What of the game's rules is otherwise. */
   readonly rules?: Partial<TacticalKnowledge>;
   readonly rounds?: Readonly<Record<string, readonly (readonly [number, number])[]>>;
+  /** Which guards go by the band's permit. */
+  readonly letBy?: readonly string[];
 }
 
 /** Those of the south walking about freely on a board, and those of the north who keep watch, each group's ids given. */
-export function field(own: readonly (readonly [string, number, number])[], guards: readonly (readonly [string, number, number, Point?])[], { board = boardOf(), watches = [guards.map(([id]) => id)], range = 1, noise, rules = {}, rounds = {} }: FieldMore = {}) {
+export function field(own: readonly (readonly [string, number, number])[], guards: readonly (readonly [string, number, number, Point?])[], { board = boardOf(), watches = [guards.map(([id]) => id)], range = 1, noise, rules = {}, rounds = {}, letBy }: FieldMore = {}) {
   const random = new SeededRandom(4);
   const context = { ...tacticalContext(random, board), ...rules, random };
   const cell = (x: number, z: number) => context.space.cellAt({ x, z }) as Point;
@@ -43,7 +45,7 @@ export function field(own: readonly (readonly [string, number, number])[], guard
   ];
   const patrols = watches.flatMap((who) => (rounds[who[0] ?? ""] ? [{ who, stops: rounds[who[0] ?? ""]!.map(([x, z]) => cell(x, z)) }] : []));
   const arms = Object.fromEntries(own.map(([id]) => [id, [weaponOf("Cleaver", { reach: range, noise })]]));
-  const state = tacticalOf(fighters, { battle: { ...tacticalOf(fighters).battle, board }, phase: "walking", round: 0, watches, patrols, unaware: guards.map(([id]) => id), arms });
+  const state = tacticalOf(fighters, { battle: { ...tacticalOf(fighters).battle, board }, phase: "walking", round: 0, watches, patrols, unaware: guards.map(([id]) => id), arms, ...(letBy && { permit: { asking: letBy, letBy: [], shown: null } }) });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const heard: TacticalSessionEvent[] = [];
   bus.subscribe((event) => heard.push(event));

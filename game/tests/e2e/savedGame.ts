@@ -10,18 +10,20 @@ interface Changes {
   readonly relics?: readonly string[];
   /** Buildings, by the level they are at. */
   readonly built?: Readonly<Record<string, number>>;
+  /** The funny things there are, as an admin switches them on. */
+  readonly drolleries?: readonly string[];
   /** What everybody in the band has learnt so far, too little for a level. */
   readonly experience?: number;
 }
 
 /** Has the game that is open saved with these changes and opens it again in the camp. */
 async function changeSave(page: Page, changes: Changes): Promise<void> {
-  const isSaved = await page.evaluate(async ({ missionsDone, relics, built, experience }) => {
+  const isSaved = await page.evaluate(async ({ missionsDone, relics, built, drolleries, experience }) => {
     const game = `/api/games/${new URLSearchParams(window.location.search).get("game")}`;
     const { state } = (await (await fetch(game)).json()) as { state: { campaign: { warband: { fighters: readonly object[] }; home: { levels: object } } } };
     const { warband, home } = state.campaign;
     const fighters = warband.fighters.map((fighter) => ({ ...fighter, ...(experience === undefined ? {} : { experience }) }));
-    const campaign = { ...state.campaign, phase: "camp", warband: { ...warband, fighters, ...(missionsDone ? { missionsDone } : {}), ...(relics ? { stash: relics.map((lootId) => ({ lootId, amount: 1 })) } : {}) }, home: { ...home, levels: { ...home.levels, ...built } } };
+    const campaign = { ...state.campaign, phase: "camp", warband: { ...warband, fighters, ...(missionsDone ? { missionsDone } : {}), ...(relics ? { stash: relics.map((lootId) => ({ lootId, amount: 1 })) } : {}) }, home: { ...home, levels: { ...home.levels, ...built } }, ...(drolleries ? { drolleries: { byChance: {}, switchedOn: drolleries } } : {}) };
     return (await fetch(game, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ summary: {}, state: { ...state, campaign }, steps: [] }) })).ok;
   }, changes);
   expect(isSaved).toBe(true);
@@ -40,3 +42,12 @@ export const hasReliquary = (page: Page) => changeSave(page, { built: { reliquar
 
 /** Everybody in the band has this much experience, less than a level takes. */
 export const hasLearnt = (page: Page, experience: number) => changeSave(page, { experience });
+
+/** What the band has behind it once it has this many of the three papers a permit for looting takes, with its notice up at the gate. */
+export function hasPapers(page: Page, many: number): Promise<void> {
+  const [missionsDone, relics] = [["permit-form", "permit-seal", "permit-signature"], ["permit-form", "permit-seal", "notarys-hand"]].map((all) => all.slice(0, many));
+  return hasDrolleries(page, ["permit"], { missionsDone, relics, built: { reliquary: 1 } });
+}
+
+/** These funny things are there, as an admin switches them on, with whatever else the band has behind it. */
+export const hasDrolleries = (page: Page, drolleries: readonly string[], others: Changes = {}) => changeSave(page, { ...others, drolleries });

@@ -1,0 +1,16 @@
+{
+  "id": "permit-seal",
+  "name": "Seal of Hell",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_permit_seal",
+  "size": {
+    "width": 0.62,
+    "depth": 0.36,
+    "height": 0.59
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

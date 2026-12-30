@@ -20,7 +20,11 @@ SHARED = ("pixel", "dressed", "sculpt")
 """The folders of tools that both looks are made with."""
 KITS = {SMOOTH: "wardrobe", PIXEL: "pixel_wardrobe"}
 """The folder whose pieces each look's shapes borrow. The two name their modules alike, so each look is made in a process of its own."""
-CREATURES = ("flayer", "hellhound")
+CREATURES = ("flayer", "hellhound", "doorkeeper")
+WARDROBE = {SMOOTH: MODELS.parent.parent / "wardrobe" / HELD, PIXEL: MODELS.parent / "dressed" / "sculpted" / HELD}
+"""Where what people hold is for each look."""
+ENLARGED = {"great-halberd": ("halberd", 1.6)}
+"""What creatures hold that is made as people's is, only so much larger: whose it is, and by how much."""
 AT_ONCE = 3
 """How many models are made at the same time."""
 
@@ -39,8 +43,7 @@ def body(look: str, id: str, folder: Path) -> list[tuple[Path, str]]:
     stance = getattr(importlib.import_module("stances"), name.upper())
     shapes = importlib.import_module(name)
     if look == SMOOTH:
-        skeleton = stance.skeleton()
-        triangles = importlib.import_module("smooth_model").write_smooth(shapes.figure(skeleton), stance, skeleton, path)
+        triangles = importlib.import_module("smooth_model").write_smooth(shapes.figure, stance, path)
     else:
         triangles = importlib.import_module("pixel_model").write_pixels(shapes.PIXELS, stance, path)
     return [(path, f"{triangles} triangles, ")]
@@ -51,6 +54,9 @@ def held(look: str, id: str, folder: Path) -> list[tuple[Path, str]]:
     written = []
     for name, thing in importlib.import_module("weapons").HELD.items():
         write(thing(), folder / f"{name}.glb")
+        written.append((folder / f"{name}.glb", ""))
+    for name, (whose, larger) in ENLARGED.items():
+        importlib.import_module("enlarged").write_enlarged(WARDROBE[look] / f"{whose}.glb", larger, folder / f"{name}.glb")
         written.append((folder / f"{name}.glb", ""))
     return written
 

@@ -1,3 +1,4 @@
+import { isMissionDone } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 
@@ -12,5 +13,25 @@ export interface Occasion {
 /** Somebody of the band lies in the cemetery. */
 const GRAVE: Occasion = { id: "grave", name: "a grave", isNow: ({ warband }) => (warband.dead ?? []).length > 0 };
 
+/** How many battles it takes to know one's way about. */
+const A_FEW_BATTLES = 3;
+/** The band knows how things go by now, so that something new may come up. */
+const SEASONED: Occasion = { id: "seasoned", name: `${A_FEW_BATTLES} battles behind the band`, isNow: ({ warband }) => warband.battlesPlayed >= A_FEW_BATTLES };
+
+/** Somebody came home from the last battle with their arms round something large, whether it is theirs to sell or somebody waits for it. */
+const LADEN: Occasion = {
+  id: "laden",
+  name: "a raid that brought something large",
+  isNow({ lastAftermath: last }, { theme, missions }) {
+    if (!last) return false;
+    const isLarge = (lootId: string) => theme.loot.find(({ id }) => id === lootId)?.carried?.bulk === "hands";
+    const wasBrought = isMissionDone(last) && last.missionId != null && missions.mission(last.missionId)?.objective?.type === "bring";
+    return wasBrought || last.loot.some(({ lootId, by }) => by !== undefined && isLarge(lootId));
+  },
+};
+
+/** Nobody died in the last battle, so that there is something to smile at. */
+const NOBODY_DIED: Occasion = { id: "nobody-died", name: "a battle nobody died in", isNow: ({ lastAftermath: last }) => last !== null && !last.fighters.some(({ died }) => died) };
+
 /** Every occasion there is today. */
-export const OCCASIONS: readonly Occasion[] = [GRAVE];
+export const OCCASIONS: readonly Occasion[] = [GRAVE, SEASONED, LADEN, NOBODY_DIED];

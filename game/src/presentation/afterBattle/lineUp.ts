@@ -7,6 +7,8 @@ import { FIRST_ROW } from "../gate/gateGround";
 const CHEST_BEFORE = 2.7;
 const PILE_BESIDE = 1.75;
 const CLIENT = { beside: 2.3, behind: 1.05, looks: { left: 1, before: 0.3 } } as const;
+/** How far to the chest's left and behind it Hell's customs sit, who look across at whoever comes to the desk and a little toward the viewer: clear of the pile and of whoever throws something onto it. */
+const CUSTOMS = { beside: 4.5, behind: 0.9, looks: { right: 1, before: 0.45 } } as const;
 /** The fallen lie across, side by side: how far apart, how far one row is behind another, and how far each is turned from the viewer, in degrees. */
 const FALLEN = { apart: 2.3, behind: 1.5, turned: 58 } as const;
 /** Those on their feet stand behind them: how far behind the last who fell, how far apart at least, and how far one row is behind another. */
@@ -23,12 +25,13 @@ export interface LinedUp {
   readonly leads: boolean;
 }
 
-/** Where everybody lies or stands, where the chest for the gold stands, the pile for the finds is and whoever had the mission done waits, and how far to each side of the road's middle they reach, in metres. */
+/** Where everybody lies or stands, where the chest for the gold stands, the pile for the finds is, whoever had the mission done waits and Hell's customs sit, and how far to each side of the road's middle they reach, in metres. */
 export interface LineUp {
   readonly spots: ReadonlyMap<string, Standing>;
   readonly chest: Standing;
   readonly pile: Standing;
   readonly client: Standing;
+  readonly customs: Standing;
   readonly halfWide: number;
 }
 
@@ -49,11 +52,13 @@ export function lineUp(fighters: readonly LinedUp[], aspect: number, passage = 0
   // Where one lies in the middle it stands before the gap beside them, so that it hides nobody.
   const chest = { x: (fallenRows[0]?.length ?? 0) % 2 === 0 ? 0 : FALLEN.apart / 2, z: FIRST_ROW - CHEST_BEFORE, turn: 0 };
   const client = { x: chest.x + CLIENT.beside, z: chest.z + CLIENT.behind };
+  const customs = { x: chest.x - CUSTOMS.beside, z: chest.z + CUSTOMS.behind };
   return {
     spots: new Map(everyone.map(({ id, x, z, turn }) => [id, { x, z, turn }])),
     chest,
     pile: { ...chest, x: chest.x - PILE_BESIDE },
     client: { ...client, turn: turnToward(client, { x: client.x - CLIENT.looks.left, z: client.z - CLIENT.looks.before }) },
+    customs: { ...customs, turn: turnToward(customs, { x: customs.x + CUSTOMS.looks.right, z: customs.z - CUSTOMS.looks.before }) },
     halfWide: Math.max(0, ...lying.map(({ x }) => Math.abs(x) + FALLEN.apart / 2), ...standing.map(({ x }) => Math.abs(x) + apart / 2)),
   };
 }

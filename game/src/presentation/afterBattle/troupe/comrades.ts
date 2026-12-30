@@ -80,12 +80,6 @@ export class Comrades {
     return { wordless: WORDLESS[kind], lasts: over - now };
   }
 
-  /** Whoever is still beside somebody goes back to their place, but for these, who have somewhere else to go. */
-  allGoBack(now: number, but: readonly string[] = []): void {
-    for (const id of [...this.beside.keys()]) if (!but.includes(id)) this.goBack(id, now);
-    this.leave();
-  }
-
   /** Nobody is beside anybody any more. */
   leave(): void {
     this.beside.clear();

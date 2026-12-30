@@ -1,0 +1,16 @@
+{
+  "id": "permit-form",
+  "name": "Form for looting",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_permit_form",
+  "size": {
+    "width": 0.62,
+    "depth": 0.36,
+    "height": 0.33
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

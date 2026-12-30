@@ -1,10 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { FOR_A_RELIC, KIT_LAYOUT, building, funds, learnAll, lineUp, missions, readMission, setOut, takeMission } from "./campPage.ts";
+import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
 import { chooseLook } from "./optionsTray.ts";
-import { hasDone } from "./savedGame.ts";
+import { hasDone, hasPapers } from "./savedGame.ts";
 
 // Picking a mission off the board, and who goes on it.
 test.use({ draws3d: false });
@@ -64,6 +65,21 @@ test("what a client asked for is gone from the board once it is done, and a boar
   await board.getByRole("button", { name: "Back to camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   await expect(board).toHaveCount(0);
+});
+
+test("while Hell asks for a permit the missions for its papers come one after another, and the one before the last door only once the band has all of them", async ({ page }) => {
+  const forPermit = page.locator("[data-mission]").filter({ hasText: /form|sign|door/i });
+  await missions(page);
+  await expect(forPermit).toHaveCount(0);
+  for (const [papers, next] of ["Fetch a form", "Have the form sealed", "Get it signed", "Before the last door"].entries()) {
+    await hasPapers(page, papers);
+    await missions(page);
+    await expect(forPermit).toHaveCount(1);
+    await expect(forPermit).toContainText(next);
+    await expectToFit(page, `the board with "${next}"`);
+    await expect(await readMission(page, next)).toContainText(papers < 3 ? "Wouter Maes" : "Lambrecht Vos");
+    await expectToFit(page, `what is known of "${next}"`);
+  }
 });
 
 test("a mission for a relic can't be taken until there is a place for relics, and says so", async ({ page }) => {

@@ -14,6 +14,22 @@
     "lasts": "for-good"
   },
   {
+    "id": "permit",
+    "name": "Looting needs a permit",
+    "tells": "A notice hangs at the gate of Hell, and the missions board asks for the form, the seal and the signature, one after another. With all three, the two guards before the last door read the permit and let the band pass.",
+    "chance": 0.15,
+    "lasts": "for-good",
+    "suits": "seasoned"
+  },
+  {
+    "id": "customs",
+    "name": "Anything to declare?",
+    "tells": "As the band comes home with something large in its arms, a devil of Hell's customs sits at a desk before the gate. The leader says no, everybody looks at the sky, and the paper is stamped.",
+    "chance": 0.3,
+    "needs": "laden",
+    "suits": "nobody-died"
+  },
+  {
     "id": "falls-off-the-stretcher",
     "name": "Falls off the stretcher",
     "tells": "As the dead are carried home, both bearers of the last one stare at something beside the road, and the dead slide off. They walk on, find out, walk back backwards and lift them on again.",

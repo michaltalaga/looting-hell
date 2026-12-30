@@ -54,6 +54,15 @@ describe("the band's commander, before anybody has noticed the band", () => {
     expect(orderOf({ a: cell(9, 6), b: cell(11, 6), x: HERE }, {}, { more: walking })).toEqual({ type: "attack", sideId: "south", fighterIds: ["a", "b"], targetId: "x" });
   });
 
+  it("leaves whoever goes by the band's permit alone, goes on past them, and has everybody wait while they read it", () => {
+    const places = { a: cell(9, 6), b: cell(11, 6), x: HERE };
+    const permit = { asking: ["x"], letBy: [], shown: null };
+    expect(orderOf(places, {}, { more: { ...walking, permit }, prize: {} })).toMatchObject({ type: "send", fighterIds: ["a", "b"], to: BEYOND });
+    expect(orderOf(places, {}, { more: { ...walking, permit: { ...permit, asking: [], letBy: ["x"] } }, prize: {} })).toMatchObject({ type: "send", to: BEYOND });
+    const shown = { by: "x", to: "a", who: ["x"], stage: "read", left: 2 } as const;
+    expect(orderOf(places, {}, { more: { ...walking, permit: { ...permit, shown } }, prize: {} })).toBeNull();
+  });
+
   it("goes for what they came for while nobody is in sight, and home with it once they have it", () => {
     const places = { a: cell(9, 6), b: cell(11, 6), x: BEYOND };
     expect(orderOf(places, {}, { more: walking, prize: {}, on: walled })).toMatchObject({ type: "send", fighterIds: ["a", "b"], to: BEYOND });

@@ -10,6 +10,7 @@ import { STANDARD_EFFECT_HANDLERS } from "../../../src/rules/effects/handlers";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { withDrolleries } from "../support/fixtures";
 import { withEconomy } from "../../../src/themes/lootingHell/economy";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 
@@ -224,7 +225,7 @@ describe("theme check", () => {
 
 describe("theme check of drolleries", () => {
   const drollery = { id: "ghost", name: "A ghost", tells: "Behind the tent.", chance: 0.5 };
-  const problems = (...drolleries: readonly Drollery[]) => check({ ...LOOTING_HELL, drolleries });
+  const problems = (...drolleries: readonly Drollery[]) => check(withDrolleries(drolleries));
 
   it("takes those that come and go, that stay for good and that need a grave", () => {
     expect(problems(drollery, { ...drollery, id: "two", chance: 1, lasts: 3, needs: "grave" }, { ...drollery, id: "three", lasts: "for-good", suits: "grave" })).toEqual([]);

@@ -3,6 +3,7 @@ import type { FigureModel } from "./figureModel";
 import type { Intent } from "./intent";
 import type { MapScreenModel } from "./mapScreenModel";
 import type { MissionCardModel, MissionNameModel, MissionOfferModel } from "./missionCardModel";
+import type { NoticeModel } from "./noticeModel";
 import type { RelicModel } from "./relicModel";
 import type { StatisticsModel } from "./statisticsViewModel";
 
@@ -191,6 +192,8 @@ export interface CampScreenModel {
   readonly promptsVillagers: boolean;
   /** The drolleries to be seen now, by id. */
   readonly drolleries: readonly string[];
+  /** What hangs at the gate of Hell for all to read. */
+  readonly notices: readonly NoticeModel[];
 }
 
 /** The board of missions, read in the camp: every mission on offer, and the way back. */
@@ -322,15 +325,25 @@ export interface LootLineModel {
   readonly amount: string;
 }
 
-/** Whoever had the mission done, who waits for the band to come back from it. */
-export interface ClientModel {
-  /** Who they are among those who live in the camps. */
+/** Somebody who waits at the gate for the band to come back. */
+export interface AwaitingModel {
+  /** Who they are among those of the game's world who fight in no battle. */
   readonly villagerId: string;
   readonly name: string;
   readonly trade: string;
   /** What is told of them until the band has come before them, and after that. */
   readonly waits: string;
   readonly verdict: string;
+}
+
+/** Whoever of Hell's customs sits at the desk there. */
+export interface CustomsModel extends AwaitingModel {
+  /** What they say to whoever comes up to them. */
+  readonly asks: string;
+}
+
+/** Whoever had the mission done, who waits for the band to come back from it. */
+export interface ClientModel extends AwaitingModel {
   /** Whether what they asked for is done. */
   readonly isServed: boolean;
   /** The thing they are handed, by its prop, and which fighter brought it, where that is known; null where there is none to hand over. */
@@ -388,6 +401,8 @@ export interface AftermathScreenModel {
   readonly details: { readonly open: ActionModel; readonly close: ActionModel; readonly isOpen: boolean };
   readonly statistics: ActionModel;
   readonly continue: ActionModel;
+  /** Whoever of Hell's customs asks them whether they have anything to declare; null where nobody does. */
+  readonly customs: CustomsModel | null;
   /** The drolleries to be seen now, by id. */
   readonly drolleries: readonly string[];
 }

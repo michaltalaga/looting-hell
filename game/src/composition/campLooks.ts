@@ -3,7 +3,7 @@ import { injured } from "../presentation/battle/injuredFigure";
 import type { CampFigure, CampLook, CampLooks, Villager } from "../presentation/camp/road/campLook";
 import type { BuildingLife, CemeteryLife, Gathering, Scenery, Spot } from "../presentation/camp/road/gathering";
 import type { FigureSource } from "../presentation/battle/figureSource";
-import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS } from "./theme";
+import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, NOTICES, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS } from "./theme";
 import { FIGURE_SETS } from "./figureSets";
 import { weaponModels } from "./weaponModels";
 
@@ -57,7 +57,8 @@ function lookOf(warband: WarbandType, figures: FigureSource, weaponModel: CampLo
   return {
     gathering,
     roadside: ALONG_THE_ROAD,
-    models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), stretcher: campModel("stretcher"), rope: campModel("rope"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site"), chest: campModel("war-chest"), peel: campModel("peel"), peelBoard: campModel("peel-board") },
+    noticeAt: (noticeId) => NOTICES[noticeId] ?? null,
+    models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), stretcher: campModel("stretcher"), rope: campModel("rope"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site"), chest: campModel("war-chest"), customsDesk: campModel("customs-desk"), peel: campModel("peel"), peelBoard: campModel("peel-board") },
     pack: THEME.pack ? modelAt(`props/${THEME.pack}`) : null,
     cemetery: {
       gate: campModel("cemetery-gate"),

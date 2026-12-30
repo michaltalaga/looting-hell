@@ -11,6 +11,8 @@ const ROAD_WIDTH = 6;
 const SQUARE_SHARE = 0.56;
 /** How far a cave's set-up strips stay from its edges, which its walls fill. */
 const CAVE_WALL_ROOM = 3;
+/** How much is left for what stands at the end of an approach. */
+const GATE_ROOM = 2.5;
 /** How far other set-up strips stay from the edges. */
 const EDGE_ROOM = 0.5;
 
@@ -43,6 +45,16 @@ export const SQUARE_LAYOUT: BoardLayout = {
     const [across, along] = [width * SQUARE_SHARE, depth * SQUARE_SHARE];
     const square: Area = { x0: (width - across) / 2, z0: (depth - along) / 2, x1: (width + across) / 2, z1: (depth + along) / 2 };
     return { clear: [], deployment: deploymentStrips(width, depth, EDGE_ROOM), surfaces: [{ kind: "road", area: square }], rowsAlong: "width" };
+  },
+};
+
+/** A road from the south up to whatever stands at the far side, such as a gate: the side in the north sets up before that, with nothing left behind it. */
+export const APPROACH_LAYOUT: BoardLayout = {
+  plan: ({ width, depth }) => {
+    const road: Area = { x0: (width - ROAD_WIDTH) / 2, z0: 0, x1: (width + ROAD_WIDTH) / 2, z1: depth - GATE_ROOM };
+    const [south, north] = deploymentStrips(width, depth, EDGE_ROOM) as [Area, Area];
+    const before = { ...north, z0: road.z1 - DEPLOYMENT_DEPTH, z1: road.z1 };
+    return { clear: [road], deployment: [south, before], surfaces: [{ kind: "road", area: road }], rowsAlong: "width" };
   },
 };
 

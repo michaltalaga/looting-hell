@@ -233,11 +233,11 @@
   opacity: 1;
 }
 
-/* Whoever had the mission done: under their feet, where nobody else is, their name and what they wait for, then whether they pay. */
-.client-tag {
+/* Whoever waits there for the band, as whoever had the mission done does: under their feet, where nobody else is, their name and what they wait for, then what comes of it. */
+.awaiting-tag {
   pointer-events: none;
 }
-.client-tag .plate {
+.awaiting-tag .plate {
   position: absolute;
   top: 100%;
   left: 50%;
@@ -253,14 +253,15 @@
   text-wrap: balance;
   white-space: normal;
 }
-.client-says {
+.awaiting-says {
   color: var(--muted);
   font-size: 1rem;
 }
-.client-tag.served .client-says {
+.awaiting-tag.served .awaiting-says {
   color: var(--gold);
 }
-.client-tag.refuses .client-says {
+.awaiting-tag.refuses .awaiting-says,
+.awaiting-tag.stamped .awaiting-says {
   color: #e2806b;
 }
 
@@ -553,7 +554,7 @@
   max-height: none;
 }
 /* The whole picture is clicked, not the name alone. */
-.fought-place :is(.fate-tag, .name-tag, .client-tag) {
+.fought-place :is(.fate-tag, .name-tag, .awaiting-tag) {
   position: absolute;
   inset: 0;
   padding: 0;
@@ -563,7 +564,7 @@
   font: inherit;
   cursor: var(--cursor-lit, pointer);
 }
-.fought-place :is(.fate-tag, .name-tag, .client-tag) .plate {
+.fought-place :is(.fate-tag, .name-tag, .awaiting-tag) .plate {
   inset: auto 0 0;
   width: fit-content;
   margin: 0 auto;
