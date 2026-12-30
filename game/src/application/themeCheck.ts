@@ -18,13 +18,14 @@ import { hellProblems } from "./hellCheck";
 
 /**
  * Lists every broken reference in a theme: unknown stats, gear, abilities, recruits, improvements, effects,
- * loot, foes, battlefields or warband types, levels of hell that nothing opens, warbands without fighter types, weapons without their numbers, and costs the game doesn't know. The composition root
+ * loot, foes, battlefields or warband types, levels of hell that nothing opens, warbands without fighter types, weapons and armour without their numbers, and costs the game doesn't know. The composition root
  * refuses to start with any.
  */
 export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEngine): string[] {
   const known = {
     stats: new Set(ruleset.stats.map((stat) => stat.id)),
     weaponStats: new Set(ruleset.weaponStats.map((stat) => stat.id)),
+    armourStats: new Set(ruleset.armourStats.map((stat) => stat.id)),
     equipment: new Set(theme.equipment.map((item) => item.id)),
     abilities: new Set(theme.abilities.map((ability) => ability.id)),
     improvements: new Set(theme.home.improvements.map((improvement) => improvement.id)),
@@ -41,7 +42,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
   return [
     ...theme.warbandTypes.flatMap((type) => warbandTypeProblems(type, known, abilityProblems)),
     ...theme.warbandTypes.flatMap((type) => startingBuildingProblems(type, theme)),
-    ...theme.equipment.flatMap((item) => [...abilityProblems(item.abilities ?? [], `equipment ${item.id}`), ...weaponProblems(item, known)]),
+    ...theme.equipment.flatMap((item) => [...abilityProblems(item.abilities ?? [], `equipment ${item.id}`), ...weaponProblems(item, known), ...armourProblems(item, known)]),
     ...theme.abilities.flatMap(costProblems),
     ...theme.home.improvements.flatMap((improvement) => improvementProblems(improvement, known, effects)),
     ...theme.home.improvements.flatMap((improvement) => prerequisiteReachProblems(improvement, theme)),
@@ -94,6 +95,7 @@ function costProblems(ability: AbilityDefinition): string[] {
 interface KnownIds {
   readonly stats: ReadonlySet<string>;
   readonly weaponStats: ReadonlySet<string>;
+  readonly armourStats: ReadonlySet<string>;
   readonly equipment: ReadonlySet<string>;
   readonly abilities: ReadonlySet<string>;
   readonly improvements: ReadonlySet<string>;
@@ -210,6 +212,9 @@ function weaponProblems(item: EquipmentDefinition, known: KnownIds): string[] {
   const missiles: readonly string[] = [...MISSILES, SHOOTS_NOTHING];
   return [...(item.weapon ? statProblems(item.weapon, known.weaponStats, where) : []), ...(item.shoots && !missiles.includes(item.shoots) ? [`${where}: shoots unknown "${item.shoots}"`] : [])];
 }
+
+/** Armour has every number the ruleset gives armour, and no other. */
+const armourProblems = ({ id, armour }: EquipmentDefinition, known: KnownIds): string[] => (armour ? statProblems(armour, known.armourStats, `equipment ${id} as armour`) : []);
 
 function improvementProblems(improvement: ImprovementDefinition, known: KnownIds, effects: EffectEngine): string[] {
   const where = `improvement ${improvement.id}`;

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ADVANCE_THRESHOLDS, AutomaticChoice, StatBranches, ThresholdAdvancement } from "../../../src/rules/standard/advancement";
+import { ADVANCE_THRESHOLDS, AutomaticChoice, GROWTHS, StatBranches, ThresholdAdvancement } from "../../../src/rules/standard/advancement";
 import { AdvancementStep } from "../../../src/rules/standard/postBattle/advancementStep";
 import { MissionRewardStep } from "../../../src/rules/standard/postBattle/missionRewardStep";
+import type { Fighter } from "../../../src/domain/model/fighter";
 import type { MissionDefinition } from "../../../src/domain/model/mission";
 import type { StatAdvance } from "../../../src/domain/model/aftermath";
 import type { AdvanceChooser, AdvancementPath } from "../../../src/domain/rules/advancement";
@@ -13,7 +14,7 @@ import { SuccessionStep } from "../../../src/rules/standard/postBattle/successio
 import { MostExperienced } from "../../../src/rules/standard/succession";
 import { STANDARD_UNDERDOG, UnderdogStep } from "../../../src/rules/standard/postBattle/underdogStep";
 import { INJURY_TABLE } from "../../../src/rules/standard/injuries";
-import { ADVANCEABLE_STATS, MOVE, STANDARD_STATS, TOUGHNESS, WOUNDS } from "../../../src/rules/standard/stats";
+import { FIGHT, ORDINARY_HUMAN, SHOOT, STANDARD_STATS, TOUGHNESS, WOUNDS } from "../../../src/rules/standard/stats";
 import { ScriptedRandom, context, d100, fighterNamed, firstMission, newCampaign, report, stepContext, updateFighter, withLevels } from "../support/fixtures";
 
 const ctx = context();
@@ -58,7 +59,7 @@ describe("recovery step", () => {
 
 describe("injury step", () => {
   const step = new InjuryStep(INJURY_TABLE, STANDARD_STATS);
-  const injure = (roll: number) => step.apply(stepContext(ctx, base, report(base, { fighters: [matriarch.id, trui.id], takenOut: [matriarch.id] }), new ScriptedRandom([d100(roll)])));
+  const injure = (roll: number, before = updateFighter(base, matriarch.id, { stats: { ...matriarch.stats, [TOUGHNESS.id]: ORDINARY_HUMAN[TOUGHNESS.id] ?? 0 } })) => step.apply(stepContext(ctx, before, report(before, { fighters: [matriarch.id, trui.id], takenOut: [matriarch.id] }), new ScriptedRandom([d100(roll)])));
 
   it("removes a fighter who dies", () => {
     const result = injure(5);
@@ -69,8 +70,16 @@ describe("injury step", () => {
   it("keeps a lasting injury on the fighter's stats", () => {
     const result = injure(15);
     const hurt = result.campaign.warband.fighters.find((f) => f.id === matriarch.id);
-    expect(hurt?.stats["toughness"]).toBe((matriarch.stats["toughness"] ?? 0) - 1);
+    expect(hurt?.stats[SHOOT.id]).toBe((matriarch.stats[SHOOT.id] ?? 0) - 1);
     expect(hurt?.lastingInjuries).toEqual(["lost-eye"]);
+  });
+
+  it("lets the tough off more lightly for the same roll, and the frail less so", () => {
+    const withToughness = (toughness: number) => updateFighter(base, matriarch.id, { stats: { ...matriarch.stats, [TOUGHNESS.id]: toughness } });
+    const [frail, tough] = [TOUGHNESS.min, TOUGHNESS.max].map((toughness) => injure(10, withToughness(toughness)).aftermath.fighters[0]);
+    expect([frail?.died, tough?.died]).toEqual([true, false]);
+    expect(injure(1, withToughness(TOUGHNESS.min)).aftermath.fighters[0]?.died).toBe(true);
+    expect(injure(100, withToughness(TOUGHNESS.max)).aftermath.fighters[0]?.injuryId).toBe("full-recovery");
   });
 
   it("makes a fighter miss missions, more for a worse wound", () => {
@@ -92,7 +101,7 @@ describe("injury step", () => {
   });
 
   it("lets a lucky fighter walk it off, and rolls only for fighters taken out", () => {
-    const result = injure(99);
+    const result = injure(99, base);
     expect(result.campaign.warband.fighters.find((f) => f.id === matriarch.id)).toEqual(matriarch);
     expect(result.aftermath.fighters.map((f) => f.injuryId)).toEqual(["full-recovery", null]);
   });
@@ -207,12 +216,14 @@ describe("advancement step", () => {
       return options;
     },
   });
+  /** Enough for every level there is. */
+  const MOST = Math.max(...ADVANCE_THRESHOLDS);
   const takeLast: AdvanceChooser = { choose: (_fighter, options) => options[options.length - 1]! };
-  const step = (path: AdvancementPath = twoBranches()) => new AdvancementStep(new ThresholdAdvancement(ADVANCE_THRESHOLDS, STANDARD_STATS, path, takeLast));
+  const step = (path: AdvancementPath = twoBranches()) => new AdvancementStep(new ThresholdAdvancement({ id: "of these tests", thresholds: ADVANCE_THRESHOLDS, stats: STANDARD_STATS, path, chooser: takeLast }));
 
   it("levels a fighter up for each threshold crossed, taking the branch the chooser picks", () => {
     const offered: (readonly StatAdvance[])[] = [];
-    const state = updateFighter(base, matriarch.id, { experience: 5 });
+    const state = updateFighter(base, matriarch.id, { experience: MOST });
     const result = step(twoBranches(offered)).apply(stepContext(ctx, state, report(state, { fighters: [matriarch.id] })));
     const advanced = result.campaign.warband.fighters.find((f) => f.id === matriarch.id);
     expect(offered).toHaveLength(2);
@@ -226,32 +237,50 @@ describe("advancement step", () => {
   });
 
   it("does nothing for advances already taken", () => {
-    const state = updateFighter(base, matriarch.id, { experience: 5, advances: 2 });
+    const state = updateFighter(base, matriarch.id, { experience: MOST, advances: ADVANCE_THRESHOLDS.length });
     expect(step().apply(stepContext(ctx, state, report(state))).campaign.warband).toEqual(state.warband);
   });
 
   it("keeps a raised stat within its limit", () => {
-    const state = updateFighter(base, matriarch.id, { experience: 2, stats: { ...matriarch.stats, toughness: 10 } });
+    const state = updateFighter(base, matriarch.id, { experience: MOST, stats: { ...matriarch.stats, toughness: 10 } });
     const result = step().apply(stepContext(ctx, state, report(state)));
     expect(result.campaign.warband.fighters.find((f) => f.id === matriarch.id)?.stats["toughness"]).toBe(10);
   });
 });
 
-describe("level-up branches", () => {
-  const branches = new StatBranches(ADVANCEABLE_STATS);
+describe("levels", () => {
+  it("are three, the first one everybody's from the start", () => {
+    const { advancement } = ctx.ruleset;
+    const spans = [0, ...ADVANCE_THRESHOLDS].map((experience) => advancement.levelSpan(experience));
+    expect(spans.map(({ begins }) => begins)).toEqual([0, ...ADVANCE_THRESHOLDS]);
+    expect(spans.map(({ ends }) => ends)).toEqual([...ADVANCE_THRESHOLDS, null]);
+    expect(spans).toHaveLength(3);
+    expect(advancement.levelUps({ ...matriarch, experience: 10_000 }, new ScriptedRandom([0.5]))).toHaveLength(2);
+  });
+});
 
-  it("offers two different stats with room to grow", () => {
-    const capped = { move: MOVE.max, toughness: TOUGHNESS.max, wounds: WOUNDS.max - 1, size: 2 };
-    const fighter = { ...matriarch, stats: capped };
-    expect(branches.options(fighter, new ScriptedRandom([0.99]))).toEqual([{ statId: "wounds", amount: 1 }]);
+describe("level-up branches", () => {
+  const branches = new StatBranches(GROWTHS, STANDARD_STATS);
+  const offered = (fighter: Fighter) => new Set([0, 0.3, 0.6, 0.99].flatMap((first) => [0, 0.5, 0.99].flatMap((second) => branches.options(fighter, new ScriptedRandom([first, second])).map(({ statId }) => statId))));
+
+  it("offers two different ways to grow, each with room", () => {
     const options = branches.options(matriarch, new ScriptedRandom([0, 0]));
-    expect(options).toHaveLength(2);
-    expect(new Set(options.map((option) => option.statId)).size).toBe(2);
+    expect(new Set(options.map(({ statId }) => statId)).size).toBe(2);
+    const stout = { ...matriarch, stats: { ...matriarch.stats, [WOUNDS.id]: WOUNDS.max, [TOUGHNESS.id]: TOUGHNESS.max } };
+    expect([...offered(stout)]).not.toContain(WOUNDS.id);
+    expect([...offered(stout)]).not.toContain(TOUGHNESS.id);
   });
 
-  it("offers any stats once every one is full", () => {
-    const full = { ...matriarch, stats: { move: MOVE.max, toughness: TOUGHNESS.max, wounds: WOUNDS.max, size: 2 } };
+  it("offers something still once there is room for nothing", () => {
+    const full = { ...matriarch, stats: Object.fromEntries(STANDARD_STATS.map(({ id, max }) => [id, max])) };
     expect(branches.options(full, new ScriptedRandom([0, 0]))).toHaveLength(2);
+  });
+
+  it("teaches whoever shoots better than they fight to shoot, and everybody else to fight", () => {
+    const archer = { ...matriarch, stats: { ...matriarch.stats, [SHOOT.id]: 6, [FIGHT.id]: 3 } };
+    const brawler = { ...matriarch, stats: { ...matriarch.stats, [SHOOT.id]: 3, [FIGHT.id]: 6 } };
+    expect([SHOOT.id, FIGHT.id].map((id) => offered(archer).has(id))).toEqual([true, false]);
+    expect([SHOOT.id, FIGHT.id].map((id) => offered(brawler).has(id))).toEqual([false, true]);
   });
 
   it("takes one branch on its own for now", () => {

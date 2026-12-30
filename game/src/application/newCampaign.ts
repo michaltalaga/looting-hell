@@ -28,7 +28,7 @@ export function createCampaign(context: CampaignContext, warbandTypeId: string, 
   const warband = start.roster(type).reduce((current, starter) => {
     const recruit = findRecruit(type, starter.recruitId);
     if (!recruit) throw new Error(`Starting roster names unknown recruit "${starter.recruitId}"`);
-    return joinedBy(current, newFighter(current, recruit, starter.name));
+    return joinedBy(current, newFighter(current, recruit, starter.name, context.ruleset.advancement));
   }, empty);
   const funds = fundsToStart(context, type, start);
   const home: HomeState = { levels: Object.fromEntries((type.startingBuildings ?? []).map((building) => [building.id, building.level])) };

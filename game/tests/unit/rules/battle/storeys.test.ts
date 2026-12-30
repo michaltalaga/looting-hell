@@ -98,7 +98,7 @@ describe("the storeys of a house on hexes", () => {
 
 describe("a fight in a house with storeys", () => {
   const context = tacticalContext(new SeededRandom(1), board);
-  const fight = (...fighters: readonly BattleFighter[]) => tacticalOf(fighters, { battle: battleOf(fighters, { board }), arms: { ours: [weaponOf("Halberd", 2, 1, 3, 1, 2)] } });
+  const fight = (...fighters: readonly BattleFighter[]) => tacticalOf(fighters, { battle: battleOf(fighters, { board }), arms: { ours: [weaponOf("Halberd", { reach: 2, damage: [1, 2] })] } });
   const ours = (where: Point) => fighterOf("ours", "south", { at: where });
   const theirs = (where: Point) => fighterOf("theirs", "north", { at: where });
 

@@ -6,7 +6,8 @@ import type { TurnOrder } from "../../../domain/battle/ports/turnOrder";
 import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { isFought } from "../../../domain/battle/tacticalState";
-import { enemiesWithinReach } from "../../../domain/battle/walks";
+import { turnLeft } from "../../../domain/battle/turnLeft";
+import { enemiesToStrike } from "../../../domain/battle/walks";
 
 /** A turn-based battle after a change, and what happened in it. */
 export interface TacticalStep {
@@ -28,10 +29,10 @@ export function afterActivation(state: TacticalState, fighterId: BattleFighterId
  */
 export function isUsedUp(state: TacticalState, context: Pick<TacticalKnowledge, "space" | "tactics" | "allowance">): boolean {
   const { activation, battle } = state;
-  const { allowance, tactics, space } = context;
+  const { allowance, space } = context;
   const fighter = activation && findBattleFighter(battle, activation.fighterId);
   if (!fighter || !allowance.hasBegun(activation)) return false;
   if (activation.isFree) return true;
-  if (!allowance.forbids("walk", activation) && allowance.stepsLeft(activation, tactics.steps(fighter, battle)) >= space.leastWalk) return false;
-  return allowance.forbids("strike", activation) !== null || enemiesWithinReach({ ...state, battle: withHandsFree(battle) }, fighter, context).length === 0;
+  const { steps, effort } = turnLeft(battle, fighter, activation, context);
+  return steps < space.leastWalk && enemiesToStrike({ ...state, battle: withHandsFree(battle) }, fighter, effort, context).length === 0;
 }

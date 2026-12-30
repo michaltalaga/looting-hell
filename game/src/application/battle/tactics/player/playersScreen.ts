@@ -3,8 +3,8 @@ import type { FighterKinds } from "../../../../domain/model/fighterKind";
 import type { EndByHand } from "../../../debug/endByHand";
 import type { TacticalView } from "../../../view/battle/tacticalView";
 import { battleHistory } from "../battleHistory";
-import { lengthTold } from "../lengths";
 import type { OrdersAhead } from "../ordersAhead";
+import { turnTold } from "../pointsTold";
 import { tacticalModel } from "../tacticalModel";
 import type { TacticalSession } from "../tacticalSession";
 import type { Chosen } from "./chosen";
@@ -89,7 +89,7 @@ export class PlayersScreen {
       lostSight: sight.lostAt.length > 0,
       busy: busy && !goesAlongside,
       goesAlongside,
-      walkLeft: lengthTold(acting && outlook.activation ? context.allowance.stepsLeft(outlook.activation, context.tactics.steps(acting, outlook.battle)) : 0, context.space),
+      turnLeft: acting && outlook.activation ? turnTold(outlook.battle, acting, outlook.activation, context) : "",
       kinds,
       notice,
       news,

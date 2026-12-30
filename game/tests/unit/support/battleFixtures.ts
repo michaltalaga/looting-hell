@@ -9,6 +9,7 @@ import type { Weapon } from "../../../src/domain/battle/weapon";
 import type { Deed, TacticalState } from "../../../src/domain/battle/tacticalState";
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import type { TacticalContext } from "../../../src/application/battle/tactics/tacticalCommands";
+import { METRES_A_STEP } from "../../../src/domain/battle/point";
 import { BandOnFoot } from "../../../src/rules/battle/freeWalk/bandOnFoot";
 import { WalkingRounds } from "../../../src/rules/battle/freeWalk/walkingRounds";
 import { bringingOutLoot } from "../../../src/rules/battle/goals/bringingOutLoot";
@@ -16,13 +17,13 @@ import { carryingOutThePrize } from "../../../src/rules/battle/goals/carryingOut
 import { holdingTheField } from "../../../src/rules/battle/goals/holdingTheField";
 import { killingTheQuarry } from "../../../src/rules/battle/goals/killingTheQuarry";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
+import { ActionPoints } from "../../../src/rules/battle/tactics/actionPoints";
 import { AlternatingTurns } from "../../../src/rules/battle/tactics/alternatingTurns";
 import { StandardTacticalRules } from "../../../src/rules/battle/tactics/standardTacticalRules";
-import { charging, flanking } from "../../../src/rules/battle/tactics/strikeEdges";
+import { farOff, flanking } from "../../../src/rules/battle/tactics/strikeEdges";
 import { USUAL_PACE } from "../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../src/rules/battle/tactics/stepByStepPlayback";
 import { atWhatTheyTakeUp, besideAnEnemy } from "../../../src/rules/battle/tactics/walkStops";
-import { WalkThenStrike } from "../../../src/rules/battle/tactics/walkThenStrike";
 
 /** A prop of the given footprint; other fields as a crate's. */
 export function propOf(id: string, size: Partial<PropDefinition["size"]> = {}, more: Partial<PropDefinition> = {}): PropDefinition {
@@ -57,7 +58,8 @@ export function notchAtTheEdge(space: GridSpace): Point {
   return notch;
 }
 
-export const AVERAGE: Stats = { move: 4, toughness: 3, wounds: 1, size: 2 };
+/** Four action points, each good for one step; hits those like them seven times in ten. */
+export const AVERAGE: Stats = { points: 4, move: METRES_A_STEP, fight: 4, shoot: 5, strength: 4, toughness: 4, wounds: 1 };
 
 export function fighterOf(id: string, sideId: string, more: Partial<BattleFighter> = {}): BattleFighter {
   return { id, sideId, name: id, recruitId: "rioter", stats: AVERAGE, at: { x: 10, z: 10 }, facing: { x: 0, z: 1 }, wounds: 1, woundsLeft: 1, route: [], activity: "idle", blow: null, ...more };
@@ -77,9 +79,17 @@ export function battleOf(fighters: readonly BattleFighter[], more: Partial<Battl
   };
 }
 
-/** A weapon with these numbers: range, attacks, strength, damage and critical damage; heard only right beside it, unless told from how far. */
-export function weaponOf(id: string, range: number, attacks: number, strength: number, damage: number, critical: number, noise = 1): Weapon {
-  return { id, name: id, stats: { range, attacks, strength, damage, critical, noise } };
+/** What a weapon of the tests is like: how many cells away it reaches, the action points of a blow, the least and the most damage of one, and from how many cells away it is heard. */
+export interface WeaponNumbers {
+  readonly reach?: number;
+  readonly points?: number;
+  readonly damage?: readonly [number, number];
+  readonly noise?: number;
+}
+
+/** A weapon with these numbers; unless told otherwise it strikes by hand for half of an average turn, and is heard only right beside it. */
+export function weaponOf(id: string, { reach = 1, points = 2, damage: [damage, mostDamage] = [2, 4], noise = 1 }: WeaponNumbers = {}): Weapon {
+  return { id, name: id, stats: { points, damage, mostDamage, range: reach * METRES_A_STEP, noise: noise * METRES_A_STEP } };
 }
 
 /** A turn-based battle on hexes between these fighters, fighting in round one with the south to act, unless told otherwise. */
@@ -87,16 +97,19 @@ export function tacticalOf(fighters: readonly BattleFighter[], more: Partial<Tac
   return { battle: battleOf(fighters), phase: "fighting", watches: [], unaware: [], hunts: {}, round: 1, opener: "south", sideToAct: "south", activation: null, spent: [], takedowns: {}, retreated: null, arms: {}, ...more };
 }
 
-/** What whoever acts has done in their turn: walked this many steps, or struck. */
+/** What whoever acts has done in their turn: walked this many steps, or struck a blow for so many action points. */
 export const walkedBy = (steps: number): Deed => ({ type: "walk", steps });
-export const STRUCK: Deed = { type: "strike" };
+export const struckFor = (points: number): Deed => ({ type: "strike", points });
 
 /** Moves played out at the usual pace. */
 export const USUAL_PLAYBACK = stepByStep(() => USUAL_PACE);
 /** A weapon that strikes by hand. */
-export const BLADE = weaponOf("blade", 1, 2, 3, 2, 4);
+export const BLADE = weaponOf("blade");
 /** How long a strike by hand takes, whatever it is made with. */
 export const USUAL_STRIKE = USUAL_PLAYBACK.strike(BLADE, 1);
+
+/** Everybody hits as surely as anybody can, whoever they strike. */
+export const SURE_HANDS: Pick<TacticalContext, "edges"> = { edges: [() => 10] };
 
 /** What a side may win by in the game. */
 export const GOALS = [killingTheQuarry, carryingOutThePrize, bringingOutLoot, holdingTheField];
@@ -106,5 +119,5 @@ export function tacticalContext(random: RandomSource, board: Board = boardOf()):
   const space = new HexSpace(board);
   const tactics = new StandardTacticalRules();
   const walk = new BandOnFoot(board, space, () => USUAL_PACE, tactics);
-  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics, edges: [flanking, charging], stops: [besideAnEnemy, atWhatTheyTakeUp], turns: new AlternatingTurns(), allowance: new WalkThenStrike(), goals: GOALS, playback: USUAL_PLAYBACK, random };
+  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics, edges: [flanking, farOff], stops: [besideAnEnemy, atWhatTheyTakeUp], turns: new AlternatingTurns(), allowance: new ActionPoints(), goals: GOALS, playback: USUAL_PLAYBACK, random };
 }

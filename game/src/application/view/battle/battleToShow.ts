@@ -7,8 +7,10 @@ import type { BoardIntent, TacticalIntent } from "./tacticalIntent";
 /** An enemy the player may strike now, with what is said of that over them. */
 export interface AimShown {
   readonly fighterId: string;
-  /** The chance that each attack hits, such as "67%". */
+  /** The chance to hit, such as "67%". */
   readonly chance: string;
+  /** What it costs, such as "3 points"; null for a blow that is free. */
+  readonly cost: string | null;
   /** All there is to know of the strike, in a line. */
   readonly details: string;
 }

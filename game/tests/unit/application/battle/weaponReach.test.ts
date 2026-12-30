@@ -20,9 +20,9 @@ import { battleOnFoot } from "../../support/battleOnFoot";
 
 const HERE: Point = { x: 10, z: 6 };
 const ELSEWHERE: Point = { x: 4, z: 15 };
-const BLADE = weaponOf("blade", 1, 2, 3, 2, 4);
-const PIKE = weaponOf("pike", 2, 2, 3, 2, 4);
-const BOW: Weapon = { ...weaponOf("bow", 7, 1, 3, 2, 4), shoots: "arrow" };
+const BLADE = weaponOf("blade");
+const PIKE = weaponOf("pike", { reach: 2 });
+const BOW: Weapon = { ...weaponOf("bow", { reach: 7 }), shoots: "arrow" };
 /** Beyond what a blade reaches, and well within what a bow does. */
 const A_BOWSHOT: Point = { x: 10, z: 12 };
 /** A house's side, higher than people, across the way to that spot; and a thing no higher than their knees there. */
@@ -100,11 +100,14 @@ describe("how far weapons reach, as the player is shown it", () => {
     orders.choose("a");
     const standing = lit.now.reach.shoot.cells;
     expect(standing.length).toBeGreaterThan(0);
-    const further: Point = { x: 7, z: 6 };
+    const further: Point = { x: 8.2, z: 6.6 };
     const onlyFromThere: Point = { x: 5.5, z: 14.2 };
     expect(reaches(standing, onlyFromThere)).toBe(false);
     pointing.considers({ type: "pointAtCell", at: further });
     expect(reaches(lit.now.reach.shoot.cells, onlyFromThere)).toBe(true);
+    // From where they get to with the last of their points there is no shooting any more.
+    pointing.considers({ type: "pointAtCell", at: { x: 6, z: 6 } });
+    expect(lit.now.reach.shoot.cells).toEqual([]);
   });
 
   it("is while the band walks about only shown as the player looks the ground over, or points at an enemy", () => {

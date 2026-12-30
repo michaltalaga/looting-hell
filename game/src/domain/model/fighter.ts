@@ -17,6 +17,8 @@ export interface Fighter {
   readonly abilities: readonly AbilityGrant[];
   readonly experience: number;
   readonly advances: number;
+  /** The rule of levels they grew by (`AdvancementRule.id`); not known in a save older than its being noted. */
+  readonly grownBy?: string;
   readonly condition: FighterCondition;
   readonly lastingInjuries: readonly string[];
   /** Wages the fighter was due and not paid, carried until the coffer can pay them. */

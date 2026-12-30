@@ -7,9 +7,19 @@ export type Stats = Readonly<Record<StatId, number>>;
 export interface StatDefinition {
   readonly id: StatId;
   readonly label: string;
+  /** What it is for, in a few words after its name. */
+  readonly about?: string;
   readonly min: number;
   readonly max: number;
-  /** What a player seldom decides by: a card leaves it out. */
+  /** What it is counted in, such as "m"; without it, it is a bare number. */
+  readonly unit?: string;
+  /** The least two values of it differ by; 1 unless said otherwise. */
+  readonly step?: number;
+  /** The stat that says how high this one goes, where the two are told together, as a range such as "9–15". */
+  readonly upTo?: StatId;
+  /** The value that is nothing to tell a player of: a card leaves it out. */
+  readonly usual?: number;
+  /** What a player seldom decides by, or is told of beside another: a card leaves it out. */
   readonly aside?: boolean;
 }
 
@@ -22,4 +32,9 @@ export function roomFor(stats: Stats, definition: StatDefinition, delta: number)
 /** Returns new stats with one stat changed by delta, kept inside the stat's limits. */
 export function adjustStat(stats: Stats, definition: StatDefinition, delta: number): Stats {
   return { ...stats, [definition.id]: (stats[definition.id] ?? 0) + roomFor(stats, definition, delta) };
+}
+
+/** All of these taken together, stat by stat. */
+export function sumOfStats(all: readonly Stats[]): Stats {
+  return all.flatMap((stats) => Object.entries(stats)).reduce<Stats>((sum, [id, value]) => ({ ...sum, [id]: (sum[id] ?? 0) + value }), {});
 }

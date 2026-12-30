@@ -5,4 +5,4 @@ export const SEED = 7;
 export const NOBODY_LOOKS = 3;
 
 /** Dice by which the player's one fighter beats the enemy's one in the trial battle, whoever strikes first, soon and near to where they come in, by standing and striking back: `duelIsWon.test.ts` checks it, and finds others. */
-export const DUEL_WON = 2;
+export const DUEL_WON = 35;

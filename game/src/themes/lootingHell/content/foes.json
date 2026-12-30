@@ -3,10 +3,13 @@
     "id": "imp",
     "name": "Imp",
     "stats": {
-      "move": 7,
+      "points": 6,
+      "move": 2.5,
+      "fight": 4,
+      "shoot": 3,
+      "strength": 2,
       "toughness": 2,
-      "wounds": 6,
-      "size": 1
+      "wounds": 18
     },
     "equipment": [
       "knife"
@@ -17,10 +20,13 @@
     "id": "hypocrite",
     "name": "Hypocrite",
     "stats": {
-      "move": 3,
-      "toughness": 5,
-      "wounds": 15,
-      "size": 2
+      "points": 6,
+      "move": 1,
+      "fight": 4,
+      "shoot": 2,
+      "strength": 5,
+      "toughness": 6,
+      "wounds": 45
     },
     "equipment": [
       "mallet"
@@ -31,10 +37,13 @@
     "id": "cantor",
     "name": "Cantor",
     "stats": {
-      "move": 4,
+      "points": 6,
+      "move": 1.5,
+      "fight": 3,
+      "shoot": 3,
+      "strength": 4,
       "toughness": 3,
-      "wounds": 10,
-      "size": 2
+      "wounds": 30
     },
     "equipment": [
       "handbell"
@@ -45,10 +54,13 @@
     "id": "clerk-devil",
     "name": "Clerk-devil",
     "stats": {
-      "move": 6,
+      "points": 6,
+      "move": 2,
+      "fight": 4,
+      "shoot": 4,
+      "strength": 3,
       "toughness": 3,
-      "wounds": 8,
-      "size": 2
+      "wounds": 24
     },
     "equipment": [
       "knife"
@@ -59,10 +71,13 @@
     "id": "horned-warden",
     "name": "Horned warden",
     "stats": {
-      "move": 6,
-      "toughness": 4,
-      "wounds": 20,
-      "size": 3
+      "points": 6,
+      "move": 2,
+      "fight": 5,
+      "shoot": 2,
+      "strength": 6,
+      "toughness": 5,
+      "wounds": 60
     },
     "equipment": [
       "mallet"
@@ -73,10 +88,13 @@
     "id": "malebranche",
     "name": "Malebranche",
     "stats": {
-      "move": 6,
-      "toughness": 4,
-      "wounds": 15,
-      "size": 2
+      "points": 6,
+      "move": 2,
+      "fight": 5,
+      "shoot": 3,
+      "strength": 5,
+      "toughness": 5,
+      "wounds": 45
     },
     "equipment": [
       "halberd"
@@ -87,10 +105,13 @@
     "id": "fiend",
     "name": "Fiend",
     "stats": {
-      "move": 6,
-      "toughness": 4,
-      "wounds": 20,
-      "size": 3
+      "points": 6,
+      "move": 2,
+      "fight": 6,
+      "shoot": 2,
+      "strength": 6,
+      "toughness": 5,
+      "wounds": 60
     },
     "equipment": [
       "cleaver"

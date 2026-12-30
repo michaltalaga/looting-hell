@@ -93,16 +93,16 @@ describe("what blows came to, beside whoever was hit", () => {
     expect(shown()).toHaveLength(0);
     marks.hear(strike(7));
     marks.frame(FRAME, board);
-    expect(says()).toEqual(["7 wounds"]);
+    expect(says()).toEqual(["7 damage"]);
     expect(shown()[0]?.dataset["fighter"]).toBe("hurt");
     expect(words.at(-1)?.text).toBe("7");
     marks.hear(strike(0, { at: "right" }));
     marks.frame(FRAME, board);
-    expect(says()).toEqual(["7 wounds", "Miss"]);
+    expect(says()).toEqual(["7 damage", "Miss"]);
     expect(words.at(-1)?.text).toBe("Miss");
     marks.hear(strike(1));
     marks.frame(FRAME, board);
-    expect(says()).toContain("1 wound");
+    expect(says()).toContain("1 damage");
   });
 
   it("goes by itself after a moment, a miss first", () => {
@@ -111,7 +111,7 @@ describe("what blows came to, beside whoever was hit", () => {
     marks.hear(strike(0, { at: "right" }));
     marks.frame(FRAME, board);
     marks.frame(1.5, board);
-    expect(says()).toEqual(["7 wounds"]);
+    expect(says()).toEqual(["7 damage"]);
     marks.frame(1, board);
     expect(shown()).toHaveLength(0);
   });
@@ -185,7 +185,7 @@ describe("what blows came to, beside whoever was hit", () => {
     marks.frame(FRAME, board);
     marks.hear(strike(6));
     marks.frame(FRAME, board);
-    expect(says()).toEqual(["6 wounds"]);
+    expect(says()).toEqual(["6 damage"]);
   });
 
   it("shows nothing beside one whom the player doesn't see", () => {
@@ -252,5 +252,5 @@ it("says what it says where nothing can be drawn", () => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   marks.hear(strike(4));
   marks.frame(FRAME, boardWith([LEFT, HURT]));
-  expect(says()).toEqual(["4 wounds"]);
+  expect(says()).toEqual(["4 damage"]);
 });

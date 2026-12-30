@@ -70,7 +70,7 @@
   {
     "id": "pike-wall",
     "name": "Pike wall",
-    "rule": "Halberdiers side by side get +1 Toughness, and anyone striking them makes one Attack fewer.",
+    "rule": "Halberdiers side by side are harder to hit.",
     "cost": {
       "kind": "none"
     }
@@ -78,7 +78,7 @@
   {
     "id": "paid-professionals",
     "name": "Paid professionals",
-    "rule": "+1 to hit for the whole company while every wage is paid; lost while it owes.",
+    "rule": "+10% to hit for the whole company while every wage is paid; lost while it owes.",
     "cost": {
       "kind": "none"
     }
@@ -86,7 +86,7 @@
   {
     "id": "drill",
     "name": "Drill",
-    "rule": "Fighters near the captain may move and shoot in the same turn.",
+    "rule": "Shooting costs fighters near the captain one action point less.",
     "cost": {
       "kind": "none"
     }
@@ -94,7 +94,7 @@
   {
     "id": "beat-the-march",
     "name": "Beat the march",
-    "rule": "Fighters near the drummer move one further.",
+    "rule": "Fighters near the drummer have one action point more.",
     "cost": {
       "kind": "none"
     }
@@ -110,7 +110,7 @@
   {
     "id": "mob-rush",
     "name": "Mob rush",
-    "rule": "+1 Attack for every friend next to the target.",
+    "rule": "+10% to hit for every friend next to the target.",
     "cost": {
       "kind": "none"
     }
@@ -118,7 +118,7 @@
   {
     "id": "grab-and-run",
     "name": "Grab and run",
-    "rule": "Pick up loot and move in one action.",
+    "rule": "Pick up loot on the run, for no action points.",
     "cost": {
       "kind": "none"
     }
@@ -126,7 +126,7 @@
   {
     "id": "shrill-scolding",
     "name": "Shrill scolding",
-    "rule": "A nearby enemy loses an Attack on its next activation.",
+    "rule": "A nearby enemy has two action points fewer on its next turn.",
     "cost": {
       "kind": "cooldown",
       "turns": 2
@@ -153,7 +153,7 @@
   {
     "id": "volley",
     "name": "Volley",
-    "rule": "The arquebus's heavy shot ignores 1 Toughness. It can't fire with an enemy next to him, and reloading takes a whole activation.",
+    "rule": "The arquebus's heavy shot ignores armour. It can't fire with an enemy next to him.",
     "cost": {
       "kind": "cooldown",
       "turns": 2

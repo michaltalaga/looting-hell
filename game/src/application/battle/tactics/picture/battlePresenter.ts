@@ -8,6 +8,7 @@ import type { AimShown, BattleCast, BattleMoment, BattleToShow, PointedAt } from
 import type { BoardIntent, TacticalIntent } from "../../../view/battle/tacticalIntent";
 import type { Aim } from "../fighterMoves";
 import type { TacticalBattle } from "../tacticalBattle";
+import { pointsTold } from "../pointsTold";
 import { momentOf } from "./battleMoments";
 import { boardShown } from "./boardShown";
 import { FightersShown } from "./fightersShown";
@@ -90,7 +91,8 @@ export class BattlePresenter implements BattleToShow {
   private readonly asShown = (fighter: BattleFighter): FighterShown => this.fighters.of(fighter, this.battle.state.battle);
 }
 
-function aimShown({ fighterId, odds, heardFrom }: Aim): AimShown {
-  const chance = `${Math.round(odds.hitChance * PERCENT)}%`;
-  return { fighterId, chance, details: `${odds.weapon.name}: ${odds.attacks} attacks, each hits ${chance}, ${odds.damage} wounds a hit, ${odds.criticalDamage} a critical, heard ${heardFrom} away` };
+function aimShown({ fighterId, odds: { weapon, hitChance, damage: { least, most } }, points, heardFrom }: Aim): AimShown {
+  const chance = `${Math.round(hitChance * PERCENT)}%`;
+  const damage = least === most ? `${least}` : `${least} to ${most}`;
+  return { fighterId, chance, cost: points > 0 ? pointsTold(points) : null, details: `${weapon.name}: hits ${chance} of the time, ${damage} damage, heard ${heardFrom} away` };
 }

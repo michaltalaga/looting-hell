@@ -12,7 +12,7 @@ import { SimpleEventBus } from "../../../../src/infrastructure/events/simpleEven
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { GUARDED_GROUND } from "../../../../src/rules/battle/tactics/guardedGround";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { boardOf, tacticalContext, weaponOf } from "../../support/battleFixtures";
+import { AVERAGE, boardOf, tacticalContext, weaponOf } from "../../support/battleFixtures";
 import { PLAYED_OUT } from "../../support/playedBattle";
 
 const FRAME = 0.2;
@@ -23,8 +23,8 @@ const BAND = 4;
 function skirmish(seed = 11) {
   const random = new SeededRandom(seed);
   const context = { ...tacticalContext(random), random };
-  const weapons = [weaponOf("club", 1, 3, 4, 2, 4)];
-  const fighters = (side: string) => Array.from({ length: BAND }, (_, index) => ({ id: `${side}-${index}`, name: `${side} ${index}`, recruitId: "rioter", stats: { move: 5, toughness: 3, wounds: 8, size: 2 }, weapons }));
+  const weapons = [weaponOf("club")];
+  const fighters = (side: string) => Array.from({ length: BAND }, (_, index) => ({ id: `${side}-${index}`, name: `${side} ${index}`, recruitId: "rioter", stats: { ...AVERAGE, move: 1.5, wounds: 8 }, weapons }));
   const side = (id: string) => ({ id, name: id, warbandTypeId: "mob" });
   const state = setUpTactics({ board: boardOf(), space: context.space, plan: GUARDED_GROUND, tactics: context.tactics, random, intruders: { side: side("south"), fighters: fighters("south") }, guards: { side: side("north"), fighters: fighters("north") } });
   const bus = new SimpleEventBus<TacticalSessionEvent>();

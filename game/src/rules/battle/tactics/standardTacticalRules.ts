@@ -1,20 +1,20 @@
 import type { BattleFighter, BattleState } from "../../../domain/battle/battleState";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
-import type { Notice, StrikeOdds, StrikeRoll, StrikeSituation, TacticalRules } from "../../../domain/battle/ports/tacticalRules";
+import type { Notice, StrikeOdds, StrikePlan, StrikeSituation, TacticalRules } from "../../../domain/battle/ports/tacticalRules";
+import type { Effort, TurnMeans } from "../../../domain/battle/ports/turnAllowance";
 import type { Find } from "../../../domain/battle/plunder";
 import { inBothHands } from "../../../domain/battle/plunder";
 import type { Point } from "../../../domain/battle/point";
-import { expectedWounds } from "../../../domain/battle/strikes";
+import { METRES_A_STEP } from "../../../domain/battle/point";
 import { burdensOf } from "../../../domain/battle/thingsLying";
 import type { Weapon } from "../../../domain/battle/weapon";
 import type { Bulk } from "../../../domain/model/loot";
 import type { Stats } from "../../../domain/model/stats";
 import type { RandomSource } from "../../../domain/ports/randomSource";
-import { ATTACKS, CRITICAL, DAMAGE, MOVE, NOISE, RANGE, STRENGTH, TOUGHNESS, WOUNDS } from "../../standard/stats";
+import { ARMOUR, BURDEN, DAMAGE, FIGHT, MOST_DAMAGE, MOVE, NOISE, ORDINARY_HUMAN, POINTS, RANGE, SHOOT, STRENGTH, WEAPON_POINTS, WOUNDS, isShot } from "../../standard/stats";
+import { planOfBlows } from "./planOfBlows";
 
-/** Cells a fighter walks in an activation for each point of Move. */
-const STEPS_PER_MOVE = 1;
-/** The share of those that are left to whoever goes along with something heavy, for each such thing. */
+/** The share of their steps that is left to whoever goes along with something heavy, for each such thing. */
 const LADEN = 2 / 3;
 /** How many things of each size one fighter carries. */
 const ROOM: Readonly<Record<Bulk, number>> = { pocket: 3, hands: 1 };
@@ -23,35 +23,38 @@ const SIGHT_RANGE = 11;
 /** How many cells ahead one who keeps watch notices somebody, and how many behind their back: fewer than others see them from, so they can be watched and come up to. */
 const NOTICED_AHEAD = 7;
 const NOTICED_BEHIND = 3;
-/** How many cells away a blow is heard with a weapon that doesn't say. */
-const USUAL_NOISE = 20;
-/** The chance an attack hits when its Strength, edge included, equals the defender's Toughness. */
-const EVEN_HIT_CHANCE = 0.5;
-/** How much each point of Strength over Toughness, or under it, changes that chance. */
+/** The chance that a blow hits somebody who fights as well as whoever strikes it, or a shot from somebody who shoots passably. */
+const EVEN_HIT_CHANCE = 0.7;
+const PASSABLE_SHOT = 5;
+/** How much each point of skill more, or less, changes that chance. */
 const HIT_CHANCE_PER_POINT = 0.1;
 const LOWEST_HIT_CHANCE = 0.1;
-const HIGHEST_HIT_CHANCE = 0.9;
-/** The chance any attack is a critical hit, the same for everyone: a six on a die. */
-const CRITICAL_CHANCE = 1 / 6;
+const HIGHEST_HIT_CHANCE = 0.95;
+/** How much harder, or softer, a blow is for each point of Strength that sets whoever strikes it apart from an ordinary human. */
+const DAMAGE_PER_STRENGTH = 0.1;
+/** What gets through any armour. */
+const LEAST_DAMAGE = 1;
 
 /** What a fighter with no weapon strikes with. */
-const BARE_HANDS: Weapon = { id: "bare-hands", name: "Bare hands", stats: { [RANGE.id]: 1, [ATTACKS.id]: 2, [STRENGTH.id]: 2, [DAMAGE.id]: 1, [CRITICAL.id]: 2, [NOISE.id]: 10 } };
+const BARE_HANDS: Weapon = { id: "bare-hands", name: "Bare hands", stats: { [WEAPON_POINTS.id]: 2, [DAMAGE.id]: 3, [MOST_DAMAGE.id]: 6, [RANGE.id]: RANGE.min, [NOISE.id]: 12 } };
 
-const stat = (stats: Stats, id: string) => stats[id] ?? 0;
+const stat = (stats: Stats | undefined, { id }: { readonly id: string }) => stats?.[id] ?? 0;
 
 /**
- * Placeholder numbers for a turn-based fight, inspired by Warcry: Move in cells, sight at night, and a
- * weapon's attacks each hitting by its Strength against the defender's Toughness, a sixth of them critical.
+ * Placeholder numbers for a turn-based fight: action points that each take a fighter as far as their Move, sight at night, and
+ * blows that hit by one's Fight against the other's, as in Mordheim, or by Shoot alone, for damage within the weapon's range,
+ * by hand more for the strong, less what armour takes off it.
  */
 export class StandardTacticalRules implements TacticalRules {
   readonly unarmed = BARE_HANDS;
 
   wounds(stats: Stats): number {
-    return Math.max(1, stat(stats, WOUNDS.id));
+    return Math.max(1, stat(stats, WOUNDS));
   }
 
-  steps(fighter: BattleFighter, battle: Pick<BattleState, "prize" | "plunder">): number {
-    return Math.max(1, Math.ceil(stat(fighter.stats, MOVE.id) * STEPS_PER_MOVE * LADEN ** burdensOf(battle, fighter)));
+  means({ id, stats }: BattleFighter, battle: Pick<BattleState, "prize" | "plunder">): TurnMeans {
+    const points = Math.max(1, stat(stats, POINTS));
+    return { points, steps: ((points * stat(stats, MOVE)) / METRES_A_STEP) * LADEN ** burdensOf(battle, { id }) };
   }
 
   hasRoomFor(carried: readonly Pick<Find, "bulk">[], { bulk }: Pick<Find, "bulk">): boolean {
@@ -72,12 +75,17 @@ export class StandardTacticalRules implements TacticalRules {
     return isAhead ? "seen" : "heard";
   }
 
+  /** An arm's length reaches the very next cell, never less. */
   range(weapon: Weapon): number {
-    return Math.max(1, stat(weapon.stats, RANGE.id));
+    return Math.max(1, stat(weapon.stats, RANGE) / METRES_A_STEP);
+  }
+
+  cost(weapon: Weapon): number {
+    return Math.max(1, stat(weapon.stats, WEAPON_POINTS));
   }
 
   /** None while something is in both their hands; any at one next to them with no wall between the two, and beyond that only those whose range covers it, while they see whom they strike. */
-  reaching(weapons: readonly Weapon[], { battle, attacker, defender, space }: Omit<StrikeSituation, "walked">): readonly Weapon[] {
+  reaching(weapons: readonly Weapon[], { battle, attacker, defender, space }: Omit<StrikeSituation, "weapon">): readonly Weapon[] {
     const distance = space.distance(attacker.at, defender.at);
     const longEnough = weapons.filter((weapon) => distance <= this.range(weapon));
     // What takes the longest to tell comes last: what stands between the two.
@@ -86,39 +94,28 @@ export class StandardTacticalRules implements TacticalRules {
   }
 
   loudness(weapon: Weapon): number {
-    return weapon.stats[NOISE.id] ?? USUAL_NOISE;
+    return stat(weapon.stats, NOISE) / METRES_A_STEP;
   }
 
-  odds(weapon: Weapon, defender: BattleFighter, edge: number): StrikeOdds {
-    const lead = stat(weapon.stats, STRENGTH.id) + edge - stat(defender.stats, TOUGHNESS.id);
-    const hitChance = Math.min(HIGHEST_HIT_CHANCE, Math.max(LOWEST_HIT_CHANCE, EVEN_HIT_CHANCE + lead * HIT_CHANCE_PER_POINT));
+  /** Armour helps against what hits, and is in its wearer's way as they ward off blows. */
+  odds(weapon: Weapon, attacker: BattleFighter, defender: BattleFighter, edge: number): StrikeOdds {
+    const isByHand = !isShot(weapon.stats);
+    const lead = isByHand ? stat(attacker.stats, FIGHT) - stat(defender.stats, FIGHT) + stat(defender.armour, BURDEN) : stat(attacker.stats, SHOOT) - PASSABLE_SHOT;
+    const force = isByHand ? 1 + (stat(attacker.stats, STRENGTH) - stat(ORDINARY_HUMAN, STRENGTH)) * DAMAGE_PER_STRENGTH : 1;
+    const through = (damage: number) => Math.max(LEAST_DAMAGE, Math.round(damage * force) - stat(defender.armour, ARMOUR));
     return {
       weapon,
-      attacks: Math.max(1, stat(weapon.stats, ATTACKS.id)),
-      hitChance,
-      criticalChance: Math.min(CRITICAL_CHANCE, hitChance),
-      damage: stat(weapon.stats, DAMAGE.id),
-      criticalDamage: stat(weapon.stats, CRITICAL.id),
+      points: this.cost(weapon),
+      hitChance: Math.min(HIGHEST_HIT_CHANCE, Math.max(LOWEST_HIT_CHANCE, EVEN_HIT_CHANCE + (lead + edge) * HIT_CHANCE_PER_POINT)),
+      damage: { least: through(stat(weapon.stats, DAMAGE)), most: through(Math.max(stat(weapon.stats, DAMAGE), stat(weapon.stats, MOST_DAMAGE))) },
     };
   }
 
-  /** The one that takes the most wounds on average; of equals, the first. */
-  pick(strikes: readonly StrikeOdds[]): StrikeOdds | null {
-    return strikes.reduce<StrikeOdds | null>((best, odds) => (!best || expectedWounds(odds) > expectedWounds(best) ? odds : best), null);
+  plan(strikes: readonly StrikeOdds[], woundsLeft: number, effort: Effort): StrikePlan | null {
+    return planOfBlows(strikes, woundsLeft, effort);
   }
 
-  strike(odds: StrikeOdds, random: RandomSource): StrikeRoll {
-    let hits = 0;
-    let criticals = 0;
-    let wounds = 0;
-    for (let attack = 0; attack < odds.attacks; attack += 1) {
-      const roll = random.next();
-      if (roll < odds.criticalChance) {
-        criticals += 1;
-        wounds += odds.criticalDamage;
-      } else if (roll < odds.hitChance) wounds += odds.damage;
-      if (roll < odds.hitChance) hits += 1;
-    }
-    return { hits, criticals, wounds };
+  strike({ hitChance, damage: { least, most } }: StrikeOdds, random: RandomSource): number | null {
+    return random.next() < hitChance ? least + Math.floor(random.next() * (most - least + 1)) : null;
   }
 }

@@ -15,10 +15,13 @@
       "name": "Captain",
       "cost": 150,
       "stats": {
-        "move": 6,
-        "toughness": 5,
-        "wounds": 28,
-        "size": 2
+        "points": 6,
+        "move": 2,
+        "fight": 7,
+        "shoot": 5,
+        "strength": 5,
+        "toughness": 6,
+        "wounds": 66
       },
       "equipment": [
         "two-handed-sword",
@@ -121,10 +124,13 @@
       "name": "Double-pay man",
       "cost": 130,
       "stats": {
-        "move": 6,
-        "toughness": 5,
-        "wounds": 22,
-        "size": 2
+        "points": 6,
+        "move": 2,
+        "fight": 6,
+        "shoot": 3,
+        "strength": 6,
+        "toughness": 6,
+        "wounds": 60
       },
       "equipment": [
         "two-handed-sword",
@@ -224,10 +230,13 @@
       "name": "Halberdier",
       "cost": 100,
       "stats": {
-        "move": 6,
-        "toughness": 4,
-        "wounds": 18,
-        "size": 2
+        "points": 6,
+        "move": 2,
+        "fight": 5,
+        "shoot": 3,
+        "strength": 5,
+        "toughness": 5,
+        "wounds": 48
       },
       "equipment": [
         "halberd"
@@ -326,10 +335,13 @@
       "name": "Arquebusier",
       "cost": 110,
       "stats": {
-        "move": 6,
-        "toughness": 4,
-        "wounds": 14,
-        "size": 2
+        "points": 6,
+        "move": 2,
+        "fight": 4,
+        "shoot": 6,
+        "strength": 4,
+        "toughness": 5,
+        "wounds": 36
       },
       "equipment": [
         "arquebus",
@@ -429,10 +441,13 @@
       "name": "Drummer",
       "cost": 70,
       "stats": {
-        "move": 6,
-        "toughness": 4,
-        "wounds": 14,
-        "size": 2
+        "points": 6,
+        "move": 2,
+        "fight": 4,
+        "shoot": 3,
+        "strength": 4,
+        "toughness": 5,
+        "wounds": 36
       },
       "equipment": [
         "drum",
@@ -528,10 +543,13 @@
       "name": "Camp follower",
       "cost": 55,
       "stats": {
-        "move": 7,
+        "points": 6,
+        "move": 2.5,
+        "fight": 3,
+        "shoot": 3,
+        "strength": 3,
         "toughness": 3,
-        "wounds": 8,
-        "size": 2
+        "wounds": 24
       },
       "equipment": [
         "knife"

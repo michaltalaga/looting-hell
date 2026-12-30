@@ -70,7 +70,7 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
     case "broughtHome":
       return withFinds(event.withPrize ? withPrize(state, { isHome: true }) : state, (find) => (event.findIds.includes(find.id) ? { ...find, isHome: true } : find));
     case "swung":
-      return swung(state, event.attackerId, event.defenderId);
+      return swung(state, event);
     case "struck":
       return withFighter(state, event.defenderId, (defender) => (event.wounds > 0 ? wounded(defender, event.wounds) : defender));
     case "strikeRolled":
@@ -192,11 +192,11 @@ function withStepsSpared(did: readonly Deed[], spared: number): readonly Deed[] 
   });
 }
 
-function swung(state: TacticalState, attackerId: BattleFighterId, defenderId: BattleFighterId): TacticalState {
+function swung(state: TacticalState, { attackerId, defenderId, points = 0 }: Extract<TacticalFact, { type: "swung" }>): TacticalState {
   const { battle } = state;
   const [attacker, defender] = [findBattleFighter(battle, attackerId), findBattleFighter(battle, defenderId)];
   const turned = attacker && defender ? { ...state, battle: replaceBattleFighter(replaceBattleFighter(battle, turnedTo(attacker, defender)), turnedTo(defender, attacker)) } : state;
-  return didSo(turned, attackerId, { type: "strike" });
+  return didSo(turned, attackerId, { type: "strike", points });
 }
 
 /** One struck down has lost its last wound to the blow already; one who falls to nobody loses them all here. */

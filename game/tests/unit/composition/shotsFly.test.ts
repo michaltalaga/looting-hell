@@ -70,7 +70,7 @@ async function shotOf(look: FigureSet, figure: FighterFigure, weapon: Weapon, wo
     await crowd.settled();
   }
   const moments: Moment[] = [];
-  let fighter = swinging(idle, target, 0, USUAL_PLAYBACK.strike(weapon, far));
+  let fighter = swinging(idle, target, weapon, 0, USUAL_PLAYBACK.strike(weapon, far));
   const blow = fighter.blow as Blow;
   for (let time = 0; time < blow.endsAt + AFTERWARDS; time += FRAME) {
     if (fighter.blow && !fighter.blow.landed && time >= blow.landsAt) {

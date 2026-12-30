@@ -7,7 +7,8 @@ import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { fightersOf } from "../../../domain/battle/tacticalState";
-import { enemiesWithinReach } from "../../../domain/battle/walks";
+import { turnLeft } from "../../../domain/battle/turnLeft";
+import { enemiesToStrike } from "../../../domain/battle/walks";
 import { FighterMoves } from "./fighterMoves";
 import type { TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
@@ -249,9 +250,9 @@ export class OrdersAhead {
     return activation !== null && this.deps.session.context.allowance.hasBegun(activation);
   }
 
-  /** The enemies whom the fighter acting by then could strike; none once they may strike no more. */
+  /** The enemies whom the fighter acting by then could strike with what they have left. */
   private inReachOf(acting: BattleFighter, by: TacticalState, context: SessionContext): readonly BattleFighter[] {
-    return !by.activation || context.allowance.forbids("strike", by.activation) ? [] : enemiesWithinReach(by, acting, context);
+    return by.activation ? enemiesToStrike(by, acting, turnLeft(by.battle, acting, by.activation, context).effort, context) : [];
   }
 
   private contextOf({ battle }: TacticalState): SessionContext {

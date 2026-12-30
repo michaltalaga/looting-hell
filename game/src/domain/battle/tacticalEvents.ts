@@ -88,9 +88,10 @@ export type TacticalFact =
   | { readonly type: "prizeCarriedOut"; readonly fighterId: BattleFighterId }
   /** The battle is over, and this is what those who came for it bring home: these things, and what they had come for or not. */
   | { readonly type: "broughtHome"; readonly findIds: readonly string[]; readonly withPrize: boolean }
-  // A strike began. What it came to is announced as `struck` once its blow lands.
-  | { readonly type: "swung"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string }
+  // A strike began, for this many action points; saved before 30 December 2026, it says none, as there were none. What it came to is announced as `struck` once its blow lands.
+  | { readonly type: "swung"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string; readonly points?: number }
   | { readonly type: "struck"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string; readonly result: StrikeResult; readonly wounds: number }
+  /** The dice of a strike. Since 30 December 2026 it is one attack, which hits or not, and none is critical; those saved before had several. */
   | {
     readonly type: "strikeRolled";
     readonly attackerId: BattleFighterId;

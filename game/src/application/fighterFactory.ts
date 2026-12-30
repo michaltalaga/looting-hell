@@ -1,9 +1,10 @@
 import type { Fighter } from "../domain/model/fighter";
 import { READY } from "../domain/model/fighter";
 import type { RecruitType, Warband, WarbandType } from "../domain/model/warband";
+import type { AdvancementRule } from "../domain/rules/advancement";
 
-/** A new fighter of a recruit type for the warband, with a fresh id: not in it until they are hired. */
-export function newFighter(warband: Warband, recruit: RecruitType, name: string): Fighter {
+/** A new fighter of a recruit type for the warband, with a fresh id, to grow by this rule: not in it until they are hired. */
+export function newFighter(warband: Warband, recruit: RecruitType, name: string, { id: grownBy }: Pick<AdvancementRule, "id">): Fighter {
   return {
     id: `${warband.id}-f${warband.nextSerial}`,
     name,
@@ -14,6 +15,7 @@ export function newFighter(warband: Warband, recruit: RecruitType, name: string)
     abilities: recruit.abilities,
     experience: 0,
     advances: 0,
+    grownBy,
     condition: READY,
     lastingInjuries: [],
   };

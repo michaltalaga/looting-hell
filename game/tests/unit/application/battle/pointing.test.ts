@@ -35,8 +35,8 @@ function areThings(pointings: readonly (BoardIntent | null)[], { finds = [cup("c
   });
 }
 
-const BLADE = weaponOf("blade", 1, 2, 3, 2, 4);
-const BOW: Weapon = { ...weaponOf("bow", 8, 1, 3, 2, 4), shoots: "arrow" };
+const BLADE = weaponOf("blade");
+const BOW: Weapon = { ...weaponOf("bow", { reach: 8 }), shoots: "arrow" };
 
 /** What a click on the enemy would do, for those of the band picked: `a` right beside them with a blade, `b` a few steps off and `c` across the board, each with the arms given. */
 function attacks(arms: Readonly<Record<string, readonly Weapon[]>>, picked: readonly string[], more: Partial<TacticalState> = {}) {

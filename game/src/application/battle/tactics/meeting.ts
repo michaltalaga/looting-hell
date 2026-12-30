@@ -7,6 +7,7 @@ import type { StrikeOdds } from "../../../domain/battle/ports/tacticalRules";
 import { bestStrike } from "../../../domain/battle/strikes";
 import type { FightCause, Place, TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
+import { freeEffort } from "../../../domain/battle/turnLeft";
 import { striking } from "./striking";
 import type { TacticalContext } from "./tacticalCommands";
 import type { TacticalStep } from "./turns";
@@ -42,8 +43,8 @@ function firstBlow(state: TacticalState, context: TacticalContext): FirstBlow | 
   for (const [hunterId, targetId] of Object.entries(state.hunts)) {
     const [attacker, target] = [findBattleFighter(state.battle, hunterId), findBattleFighter(state.battle, targetId)];
     if (!attacker || !target || attacker.route.length > 0 || attacker.blow || !isStanding(attacker) || !isStanding(target)) continue;
-    const odds = bestStrike(state, attacker, target, 0, context);
-    if (odds) return { attacker, target, odds };
+    const plan = bestStrike(state, attacker, target, freeEffort(state.battle, attacker, context), context);
+    if (plan) return { attacker, target, odds: plan.first };
   }
   return null;
 }
@@ -51,7 +52,7 @@ function firstBlow(state: TacticalState, context: TacticalContext): FirstBlow | 
 function struckFirst(state: TacticalState, { attacker, target, odds }: FirstBlow, context: TacticalContext): TacticalStep {
   const begun = met(state, { type: "attacked", by: attacker.id, whom: target.id }, [
     { type: "activated", fighterId: attacker.id, isFree: true },
-    { type: "swung", attackerId: attacker.id, defenderId: target.id, weaponId: odds.weapon.id },
+    { type: "swung", attackerId: attacker.id, defenderId: target.id, weaponId: odds.weapon.id, points: odds.points },
   ], context);
   return { ...begun, state: { ...begun.state, battle: replaceBattleFighter(begun.state.battle, striking(attacker, target, odds.weapon, state, context.playback)) } };
 }

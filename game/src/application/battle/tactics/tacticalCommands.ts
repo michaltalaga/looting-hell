@@ -14,9 +14,10 @@ import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalFact, Way } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { Activation, Deed, DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
-import { isInFight, stepsWalked } from "../../../domain/battle/tacticalState";
-import { bestStrike } from "../../../domain/battle/strikes";
+import { isInFight } from "../../../domain/battle/tacticalState";
+import { bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
 import { takesUp } from "../../../domain/battle/thingsLying";
+import { turnLeft } from "../../../domain/battle/turnLeft";
 import { walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { lettingGoOf } from "./lettingGo";
@@ -197,7 +198,7 @@ function walk(state: TacticalState, command: Extract<TacticalCommand, { type: "w
   if (!acting.ok) return refused(acting.refusal);
   const { fighter, activation } = acting;
   if (fighter.route.length > 0) return refused({ code: "stillMoving" });
-  const stepsLeft = context.allowance.stepsLeft(activation, context.tactics.steps(fighter, state.battle));
+  const { steps: stepsLeft } = turnLeft(state.battle, fighter, activation, context);
   const found = walksOf(state.battle, fighter, stepsLeft, context).find((each) => context.space.sameCell(each.to, command.to));
   if (!found) return refused({ code: "tooFar" });
   const { steps, route } = found;
@@ -215,9 +216,16 @@ function strike(state: TacticalState, command: Extract<TacticalCommand, { type: 
   if (!target) return refused({ code: "unknownFighter", fighterId: command.targetId });
   if (target.sideId === fighter.sideId) return refused({ code: "notAnEnemy", fighterId: target.id });
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: target.id });
-  const odds = bestStrike(state, fighter, target, stepsWalked(activation), context);
-  if (!odds) return refused(inBothHands(state.battle, fighter) ? { code: "handsFull", fighterId: fighter.id } : { code: "tooFar" });
-  return underWay(striking(fighter, target, odds.weapon, state, context.playback), state, { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: odds.weapon.id });
+  const plan = bestStrike(state, fighter, target, turnLeft(state.battle, fighter, activation, context).effort, context);
+  if (!plan) return refused(whyNoBlow(state, fighter, target, context));
+  const { weapon, points } = plan.first;
+  return underWay(striking(fighter, target, weapon, state, context.playback), state, { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: weapon.id, points });
+}
+
+/** Why there is no blow to be had at this enemy. */
+function whyNoBlow(state: TacticalState, fighter: BattleFighter, target: BattleFighter, context: TacticalContext): TacticalRefusal {
+  if (inBothHands(state.battle, fighter)) return { code: "handsFull", fighterId: fighter.id };
+  return { code: weaponsReaching(state, fighter, target, context).length > 0 ? "tooFewPoints" : "tooFar" };
 }
 
 /** The side's fighter acting is done for this round. */
@@ -287,6 +295,6 @@ function actingFighter(state: TacticalState, sideId: SideId, fighterId: string, 
   const { activation } = state;
   const fighter = findBattleFighter(state.battle, fighterId);
   if (!fighter || fighter.sideId !== sideId || activation?.fighterId !== fighter.id) return { ok: false, refusal: { code: "notActing", fighterId } };
-  const forbidden = context.allowance.forbids(deed, activation);
+  const forbidden = context.allowance.forbids(deed, activation, context.tactics.means(fighter, state.battle));
   return forbidden ? { ok: false, refusal: forbidden } : { ok: true, fighter, activation };
 }

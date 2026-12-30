@@ -99,8 +99,8 @@ function isYetToActThen({ id }: BattleFighter, { state, outlook = state, context
   return then !== undefined && turns.isYetToAct(outlook, then);
 }
 
-function statusOf(fighter: BattleFighter, standing: FighterStanding, { state: { battle }, sideId, walkLeft }: TacticalSnapshot): string {
-  if (standing === "acting" && fighter.sideId === sideId) return `${walkLeft} left`;
+function statusOf(fighter: BattleFighter, standing: FighterStanding, { state: { battle }, sideId, turnLeft }: TacticalSnapshot): string {
+  if (standing === "acting" && fighter.sideId === sideId) return turnLeft;
   const held = inBothHands(battle, fighter);
   if (held) return `Carries ${held.name}`;
   return battle.prize && hasPrize(battle, fighter) ? `Has ${battle.prize.name}` : STATUS[standing];

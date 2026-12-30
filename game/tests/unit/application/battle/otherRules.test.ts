@@ -49,7 +49,8 @@ const WHOLE_SIDES: TurnOrder = {
 /** Each walk is one of two things to do in a turn, as far as one goes in it, and so is each strike. */
 const TWO_ACTIONS: TurnAllowance = {
   forbids: (_, { did }) => (did.length < 2 ? null : { code: "nothingLeft" }),
-  stepsLeft: ({ did }, steps) => (did.length < 2 ? steps : 0),
+  stepsLeft: ({ did }, { steps }) => (did.length < 2 ? steps : 0),
+  effortLeft: ({ did }, { points }) => ({ points, blows: did.length < 2 ? 1 : 0 }),
   hasBegun: ({ did }) => did.length > 0,
 };
 
@@ -69,7 +70,7 @@ const INTO_THE_BOG: WalkStop = ({ walker }) => (cell) => cell.z > BOG && walker.
 
 /** Nobody shoots at whoever stands next to them, and whoever throws over a wall needs to see nobody. */
 class OtherReach extends StandardTacticalRules {
-  override reaching(weapons: readonly Weapon[], { attacker, defender, space }: Omit<StrikeSituation, "walked">): readonly Weapon[] {
+  override reaching(weapons: readonly Weapon[], { attacker, defender, space }: Omit<StrikeSituation, "weapon">): readonly Weapon[] {
     const distance = space.distance(attacker.at, defender.at);
     return weapons.filter((weapon) => (this.range(weapon) > 1 ? distance > 1 && distance <= this.range(weapon) : distance <= 1));
   }
@@ -82,7 +83,7 @@ function battleOnFootWalks(places: Parameters<typeof battleOnFoot>[0]) {
 }
 
 /** What the south's player is shown of a battle. */
-const shownTo = (state: TacticalState, context: TacticalContext) => tacticalModel({ state, context, sideId: "south", seen: new Set(), picked: new Set(), paused: false, busy: false, walkLeft: "4 steps", kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
+const shownTo = (state: TacticalState, context: TacticalContext) => tacticalModel({ state, context, sideId: "south", seen: new Set(), picked: new Set(), paused: false, busy: false, turnLeft: "4 of 4 action points", kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
 
 /** What was done in each turn of a fight, in order. */
 function turnsOf(heard: readonly TacticalSessionEvent[]): readonly string[] {
@@ -124,7 +125,7 @@ describe("a battle by other rules than the game's", () => {
     until(() => !session.busy);
     const orders = new OrdersAhead({ session, sideId: "south", seen: () => new Set() });
     // As far again as in a first walk, though they have come some way already.
-    const steps = session.context.tactics.steps(session.state.battle.fighters[0] as BattleFighter, session.state.battle);
+    const steps = session.context.tactics.means(session.state.battle.fighters[0] as BattleFighter, session.state.battle).steps;
     expect(Math.max(...(orders.moves?.walks ?? []).map((to) => session.context.space.distance(to, orders.acting?.at ?? to)))).toBe(steps);
     expect(walk(14).ok).toBe(true);
     expect(orders.moves).toBeNull();
@@ -169,7 +170,7 @@ describe("a battle by other rules than the game's", () => {
     const wall = obstacleOn({ x0: 0, z0: 14, x1: 24, z1: 14.6 });
     const reached = (z: number, rules: Partial<TacticalKnowledge>) => {
       const board = { ...FIELD, obstacles: z > 14 ? [wall] : [] };
-      const { session } = battleOnFoot({ a: { x: 10, z: 10 }, x1: { x: 10, z } }, { board }, { phase: "fighting", arms: { a: [weaponOf("bow", 12, 1, 3, 1, 2)] } }, rules);
+      const { session } = battleOnFoot({ a: { x: 10, z: 10 }, x1: { x: 10, z } }, { board }, { phase: "fighting", arms: { a: [weaponOf("bow", { reach: 12, damage: [1, 2] })] } }, rules);
       session.dispatch({ type: "activate", sideId: "south", fighterId: "a" });
       return session.dispatch({ type: "strike", sideId: "south", fighterId: "a", targetId: "x1" }).ok;
     };

@@ -99,7 +99,7 @@ describe("Looting Hell's content in the editor", () => {
 
   it("takes its stats from the ruleset, so another ruleset gets other fields and columns", async () => {
     const stats: StatDefinition[] = [{ id: "nerve", label: "Nerve", min: 0, max: 3 }];
-    const other = lootingHellContent({ stats, weaponStats: [], pricing: ruleset.pricing, injuries: [] }, { problems: () => [] }, fighters, []);
+    const other = lootingHellContent({ stats, weaponStats: [], armourStats: [], ordinary: { nerve: 1 }, pricing: ruleset.pricing, injuries: [] }, { problems: () => [] }, fighters, []);
     const workspace = new Workspace(other, new MemoryStore({}));
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).toContain("stats.nerve");
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).not.toContain("stats.move");
@@ -313,7 +313,7 @@ describe("Looting Hell's content in the editor", () => {
     const warbands = content.collections.find((collection) => collection.id === "warbands")!;
     expect(warbands.schema.blank([], "Friars")).toMatchObject({ id: "friars", name: "Friars" });
     expect(workspace.problems()).toEqual([]);
-    workspace.edit("equipment", "pike", ["weapon"], { range: 2, attacks: 2, strength: 3, damage: 1, critical: 3, noise: 20 });
+    workspace.edit("equipment", "pike", ["weapon"], { points: 4, damage: 12, mostDamage: 21, range: 2, noise: 20 });
     expect(workspace.problems()).toHaveLength(1);
     workspace.edit("equipment", "pike", ["held"], "halberd");
     expect(workspace.problems()).toEqual([]);
@@ -373,11 +373,11 @@ describe("Looting Hell's content in the editor", () => {
     const suggest = cost?.kind === "number" ? cost.suggest : undefined;
     if (!suggest) throw new Error("A fighter type's cost has no suggestion");
     const price = (fighterType: JsonObject) => suggest(fighterType, workspace.snapshot());
-    const rioter: JsonObject = { stats: { move: 4, toughness: 3, wounds: 9, size: 2 }, equipment: ["frying-pan"], abilities: [] };
-    expect(price({ ...rioter, stats: { move: 4, toughness: 4, wounds: 16, size: 2 } })).toBeGreaterThan(price(rioter));
+    const rioter: JsonObject = { stats: { points: 6, move: 2, fight: 4, shoot: 4, strength: 4, toughness: 4, wounds: 30 }, equipment: ["bread-knife"], abilities: [] };
+    expect(price({ ...rioter, stats: { ...rioter["stats"] as JsonObject, toughness: 6, wounds: 40 } })).toBeGreaterThan(price(rioter));
     expect(price({ ...rioter, equipment: ["sword"] })).toBeGreaterThan(price(rioter));
-    expect(price({ ...rioter, abilities: [{ id: "mob-rush" }] })).toBeGreaterThan(price(rioter));
-    expect(price({ ...rioter, equipment: ["frying-pan", "no-such-thing"], abilities: [{ id: "no-such-thing" }] })).toBe(price(rioter));
+    expect(price({ ...rioter, abilities: ["mob-rush", "riot"].map((id) => ({ id })) })).toBeGreaterThan(price(rioter));
+    expect(price({ ...rioter, equipment: ["bread-knife", "no-such-thing"], abilities: [{ id: "no-such-thing" }] })).toBe(price(rioter));
     const added = recruits.item.blank([], "Recruit");
     expect(added["cost"]).toBe(price(added));
     expect(added["cost"]).toBeGreaterThan(0);

@@ -68,9 +68,7 @@ describe("theme check", () => {
     expect(check(broken)).toEqual([
       'warband mad-megs-mob: unknown ability "flight"',
       'recruit mad-megs-mob/rioter: unknown stat "luck"',
-      'recruit mad-megs-mob/rioter: missing stat "toughness"',
-      'recruit mad-megs-mob/rioter: missing stat "wounds"',
-      'recruit mad-megs-mob/rioter: missing stat "size"',
+      ...["points", "fight", "shoot", "strength", "toughness", "wounds"].map((id) => `recruit mad-megs-mob/rioter: missing stat "${id}"`),
       'recruit mad-megs-mob/rioter: unknown equipment "bazooka"',
       'recruit mad-megs-mob/rioter: unknown ability "laser"',
       'warband mad-megs-mob: starting roster names unknown recruit "ghost"',
@@ -226,16 +224,23 @@ describe("theme check", () => {
 describe("theme check of weapons and ability costs", () => {
   const withGear = (equipment: Theme["equipment"]): Theme => ({ ...LOOTING_HELL, equipment: [...LOOTING_HELL.equipment, ...equipment] });
   const withAbility = (cost: unknown): Theme => ({ ...LOOTING_HELL, abilities: [...LOOTING_HELL.abilities, { id: "odd", name: "Odd", rule: "", cost } as Theme["abilities"][number]] });
-  const strong = { range: 1, attacks: 2, strength: 3, damage: 1, critical: 2, noise: 6 };
+  const strong = { points: 3, damage: 6, mostDamage: 24, range: 1.2, noise: 6 };
 
   it("takes gear that isn't a weapon, and a weapon with every number", () => {
     expect(check(withGear([{ id: "rope", name: "Rope" }, { id: "club", name: "Club", weapon: strong }]))).toEqual([]);
   });
 
   it("finds a weapon missing a number, or with one weapons don't have", () => {
-    const { critical: _critical, ...missing } = strong;
+    const { mostDamage: _mostDamage, ...missing } = strong;
     expect(check(withGear([{ id: "club", name: "Club", weapon: missing }]))).toHaveLength(1);
     expect(check(withGear([{ id: "club", name: "Club", weapon: { ...strong, luck: 1 } }]))).toHaveLength(1);
+  });
+
+  it("takes armour with every number, and finds one missing or with one armour doesn't have", () => {
+    const wearing = (armour: Record<string, number>) => check(withGear([{ id: "helmet", name: "Helmet", armour }]));
+    expect(wearing({ armour: 2, burden: 0 })).toEqual([]);
+    expect(wearing({ armour: 2 })).toHaveLength(1);
+    expect(wearing({ armour: 2, burden: 0, luck: 1 })).toHaveLength(1);
   });
 
   it("takes a weapon that shoots what there is to shoot, or nothing, and no other", () => {

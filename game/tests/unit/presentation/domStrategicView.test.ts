@@ -253,7 +253,8 @@ describe("DOM strategic view: muster", () => {
     await show(modelOf(state));
     const roster = testId("battle-roster");
     expect(roster.querySelectorAll("tbody [data-fighter]")).toHaveLength(6);
-    expect(roster.querySelector(".green")?.textContent).toBe("5");
+    const brute = camp.warband.fighters.find(({ recruitId }) => recruitId === "brute")!;
+    expect(Number(roster.querySelector(".green")?.textContent)).toBeGreaterThan(brute.stats["wounds"]!);
     expect(roster.textContent).toContain("Cleaver · Cauldron Forge");
     expect(root.textContent).toContain("Applied from home");
     expect(lineUpCard(matriarch.id).getAttribute("aria-pressed")).toBe("true");

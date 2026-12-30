@@ -9,7 +9,7 @@ import type { Activation, TacticalState } from "../../../../src/domain/battle/ta
 import { stepsWalked } from "../../../../src/domain/battle/tacticalState";
 import { SimpleEventBus } from "../../../../src/infrastructure/events/simpleEventBus";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
-import { battleOf, fighterOf, tacticalContext, tacticalOf, STRUCK, walkedBy } from "../../support/battleFixtures";
+import { battleOf, fighterOf, tacticalContext, tacticalOf, struckFor, walkedBy } from "../../support/battleFixtures";
 import { housed } from "../../support/houses";
 
 const FRAME = 0.05;
@@ -166,7 +166,7 @@ describe("doors in a fight", () => {
   });
 
   it("aren't touched by one who has struck, or while nobody acts", () => {
-    expect(battle({ a: AT_DOOR }, { ...acting("a"), activation: { fighterId: "a", did: [STRUCK] } }).refusal(useDoor(doors.east))).toBe("alreadyStruck");
+    expect(battle({ a: AT_DOOR }, { ...acting("a"), activation: { fighterId: "a", did: [struckFor(4)] } }).refusal(useDoor(doors.east))).toBe("nothingLeft");
     expect(battle({ a: AT_DOOR }, { ...acting("a"), activation: null }).refusal(useDoor(doors.east))).toBe("notActing");
   });
 });

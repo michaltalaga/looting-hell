@@ -45,10 +45,13 @@
       "name": "Matriarch",
       "cost": 125,
       "stats": {
-        "move": 6,
-        "toughness": 4,
-        "wounds": 22,
-        "size": 2
+        "points": 6,
+        "move": 2,
+        "fight": 6,
+        "shoot": 3,
+        "strength": 5,
+        "toughness": 5,
+        "wounds": 60
       },
       "equipment": [
         "frying-pan",
@@ -156,10 +159,13 @@
       "name": "Rioter",
       "cost": 65,
       "stats": {
-        "move": 6,
-        "toughness": 3,
-        "wounds": 9,
-        "size": 2
+        "points": 6,
+        "move": 2,
+        "fight": 4,
+        "shoot": 3,
+        "strength": 4,
+        "toughness": 4,
+        "wounds": 27
       },
       "equipment": [
         "frying-pan"
@@ -262,10 +268,13 @@
       "name": "Looter",
       "cost": 60,
       "stats": {
-        "move": 7,
+        "points": 6,
+        "move": 2.5,
+        "fight": 3,
+        "shoot": 3,
+        "strength": 3,
         "toughness": 3,
-        "wounds": 8,
-        "size": 2
+        "wounds": 24
       },
       "equipment": [
         "knife",
@@ -369,10 +378,13 @@
       "name": "Hag",
       "cost": 65,
       "stats": {
-        "move": 6,
-        "toughness": 3,
-        "wounds": 9,
-        "size": 2
+        "points": 6,
+        "move": 2,
+        "fight": 4,
+        "shoot": 3,
+        "strength": 3,
+        "toughness": 4,
+        "wounds": 27
       },
       "equipment": [
         "ladle"
@@ -478,10 +490,13 @@
       "name": "Ringer",
       "cost": 55,
       "stats": {
-        "move": 6,
-        "toughness": 3,
-        "wounds": 9,
-        "size": 2
+        "points": 6,
+        "move": 2,
+        "fight": 3,
+        "shoot": 3,
+        "strength": 4,
+        "toughness": 4,
+        "wounds": 27
       },
       "equipment": [
         "handbell"
@@ -581,10 +596,13 @@
       "name": "Brute",
       "cost": 100,
       "stats": {
-        "move": 6,
-        "toughness": 4,
-        "wounds": 16,
-        "size": 3
+        "points": 6,
+        "move": 2,
+        "fight": 5,
+        "shoot": 2,
+        "strength": 6,
+        "toughness": 5,
+        "wounds": 48
       },
       "equipment": [
         "mallet",
@@ -685,10 +703,13 @@
       "name": "Arquebusier",
       "cost": 75,
       "stats": {
-        "move": 6,
-        "toughness": 3,
-        "wounds": 9,
-        "size": 2
+        "points": 6,
+        "move": 2,
+        "fight": 3,
+        "shoot": 6,
+        "strength": 4,
+        "toughness": 4,
+        "wounds": 27
       },
       "equipment": [
         "arquebus"
@@ -765,10 +786,13 @@
       "name": "Archer",
       "cost": 65,
       "stats": {
-        "move": 7,
+        "points": 6,
+        "move": 2,
+        "fight": 4,
+        "shoot": 7,
+        "strength": 3,
         "toughness": 3,
-        "wounds": 8,
-        "size": 2
+        "wounds": 24
       },
       "equipment": [
         "bow"
@@ -845,10 +869,13 @@
       "name": "Crossbower",
       "cost": 75,
       "stats": {
-        "move": 6,
-        "toughness": 3,
-        "wounds": 10,
-        "size": 2
+        "points": 6,
+        "move": 2,
+        "fight": 4,
+        "shoot": 6,
+        "strength": 4,
+        "toughness": 4,
+        "wounds": 30
       },
       "equipment": [
         "crossbow",

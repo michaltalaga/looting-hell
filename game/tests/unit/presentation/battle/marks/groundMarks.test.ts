@@ -8,7 +8,7 @@ import { GROUND_IN_VIEW } from "../../../../../src/presentation/battle/storeysIn
 const HERE = { x: 5, z: 5 };
 const THERE = { x: 8, z: 5 };
 const BEYOND = { x: 12, z: 5 };
-const going = (beyond: readonly { x: number; z: number }[] = []) => ({ to: THERE, route: [THERE], beyond });
+const going = (beyond: readonly { x: number; z: number }[] = []) => ({ to: THERE, route: [THERE], beyond, cost: "1 point" });
 
 /** The names of what is marked. */
 const marked = (lit: Partial<BoardHighlights>) => GROUND_MARKS.filter(({ of, shape }) => shape(of({ ...NOTHING_LIT, ...lit }), GROUND_IN_VIEW, { ...NOTHING_LIT, ...lit }).indices.length > 0).map(({ name }) => name);

@@ -4,6 +4,7 @@ import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { findBattleFighter } from "../../../src/domain/battle/battleState";
 import type { Board } from "../../../src/domain/battle/board";
 import type { Point } from "../../../src/domain/battle/point";
+import type { TacticalKnowledge } from "../../../src/domain/battle/ports/tacticalRules";
 import type { TacticalSessionEvent } from "../../../src/domain/battle/tacticalEvents";
 import { SimpleEventBus } from "../../../src/infrastructure/events/simpleEventBus";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
@@ -26,20 +27,22 @@ export interface FieldMore {
   readonly watches?: readonly (readonly string[])[];
   readonly range?: number;
   readonly noise?: number;
+  /** What of the game's rules is otherwise. */
+  readonly rules?: Partial<TacticalKnowledge>;
   readonly rounds?: Readonly<Record<string, readonly (readonly [number, number])[]>>;
 }
 
 /** Those of the south walking about freely on a board, and those of the north who keep watch, each group's ids given. */
-export function field(own: readonly (readonly [string, number, number])[], guards: readonly (readonly [string, number, number, Point?])[], { board = boardOf(), watches = [guards.map(([id]) => id)], range = 1, noise, rounds = {} }: FieldMore = {}) {
+export function field(own: readonly (readonly [string, number, number])[], guards: readonly (readonly [string, number, number, Point?])[], { board = boardOf(), watches = [guards.map(([id]) => id)], range = 1, noise, rules = {}, rounds = {} }: FieldMore = {}) {
   const random = new SeededRandom(4);
-  const context = { ...tacticalContext(random, board), random };
+  const context = { ...tacticalContext(random, board), ...rules, random };
   const cell = (x: number, z: number) => context.space.cellAt({ x, z }) as Point;
   const fighters = [
     ...own.map(([id, x, z]) => fighterOf(id, "south", { at: cell(x, z), facing: NORTH, ...STURDY })),
     ...guards.map(([id, x, z, facing = SOUTH]) => fighterOf(id, "north", { at: cell(x, z), facing, ...STURDY })),
   ];
   const patrols = watches.flatMap((who) => (rounds[who[0] ?? ""] ? [{ who, stops: rounds[who[0] ?? ""]!.map(([x, z]) => cell(x, z)) }] : []));
-  const arms = Object.fromEntries(own.map(([id]) => [id, [weaponOf("Cleaver", range, 3, 4, 2, 4, noise)]]));
+  const arms = Object.fromEntries(own.map(([id]) => [id, [weaponOf("Cleaver", { reach: range, noise })]]));
   const state = tacticalOf(fighters, { battle: { ...tacticalOf(fighters).battle, board }, phase: "walking", round: 0, watches, patrols, unaware: guards.map(([id]) => id), arms });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const heard: TacticalSessionEvent[] = [];

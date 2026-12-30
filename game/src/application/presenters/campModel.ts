@@ -153,7 +153,7 @@ function hireableRecruits(state: CampaignState, context: CampaignContext): reado
 
 function hireModel(recruit: RecruitType, state: CampaignState, context: CampaignContext): HireModel {
   const price = money(hireCost(context, state, recruit), context);
-  const newcomer = newFighter(state.warband, recruit, recruit.name);
+  const newcomer = newFighter(state.warband, recruit, recruit.name, context.ruleset.advancement);
   const action = commandAction(`Hire · ${price}`, { type: "hire", recruitId: recruit.id }, state, context);
   return {
     id: recruit.id,

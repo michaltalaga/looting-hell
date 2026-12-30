@@ -1,34 +1,37 @@
 import type { EquipmentDefinition } from "../../domain/model/equipment";
 import type { RecruitType, WarbandType } from "../../domain/model/warband";
 
+/** What the figures have alike: how much they do in a turn, and what no figure here is told apart by. */
+const ORDINARY = { points: 6, shoot: 2, toughness: 4 };
+
 /** The figures dressed from the wardrobe's pieces, by their ids in the content: Mad Meg's band, then the men, then the dead. */
 const DRESSED: readonly RecruitType[] = [
-  recruit("matriarch", "Matriarch", [6, 4, 18, 2], ["frying-pan", "cleaver"]),
-  recruit("rioter", "Rioter", [6, 3, 10, 2], ["frying-pan"]),
-  recruit("looter", "Looter", [7, 3, 10, 2], ["knife"]),
-  recruit("hag", "Hag", [6, 3, 8, 2], ["ladle"]),
-  recruit("ringer", "Ringer", [6, 3, 10, 2], ["handbell"]),
-  recruit("brute", "Brute", [6, 4, 16, 2], ["mallet", "cleaver"]),
-  recruit("pig-butcher", "Pig butcher", [6, 5, 18, 2], ["cleaver", "knife"]),
-  recruit("goat-preacher", "Goat preacher", [6, 4, 14, 2], ["handbell"]),
-  recruit("hooded-skull", "Hooded skull", [6, 4, 12, 2], ["ladle"]),
-  recruit("masked-brute", "Masked brute", [6, 5, 20, 2], ["mallet"]),
-  recruit("nailed-skeleton", "Nailed skeleton", [6, 4, 12, 2], ["notched-sword"]),
-  recruit("skeleton", "Skeleton", [6, 3, 10, 2], ["notched-sword"]),
+  recruit("matriarch", "Matriarch", [2, 6, 5, 60], ["frying-pan", "cleaver"]),
+  recruit("rioter", "Rioter", [2, 4, 4, 30], ["frying-pan"]),
+  recruit("looter", "Looter", [2.5, 3, 3, 30], ["knife"]),
+  recruit("hag", "Hag", [2, 4, 3, 24], ["ladle"]),
+  recruit("ringer", "Ringer", [2, 3, 4, 30], ["handbell"]),
+  recruit("brute", "Brute", [2, 5, 6, 48], ["mallet", "cleaver"]),
+  recruit("pig-butcher", "Pig butcher", [2, 5, 6, 54], ["cleaver", "knife"]),
+  recruit("goat-preacher", "Goat preacher", [2, 4, 4, 42], ["handbell"]),
+  recruit("hooded-skull", "Hooded skull", [2, 4, 4, 36], ["ladle"]),
+  recruit("masked-brute", "Masked brute", [2, 5, 6, 60], ["mallet"]),
+  recruit("nailed-skeleton", "Nailed skeleton", [2, 4, 4, 36], ["notched-sword"]),
+  recruit("skeleton", "Skeleton", [2, 4, 4, 30], ["notched-sword"]),
 ];
 
 /** Hell's own, sculpted in code twice: for ordinary 3D and for pixel art. */
 const CREATURES: readonly RecruitType[] = [
-  recruit("flayer", "Flayer demon", [7, 5, 26, 3], ["flaying-blade"]),
-  recruit("hellhound", "Hellhound", [8, 4, 14, 2], ["jaws"]),
+  recruit("flayer", "Flayer demon", [2.5, 6, 6, 78], ["flaying-blade"]),
+  recruit("hellhound", "Hellhound", [3, 4, 4, 42], ["jaws"]),
 ];
 
 /** Whole figures sculpted by script, each a model of its own. */
 const WHOLE: readonly RecruitType[] = [
-  recruit("peasant-woman", "Peasant woman", [6, 3, 12, 2], ["frying-pan"]),
-  recruit("three-armed-man", "Three-armed man", [6, 4, 16, 2], ["sword", "knife"]),
-  recruit("worm", "Worm", [4, 5, 26, 4], ["maw"]),
-  recruit("dog", "Dog", [8, 3, 8, 1], ["jaws"]),
+  recruit("peasant-woman", "Peasant woman", [2, 3, 4, 36], ["frying-pan"]),
+  recruit("three-armed-man", "Three-armed man", [2, 5, 5, 48], ["sword", "knife"]),
+  recruit("worm", "Worm", [1.5, 4, 7, 78], ["maw"]),
+  recruit("dog", "Dog", [3, 3, 3, 24], ["jaws"]),
 ];
 
 /**
@@ -39,16 +42,16 @@ const RECRUITS: readonly RecruitType[] = [...DRESSED, ...CREATURES, ...WHOLE];
 
 /** What the figures strike with that the game has no weapon for. */
 export const TRIAL_WEAPONS: readonly EquipmentDefinition[] = [
-  { id: "jaws", name: "Jaws", sound: "bite", weapon: { range: 1, attacks: 3, strength: 3, damage: 2, critical: 4, noise: 16 } },
-  { id: "notched-sword", name: "Notched sword", sound: "blade", weapon: { range: 1, attacks: 3, strength: 4, damage: 2, critical: 4, noise: 22 } },
-  { id: "flaying-blade", name: "Flaying blade", sound: "great-blade", weapon: { range: 1, attacks: 3, strength: 5, damage: 3, critical: 6, noise: 26 } },
-  { id: "maw", name: "Maw", sound: "bite", weapon: { range: 2, attacks: 2, strength: 5, damage: 4, critical: 8, noise: 26 } },
+  { id: "jaws", name: "Jaws", sound: "bite", weapon: { points: 2, damage: 6, mostDamage: 11, range: 1.2, noise: 19 } },
+  { id: "notched-sword", name: "Notched sword", sound: "blade", weapon: { points: 3, damage: 9, mostDamage: 17, range: 1.2, noise: 26 } },
+  { id: "flaying-blade", name: "Flaying blade", sound: "great-blade", weapon: { points: 4, damage: 16, mostDamage: 28, range: 1.2, noise: 31 } },
+  { id: "maw", name: "Maw", sound: "bite", weapon: { points: 4, damage: 14, mostDamage: 26, range: 2.4, noise: 31 } },
 ];
 
 export const TRIAL_BANDS: readonly WarbandType[] = [band("trial-band", "The trial band"), band("trial-rivals", "Their rivals")];
 
-function recruit(id: string, name: string, [move, toughness, wounds, size]: readonly [number, number, number, number], equipment: readonly string[]): RecruitType {
-  return { id, name, cost: 0, stats: { move, toughness, wounds, size }, equipment, abilities: [], hireable: false, figure: id };
+function recruit(id: string, name: string, [move, fight, strength, wounds]: readonly [move: number, fight: number, strength: number, wounds: number], equipment: readonly string[]): RecruitType {
+  return { id, name, cost: 0, stats: { ...ORDINARY, move, fight, strength, wounds }, equipment, abilities: [], hireable: false, figure: id };
 }
 
 /** A band of every figure, each fighter called by its kind. */

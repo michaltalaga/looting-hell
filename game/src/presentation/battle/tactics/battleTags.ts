@@ -1,6 +1,6 @@
 import type { BattlePicture, FighterShown } from "../../../application/view/battle/battlePicture";
 import { isStanding } from "../../../application/view/battle/battlePicture";
-import type { PointedAt } from "../../../application/view/battle/battleToShow";
+import type { AimShown, PointedAt } from "../../../application/view/battle/battleToShow";
 import type { Point } from "../../../domain/battle/point";
 import { woundMeter } from "../../ui/parts/woundMeter";
 import type { PieceOf } from "../../ui/piece";
@@ -23,27 +23,35 @@ export function battleTags({ fighters, lookedAt, active }: BattlePicture, { aims
   const floorsUp = ({ at }: FighterShown) => storeys.floorsUp(at);
   return {
     fighters: fighters.filter((fighter) => isMeant(fighter) || (isStanding(fighter) && floorsUp(fighter) !== 0)),
-    shown: (fighter) => `${fighter.name} ${isMeant(fighter) ? `${fighter.woundsLeft}/${fighter.wounds}` : ""} ${aimAt(fighter)?.chance ?? ""} ${floorsUp(fighter)}`,
+    shown: (fighter) => `${fighter.name} ${isMeant(fighter) ? `${fighter.woundsLeft}/${fighter.wounds}` : ""} ${aimAt(fighter)?.chance ?? ""} ${aimAt(fighter)?.cost ?? ""} ${floorsUp(fighter)}`,
     label: (fighter) => {
       const aim = aimAt(fighter);
       const arrow = arrowTo(fighter.at, storeys);
       if (!isMeant(fighter)) return [...arrow, fighter.name];
-      return [...arrow, `${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), aim && line({ name: "tag-odds", marks: { testid: "hit-chance" }, tip: aim.details }, aim.chance)];
+      return [...arrow, `${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? oddsOf(aim) : [])];
     },
     active: ({ id, side }) => (active.has(id) ? SIDE_LIGHTS[side] : null),
   };
 }
 
+/** The chance to hit somebody, and what it costs to try. */
+const oddsOf = ({ chance, cost, details }: AimShown): readonly PieceOf<"part">[] => [
+  line({ name: "tag-odds", marks: { testid: "hit-chance" }, tip: details }, chance),
+  ...(cost === null ? [] : [line({ name: "tag-cost", marks: { testid: "blow-cost" }, tip: details }, cost)]),
+];
+
 /**
  * What is said over spots of the board, with an arrow where that is on another floor: over where the player's fighters are
  * to go next its name, which points there from afar; over anything else to be taken only what it is worth, and its name once
- * the player points at it, as a room may be full of such things.
+ * the player points at it, as a room may be full of such things; and over where a click would send the one acting, what the way costs.
  */
-export function battleSigns({ signs }: BattlePicture, { findId }: PointedAt, storeys: StoreysInView): readonly PlacedSign[] {
-  return signs.map(({ id, at, name, worth }) => {
+export function battleSigns({ signs }: BattlePicture, { findId, fighter, highlights: { way } }: PointedAt, storeys: StoreysInView): readonly PlacedSign[] {
+  const costs: readonly PlacedSign[] = way && !fighter ? [{ id: "way-cost", at: way.to, kind: "cost-sign", pointsThere: false, shown: way.cost, label: () => [way.cost] }] : [];
+  const named = signs.map(({ id, at, name, worth }) => {
     const words = worth === undefined ? name : `${findId === id ? `${name} ` : ""}${worth}`;
     return { id, at, kind: worth === undefined ? "goal-sign" : "find-sign", pointsThere: worth === undefined, shown: `${words} ${storeys.floorsUp(at)}`, label: () => [...arrowTo(at, storeys), words] };
   });
+  return [...costs, ...named];
 }
 
 /** Which way another floor lies, as an arrow; nothing for what is on the floor in view. */

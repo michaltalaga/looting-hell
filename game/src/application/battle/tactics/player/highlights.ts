@@ -2,6 +2,7 @@ import type { BattleFighter, SideId } from "../../../../domain/battle/battleStat
 import { findBattleFighter } from "../../../../domain/battle/battleState";
 import { bestStrike } from "../../../../domain/battle/strikes";
 import { fightersOf } from "../../../../domain/battle/tacticalState";
+import { freeEffort } from "../../../../domain/battle/turnLeft";
 import type { GroundCells, ReachedCells } from "../../../view/battle/boardHighlights";
 import { NOT_REACHED, NOTHING_LIT } from "../../../view/battle/boardHighlights";
 import type { Aim } from "../fighterMoves";
@@ -64,8 +65,9 @@ export class Highlights {
     const { command } = this.pointing;
     if (command?.type !== "attack") return [];
     const target = findBattleFighter(state.battle, command.targetId);
-    const [odds] = (target ? this.pickedAndStill : []).flatMap((fighter) => bestStrike(state, fighter, target as BattleFighter, 0, context) ?? []);
-    return aimsAt(command.targetId, odds, context);
+    const [plan] = (target ? this.pickedAndStill : []).flatMap((fighter) => bestStrike(state, fighter, target as BattleFighter, freeEffort(state.battle, fighter, context), context) ?? []);
+    // The blow struck before anybody knows of them costs nothing of a turn.
+    return aimsAt(command.targetId, plan, context).map((aim) => ({ ...aim, points: 0 }));
   }
 
   /** Those picked who are on no way anywhere. */

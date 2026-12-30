@@ -750,7 +750,7 @@ describe("the battle's screen", () => {
     expect(lit()).toBe(walks.length + 1);
   });
 
-  it("tags an enemy the fighter acting may strike with the chance each attack hits, and says what the strike did, and beside them what it came to", () => {
+  it("tags an enemy the fighter acting may strike with the chance to hit, says more to whoever points at it, and says what the strike did, and beside them what it came to", () => {
     begin(tactics.battle);
     const battle = tactics.battle;
     const first = battle.state.battle.fighters.find((fighter) => fighter.sideId === "south") as BattleFighter;
@@ -762,7 +762,7 @@ describe("the battle's screen", () => {
     screen.frame(0.016);
     const odds = root.querySelector('[data-testid="hit-chance"]');
     expect(odds?.textContent).toMatch(/^\d+%$/);
-    expect(odds?.getAttribute("aria-description")).toContain("attacks");
+    expect(odds?.getAttribute("aria-description")).toMatch(/\d+ to \d+ damage/u);
     const mark = () => root.querySelector('[data-testid="blow-mark"]');
     // What the enemy's own blow came to may still be shown.
     for (let frame = 0; frame < 30 && mark(); frame += 1) screen.frame(0.1);
@@ -777,7 +777,7 @@ describe("the battle's screen", () => {
     // It lies over fighters' names, or the striker's could hide it.
     expect(root.querySelector(".view-overlay")!.compareDocumentPosition(mark()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const wounds = told.mock.calls.flatMap(([event]) => (event.type === "blowLanded" ? [event.wounds] : []))[0] as number;
-    expect(mark()?.getAttribute("aria-label")).toMatch(wounds > 0 ? new RegExp(`^${wounds} wounds?$`, "u") : /miss/iu);
+    expect(mark()?.getAttribute("aria-label")).toMatch(wounds > 0 ? new RegExp(`^${wounds} damage$`, "u") : /miss/iu);
     // The board hears of it too, to show it; once the screen is closed, it no longer does.
     expect(told).toHaveBeenCalledWith(expect.objectContaining({ type: "blowLanded", attackerId: first.id, defenderId: enemy.id }));
     told.mockClear();
@@ -924,7 +924,7 @@ describe("the battle's screen", () => {
     expect(Math.hypot(aim.x - ahead.x, aim.z - ahead.z)).toBeLessThan(Math.hypot(start.aim.x - ahead.x, start.aim.z - ahead.z));
   });
 
-  /** Has one fighter of each side left, beside each other: this side's a wound from falling, the other's striking too often to miss. Tells where the weak one stands. */
+  /** Has one fighter of each side left, beside each other: this side's a wound from falling, the other's a hand that hardly ever misses. Tells where the weak one stands. */
   const nearlyBeaten = (sideId: string): Point => {
     const { battle } = tactics;
     const space = grid();
@@ -933,10 +933,9 @@ describe("the battle's screen", () => {
     const [first] = fighters.filter((fighter) => fighter.sideId === "south") as [BattleFighter];
     const [last] = fighters.filter((fighter) => fighter.sideId === "north") as [BattleFighter];
     const beside = space.neighbours(first.at).find((cell) => !fighters.some((one) => space.sameCell(one.at, cell))) as Point;
-    const left = (one: BattleFighter): BattleFighter => ({ ...one, at: one.id === last.id ? beside : one.at, woundsLeft: one.sideId === sideId ? 1 : one.wounds });
+    const left = (one: BattleFighter): BattleFighter => ({ ...one, at: one.id === last.id ? beside : one.at, woundsLeft: one.sideId === sideId ? 1 : one.wounds, stats: one.sideId === sideId ? one.stats : { ...one.stats, fight: 20 } });
     const nearlyOver = (one: BattleFighter): BattleFighter => (one.id === first.id || one.id === last.id ? left(one) : { ...one, woundsLeft: 0, activity: "down" });
-    const arms = { ...session.state.arms, [sideId === "south" ? last.id : first.id]: (session.state.arms[first.id] ?? []).map((weapon) => ({ ...weapon, stats: { ...weapon.stats, attacks: 50 } })) };
-    session["current"] = { ...session.state, arms, unaware: [], spent: [], battle: { ...session.state.battle, fighters: fighters.map(nearlyOver) } };
+    session["current"] = { ...session.state, unaware: [], spent: [], battle: { ...session.state.battle, fighters: fighters.map(nearlyOver) } };
     battle.handle({ type: "chooseFighter", fighterId: first.id });
     battle.handle(sideId === "north" ? { type: "pointAtFighter", fighterId: last.id } : { type: "endActivation" });
     return sideId === "north" ? beside : first.at;

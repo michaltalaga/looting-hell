@@ -34,10 +34,10 @@ describe("setting a fighter's statuses", () => {
   it("marks them for good, at the cost of the number the wound takes from, which comes back with the mark gone", () => {
     const scarred = set(camp, ["lost-eye", "smashed-leg"]);
     expect(neel(scarred).lastingInjuries).toEqual(expect.arrayContaining(["lost-eye", "smashed-leg"]));
-    expect(neel(scarred).stats).toEqual({ ...stats, toughness: stats["toughness"]! - 1, move: stats["move"]! - 1 });
+    expect(neel(scarred).stats).toEqual({ ...stats, shoot: stats["shoot"]! - 1, move: stats["move"]! - 0.5 });
     const legOnly = set(scarred, ["smashed-leg"]);
     expect(neel(legOnly).lastingInjuries).toEqual(["smashed-leg"]);
-    expect(neel(legOnly).stats).toEqual({ ...stats, move: stats["move"]! - 1 });
+    expect(neel(legOnly).stats).toEqual({ ...stats, move: stats["move"]! - 0.5 });
   });
 
   it("changes nothing they have already, and takes away a mark they have twice", () => {

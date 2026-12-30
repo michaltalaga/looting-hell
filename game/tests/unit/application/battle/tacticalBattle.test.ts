@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { lengthTold } from "../../../../src/application/battle/tactics/lengths";
 import { setUpTactics } from "../../../../src/application/battle/tactics/setUpTactics";
 import { FIGHT_OPENS_AFTER } from "../../../../src/application/battle/tactics/computersTurns";
 import type { TacticalBattle } from "../../../../src/application/battle/tactics/tacticalBattle";
@@ -23,7 +22,7 @@ import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { GUARDED_GROUND } from "../../../../src/rules/battle/tactics/guardedGround";
 import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
-import { battleOf, boardOf, fighterOf, GOALS, tacticalContext, tacticalOf, walkedBy, weaponOf } from "../../support/battleFixtures";
+import { AVERAGE, battleOf, boardOf, fighterOf, GOALS, tacticalContext, tacticalOf, walkedBy, weaponOf } from "../../support/battleFixtures";
 import { begin, FRAME, meet, NOBODY_IN_SIGHT, openedBattle, playOn, settle, unbeatableBand, wholeBand } from "../../support/playedBattle";
 
 /** A frame as slow as a screen drawn on the CPU makes, in seconds. */
@@ -470,21 +469,21 @@ describe("a field with nobody of the enemy left", () => {
 
 describe("a turn-based battle from the muster", () => {
   it("lets the player's fighter walk where they click, what is lit showing where it may", () => {
-    const { battle, view, space } = open();
+    const { battle, view } = open();
     begin(battle);
     expect(view.last.turn).toBe("Your turn");
     const walker = mine(battle).find((one) => {
       battle.handle({ type: "chooseFighter", fighterId: one.id });
       return battle.highlights.walks.length > 3;
     }) as BattleFighter;
-    expect(view.last.fighters.find((card) => card.id === walker.id)?.status).toBe(`${lengthTold(walker.stats["move"] as number, space)} left`);
+    expect(view.last.fighters.find((card) => card.id === walker.id)?.status).toBe(`${walker.stats["points"]} of ${walker.stats["points"]} action points`);
     const walks = battle.highlights.walks;
     expect(battle.highlights.acting).toEqual(walker.at);
     const to = walks.at(-1) as Point;
     battle.handle({ type: "pointAtCell", at: to });
     expect(battle.highlights.walks).toHaveLength(0);
     expect(view.last.turn).not.toBe("Your turn");
-    settle(battle, 5);
+    settle(battle, 10);
     expect(mine(battle).find((one) => one.id === walker.id)?.at).toEqual(to);
   });
 
@@ -608,7 +607,9 @@ describe("a turn-based battle from the muster", () => {
     expect(battle.shown.fighters.find((one) => one.id === enemy.id)?.activity).toBe("striking");
     expect(battle["told"].news).not.toMatchObject({ attackerId: enemy.id });
     expect(view.last.turn).toBe("Watch them move");
-    battle.frame(SLOW_FRAME);
+    // They strike for as long as they have the points for it.
+    const mostFrames = 10;
+    for (let frames = 0; frames < mostFrames && battle.state.sideToAct === "north"; frames += 1) battle.frame(SLOW_FRAME);
     expect(battle["told"].news).toMatchObject({ type: "strikeRolled", attackerId: enemy.id });
     expect(session.busy).toBe(false);
     expect(battle.state.sideToAct).toBe("south");
@@ -647,13 +648,12 @@ describe("a turn-based battle from the muster", () => {
     }
     const told = view.last.newsLine;
     battle.handle({ type: "pointAtCell", at: next });
-    expect(battle.highlights.targets).toHaveLength(0);
-    expect(battle.highlights.aims).toHaveLength(0);
     // What the strike did is told once its blow lands.
     expect(view.last.newsLine).toBe(told);
     settle(battle, 1);
-    expect(battle.state.spent).toContain(first.id);
     expect(view.last.newsLine).toContain(aim?.odds.weapon.name);
+    const points = first.stats["points"] ?? 0;
+    expect(view.last.fighters.find(({ id }) => id === first.id)?.status).toBe(`${points - (aim?.odds.points ?? 0)} of ${points} action points`);
   });
 
   it("ends when the player retreats, and hands the camp a report once they leave the field", () => {
@@ -762,7 +762,7 @@ describe("setting a turn-based battle up", () => {
   const board = boardOf();
   const space = new HexSpace(board);
   const side = (id: string) => ({ id, name: id, warbandTypeId: "mob" });
-  const band = (prefix: string, count: number) => Array.from({ length: count }, (_, index) => ({ id: `${prefix}${index}`, name: `${prefix}${index}`, recruitId: "rioter", stats: { move: 4, wounds: 2 }, weapons: [weaponOf(`${prefix}-club`, 1, 2, 3, 1, 3)] }));
+  const band = (prefix: string, count: number) => Array.from({ length: count }, (_, index) => ({ id: `${prefix}${index}`, name: `${prefix}${index}`, recruitId: "rioter", stats: { ...AVERAGE, wounds: 2 }, weapons: [weaponOf(`${prefix}-club`, { damage: [1, 3] })] }));
 
   const setUp = (plan = GUARDED_GROUND) => setUpTactics({ board, space, plan, tactics: new StandardTacticalRules(), random: new SeededRandom(2), intruders: { side: side("south"), fighters: band("a", 3) }, guards: { side: side("north"), fighters: band("x", 5) } });
 
@@ -802,7 +802,8 @@ describe("the turn-based battle's words", () => {
       { code: "notActing", fighterId: "a" },
       { code: "alreadyBegun", fighterId: "a" },
       { code: "tooFar" },
-      { code: "alreadyStruck" },
+      { code: "tooFewPoints" },
+      { code: "nothingLeft" },
     ];
     const sentences = refusals.map(describeTacticalRefusal);
     expect(new Set(sentences).size).toBe(refusals.length);
@@ -810,7 +811,7 @@ describe("the turn-based battle's words", () => {
 
   it("names the victor, and how many enemies are in sight", () => {
     const won = tacticalOf([fighterOf("a", "south")], { phase: "over", battle: battleOf([fighterOf("a", "south")], { winner: "south" }) });
-    const snapshot = { state: won, sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, walkLeft: "1 step", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null };
+    const snapshot = { state: won, sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, turnLeft: "1 of 4 action points", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null };
     const model = tacticalModel(snapshot);
     expect(model.banner?.title).toBe("Victory");
     expect(model.banner?.won).toBe(true);
@@ -821,13 +822,13 @@ describe("the turn-based battle's words", () => {
     const fighting = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north")], { activation: { fighterId: "a", did: [walkedBy(3)] } });
     const seeing = tacticalModel({ ...snapshot, state: fighting, seen: new Set(["x"]) });
     expect(seeing.enemiesLabel).toBe("1 enemy in sight");
-    expect(seeing.fighters[0]?.status).toBe("1 step left");
+    expect(seeing.fighters[0]?.status).toBe(snapshot.turnLeft);
     expect(tacticalModel({ ...snapshot, state: fighting, busy: true }).turn).toBe("Watch them move");
     expect(tacticalModel({ ...snapshot, state: { ...fighting, sideToAct: "north" } }).turn).toBe("The enemy's turn");
     const walking = { ...snapshot, state: tacticalOf([fighterOf("a", "south"), fighterOf("x", "north")], { phase: "walking" }) };
     expect(tacticalModel(walking).hint).toContain("pick them");
     expect(tacticalModel({ ...walking, picked: new Set(["a"]) }).hint).toContain("where they are to go");
-    const arms = { a: [{ ...weaponOf("Bow", 14, 1, 3, 4, 5), shoots: "arrow" as const }] };
+    const arms = { a: [{ ...weaponOf("Bow", { reach: 14, damage: [4, 5] }), shoots: "arrow" as const }] };
     const sighting = { ...walking, picked: new Set(["a"]), seen: new Set(["x"]) };
     expect(tacticalModel(sighting).hint).toContain("they would notice you");
     expect([sighting, { ...sighting, state: { ...sighting.state, arms } }].map((one) => tacticalModel(one).hint.includes("shoots from afar"))).toEqual([false, true]);
@@ -838,7 +839,7 @@ describe("the turn-based battle's words", () => {
   it("offers to finish the mission only once nobody of the enemy is left, and then neither to retreat nor to stop time", () => {
     const [own, enemy] = [fighterOf("a", "south"), fighterOf("x", "north")];
     const prize = { propId: "strongbox", name: "the strongbox", sideId: "south", at: { x: 10, z: 10 }, carrierId: null, wayOut: [] };
-    const told = (fighters: readonly BattleFighter[], more: Partial<TacticalState>) => tacticalModel({ state: tacticalOf(fighters, { ...more, battle: battleOf(fighters, { prize }) }), sideId: "south", seen: new Set<string>(), picked: new Set(["a"]), paused: false, busy: false, walkLeft: "4 steps", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
+    const told = (fighters: readonly BattleFighter[], more: Partial<TacticalState>) => tacticalModel({ state: tacticalOf(fighters, { ...more, battle: battleOf(fighters, { prize }) }), sideId: "south", seen: new Set<string>(), picked: new Set(["a"]), paused: false, busy: false, turnLeft: "4 of 4 action points", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
     const down = { activity: "down", woundsLeft: 0 } as const;
     const taken = told([own, { ...enemy, ...down }], { phase: "walking" });
     expect([taken.finish?.intent, taken.finish?.enabled, taken.retreat, taken.actions, taken.banner]).toEqual([{ type: "finish" }, true, null, [], null]);
@@ -852,9 +853,9 @@ describe("the turn-based battle's words", () => {
   it("has a card for each enemy in sight and standing, which picks nobody, and tells who of them knows of the band", () => {
     const fallen = fighterOf("fallen", "north", { activity: "down", woundsLeft: 0 });
     const state = tacticalOf([fighterOf("a", "south"), fighterOf("knows", "north"), fighterOf("asleep", "north"), fighterOf("hidden", "north"), fallen], { unaware: ["asleep", "hidden"], sideToAct: "north", activation: { fighterId: "knows", did: [] } });
-    const { enemies, fighters } = tacticalModel({ state, sideId: "south", seen: new Set(["knows", "asleep", "fallen"]), picked: new Set<string>(), paused: false, busy: false, walkLeft: "4 steps", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
+    const { enemies, fighters } = tacticalModel({ state, sideId: "south", seen: new Set(["knows", "asleep", "fallen"]), picked: new Set<string>(), paused: false, busy: false, turnLeft: "4 of 4 action points", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
     expect(enemies.map(({ id, standing, chosen, intent }) => [id, standing, chosen, intent])).toEqual([["knows", "acting", true, null], ["asleep", "unaware", false, null]]);
-    const alarmed = tacticalModel({ state: { ...state, alarms: [{ who: ["asleep"], from: { x: 1, z: 1 } }] }, sideId: "south", seen: new Set(["asleep"]), picked: new Set<string>(), paused: false, busy: false, walkLeft: "4 steps", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
+    const alarmed = tacticalModel({ state: { ...state, alarms: [{ who: ["asleep"], from: { x: 1, z: 1 } }] }, sideId: "south", seen: new Set(["asleep"]), picked: new Set<string>(), paused: false, busy: false, turnLeft: "4 of 4 action points", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
     expect(alarmed.enemies.map(({ standing }) => standing)).toEqual(["alarmed"]);
     // How far an enemy may still walk is theirs to know.
     expect(enemies[0]?.status).not.toContain("4");
@@ -864,7 +865,7 @@ describe("the turn-based battle's words", () => {
   it("tells the player what they came for and who has it, and how the battle was won with it", () => {
     const prize = { propId: "strongbox", name: "the strongbox", sideId: "south", at: { x: 10, z: 10 }, carrierId: null, wayOut: [] };
     const fighters = [fighterOf("a", "south"), fighterOf("b", "south"), fighterOf("x", "north")];
-    const told = (more: Partial<Prize>, state: Partial<TacticalState> = {}, winner: string | null = null, news: BattleNews | null = null) => tacticalModel({ state: tacticalOf(fighters, { phase: "walking", ...state, battle: battleOf(fighters, { prize: { ...prize, ...more }, winner }) }), sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, walkLeft: "4 steps", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news });
+    const told = (more: Partial<Prize>, state: Partial<TacticalState> = {}, winner: string | null = null, news: BattleNews | null = null) => tacticalModel({ state: tacticalOf(fighters, { phase: "walking", ...state, battle: battleOf(fighters, { prize: { ...prize, ...more }, winner }) }), sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, turnLeft: "4 of 4 action points", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news });
     const [lying, carried] = [told({}), told({ carrierId: "a" }, {}, null, { type: "prizeTaken", fighterId: "a" })];
     expect(lying.goal).toContain(prize.name);
     expect(carried.goal).toContain(prize.name);
@@ -879,14 +880,14 @@ describe("the turn-based battle's words", () => {
   it("counts all who are in sight by the time the band stands", () => {
     const state = tacticalOf([fighterOf("Anna", "south"), fighterOf("Hans", "north"), fighterOf("Jörg", "north")], { phase: "walking" });
     const news: BattleNews = { type: "sighted", by: "Anna", whom: ["Hans"], ways: [] };
-    const line = (awaitsOrder: boolean) => tacticalModel({ state, sideId: "south", seen: new Set(["Hans", "Jörg"]), picked: new Set<string>(), paused: awaitsOrder, awaitsOrder, busy: false, walkLeft: "0 steps", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news }).newsLine;
+    const line = (awaitsOrder: boolean) => tacticalModel({ state, sideId: "south", seen: new Set(["Hans", "Jörg"]), picked: new Set<string>(), paused: awaitsOrder, awaitsOrder, busy: false, turnLeft: "0 of 4 action points", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news }).newsLine;
     expect(line(false)).toMatch(/^Hans in sight\.$/u);
     expect(line(true)).toMatch(/^Hans and 1 more in sight\. .*still/u);
   });
 
   it("has a line for each piece of news", () => {
     const state = tacticalOf([fighterOf("Anna", "south"), fighterOf("Hans", "north"), fighterOf("Jörg", "north")]);
-    const line = (news: BattleNews) => tacticalModel({ state, sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, walkLeft: "0 steps", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news }).newsLine ?? "";
+    const line = (news: BattleNews) => tacticalModel({ state, sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, turnLeft: "0 of 4 action points", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news }).newsLine ?? "";
     const cause = { type: "noticed", by: "Hans", whom: "Anna" } as const;
     expect(line({ type: "fightBegan", cause, aware: ["Hans"], places: [] })).toMatch(/Hans.*Anna/u);
     expect(line({ type: "fightBegan", cause: { type: "attacked", by: "Anna", whom: "Hans" }, aware: ["Hans"], places: [] })).toMatch(/Anna.*Hans/u);
@@ -897,27 +898,25 @@ describe("the turn-based battle's words", () => {
   });
 
   it("lists each fighter's weapons, and says what the last strike did", () => {
-    const state = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north", { activity: "down", woundsLeft: 0 })], { arms: { a: [weaponOf("Cleaver", 1, 3, 4, 2, 4), weaponOf("Knife", 1, 3, 4, 2, 4)] } });
-    const snapshot = { state, sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, walkLeft: "1 step", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null };
+    const state = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north", { activity: "down", woundsLeft: 0 })], { arms: { a: [weaponOf("Cleaver"), weaponOf("Knife")] } });
+    const snapshot = { state, sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, turnLeft: "1 of 4 action points", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null };
     expect(tacticalModel(snapshot).fighters[0]?.weapons.map(({ name }) => name)).toEqual(["Cleaver", "Knife"]);
     expect(tacticalModel(snapshot).newsLine).toBeNull();
-    const strike = { type: "strikeRolled" as const, attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 3, hits: 2, criticals: 1, wounds: 6 };
+    const strike = { type: "strikeRolled" as const, attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 1, hits: 1, criticals: 0, wounds: 6 };
     const line = tacticalModel({ ...snapshot, news: strike }).newsLine ?? "";
     expect(line).toContain("Cleaver");
-    expect(line).toContain("2 of 3");
-    expect(line).toContain("1 critical");
     expect(line).toContain("x falls");
     // How many wounds is shown beside whoever has them.
     expect(line).not.toMatch(/wound/u);
-    const missed = tacticalModel({ ...snapshot, news: { ...strike, defenderId: "a", hits: 0, criticals: 0, wounds: 0 } }).newsLine ?? "";
+    const missed = tacticalModel({ ...snapshot, news: { ...strike, defenderId: "a", hits: 0, wounds: 0 } }).newsLine ?? "";
     expect(missed).toContain("miss");
     expect(missed).not.toContain("falls");
   });
 
   it("says of a strike that others heard it, and who only where they are in sight", () => {
     const state = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north"), fighterOf("Hans", "north")]);
-    const news = { type: "strikeRolled", attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 3, hits: 0, criticals: 0, wounds: 0 } as const;
-    const line = (heardBy: string | null, seen: readonly string[] = []) => tacticalModel({ state, sideId: "south", seen: new Set(seen), picked: new Set<string>(), paused: false, busy: false, walkLeft: "0 steps", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news, heardBy }).newsLine ?? "";
+    const news = { type: "strikeRolled", attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 1, hits: 0, criticals: 0, wounds: 0 } as const;
+    const line = (heardBy: string | null, seen: readonly string[] = []) => tacticalModel({ state, sideId: "south", seen: new Set(seen), picked: new Set<string>(), paused: false, busy: false, turnLeft: "0 of 4 action points", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news, heardBy }).newsLine ?? "";
     expect(line(null)).not.toContain("heard");
     expect(line("Hans")).toContain("heard");
     expect(line("Hans")).not.toContain("Hans");

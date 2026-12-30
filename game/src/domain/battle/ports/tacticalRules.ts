@@ -6,28 +6,27 @@ import type { Point } from "../point";
 import type { Weapon } from "../weapon";
 import type { Goal } from "./goal";
 import type { GridSpace } from "./gridSpace";
-import type { TurnAllowance } from "./turnAllowance";
+import type { Effort, TurnAllowance, TurnMeans } from "./turnAllowance";
 import type { TurnOrder } from "./turnOrder";
 import type { WalkStop } from "./walkStop";
 
-/** What one strike with a weapon may do: how many attacks it rolls, each one's chance to hit and to be critical, and the wounds of a hit and of a critical one. */
+/** What one blow or shot may do: what it costs, its chance to hit, and the wounds of a hit, as many from the least to the most as likely as any other. */
 export interface StrikeOdds {
   readonly weapon: Weapon;
-  readonly attacks: number;
-  /** The chance each attack hits, critical hits included. */
+  /** The action points it takes. */
+  readonly points: number;
   readonly hitChance: number;
-  /** The chance each attack is a critical hit. */
-  readonly criticalChance: number;
-  readonly damage: number;
-  readonly criticalDamage: number;
+  readonly damage: { readonly least: number; readonly most: number };
 }
 
-/** What a strike's attacks did once rolled. */
-export interface StrikeRoll {
-  readonly hits: number;
-  /** How many of the hits were critical. */
-  readonly criticals: number;
+/** The blows somebody would strike at an enemy with all they have left. */
+export interface StrikePlan {
+  /** The one to strike now. */
+  readonly first: StrikeOdds;
+  /** The wounds that all of them take on average, no more than the enemy has left. */
   readonly wounds: number;
+  /** The action points all of them take. */
+  readonly points: number;
 }
 
 /** How one who keeps watch notices somebody: sees them ahead, or hears them close behind. */
@@ -39,8 +38,8 @@ export interface TacticalRules {
   wounds(stats: Stats): number;
   /** What a fighter with no weapon strikes with. */
   readonly unarmed: Weapon;
-  /** How many cells a fighter may walk in one activation, with whatever heavy they go along with. */
-  steps(fighter: BattleFighter, battle: Pick<BattleState, "prize" | "plunder">): number;
+  /** What a fighter has for a turn, with whatever heavy they go along with. */
+  means(fighter: BattleFighter, battle: Pick<BattleState, "prize" | "plunder">): TurnMeans;
   /** Whether somebody who has these things on them can take this one as well. */
   hasRoomFor(carried: readonly Pick<Find, "bulk">[], another: Pick<Find, "bulk">): boolean;
   /** Whether a fighter sees somebody, or something that lies there: near enough, and nothing tall between them. */
@@ -51,24 +50,26 @@ export interface TacticalRules {
   notices(watcher: BattleFighter, cell: Point, space: GridSpace): Notice | null;
   /** How many cells away a weapon strikes at the most. */
   range(weapon: Weapon): number;
+  /** The action points that a blow or a shot with this weapon takes. */
+  cost(weapon: Weapon): number;
   /** Which of these weapons, all of them the attacker's, strike the defender from where the two are. */
-  reaching(weapons: readonly Weapon[], where: Omit<StrikeSituation, "walked">): readonly Weapon[];
+  reaching(weapons: readonly Weapon[], where: Omit<StrikeSituation, "weapon">): readonly Weapon[];
   /** From how many cells away a strike with this weapon is heard, walls or no walls. */
   loudness(weapon: Weapon): number;
-  /** What striking this defender with this weapon may do, with the attacker's edge (from flanking, charging and the like; may be less than 0). */
-  odds(weapon: Weapon, defender: BattleFighter, edge: number): StrikeOdds;
-  /** Which of the strikes that a fighter's weapons allow they make; null where there are none. */
-  pick(strikes: readonly StrikeOdds[]): StrikeOdds | null;
-  /** Rolls each of a strike's attacks with the battle's dice. */
-  strike(odds: StrikeOdds, random: RandomSource): StrikeRoll;
+  /** What striking this defender with this weapon may do, with the attacker's edge (from flanking and the like; may be less than 0), which counts as so much more skill. */
+  odds(weapon: Weapon, attacker: BattleFighter, defender: BattleFighter, edge: number): StrikeOdds;
+  /** Which of the strikes that a fighter's weapons allow they make, one after the other, at somebody with this many wounds left; null where none is to be had for what they have left. */
+  plan(strikes: readonly StrikeOdds[], woundsLeft: number, effort: Effort): StrikePlan | null;
+  /** Rolls a strike with the battle's dice: the wounds it takes, or null where it misses. */
+  strike(odds: StrikeOdds, random: RandomSource): number | null;
 }
 
-/** What a strike's edges look at: the battle, who strikes whom, and how far the attacker walked first. */
+/** What a strike's edges look at: the battle, who strikes whom, and with what. */
 export interface StrikeSituation {
   readonly battle: BattleState;
   readonly attacker: BattleFighter;
   readonly defender: BattleFighter;
-  readonly walked: number;
+  readonly weapon: Weapon;
   readonly space: GridSpace;
 }
 

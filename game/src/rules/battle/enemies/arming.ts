@@ -3,10 +3,14 @@ import type { Weapon } from "../../../domain/battle/weapon";
 import type { RosterFighter } from "../../../domain/contracts/battleReadyRoster";
 import type { EquipmentDefinition } from "../../../domain/model/equipment";
 import { SHOOTS_NOTHING } from "../../../domain/model/missile";
+import { sumOfStats } from "../../../domain/model/stats";
 
-/** A roster's fighters with the weapons among their gear. */
+/** A roster's fighters with the weapons and the armour among their gear. */
 export function armed(fighters: readonly RosterFighter[], equipment: readonly EquipmentDefinition[]): readonly FighterToField[] {
-  return fighters.map((fighter) => ({ ...fighter, weapons: weaponsAmong(fighter.equipment, equipment) }));
+  return fighters.map((fighter) => {
+    const worn = equipment.flatMap(({ id, armour }) => (armour && fighter.equipment.includes(id) ? [armour] : []));
+    return { ...fighter, weapons: weaponsAmong(fighter.equipment, equipment), ...(worn.length > 0 ? { armour: sumOfStats(worn) } : {}) };
+  });
 }
 
 /** The weapons among the gear a fighter carries. */

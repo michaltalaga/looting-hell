@@ -220,13 +220,13 @@
           {
             "kind": "statBonus",
             "params": {
-              "statId": "toughness",
-              "amount": 1,
+              "statId": "wounds",
+              "amount": 6,
               "recruitId": "brute"
             }
           }
         ],
-        "summary": "Two free cleavers, and riveted aprons: brutes are tougher."
+        "summary": "Two free cleavers, and riveted aprons: brutes can take more."
       }
     ]
   },
@@ -409,13 +409,13 @@
           {
             "kind": "statBonus",
             "params": {
-              "statId": "toughness",
+              "statId": "fight",
               "amount": 1,
               "recruitId": "halberdier"
             }
           }
         ],
-        "summary": "Drilled halberdiers stand firmer."
+        "summary": "Drilled halberdiers fight better."
       },
       {
         "cost": 320,
@@ -425,7 +425,7 @@
           {
             "kind": "statBonus",
             "params": {
-              "statId": "toughness",
+              "statId": "fight",
               "amount": 1,
               "recruitId": "halberdier"
             }
@@ -434,12 +434,12 @@
             "kind": "statBonus",
             "params": {
               "statId": "move",
-              "amount": 1,
+              "amount": 0.5,
               "recruitId": "arquebusier"
             }
           }
         ],
-        "summary": "Halberdiers stand firmer, and arquebusiers march faster."
+        "summary": "Halberdiers fight better, and arquebusiers march faster."
       }
     ]
   }

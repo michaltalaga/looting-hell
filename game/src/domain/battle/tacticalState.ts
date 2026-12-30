@@ -8,7 +8,7 @@ import type { Weapon } from "./weapon";
 export type TacticalPhase = "walking" | "fighting" | "over";
 
 /** Something that whoever acts has done in their turn. */
-export type Deed = { readonly type: "walk"; readonly steps: number } | { readonly type: "strike" | "useDoor" | "putDown" };
+export type Deed = { readonly type: "walk"; readonly steps: number } | { readonly type: "strike"; readonly points: number } | { readonly type: "useDoor" | "putDown" };
 
 /** The fighter acting now, and what it has done so far, in order. */
 export interface Activation {
@@ -40,7 +40,7 @@ export interface DoorErrand {
 /**
  * A battle on a grid. Its first side walks about in real time until one of those who watch notices it, or it attacks.
  * Then they fight in turns, by alternating activations: the sides take turns to activate one fighter each, which walks
- * and strikes, until everybody in the fight has acted; then a new round begins. Once nobody is left who knows of the
+ * and strikes for as long as their action points last, until everybody in the fight has acted; then a new round begins. Once nobody is left who knows of the
  * first side, it walks about freely again; with nobody of the other side left at all, until it has seen enough.
  */
 export interface TacticalState {
@@ -85,6 +85,11 @@ export interface TacticalState {
 /** How far whoever acts has walked in their turn. */
 export function stepsWalked({ did }: Pick<Activation, "did">): number {
   return did.reduce((sum, deed) => sum + (deed.type === "walk" ? deed.steps : 0), 0);
+}
+
+/** The action points that whoever acts has given to blows in their turn. */
+export function pointsStruck({ did }: Pick<Activation, "did">): number {
+  return did.reduce((sum, deed) => sum + (deed.type === "strike" ? deed.points : 0), 0);
 }
 
 /** The turn of whoever acts, once they have done this in it as well. */

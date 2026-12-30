@@ -1,6 +1,7 @@
 import type { Missile } from "../model/missile";
 import type { BattleFighter, BattleFighterId } from "./battleState";
 import { facingTo } from "./battleState";
+import type { Weapon } from "./weapon";
 
 /** What a fighter shoots at its target, and when it leaves the weapon, on the battle's clock. */
 export interface Shot {
@@ -11,6 +12,7 @@ export interface Shot {
 /** A blow a fighter strikes. Its moments are on the battle's clock, in seconds. */
 export interface Blow {
   readonly targetId: BattleFighterId;
+  readonly weaponId: string;
   readonly swungAt: number;
   /** When it reaches its target: only then are the dice rolled and the wounds taken. */
   readonly landsAt: number;
@@ -32,9 +34,9 @@ export interface StrikeTiming {
   readonly shot?: { readonly missile: Missile; readonly leavesAfter: number };
 }
 
-/** The fighter as it starts a strike at this moment, turned to its target. */
-export function swinging(fighter: BattleFighter, target: BattleFighter, clock: number, { landsAfter, endsAfter, shot }: StrikeTiming): BattleFighter {
-  const blow: Blow = { targetId: target.id, swungAt: clock, landsAt: clock + landsAfter, endsAt: clock + endsAfter, landed: false, ...(shot && { shot: { missile: shot.missile, leavesAt: clock + shot.leavesAfter } }) };
+/** The fighter as it starts a strike with this weapon at this moment, turned to its target. */
+export function swinging(fighter: BattleFighter, target: BattleFighter, { id: weaponId }: Pick<Weapon, "id">, clock: number, { landsAfter, endsAfter, shot }: StrikeTiming): BattleFighter {
+  const blow: Blow = { targetId: target.id, weaponId, swungAt: clock, landsAt: clock + landsAfter, endsAt: clock + endsAfter, landed: false, ...(shot && { shot: { missile: shot.missile, leavesAt: clock + shot.leavesAfter } }) };
   return { ...turnedTo(fighter, target), activity: "striking", blow };
 }
 

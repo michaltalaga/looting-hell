@@ -16,10 +16,14 @@ describe("a fighter's card", () => {
   it("tells the fighter's own numbers first, then what they fight with, and then what they can do", () => {
     const text = cardOf(leader).textContent;
     const { weapons, stats, abilities } = leader.facts!;
-    const told = [leader.name, ...stats.map(({ label }) => label), ...weapons.flatMap(({ stats: [first] }) => first!.label), abilities[0]!.name].map((word) => text.indexOf(word));
     expect(weapons.length).toBeGreaterThan(1);
-    expect(told).not.toContain(-1);
-    expect(told).toEqual([...told].sort((a, b) => a - b));
+    // A weapon has numbers of the same names as its owner, such as action points.
+    let from = 0;
+    for (const word of [leader.name, ...stats.map(({ label }) => label), ...weapons.flatMap(({ stats: [first] }) => first!.label), abilities[0]!.name]) {
+      const at = text.indexOf(word, from);
+      expect(at, word).toBeGreaterThanOrEqual(from);
+      from = at + word.length;
+    }
   });
 
   it("names a weapon only to whoever points at it or has the card read out", () => {

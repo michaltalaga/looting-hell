@@ -41,8 +41,8 @@ const MAX_COST = 1000;
 const MAX_PLACES = 30;
 const MAX_COOLDOWN = 10;
 
-/** What the editor shows of the ruleset: a fighter's stats and a weapon's, the price it suggests for a fighter, and the injuries a fighter may be left with. */
-export type GameNumbers = Pick<Ruleset, "stats" | "weaponStats" | "pricing" | "injuries">;
+/** What the editor shows of the ruleset: a fighter's stats, a weapon's and those of armour, the ordinary human a new fighter type starts as, the price it suggests for a fighter, and the injuries a fighter may be left with. */
+export type GameNumbers = Pick<Ruleset, "stats" | "weaponStats" | "armourStats" | "ordinary" | "pricing" | "injuries">;
 
 /** An id is only for the game's files, so the editor never shows it. */
 const ID: Field = { kind: "text", key: "id", label: "Id", hidden: true };
@@ -63,7 +63,7 @@ const CARRIED: Field = {
 
 /** Stat definitions as numbers drawn big, side by side. */
 function statTiles(key: string, label: string, stats: readonly StatDefinition[], more: { readonly optional?: boolean } = {}): Field {
-  return { kind: "group", key, label, tiles: true, ...more, fields: stats.map((stat) => ({ kind: "number", key: stat.id, label: stat.label, min: stat.min, max: stat.max })) };
+  return { kind: "group", key, label, tiles: true, ...more, fields: stats.map((stat) => ({ kind: "number", key: stat.id, label: stat.label, min: stat.min, max: stat.max, ...(stat.step ? { step: stat.step } : {}) })) };
 }
 
 function cooldownNote(ability: JsonObject): string | undefined {
@@ -100,14 +100,13 @@ function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): Recor
       ...[LOOK, ...fighters.fighterFields].map(hidden),
     ],
     blank: (existing, name, content) => {
-      const lowest = Object.fromEntries(stats.map((stat) => [stat.id, stat.min]));
       return {
         id: uniqueId(name, idsOf(existing)),
         name,
         // Priced once, as it starts out; the price then stays as set until changed by hand.
-        cost: numbers.pricing.price({ stats: lowest, weapons: [], abilities: [] }),
+        cost: numbers.pricing.price({ stats: numbers.ordinary, weapons: [], abilities: [] }),
         hireable: true,
-        stats: lowest,
+        stats: { ...numbers.ordinary },
         equipment: [],
         abilities: [],
         figure: newFigure(name, MODEL_BODIES[0]?.id ?? "", content),
@@ -200,14 +199,14 @@ const SHOOTS: ChoiceField = {
   shownWhen: { key: "weapon" },
 };
 
-/** A piece of gear: a weapon has its numbers, turned on by the box in their title; any item may bring abilities, and says how it looks on whoever carries it. */
+/** A piece of gear: a weapon has its numbers, and so has armour, each turned on by the box in their title; any item may bring abilities, and says how it looks on whoever carries it. */
 function equipment(numbers: GameNumbers): Collection {
   return {
     id: "equipment",
     label: "Equipment",
     itemLabel: "item",
     canAdd: true,
-    schema: { titleKey: "name", fields: [NAME, statTiles("weapon", "Weapon", numbers.weaponStats, { optional: true }), WEAPON_LOOK, SHOOTS, GEAR_LOOK, WEAPON_SOUND, ABILITIES, ID], blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name }) },
+    schema: { titleKey: "name", fields: [NAME, statTiles("weapon", "Weapon", numbers.weaponStats, { optional: true }), WEAPON_LOOK, SHOOTS, statTiles("armour", "Armour", numbers.armourStats, { optional: true }), GEAR_LOOK, WEAPON_SOUND, ABILITIES, ID], blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name }) },
   };
 }
 

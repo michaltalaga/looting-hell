@@ -9,6 +9,7 @@ import type { BattleReport } from "../../../src/domain/contracts/battleReport";
 import { reportProblem } from "../../../src/application/reportCheck";
 import { warbandTypeOf } from "../../../src/application/campaignContext";
 import { joinedBy } from "../../../src/domain/model/warband";
+import { ADVANCE_THRESHOLDS } from "../../../src/rules/standard/advancement";
 import { READY_BAND } from "../../../src/rules/starts/bandStarts";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LANDSKNECHTS } from "../../../src/themes/lootingHell/landsknechts";
@@ -598,7 +599,8 @@ describe("enterCamp", () => {
   });
 
   it("pays for a mission at the wage each fighter was sent at, and a level gained on it from the next", () => {
-    const fought = afterBattle();
+    // One lesson short of the next level.
+    const fought = afterBattle(updateFighter(mustered(ctx, camp), fighterNamed(camp, "Old Trui").id, { experience: ADVANCE_THRESHOLDS[0]! - 1 }));
     const trui = fighterNamed(fought, "Old Trui");
     expect(trui.advances).toBeGreaterThan(0);
     const wageOf = (state: typeof camp) => wagesDue(ctx, state, [trui.id]).find((wage) => wage.fighterId === trui.id)?.amount;
@@ -715,15 +717,15 @@ describe("fighter factory", () => {
   it("names hires from the pool, then numbers them", () => {
     const pool = { ...MAD_MEGS_MOB, namePool: ["Grietje"] };
     expect(nameForHire(pool, camp.warband)).toBe("Grietje");
-    const taken = joinedBy(camp.warband, newFighter(camp.warband, MAD_MEGS_MOB.recruits[1]!, "Grietje"));
+    const taken = joinedBy(camp.warband, newFighter(camp.warband, MAD_MEGS_MOB.recruits[1]!, "Grietje", ctx.ruleset.advancement));
     expect(nameForHire(pool, taken)).toBe(`Grietje ${taken.nextSerial}`);
     expect(nameForHire({ ...pool, namePool: [] }, taken)).toBe(`Recruit ${taken.nextSerial}`);
   });
 
   it("gives every fighter a fresh id", () => {
     const recruit = MAD_MEGS_MOB.recruits[1]!;
-    const first = newFighter(camp.warband, recruit, "New");
-    const second = newFighter(joinedBy(camp.warband, first), recruit, "Newer");
+    const first = newFighter(camp.warband, recruit, "New", ctx.ruleset.advancement);
+    const second = newFighter(joinedBy(camp.warband, first), recruit, "Newer", ctx.ruleset.advancement);
     expect(new Set([...camp.warband.fighters, first, second].map((fighter) => fighter.id)).size).toBe(camp.warband.fighters.length + 2);
   });
 

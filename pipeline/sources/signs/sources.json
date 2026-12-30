@@ -67,9 +67,9 @@
     "licence": "FLUX Kommunity licence",
     "seed": 13105,
     "prompt": "The same thing, these two dolls, a large one and a small one, seen the same way. Keep its shape, its size, its place and its pose exactly as they are, and the plain black background. It is now a grim, filthy, centuries-old thing: threadbare sackcloth, sweat-stained linen and cracked old leather, its colours faded and dull, brown-red and grey sackcloth, darkened by soot, grease and mud, with stains of dried black blood, frayed torn edges, holes and rough crooked stitches of dark thread. Dark, heavy, dirty, desaturated, in the gloom of a dungeon, one weak cold light from above. Nothing bright, nothing cute, nothing clean, no felt, no toy, no new wool.",
-    "then": "its dirt and wear laid on the duller colours of the drawing before, cut out, and made 96 pixels large as game/src/themes/lootingHell/uiKits/mad-megs-mob/sign-size/normal.webp; pixel.webp beside it is drawn by hand, 13 pixels square"
+    "then": "its dirt and wear laid on the duller colours of the drawing before, cut out; the game had it until 30 December 2026"
   },
-  "attacks.webp": {
+  "fight.webp": {
     "made": "2026-12-28",
     "by": "tAIverns",
     "model": "flux-3-image-klein (image.edit, over its own cleaner drawing of the same thing)",
@@ -77,9 +77,9 @@
     "licence": "FLUX Kommunity licence",
     "seed": 13007,
     "prompt": "The same thing, this dagger, seen the same way. Keep its shape, its size, its place and its pose exactly as they are, and the plain black background. It is now a grim, filthy, centuries-old thing: threadbare sackcloth, sweat-stained linen and cracked old leather, its colours faded and dull, a rusty grey blade and a handle wrapped in blood-dark rag, darkened by soot, grease and mud, with stains of dried black blood, frayed torn edges, holes and rough crooked stitches of dark thread. Dark, heavy, dirty, desaturated, in the gloom of a dungeon, one weak cold light from above. Nothing bright, nothing cute, nothing clean, no felt, no toy, no new wool.",
-    "then": "its dirt and wear laid on the duller colours of the drawing before, cut out, and made 96 pixels large as game/src/themes/lootingHell/uiKits/mad-megs-mob/sign-attacks/normal.webp; pixel.webp beside it is drawn by hand, 13 pixels square"
+    "then": "its dirt and wear laid on the duller colours of the drawing before, cut out, and made 96 pixels large as game/src/themes/lootingHell/uiKits/mad-megs-mob/sign-fight/normal.webp; pixel.webp beside it is drawn by hand, 13 pixels square"
   },
-  "range.webp": {
+  "shoot.webp": {
     "made": "2026-12-28",
     "by": "tAIverns",
     "model": "flux-3-image-klein (image.edit, over its own cleaner drawing of the same thing)",
@@ -87,7 +87,7 @@
     "licence": "FLUX Kommunity licence",
     "seed": 13006,
     "prompt": "The same thing, this bow with its arrow, seen the same way. Keep its shape, its size, its place and its pose exactly as they are, and the plain black background. It is now a grim, filthy, centuries-old thing: threadbare sackcloth, sweat-stained linen and cracked old leather, its colours faded and dull, dark cracked wood wrapped in rags, a rusty arrowhead, darkened by soot, grease and mud, with stains of dried black blood, frayed torn edges, holes and rough crooked stitches of dark thread. Dark, heavy, dirty, desaturated, in the gloom of a dungeon, one weak cold light from above. Nothing bright, nothing cute, nothing clean, no felt, no toy, no new wool.",
-    "then": "its dirt and wear laid on the duller colours of the drawing before, cut out, and made 96 pixels large as game/src/themes/lootingHell/uiKits/mad-megs-mob/sign-range/normal.webp; pixel.webp beside it is drawn by hand, 13 pixels square"
+    "then": "its dirt and wear laid on the duller colours of the drawing before, cut out, and made 96 pixels large as game/src/themes/lootingHell/uiKits/mad-megs-mob/sign-shoot/normal.webp; pixel.webp beside it is drawn by hand, 13 pixels square"
   },
   "strength.webp": {
     "made": "2026-12-28",
@@ -117,6 +117,16 @@
     "licence": "FLUX Kommunity licence",
     "seed": 13010,
     "prompt": "The same thing, this skull, seen the same way. Keep its shape, its size, its place and its pose exactly as they are, and the plain black background. It is now a grim, filthy, centuries-old thing: threadbare sackcloth, sweat-stained linen and cracked old leather, its colours faded and dull, yellowed grey-brown bone with a cracked brow, darkened by soot, grease and mud, with stains of dried black blood, frayed torn edges, holes and rough crooked stitches of dark thread. Dark, heavy, dirty, desaturated, in the gloom of a dungeon, one weak cold light from above. Nothing bright, nothing cute, nothing clean, no felt, no toy, no new wool.",
-    "then": "its dirt and wear laid on the duller colours of the drawing before, cut out, and made 96 pixels large as game/src/themes/lootingHell/uiKits/mad-megs-mob/sign-critical/normal.webp; pixel.webp beside it is drawn by hand, 13 pixels square"
+    "then": "its dirt and wear laid on the duller colours of the drawing before, cut out; the game had it until 30 December 2026"
+  },
+  "points.webp": {
+    "made": "2026-12-30",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein (image.generate)",
+    "job": "bd2a98cd-e095-4825-9b89-45aa5228dfd1",
+    "licence": "FLUX Kommunity licence",
+    "seed": 13201,
+    "prompt": "One single hourglass, standing upright, seen straight from the front, alone in the middle of a plain pure black background, filling most of the picture's height. A grim, filthy, centuries-old thing: two thick round plates of worn dark wood, one at the top and one at the bottom, joined by two crooked wooden rods bound with frayed blood-dark rag and rough crooked stitches of dark thread; between them a clouded, scratched old glass, two bulbs with a narrow waist, with dried blood-red sand, half of it run down into a heap. Dark, heavy, dirty, desaturated, stained with soot, grease and dried black blood, in the gloom of a dungeon, one weak cold light from above. A very simple, clear shape that can be recognised very small. No text, no frame, no other things, nothing bright, nothing cute, nothing clean.",
+    "then": "cut out, made lighter and a little broader, given the dark edge of the others, and made 96 pixels large as game/src/themes/lootingHell/uiKits/mad-megs-mob/sign-points/normal.webp; pixel.webp beside it is drawn by hand, 13 pixels square"
   }
 }

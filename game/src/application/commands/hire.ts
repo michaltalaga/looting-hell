@@ -19,6 +19,6 @@ export const hire: CommandHandler<Extract<Command, { type: "hire" }>> = (state, 
   const cost = hireCost(context, state, recruit);
   const short = requireFunds(state, cost);
   if (short) return refused(short);
-  const fighter = newFighter(state.warband, recruit, nameForHire(type, state.warband));
+  const fighter = newFighter(state.warband, recruit, nameForHire(type, state.warband), context.ruleset.advancement);
   return accepted(state, { type: "fighterHired", fighter }, { type: "fundsSpent", amount: cost, reason: "hire", subjectId: fighter.id });
 };

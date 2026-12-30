@@ -4,10 +4,10 @@ import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../do
 import type { Blow } from "../../../domain/battle/blow";
 import { blowDue, followingThrough } from "../../../domain/battle/blow";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
-import { bestStrike } from "../../../domain/battle/strikes";
+import { armsOf, oddsOf } from "../../../domain/battle/strikes";
 import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import { isFought, stepsWalked } from "../../../domain/battle/tacticalState";
+import { isFought } from "../../../domain/battle/tacticalState";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import type { TacticalStep } from "./turns";
 import { afterActivation, isUsedUp } from "./turns";
@@ -35,15 +35,16 @@ export function landBlow(state: TacticalState, context: LandingContext, by: numb
   return { state: applyTacticalEvents(hurt, since), events: [...struck, ...since] };
 }
 
-/** The blow's dice and what they do. Nothing moved since the swing, so its odds are still those it was swung with. */
+/** The blow's dice and what they do. Nothing moved since the swing, so its odds are still those it was swung with. A blow is one attack, which none is critical of. */
 function rolled(state: TacticalState, attacker: BattleFighter, blow: Blow, context: LandingContext): readonly TacticalFact[] {
   const target = findBattleFighter(state.battle, blow.targetId);
-  const odds = target && bestStrike(state, attacker, target, state.activation ? stepsWalked(state.activation) : 0, context);
-  if (!target || !odds) return [];
-  const roll = context.tactics.strike(odds, context.random);
+  const weapon = armsOf(state, attacker, context).find(({ id }) => id === blow.weaponId);
+  if (!target || !weapon) return [];
+  const roll = context.tactics.strike(oddsOf(state, attacker, target, weapon, context), context.random);
+  const wounds = roll ?? 0;
   const events: TacticalFact[] = [
-    { type: "struck", attackerId: attacker.id, defenderId: target.id, weaponId: odds.weapon.id, result: roll.wounds > 0 ? "wounded" : "missed", wounds: roll.wounds },
-    { type: "strikeRolled", attackerId: attacker.id, defenderId: target.id, weaponName: odds.weapon.name, attacks: odds.attacks, ...roll },
+    { type: "struck", attackerId: attacker.id, defenderId: target.id, weaponId: weapon.id, result: wounds > 0 ? "wounded" : "missed", wounds },
+    { type: "strikeRolled", attackerId: attacker.id, defenderId: target.id, weaponName: weapon.name, attacks: 1, hits: roll === null ? 0 : 1, criticals: 0, wounds },
   ];
-  return roll.wounds >= target.woundsLeft && isStanding(target) ? [...events, { type: "fighterDown", fighterId: target.id, by: attacker.id }] : events;
+  return wounds >= target.woundsLeft && isStanding(target) ? [...events, { type: "fighterDown", fighterId: target.id, by: attacker.id }] : events;
 }

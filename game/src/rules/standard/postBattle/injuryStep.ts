@@ -8,7 +8,7 @@ import { happened } from "../../../domain/rules/postBattle";
 import type { TakenOut } from "../../../domain/contracts/battleReport";
 import type { InjuryDefinition } from "../../../domain/rules/ruleset";
 import type { InjuryTableEntry } from "../injuries";
-import { INJURY_ROLL_SIDES, injuryForRoll } from "../injuries";
+import { borne, INJURY_ROLL_SIDES, injuryForRoll } from "../injuries";
 
 /** Rolls on the injury table for every fighter of the warband who was taken out, unless the report has settled what it did to them. */
 export class InjuryStep implements PostBattleStep {
@@ -30,7 +30,7 @@ export class InjuryStep implements PostBattleStep {
   private injure(context: PostBattleContext, fighterId: string, takenOut: TakenOut): PostBattleContext {
     const fighter = findFighter(context.campaign.warband, fighterId);
     if (!fighter) return context;
-    const injury = this.settled(takenOut) ?? injuryForRoll(this.table, rollBetween(context.random, 1, INJURY_ROLL_SIDES));
+    const injury = this.settled(takenOut) ?? injuryForRoll(this.table, borne(rollBetween(context.random, 1, INJURY_ROLL_SIDES), fighter.stats));
     const aftermath = updateFighterAftermath(context.aftermath, fighterId, (entry) => ({
       ...entry,
       injuryId: injury.id,

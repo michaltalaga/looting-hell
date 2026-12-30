@@ -10,7 +10,7 @@ const MOST_WOUND_DOTS = 6;
  * as the number left beside a bar filled as far as they go. Both are drawn shapes, so no font can change them.
  */
 export function woundMeter(left: number, total: number, name = "wound-dots"): PieceOf<"part"> {
-  const about = { name, label: `${left} of ${total} wounds` };
+  const about = { name, label: `${left} of ${total} HP` };
   if (total <= MOST_WOUND_DOTS) return mark(about, ...Array.from({ length: total }, (_, index) => line({ name: index < left ? "wound-dot" : "wound-dot lost" })));
   return mark(about, line({ name: "wound-count" }, String(left)), line({ name: "wound-bar" }, line({ name: "wound-fill", amounts: { left: Math.max(0, left) / total } })));
 }

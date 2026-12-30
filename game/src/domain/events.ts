@@ -49,8 +49,8 @@ export type StateEvent =
   | { readonly type: "leaderSteppedDown"; readonly fighterId: string; readonly abilities: readonly AbilityGrant[] }
   /** What a fighter is owed after the pay; nothing once all is paid. */
   | { readonly type: "wagesOwed"; readonly fighterId: string; readonly amount: number }
-  /** A fighter's type was changed in the game's content, and they with it; `gains` is what they gained and lost themselves. */
-  | { readonly type: "fighterUpdated"; readonly fighterId: string; readonly stats: Stats; readonly gains: Stats; readonly equipment: readonly string[]; readonly abilities: readonly AbilityGrant[] }
+  /** A fighter's type was changed in the game's content, and they with it; `gains` is what they gained and lost themselves. Where levels go by another rule since, they have so many `advances` by it now. */
+  | { readonly type: "fighterUpdated"; readonly fighterId: string; readonly stats: Stats; readonly gains: Stats; readonly advances?: number; readonly grownBy?: string; readonly equipment: readonly string[]; readonly abilities: readonly AbilityGrant[] }
   | { readonly type: "improvementRaised"; readonly improvementId: string; readonly level: number; readonly missionsToBuild: number }
   | { readonly type: "improvementLowered"; readonly improvementId: string; readonly level: number }
   /** An improvement is gone, every level of it. What it sold for, if anything, is gained beside it. */

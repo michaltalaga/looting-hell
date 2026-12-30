@@ -1,5 +1,6 @@
 import type { BattleFighter } from "./battleState";
-import type { StrikeOdds, TacticalKnowledge } from "./ports/tacticalRules";
+import type { StrikeOdds, StrikePlan, TacticalKnowledge } from "./ports/tacticalRules";
+import type { Effort } from "./ports/turnAllowance";
 import type { TacticalState } from "./tacticalState";
 import type { Weapon } from "./weapon";
 
@@ -14,18 +15,29 @@ export function weaponsReaching(state: TacticalState, fighter: BattleFighter, ta
   return knowledge.tactics.reaching(armsOf(state, fighter, knowledge), { battle: state.battle, attacker: fighter, defender: target, space: knowledge.space });
 }
 
-/** The edge the situation gives a strike: every edge hook asked, their edges added up. */
-export function edgeOf(state: TacticalState, attacker: BattleFighter, defender: BattleFighter, walked: number, { space, edges }: Pick<TacticalKnowledge, "space" | "edges">): number {
-  return edges.reduce((sum, edge) => sum + edge({ battle: state.battle, attacker, defender, walked, space }), 0);
+/** What a strike with this weapon may do, every edge hook asked and their edges added up. */
+export function oddsOf(state: TacticalState, attacker: BattleFighter, defender: BattleFighter, weapon: Weapon, { space, tactics, edges }: Pick<TacticalKnowledge, "space" | "tactics" | "edges">): StrikeOdds {
+  const edge = edges.reduce((sum, hook) => sum + hook({ battle: state.battle, attacker, defender, weapon, space }), 0);
+  return tactics.odds(weapon, attacker, defender, edge);
 }
 
 /** The wounds a strike takes on average. */
-export function expectedWounds(odds: StrikeOdds): number {
-  return odds.attacks * (odds.criticalChance * odds.criticalDamage + (odds.hitChance - odds.criticalChance) * odds.damage);
+export function expectedWounds({ hitChance, damage }: StrikeOdds): number {
+  return (hitChance * (damage.least + damage.most)) / 2;
 }
 
-/** The strike a fighter makes at a target: the one that the rules pick of all its weapons that reach it, or none when no weapon does. */
-export function bestStrike(state: TacticalState, attacker: BattleFighter, defender: BattleFighter, walked: number, knowledge: Pick<TacticalKnowledge, "space" | "tactics" | "edges">): StrikeOdds | null {
-  const edge = edgeOf(state, attacker, defender, walked, knowledge);
-  return knowledge.tactics.pick(weaponsReaching(state, attacker, defender, knowledge).map((weapon) => knowledge.tactics.odds(weapon, defender, edge)));
+/** What a fighter does to a target with what they have left, as the rules choose among all of its weapons that reach it; null when there is no blow to be had. */
+export function bestStrike(state: TacticalState, attacker: BattleFighter, defender: BattleFighter, effort: Effort, knowledge: Pick<TacticalKnowledge, "space" | "tactics" | "edges">): StrikePlan | null {
+  const strikes = weaponsReaching(state, attacker, defender, knowledge).map((weapon) => oddsOf(state, attacker, defender, weapon, knowledge));
+  return knowledge.tactics.plan(strikes, defender.woundsLeft, effort);
+}
+
+/** Whether any of a fighter's weapons is to be had for what they have left. */
+export function mayStrike(state: TacticalState, fighter: BattleFighter, effort: Effort, knowledge: Pick<TacticalKnowledge, "tactics">): boolean {
+  return armsOf(state, fighter, knowledge).some((weapon) => isToBeHad(weapon, effort, knowledge));
+}
+
+/** Whether a blow with this weapon is to be had for what somebody has left. */
+export function isToBeHad(weapon: Weapon, { points, blows }: Effort, { tactics }: Pick<TacticalKnowledge, "tactics">): boolean {
+  return blows > 0 && tactics.cost(weapon) <= points;
 }

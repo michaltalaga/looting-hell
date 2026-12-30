@@ -13,7 +13,7 @@ import { slowingDown, springing } from "./motion";
 /** The number, over the splash's middle. */
 const NUMBER = { colour: "#f0e2c4", size: 66, edge: 8 } as const;
 /** How large a splash is for no wounds and how much larger for each, up to so many; and how many times as large where the blow is to stand out. */
-const SIZE = { least: 0.85, perWound: 0.035, mostWounds: 15, hard: 1.28 } as const;
+const SIZE = { least: 0.85, perWound: 0.0175, mostWounds: 30, hard: 1.28 } as const;
 /** How far a splash of size 1 reaches, and where its middle is from where the blow landed: this far, and as much more as its size. */
 const REACH = 44;
 const AWAY = { always: 22, perSize: 40 } as const;
@@ -53,7 +53,7 @@ export const bloodSplash: BlowPicture = {
     const [toLeft, toRight] = blow.way > 0 ? [back, away] : [away, back];
     return { left: Math.min(left, -toLeft), top: Math.min(top, -up), right: Math.max(right, toRight), bottom: Math.max(bottom, down) };
   },
-  says: ({ wounds }) => `${wounds} ${wounds === 1 ? "wound" : "wounds"}`,
+  says: ({ wounds }) => `${wounds} damage`,
   letters: (blow) => NUMBER.size * placeOf(blow).size,
   reads: (blow) => boxOf(blow, READ_WITHIN),
   colours: ({ spills }) => [rgbOf(NUMBER.colour), rgbOf(EDGE), ...Object.values(shadesOf(spills))],

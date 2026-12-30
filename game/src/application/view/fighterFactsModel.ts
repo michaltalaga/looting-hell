@@ -1,9 +1,11 @@
 import type { AbilityModel } from "./viewModel";
 
-/** One of a fighter's numbers, such as Move 5; `boosted` when something adds to it. */
+/** One of a fighter's numbers, such as "2 m" of Move; `boosted` when something adds to it. */
 export interface StatModel {
   readonly id: string;
   readonly label: string;
+  /** What it is for, in a few words; none: its name says enough. */
+  readonly about?: string;
   readonly text: string;
   readonly boosted: boolean;
 }

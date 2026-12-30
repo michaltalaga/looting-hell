@@ -16,7 +16,7 @@ import { modelCatalogue, modelPath } from "../../../src/presentation/battle/mode
 import { pixelFigureOf } from "../../../src/presentation/battle/pixelFigure";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { boardOf, fighterOf, USUAL_STRIKE } from "../support/battleFixtures";
+import { BLADE, boardOf, fighterOf, USUAL_STRIKE } from "../support/battleFixtures";
 import { asShown, shownFighter } from "../support/battleShown";
 import { fileAt, readModel } from "../support/publicFiles";
 import { sceneOfModels } from "../support/sceneOfModels";
@@ -95,7 +95,7 @@ async function strikeOf(figure: FighterFigure, distance: number): Promise<Moment
   const moments: Moment[] = [];
   const target = fighterOf("t", "north", { at: { x: SPOT.x, z: SPOT.z + distance } });
   const swung = time;
-  for (let fighter = swinging(idle, target, swung, USUAL_STRIKE); fighter.blow; fighter = doneStriking(fighter, time)) {
+  for (let fighter = swinging(idle, target, BLADE, swung, USUAL_STRIKE); fighter.blow; fighter = doneStriking(fighter, time)) {
     if (time >= fighter.blow.landsAt) fighter = followingThrough(fighter, time);
     show(fighter);
     moments.push({ at: time - swung, reached: furthestHeld() - SPOT.z, stood: crowd.poseOf("a", figure)!.position.z - SPOT.z });

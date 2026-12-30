@@ -23,7 +23,16 @@ export function statsOf({ stats, statChanges = [] }: Pick<Fighter, "stats"> & Bo
   return numbers(context.ruleset.stats, stats, statChanges);
 }
 
-/** These numbers as a card tells them, but for those left aside. */
+/** These numbers as a card tells them, but for those left aside and those that are as with everybody. */
 function numbers(told: readonly StatDefinition[], stats: Stats, changes: DraftFighter["statChanges"] = []): readonly StatModel[] {
-  return told.filter(({ aside }) => !aside).map(({ id, label }) => ({ id, label, text: String(stats[id] ?? 0), boosted: changes.some((change) => change.statId === id) }));
+  return told
+    .filter(({ id, aside, usual }) => !aside && (usual === undefined || stats[id] !== usual))
+    .map((definition) => ({ id: definition.id, label: definition.label, ...(definition.about ? { about: definition.about } : {}), text: valueTold(definition, stats), boosted: changes.some((change) => change.statId === definition.id) }));
+}
+
+/** A number as it is written, such as "2 m", or one that goes from this to that, such as "9–15". */
+function valueTold({ id, unit, upTo }: StatDefinition, stats: Stats): string {
+  const from = stats[id] ?? 0;
+  const to = upTo === undefined ? from : (stats[upTo] ?? from);
+  return `${from}${to > from ? `–${to}` : ""}${unit ? ` ${unit}` : ""}`;
 }

@@ -23,7 +23,7 @@ export function fighterCard(row: RosterRowModel, setting: CampSetting, { admin =
   return card(
     { name: `card camp-card on-board fighter-card${dead ? " is-dead" : ""}${facts ? " with-facts" : ""}`, key: `fighter ${fighterId}`, label: row.name, marks: { "fighter-card": fighterId } },
     ...admin,
-    personStage({ name: row.name, detail: [row.detail, " ", dead && stampOf(row)], numbers: [...row.progress, ...(facts?.stats ?? [])], likeness: row, wounded: row.recovering, standIn: doll(row.figure, STAND_IN_HEIGHT) }, setting),
+    personStage({ name: row.name, detail: [row.detail, " ", dead && stampOf(row)], progress: row.progress, numbers: facts?.stats ?? [], likeness: row, wounded: row.recovering, standIn: doll(row.figure, STAND_IN_HEIGHT) }, setting),
     facts && facts.weapons.length > 0 && weaponSlots(facts.weapons, setting),
     toldOf(row, actions),
   );

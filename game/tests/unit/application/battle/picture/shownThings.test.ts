@@ -5,7 +5,7 @@ import { FightersShown } from "../../../../../src/application/battle/tactics/pic
 import { swinging } from "../../../../../src/domain/battle/blow";
 import type { Find } from "../../../../../src/domain/battle/plunder";
 import type { Prize } from "../../../../../src/domain/battle/prize";
-import { battleOf, boardOf, fighterOf, USUAL_PLAYBACK, USUAL_STRIKE, weaponOf } from "../../../support/battleFixtures";
+import { BLADE, battleOf, boardOf, fighterOf, USUAL_PLAYBACK, USUAL_STRIKE, weaponOf } from "../../../support/battleFixtures";
 import { HOUSE, housed, TALL_HOUSE } from "../../../support/houses";
 
 const [own, comrade, enemy] = [fighterOf("own", "south"), fighterOf("comrade", "south"), fighterOf("enemy", "north", { at: { x: 11, z: 10 } })];
@@ -46,12 +46,12 @@ describe("a fighter as shown", () => {
   it("strikes by a blow that says when it is let go and when it lands, and what flies, where something does", () => {
     const shown = people();
     const blowOf = (fighter: typeof own) => shown.of(fighter, battleOf([fighter, enemy])).blow!;
-    const struck = blowOf(swinging(own, enemy, 5, USUAL_STRIKE));
+    const struck = blowOf(swinging(own, enemy, BLADE, 5, USUAL_STRIKE));
     expect(struck).toMatchObject({ targetId: "enemy", swungAt: 5, missile: null });
     expect(struck.swungAt).toBeLessThan(struck.landsAt);
     expect(struck.landsAt).toBeLessThan(struck.endsAt);
-    const bow = { ...weaponOf("bow", 12, 2, 3, 2, 4), shoots: "arrow" as const };
-    const shot = blowOf(swinging(own, enemy, 5, USUAL_PLAYBACK.strike(bow, 8)));
+    const bow = { ...weaponOf("bow", { reach: 12 }), shoots: "arrow" as const };
+    const shot = blowOf(swinging(own, enemy, bow, 5, USUAL_PLAYBACK.strike(bow, 8)));
     expect(shot.missile).toBe("arrow");
     expect(shot.letsGoAt).toBeLessThan(shot.landsAt);
   });

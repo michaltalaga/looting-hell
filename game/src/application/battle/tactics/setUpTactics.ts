@@ -87,7 +87,7 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
   };
 }
 
-function toBattle({ id, name, recruitId, lastingInjuries = [], stats }: FighterToField, side: BattleSide, tactics: TacticalRules, { at, facing }: Post): BattleFighter {
+function toBattle({ id, name, recruitId, lastingInjuries = [], stats, armour }: FighterToField, side: BattleSide, tactics: TacticalRules, { at, facing }: Post): BattleFighter {
   const wounds = tactics.wounds(stats);
-  return { id, sideId: side.id, name, recruitId, lastingInjuries, stats, at, facing, wounds, woundsLeft: wounds, route: [], activity: "idle", blow: null };
+  return { id, sideId: side.id, name, recruitId, lastingInjuries, stats, ...(armour ? { armour } : {}), at, facing, wounds, woundsLeft: wounds, route: [], activity: "idle", blow: null };
 }

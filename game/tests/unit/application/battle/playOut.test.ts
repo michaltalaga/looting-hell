@@ -13,7 +13,7 @@ import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
 import { boardOf, fighterOf, battleOf, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
 
 const board = boardOf();
-const SWORD = weaponOf("sword", 1, 2, 4, 1, 2);
+const SWORD = weaponOf("sword", { damage: [1, 2] });
 const NOBODY: TacticalController = { decide: () => null };
 /** Has everybody take their turn, and do nothing with it. */
 const IDLER: TacticalController = {

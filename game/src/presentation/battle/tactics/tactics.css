@@ -133,7 +133,7 @@
   font-size: 0.9rem;
   white-space: nowrap;
 }
-/* The chance each attack hits, on the tag of an enemy the fighter acting may strike. */
+/* The chance to hit, on the tag of an enemy the fighter acting may strike, and what the blow costs. */
 .tag-odds {
   margin-left: 6px;
   padding: 0 6px;
@@ -141,6 +141,10 @@
   background: var(--ember);
   color: var(--text);
   font-variant-numeric: tabular-nums;
+}
+.tag-cost {
+  margin-left: 6px;
+  color: var(--gold);
 }
 /* How much of the foot the button in the corner takes, and two of them, as where there is something to put down. */
 .tactics {

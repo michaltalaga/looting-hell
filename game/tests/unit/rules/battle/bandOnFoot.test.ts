@@ -96,7 +96,7 @@ describe.each(GROUNDS)("one who has just felled somebody $ground", ({ spaceOf })
   it("finishes their strike where they stand, and only then sets out", () => {
     const { walk, space, now } = onFoot(boardOf(), (cells) => [fighterOf("a", "south", { at: cells[0] as Point })], spaceOf);
     const [striker] = now().fighters as [BattleFighter];
-    const blow = { targetId: "x", swungAt: 0, landsAt: 0.6, endsAt: 1, landed: true };
+    const blow = { targetId: "x", weaponId: "blade", swungAt: 0, landsAt: 0.6, endsAt: 1, landed: true };
     const [way] = walk.waysTo(now(), ["a"], space.cells.at(-1) as Point);
     let battle: BattleState = { ...now(), fighters: [{ ...striker, activity: "striking", blow, route: way?.route ?? [] }] };
     battle = walk.advance(battle, 0.8);
@@ -109,7 +109,7 @@ describe.each(GROUNDS)("one who has just felled somebody $ground", ({ spaceOf })
 
   it("leaves the place they strike from to others who are sent there, as they will be gone from it", () => {
     const spot = { x: 0, z: 0 };
-    const blow = { targetId: "x", swungAt: 0, landsAt: 0.6, endsAt: 1, landed: true };
+    const blow = { targetId: "x", weaponId: "blade", swungAt: 0, landsAt: 0.6, endsAt: 1, landed: true };
     const { walk, space, now } = onFoot(boardOf(), (cells) => [fighterOf("a", "south", { at: cells[0] as Point }), fighterOf("b", "south", { at: cells.at(-1) as Point })], spaceOf);
     const [striker, other] = now().fighters as [BattleFighter, BattleFighter];
     const elsewhere = space.cells[Math.floor(space.cells.length / 2)] as Point;

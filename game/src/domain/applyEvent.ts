@@ -58,7 +58,7 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
     case "wagesOwed":
       return withFighter(state, event.fighterId, ({ owed: _before, ...fighter }) => (event.amount > 0 ? { ...fighter, owed: event.amount } : fighter));
     case "fighterUpdated":
-      return withFighter(state, event.fighterId, (fighter) => ({ ...fighter, stats: event.stats, gains: event.gains, equipment: event.equipment, abilities: event.abilities }));
+      return updated(state, event);
     case "improvementRaised":
       return withHome(state, (home) => withWork(withLevel(home, event.improvementId, event.level), event.improvementId, event.missionsToBuild));
     case "improvementLowered":
@@ -106,6 +106,13 @@ function withFunds(state: CampaignState, amount: number, kind: FundsReason, subj
 
 function withFighter(state: CampaignState, fighterId: string, change: (fighter: Fighter) => Fighter): CampaignState {
   return { ...state, warband: { ...state.warband, fighters: state.warband.fighters.map((fighter) => (fighter.id === fighterId ? change(fighter) : fighter)) } };
+}
+
+/** The dead are brought up to date too, as their graves tell of them and they may be brought back. */
+function updated(state: CampaignState, { fighterId, stats, gains, equipment, abilities, advances, grownBy }: Extract<StateEvent, { type: "fighterUpdated" }>): CampaignState {
+  const change = <Whoever extends Fighter>(fighter: Whoever): Whoever => fighter.id === fighterId ? { ...fighter, stats, gains, equipment, abilities, ...(advances === undefined ? {} : { advances }), ...(grownBy === undefined ? {} : { grownBy }) } : fighter;
+  const { fighters, dead } = state.warband;
+  return { ...state, warband: { ...state.warband, fighters: fighters.map(change), ...(dead ? { dead: dead.map(change) } : {}) } };
 }
 
 function withHome(state: CampaignState, change: (home: HomeState) => HomeState): CampaignState {

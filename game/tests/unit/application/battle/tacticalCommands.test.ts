@@ -9,17 +9,19 @@ import { findBattleFighter, replaceBattleFighter } from "../../../../src/domain/
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
-import { AVERAGE, USUAL_STRIKE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf, STRUCK, walkedBy } from "../../support/battleFixtures";
+import { AVERAGE, USUAL_STRIKE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf, struckFor, walkedBy } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 
-/** Dice that always roll lowest: every strike hits and wounds. */
+/** Dice that always roll lowest: every strike hits, for the least its weapon does. */
 const HITTING = () => new ScriptedRandom([0]);
 /** Dice that always roll highest: every strike misses. */
 const MISSING = () => new ScriptedRandom([0.99]);
 
 const ctx = tacticalContext(HITTING());
 /** Wounds that one strike with bare hands takes: a fighter with two of them stands one strike and falls to the next. */
-const BLOW = ctx.tactics.strike(ctx.tactics.odds(ctx.tactics.unarmed, fighterOf("x", "north"), 0), HITTING()).wounds;
+const BLOW = ctx.tactics.strike(ctx.tactics.odds(ctx.tactics.unarmed, fighterOf("a", "south"), fighterOf("x", "north"), 0), HITTING()) ?? 0;
+/** Whose action points are good for one blow with bare hands, and no more. */
+const ONE_BLOW = { ...AVERAGE, points: ctx.tactics.cost(ctx.tactics.unarmed) };
 const cell = (x: number, z: number, context: TacticalContext = ctx) => context.space.cellAt({ x, z }) as Point;
 const fighterAt = (id: string, sideId: string, x: number, z: number, more: Partial<BattleFighter> = {}) => fighterOf(id, sideId, { at: cell(x, z), ...more });
 
@@ -132,12 +134,12 @@ describe("walking", () => {
     expect(walked.activation?.did).toEqual([walkedBy(ctx.space.distance(cell(10, 4), to))]);
   });
 
-  it("refuses a hex beyond its Move, a fighter not acting, and walking after striking", () => {
+  it("refuses a hex beyond what a whole turn takes them, a fighter not acting, and walking with no action points left", () => {
     const state = acting([fighterAt("a", "south", 10, 2), fighterAt("b", "south", 4, 2), fighterAt("x", "north", 10, 18)]);
     expect(refusal(attempt(state, { type: "walk", sideId: "south", fighterId: "a", to: cell(10, 15) }))).toBe("tooFar");
     expect(refusal(attempt(state, { type: "walk", sideId: "south", fighterId: "b", to: cell(4, 4) }))).toBe("notActing");
-    const struck = { ...state, activation: { fighterId: "a", did: [STRUCK] } };
-    expect(refusal(attempt(struck, { type: "walk", sideId: "south", fighterId: "a", to: cell(10, 4) }))).toBe("alreadyStruck");
+    const struck = { ...state, activation: { fighterId: "a", did: [struckFor(4)] } };
+    expect(refusal(attempt(struck, { type: "walk", sideId: "south", fighterId: "a", to: cell(10, 4) }))).toBe("nothingLeft");
   });
 
   it("stops on coming next to an enemy: no hex past one is in reach", () => {
@@ -145,28 +147,31 @@ describe("walking", () => {
     const beside = ctx.space.neighbours(cell(10, 6.4)).find((spot) => spot.z < 6.4) as Point;
     expect(attempt(state, { type: "walk", sideId: "south", fighterId: "a", to: beside }).ok).toBe(true);
     const behind = cell(10, 8);
-    expect(ctx.space.distance(cell(10, 4), behind)).toBeLessThanOrEqual(AVERAGE["move"]);
+    expect(ctx.space.distance(cell(10, 4), behind)).toBeLessThanOrEqual(AVERAGE["points"]!);
     expect(refusal(attempt(state, { type: "walk", sideId: "south", fighterId: "a", to: behind }))).toBe("tooFar");
   });
 
-  it("ends the activation by itself once the fighter has walked all its Move and got there, with no enemy to strike", () => {
+  it("ends the activation by itself once the fighter has walked away all its points and got there, whoever stands beside them", () => {
     const state = acting([fighterAt("a", "south", 10, 2), fighterAt("x", "north", 10, 18)]);
     const far = ctx.space.reachable(cell(10, 2), 4, { occupied: () => false, stopsAt: () => false }).find((walk) => walk.steps === 4) as { to: Point };
     const outcome = attempt(state, { type: "walk", sideId: "south", fighterId: "a", to: far.to });
     expect(eventTypes(outcome)).toEqual(["walked"]);
     const walking = (outcome as Extract<TacticalOutcome, { ok: true }>).state;
-    // Only there does the fighter see whom they can strike, so until then it isn't said that they have acted.
+    // Only there does the fighter see whom they could strike, so until then it isn't said that they have acted.
     expect(walkedOut(walking, ctx)).toBeNull();
     const there = { ...walking, battle: ctx.playback.advance(walking.battle, 60) };
     expect(walkedOut(there, ctx)).toMatchObject({ events: [{ type: "activationEnded", fighterId: "a", next: "north" }], state: { sideToAct: "north" } });
     const beside = ctx.space.neighbours(far.to)[0] as Point;
-    expect(walkedOut({ ...there, battle: replaceBattleFighter(there.battle, { ...fighter(there, "x"), at: beside }) }, ctx)).toBeNull();
+    const met = { ...there, battle: replaceBattleFighter(there.battle, { ...fighter(there, "x"), at: beside }) };
+    expect(walkedOut(met, ctx)?.events).toMatchObject([{ type: "activationEnded" }]);
+    // With enough left for a blow, or for another step, the turn goes on.
+    for (const steps of [2, 3]) expect(walkedOut({ ...met, activation: { fighterId: "a", did: [walkedBy(steps)] } }, ctx)).toBeNull();
   });
 });
 
 describe("striking", () => {
   const facingOff = (more: BattleFighter[] = []) => {
-    const a = fighterAt("a", "south", 10, 8, { wounds: 2 * BLOW, woundsLeft: 2 * BLOW });
+    const a = fighterAt("a", "south", 10, 8, { stats: ONE_BLOW, wounds: 2 * BLOW, woundsLeft: 2 * BLOW });
     const x = fighterOf("x", "north", { at: ctx.space.neighbours(a.at).find((spot) => spot.z > a.at.z) as Point, wounds: 2 * BLOW, woundsLeft: 2 * BLOW });
     return run(tacticalOf([a, x, ...more]), { type: "activate", sideId: "south", fighterId: "a" });
   };
@@ -194,6 +199,26 @@ describe("striking", () => {
     expect(over.events).toEqual([]);
     expect(fighter(over.state, "a")).toMatchObject({ activity: "idle", blow: null });
     expect(ctx.playback.busy(over.state.battle)).toBe(false);
+  });
+
+  it("goes on striking, or walks away, for as long as there are points left for it", () => {
+    const facing = facingOff();
+    const able = { ...facing, battle: replaceBattleFighter(facing.battle, { ...fighter(facing, "a"), stats: { ...AVERAGE, points: 5 } }) };
+    const once = struck({ ...able, battle: replaceBattleFighter(able.battle, { ...fighter(able, "x"), wounds: 100, woundsLeft: 100 }) });
+    expect(typesOf(once)).toEqual(["struck", "strikeRolled"]);
+    const still = after(60, once.state).state;
+    const away = ctx.space.neighbours(fighter(still, "a").at).find((spot) => ctx.space.distance(spot, fighter(still, "x").at) > 1) as Point;
+    expect(attempt(still, { type: "walk", sideId: "south", fighterId: "a", to: away }).ok).toBe(true);
+    const twice = after(60, struck(still).state).state;
+    // The point left is too little for a third blow, though good for a step.
+    expect(refusal(attempt(twice, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }))).toBe("tooFewPoints");
+    expect(attempt(twice, { type: "walk", sideId: "south", fighterId: "a", to: away }).ok).toBe(true);
+  });
+
+  it("lessens each blow by the armour of whoever is struck", () => {
+    const facing = facingOff();
+    const armoured = { ...facing, battle: replaceBattleFighter(facing.battle, { ...fighter(facing, "x"), armour: { armour: 1, burden: 0 } }) };
+    expect(struck(armoured).events[0]).toMatchObject({ result: "wounded", wounds: BLOW - 1 });
   });
 
   it("turns the enemy to face whoever strikes at it", () => {
@@ -235,16 +260,16 @@ describe("striking", () => {
   it("strikes with the weapon that takes the most wounds on average, and says which and what its dice did", () => {
     const facing = facingOff([fighterAt("y", "north", 2, 18)]);
     const tough = battleOf(facing.battle.fighters.map((one) => (one.id === "x" ? { ...one, wounds: 20, woundsLeft: 20 } : one)));
-    const landed = struck({ ...facing, battle: tough, arms: { a: [weaponOf("Ladle", 1, 2, 3, 1, 4), weaponOf("Cleaver", 1, 3, 4, 2, 4)] } });
-    expect(landed.events.find((event) => event.type === "strikeRolled")).toMatchObject({ attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 3, hits: 3, criticals: 3, wounds: 12 });
-    expect(fighter(landed.state, "x").woundsLeft).toBe(20 - 12);
+    const landed = struck({ ...facing, battle: tough, arms: { a: [weaponOf("Ladle", { damage: [1, 4] }), weaponOf("Cleaver")] } });
+    expect(landed.events.find((event) => event.type === "strikeRolled")).toMatchObject({ attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 1, hits: 1, criticals: 0, wounds: 2 });
+    expect(fighter(landed.state, "x").woundsLeft).toBe(20 - 2);
   });
 
   it("shoots an enemy in sight as far off as the weapon's Range, but not one beyond it or out of sight", () => {
     const shooter = fighterAt("a", "south", 10, 4, { wounds: 20, woundsLeft: 20 });
     const near = fighterAt("x", "north", 10, 9, { wounds: 20, woundsLeft: 20 });
     const far = fighterAt("y", "north", 10, 18, { wounds: 20, woundsLeft: 20 });
-    const armed = { ...run(tacticalOf([shooter, near, far]), { type: "activate", sideId: "south", fighterId: "a" }), arms: { a: [weaponOf("Arquebus", 8, 1, 4, 4, 8)] } };
+    const armed = { ...run(tacticalOf([shooter, near, far]), { type: "activate", sideId: "south", fighterId: "a" }), arms: { a: [weaponOf("Arquebus", { reach: 8, damage: [4, 8] })] } };
     expect(attempt(armed, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }).ok).toBe(true);
     expect(refusal(attempt(armed, { type: "strike", sideId: "south", fighterId: "a", targetId: "y" }))).toBe("tooFar");
     const walled = tacticalContext(HITTING(), boardOf({ obstacles: [obstacleOn({ x0: 2, z0: 6, x1: 18, z1: 7 })] }));
@@ -258,8 +283,8 @@ describe("striking", () => {
     expect(refusal(attempt(state, { type: "strike", sideId: "south", fighterId: "a", targetId: "ghost" }))).toBe("unknownFighter");
     const fallen = { ...state, battle: battleOf(state.battle.fighters.map((one) => (one.id === "x" ? { ...one, activity: "down" as const } : one))) };
     expect(refusal(attempt(fallen, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }))).toBe("fighterDown");
-    const struck = { ...state, activation: { fighterId: "a", did: [STRUCK] } };
-    expect(refusal(attempt(struck, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }))).toBe("alreadyStruck");
+    const struck = { ...state, activation: { fighterId: "a", did: [struckFor(4)] } };
+    expect(refusal(attempt(struck, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }))).toBe("nothingLeft");
     expect(refusal(attempt(state, { type: "strike", sideId: "south", fighterId: "b", targetId: "x" }))).toBe("notActing");
   });
 });
@@ -277,7 +302,7 @@ describe("retreating", () => {
 
   it("doesn't escape a blow already swung: it lands first, and may end the battle by itself", () => {
     const x = fighterAt("x", "north", 10, 8, { wounds: 2 * BLOW, woundsLeft: 2 * BLOW });
-    const a = fighterOf("a", "south", { at: ctx.space.neighbours(x.at)[0] as Point });
+    const a = fighterOf("a", "south", { at: ctx.space.neighbours(x.at)[0] as Point, stats: ONE_BLOW });
     const swung = (more: Partial<BattleFighter>) => run(run(tacticalOf([a, { ...x, ...more }]), { type: "activate", sideId: "south", fighterId: "a" }), { type: "strike", sideId: "south", fighterId: "a", targetId: "x" });
     const hurt = attempt(swung({}), { type: "retreat", sideId: "north" });
     expect(eventTypes(hurt)).toEqual(["struck", "strikeRolled", "activationEnded", "retreated", "battleWon"]);
@@ -366,7 +391,7 @@ describe("ending a battle by hand", () => {
 
   it("calls off a blow on its way, which changes nothing any more", () => {
     const x = fighterAt("x", "north", 10, 8, { wounds: 2 * BLOW, woundsLeft: 2 * BLOW });
-    const a = fighterOf("a", "south", { at: ctx.space.neighbours(x.at)[0] as Point });
+    const a = fighterOf("a", "south", { at: ctx.space.neighbours(x.at)[0] as Point, stats: ONE_BLOW });
     const swung = run(run(tacticalOf([a, x]), { type: "activate", sideId: "south", fighterId: "a" }), { type: "strike", sideId: "south", fighterId: "a", targetId: "x" });
     const over = stateOf(ended(swung, "north", {}));
     const later = after(USUAL_STRIKE.endsAfter, over);

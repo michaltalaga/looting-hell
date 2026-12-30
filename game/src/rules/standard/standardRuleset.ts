@@ -1,5 +1,5 @@
 import type { Ruleset } from "../../domain/rules/ruleset";
-import { ADVANCE_THRESHOLDS, AutomaticChoice, StatBranches, ThresholdAdvancement } from "./advancement";
+import { ADVANCE_THRESHOLDS, AutomaticChoice, GROWTHS, StatBranches, ThresholdAdvancement } from "./advancement";
 import { InjuryHealing } from "./healing";
 import { ExperienceRating } from "./rating";
 import { INJURY_TABLE } from "./injuries";
@@ -15,19 +15,24 @@ import { STANDARD_UNDERDOG, UnderdogStep } from "./postBattle/underdogStep";
 import { PointsPricing } from "./pricing";
 import { StandardMuster } from "./standardMuster";
 import { MostExperienced } from "./succession";
-import { ADVANCEABLE_STATS, STANDARD_STATS, WEAPON_STATS } from "./stats";
+import { ARMOUR_STATS, ORDINARY_HUMAN, STANDARD_STATS, WEAPON_STATS } from "./stats";
 import { LowerLevelsWhenUnpaid, OweWhatIsUnpaid, PerMissionUpkeep } from "./upkeep";
+
+/** The rule of levels: change it with the thresholds or the growths, and every fighter saved before is given their levels anew. */
+const LEVELS = "three-levels";
 
 /** The first ruleset: Mordheim-like injuries and experience, missions that pay on success, upkeep and wages per mission. */
 export function standardRuleset(): Ruleset {
   const injuries = INJURY_TABLE.map((entry) => entry.injury);
-  const advancement = new ThresholdAdvancement(ADVANCE_THRESHOLDS, STANDARD_STATS, new StatBranches(ADVANCEABLE_STATS), new AutomaticChoice());
+  const advancement = new ThresholdAdvancement({ id: LEVELS, thresholds: ADVANCE_THRESHOLDS, stats: STANDARD_STATS, path: new StatBranches(GROWTHS, STANDARD_STATS), chooser: new AutomaticChoice() });
   const succession = new MostExperienced();
   const healing = new InjuryHealing(injuries);
   return {
     id: "standard-1",
     stats: STANDARD_STATS,
     weaponStats: WEAPON_STATS,
+    armourStats: ARMOUR_STATS,
+    ordinary: ORDINARY_HUMAN,
     pricing: new PointsPricing(),
     injuries,
     advancement,

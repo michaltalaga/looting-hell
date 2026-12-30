@@ -3,10 +3,11 @@ import { findBattleFighter, isStanding } from "../../../../domain/battle/battleS
 import { inBothHands } from "../../../../domain/battle/plunder";
 import type { TacticalKnowledge } from "../../../../domain/battle/ports/tacticalRules";
 import { seenBy } from "../../../../domain/battle/sight";
-import { bestStrike, expectedWounds } from "../../../../domain/battle/strikes";
+import { bestStrike, mayStrike } from "../../../../domain/battle/strikes";
 import type { TacticalCommand } from "../../../../domain/battle/tacticalCommand";
-import type { Activation, TacticalState } from "../../../../domain/battle/tacticalState";
+import type { TacticalState } from "../../../../domain/battle/tacticalState";
 import { fightersOf, hasWalkedUp, isInFight } from "../../../../domain/battle/tacticalState";
+import { freshEffort, turnLeft } from "../../../../domain/battle/turnLeft";
 import { walkTowards } from "../../../../domain/battle/walks";
 import { bestMove } from "./bestMove";
 import { shareOfWounds } from "./shareOfWounds";
@@ -21,13 +22,13 @@ export function orderInTheFight(state: TacticalState, sideId: SideId, knowledge:
     const next = whoActs(state, sideId, enemies, knowledge);
     return next ? { type: "activate", sideId, fighterId: next.id } : null;
   }
-  const { allowance } = knowledge;
-  const mayWalk = !hasWalkedUp(activation) && !allowance.forbids("walk", activation);
-  if (!mayWalk && allowance.forbids("strike", activation)) return null;
+  const { steps, effort } = turnLeft(battle, acting, activation, knowledge);
+  const mayWalk = !hasWalkedUp(activation) && steps > 0;
+  if (!mayWalk && !mayStrike(state, acting, effort, knowledge)) return null;
   const fighterId = acting.id;
   if (inBothHands(battle, acting)) return { type: "putDown", sideId, fighterId };
   if (enemies.length === 0) {
-    const to = mayWalk ? towardsTheUnseen(state, activation, acting, knowledge) : null;
+    const to = mayWalk ? towardsTheUnseen(state, steps, acting, knowledge) : null;
     return to ? { type: "walk", sideId, fighterId, to } : null;
   }
   const { walk, target } = bestMove(state, activation, acting, enemies, knowledge, { mayWalk });
@@ -42,8 +43,8 @@ function whoActs(state: TacticalState, sideId: SideId, enemies: readonly BattleF
     Math.max(
       0,
       ...enemies.map((enemy) => {
-        const odds = bestStrike(state, fighter, enemy, 0, knowledge);
-        return odds ? shareOfWounds(expectedWounds(odds), enemy) : 0;
+        const plan = bestStrike(state, fighter, enemy, freshEffort(state.battle, fighter, knowledge), knowledge);
+        return plan ? shareOfWounds(plan.wounds, enemy) : 0;
       }),
     );
   const gap = (fighter: BattleFighter) => Math.min(Infinity, ...enemies.map((enemy) => knowledge.space.distance(fighter.at, enemy.at)));
@@ -52,10 +53,10 @@ function whoActs(state: TacticalState, sideId: SideId, enemies: readonly BattleF
 }
 
 /** With nobody in sight, towards the nearest of the enemy all the same, as they are heard. */
-function towardsTheUnseen(state: TacticalState, activation: Activation, acting: BattleFighter, knowledge: TacticalKnowledge) {
-  const { space, tactics, allowance } = knowledge;
+function towardsTheUnseen(state: TacticalState, steps: number, acting: BattleFighter, knowledge: TacticalKnowledge) {
+  const { space } = knowledge;
   const { battle } = state;
   const heard = battle.fighters.filter((fighter) => fighter.sideId !== acting.sideId && isStanding(fighter) && isInFight(state, fighter));
   const [nearest] = heard.toSorted((one, other) => space.distance(acting.at, one.at) - space.distance(acting.at, other.at));
-  return nearest ? walkTowards(battle, acting, nearest.at, allowance.stepsLeft(activation, tactics.steps(acting, battle)), knowledge)?.to : null;
+  return nearest ? walkTowards(battle, acting, nearest.at, steps, knowledge)?.to : null;
 }

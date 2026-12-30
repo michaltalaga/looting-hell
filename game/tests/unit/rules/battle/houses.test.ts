@@ -15,7 +15,7 @@ import { bestStrike } from "../../../../src/domain/battle/strikes";
 import { enemiesWithinReach, walksOf } from "../../../../src/domain/battle/walks";
 import type { BattleFields } from "../../../../src/composition/battlefieldProviders";
 import { battlefieldOf, gridOf, hexBattlefieldOf } from "../../../../src/composition/battlefieldProviders";
-import { battleOf, fighterOf, propOf, tacticalContext, tacticalOf, terrainOf, weaponOf } from "../../support/battleFixtures";
+import { BLADE, battleOf, fighterOf, propOf, tacticalContext, tacticalOf, terrainOf, weaponOf } from "../../support/battleFixtures";
 import { ACROSS, HOUSE, housed } from "../../support/houses";
 
 const ANYWHERE = { occupied: () => false, stopsAt: () => false };
@@ -78,7 +78,7 @@ describe("a fight round a house", () => {
   const context = tacticalContext(new SeededRandom(1), board);
   const ours = (id: string, where: Point) => fighterOf(id, "south", { at: where });
   const theirs = (id: string, where: Point) => fighterOf(id, "north", { at: where });
-  const fight = (...fighters: Parameters<typeof tacticalOf>[0]) => tacticalOf(fighters, { battle: battleOf(fighters, { board }), arms: { ours: [weaponOf("Halberd", 2, 1, 3, 1, 2)] } });
+  const fight = (...fighters: Parameters<typeof tacticalOf>[0]) => tacticalOf(fighters, { battle: battleOf(fighters, { board }), arms: { ours: [weaponOf("Halberd", { reach: 2, damage: [1, 2] })] } });
 
   it("reaches nobody behind a wall, stops nobody walking by outside, and flanks nobody through it", () => {
     const [inside, outside] = [ours("ours", at(-0.5, -2)), theirs("theirs", at(0, -3))];
@@ -86,7 +86,7 @@ describe("a fight round a house", () => {
     expect(enemiesWithinReach(state, inside, context)).toEqual([]);
     expect(walksOf(state.battle, theirs("theirs", at(-2, -3)), 4, context).some(({ to }) => space.sameCell(to, at(2, -3)))).toBe(true);
     const attacker = ours("attacker", at(1, -3));
-    expect(flanking({ battle: { ...state.battle, fighters: [inside, outside, attacker] }, attacker, defender: outside, walked: 0, space })).toBe(0);
+    expect(flanking({ battle: { ...state.battle, fighters: [inside, outside, attacker] }, attacker, defender: outside, weapon: BLADE, space })).toBe(0);
   });
 
   it("strikes out of a window", () => {
@@ -95,11 +95,11 @@ describe("a fight round a house", () => {
   });
 
   it("lets no shot through its walls and closed doors, but one out of a window or an open door", () => {
-    const bow = { arms: { ours: [weaponOf("Bow", 14, 1, 3, 1, 2)] } };
+    const bow = { arms: { ours: [weaponOf("Bow", { reach: 14, damage: [1, 2] })] } };
     const shotAt = (from: Point, to: Point, open: readonly string[] = []) => {
       const [archer, target] = [ours("ours", from), theirs("theirs", to)];
       const state = tacticalOf([archer, target], { battle: battleOf([archer, target], { board }), ...bow });
-      return bestStrike(state, archer, target, 0, { ...context, space: space.withOpen(open) }) !== null;
+      return bestStrike(state, archer, target, { points: 4, blows: 1 }, { ...context, space: space.withOpen(open) }) !== null;
     };
     expect(shotAt(at(0, -5), at(0, 0))).toBe(false);
     expect(shotAt(at(6.5, 0), at(0.5, 0))).toBe(false);

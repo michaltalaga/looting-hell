@@ -8,7 +8,7 @@ import type { Prize } from "../../../../src/domain/battle/prize";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { boardOf, GOALS, weaponOf } from "../../support/battleFixtures";
+import { boardOf, GOALS, SURE_HANDS, weaponOf } from "../../support/battleFixtures";
 import { battleOnFoot, LOOK } from "../../support/battleOnFoot";
 
 /** Nobody's middle comes nearer than this to where the prize lies, in metres, but whoever takes it up. */
@@ -19,13 +19,13 @@ const cell = (x: number, z: number) => space.cellAt({ x, z }) as Point;
 const [HERE, BEYOND, FAR, OUT] = [cell(10, 10), cell(10, 14), cell(3, 18), cell(10, 1)];
 const PRIZE: Prize = { propId: "strongbox", name: "the strongbox", sideId: "south", at: HERE, carrierId: null, wayOut: [OUT, cell(8, 1)] };
 const NOBODY: ReadonlySet<string> = new Set();
-const MIGHTY = weaponOf("maul", 1, 9, 9, 9, 9);
+const MIGHTY = weaponOf("maul", { damage: [9, 9] });
 const painting = (carrierId: string): Find => ({ id: `of-${carrierId}`, lootId: "painting", amount: 1, name: "the painting", propId: "painting", bulk: "hands", worth: 120, at: FAR, carrierId, isKnown: true });
 const apart = (one: Point, other: Point) => Math.hypot(one.x - other.x, one.z - other.z);
 
 /** A battle for the prize between these. */
 function battle(places: Readonly<Record<string, Point>>, more: Partial<TacticalState> = {}, prize: Partial<Prize> = {}, plunder?: Plunder) {
-  const field = battleOnFoot(places, { board, prize: { ...PRIZE, ...prize }, ...(plunder ? { plunder } : {}) }, more);
+  const field = battleOnFoot(places, { board, prize: { ...PRIZE, ...prize }, ...(plunder ? { plunder } : {}) }, more, SURE_HANDS);
   return { ...field, carrier: () => field.session.state.battle.prize?.carrierId ?? null };
 }
 
@@ -146,6 +146,7 @@ describe("what the band has come for, in a fight", () => {
     const lies = session.state.battle.prize?.at as Point;
     expect(space.distance(lies, fighter("a").at)).toBe(1);
     expect(told("prizeDropped")).toEqual([{ type: "prizeDropped", fighterId: "a", at: lies }]);
+    session.dispatch({ type: "endActivation", sideId: "north" });
     session.dispatch({ type: "activate", sideId: "south", fighterId: "b" });
     session.dispatch({ type: "walk", sideId: "south", fighterId: "b", to: lies });
     expect(until(() => carrier() === "b")).toBe(true);
@@ -155,7 +156,7 @@ describe("what the band has come for, in a fight", () => {
     const { session, until } = fighting({ a: cell(10, 3), b: FAR, x: cell(14, 8) }, {}, { carrierId: "a" });
     const { tactics } = session.context;
     const { battle: now } = session.state;
-    expect(tactics.steps(now.fighters[0] as BattleFighter, now)).toBeLessThan(tactics.steps(now.fighters[1] as BattleFighter, now));
+    expect(tactics.means(now.fighters[0] as BattleFighter, now).steps).toBeLessThan(tactics.means(now.fighters[1] as BattleFighter, now).steps);
     session.dispatch({ type: "activate", sideId: "south", fighterId: "a" });
     session.dispatch({ type: "walk", sideId: "south", fighterId: "a", to: OUT });
     expect(until(() => session.state.phase === "over")).toBe(true);

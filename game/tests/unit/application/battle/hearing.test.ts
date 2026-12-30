@@ -4,7 +4,7 @@ import { isStanding } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { walkTowards } from "../../../../src/domain/battle/walks";
-import { boardOf } from "../../support/battleFixtures";
+import { boardOf, SURE_HANDS } from "../../support/battleFixtures";
 import type { FieldMore } from "../../support/battlefield";
 import { field, NORTH, SOUTH, typesOf, walkIntoTheFight } from "../../support/battlefield";
 
@@ -17,8 +17,8 @@ const WIDE = boardOf({ width: 50 });
 const FAR_OFF = 8;
 
 /** One of the band near a guard, whose back is turned if told so, while two others keep watch with their backs to both, far off: they walk a round there, or stay. */
-function apart(noise: number, { facing = SOUTH, rounds = {} }: { readonly facing?: Point; readonly rounds?: FieldMore["rounds"] } = {}) {
-  return field([["a", 15, 1]], [["x", 15, 8, facing], ["y", 3, 18, NORTH], ["z", 5, 18, NORTH]], { board: WIDE, watches: [["x"], ["y", "z"]], noise, rounds });
+function apart(noise: number, { facing = SOUTH, rounds = {}, rules = {} }: { readonly facing?: Point } & Pick<FieldMore, "rounds" | "rules"> = {}) {
+  return field([["a", 15, 1]], [["x", 15, 8, facing], ["y", 3, 18, NORTH], ["z", 5, 18, NORTH]], { board: WIDE, watches: [["x"], ["y", "z"]], noise, rounds, rules });
 }
 
 /** The same once that guard has noticed them. */
@@ -39,7 +39,7 @@ function fightUntil({ session, until, fighter }: Battle, holds: () => boolean): 
     if (!next) break;
     session.dispatch({ type: "activate", sideId: sideToAct, fighterId: next.id });
     if (next.id === "a" && !session.dispatch({ type: "strike", sideId: "south", fighterId: "a", targetId: "x" }).ok) {
-      const nearer = walkTowards(battle, next, fighter("x").at, session.context.tactics.steps(next, battle), session.context);
+      const nearer = walkTowards(battle, next, fighter("x").at, session.context.tactics.means(next, battle).steps, session.context);
       if (nearer) session.dispatch({ type: "walk", sideId: "south", fighterId: "a", to: nearer.to });
     }
     until(() => !session.busy);
@@ -87,7 +87,7 @@ describe("the noise of a fight", () => {
   });
 
   it.each<[string, FieldMore["rounds"]]>([["their round", { y: [[3, 18], [9, 18]] }], ["where they stay", { y: [[4, 18]] }]])("draws them on once the fight is over, and finding nobody they go back to %s", (_, rounds) => {
-    const battle = apart(LOUD, { facing: NORTH, rounds });
+    const battle = apart(LOUD, { facing: NORTH, rounds, rules: SURE_HANDS });
     const { session, until, cell, fighter, heard, context } = battle;
     // One blow from behind fells the guard.
     const { state } = session;

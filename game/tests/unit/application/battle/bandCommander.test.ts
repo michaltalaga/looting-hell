@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BandCommander } from "../../../../src/application/battle/tactics/commander/bandCommander";
 import type { Point } from "../../../../src/domain/battle/point";
+import type { Stats } from "../../../../src/domain/model/stats";
 import type { Prize } from "../../../../src/domain/battle/prize";
 import type { Find } from "../../../../src/domain/battle/plunder";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
@@ -8,7 +9,7 @@ import type { Deed, TacticalState } from "../../../../src/domain/battle/tactical
 import type { Weapon } from "../../../../src/domain/battle/weapon";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf, STRUCK, walkedBy } from "../../support/battleFixtures";
+import { AVERAGE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf, struckFor, walkedBy } from "../../support/battleFixtures";
 
 const board = boardOf();
 const walled = boardOf({ obstacles: [obstacleOn({ x0: 0, z0: 11, x1: 20, z1: 13 })] });
@@ -18,11 +19,11 @@ const [HERE, BEYOND, OUT] = [cell(10, 10), cell(10, 17), cell(10, 1)];
 const beside = (at: Point, which = 0) => space.neighbours(at)[which] as Point;
 const PRIZE: Prize = { propId: "strongbox", name: "the strongbox", sideId: "south", at: BEYOND, carrierId: null, wayOut: [OUT] };
 const cup = (id: string, at: Point, more: Partial<Find> = {}): Find => ({ id, lootId: "cup", amount: 1, name: "the cup", propId: "cup", bulk: "pocket", worth: 45, at, carrierId: null, isKnown: true, ...more });
-const SWORD = weaponOf("sword", 1, 3, 4, 2, 4);
-const BOW = weaponOf("bow", 14, 3, 4, 2, 4);
+const SWORD = weaponOf("sword");
+const BOW = weaponOf("bow", { reach: 14 });
 /** Fells anybody it hits, and hits as often as anything can. */
-const MAUL = weaponOf("maul", 1, 9, 9, 99, 99);
-const HARDY = { move: 4, toughness: 3, wounds: 10, size: 2 };
+const MAUL = weaponOf("maul", { damage: [99, 99] });
+const HARDY: Stats = { ...AVERAGE, wounds: 10 };
 
 interface Given {
   readonly more?: Partial<TacticalState>;
@@ -114,11 +115,16 @@ describe("the band's commander in a fight", () => {
     expect(orderOf(places, {}, { more: acting("a", walkedBy(1)), wounds: { "x-hurt": 1 } })).toEqual({ type: "strike", sideId: "south", fighterId: "a", targetId: "x-hurt" });
   });
 
-  it("walks up to an enemy to strike by hand, but has whoever shoots stay out of their reach", () => {
-    const places = { a: cell(10, 6), x: HERE };
-    expect(farness(orderOf(places, {}, { more: acting("a") }), HERE)).toBe(1);
+  it("walks up to an enemy to strike by hand where it fells them, but not into more blows than it can strike itself", () => {
+    const places = { a: cell(10, 7), x: HERE };
+    expect(farness(orderOf(places, {}, { more: acting("a"), wounds: { x: 1 } }), HERE)).toBe(1);
+    expect(farness(orderOf(places, {}, { more: acting("a") }), HERE)).toBeGreaterThan(1);
+  });
+
+  it("has whoever shoots stay out of the enemy's reach", () => {
     const shooter = orderOf({ a: cell(10, 7), x: HERE }, { a: [BOW], x: [MAUL] }, { more: acting("a") });
-    expect(farness(shooter, HERE)).toBeGreaterThan(HARDY.move + 1);
+    // As far as the points for the walk and one blow get them.
+    expect(farness(shooter, HERE)).toBeGreaterThan(HARDY["points"]! - MAUL.stats["points"]! + 1);
   });
 
   it("goes on towards those it hears but doesn't see", () => {
@@ -133,7 +139,7 @@ describe("the band's commander in a fight", () => {
 
   it("has nothing left to say to whoever has struck, to the other side's turn, or with everybody spent", () => {
     const places = { a: beside(HERE), x: HERE };
-    expect(orderOf(places, {}, { more: acting("a", STRUCK) })).toBeNull();
+    expect(orderOf(places, {}, { more: acting("a", struckFor(4)) })).toBeNull();
     expect(orderOf(places, {}, { more: { sideToAct: "north" } })).toBeNull();
     expect(orderOf(places, {}, { more: { spent: ["a"] } })).toBeNull();
   });

@@ -3,12 +3,11 @@
     "id": "sword",
     "name": "Sword",
     "weapon": {
-      "range": 1,
-      "attacks": 4,
-      "strength": 4,
-      "damage": 2,
-      "critical": 5,
-      "noise": 22
+      "points": 3,
+      "damage": 10,
+      "mostDamage": 18,
+      "range": 1.2,
+      "noise": 26
     },
     "held": "notched-sword",
     "sound": "blade"
@@ -16,18 +15,21 @@
   {
     "id": "breastplate",
     "name": "Breastplate",
+    "armour": {
+      "armour": 4,
+      "burden": 1
+    },
     "worn": "breastplate"
   },
   {
     "id": "frying-pan",
     "name": "Frying pan",
     "weapon": {
-      "range": 1,
-      "attacks": 3,
-      "strength": 3,
-      "damage": 1,
-      "critical": 4,
-      "noise": 28
+      "points": 3,
+      "damage": 9,
+      "mostDamage": 15,
+      "range": 1.2,
+      "noise": 34
     },
     "held": "frying-pan",
     "sound": "pan"
@@ -36,12 +38,11 @@
     "id": "knife",
     "name": "Knife",
     "weapon": {
-      "range": 1,
-      "attacks": 3,
-      "strength": 3,
-      "damage": 1,
-      "critical": 3,
-      "noise": 14
+      "points": 2,
+      "damage": 6,
+      "mostDamage": 9,
+      "range": 1.2,
+      "noise": 17
     },
     "held": "knife",
     "sound": "blade"
@@ -54,12 +55,11 @@
     "id": "ladle",
     "name": "Ladle",
     "weapon": {
-      "range": 1,
-      "attacks": 2,
-      "strength": 3,
-      "damage": 1,
-      "critical": 4,
-      "noise": 18
+      "points": 2,
+      "damage": 5,
+      "mostDamage": 8,
+      "range": 1.2,
+      "noise": 22
     },
     "held": "ladle",
     "sound": "blunt"
@@ -68,12 +68,11 @@
     "id": "handbell",
     "name": "Handbell",
     "weapon": {
-      "range": 1,
-      "attacks": 2,
-      "strength": 3,
-      "damage": 1,
-      "critical": 3,
-      "noise": 45
+      "points": 3,
+      "damage": 6,
+      "mostDamage": 12,
+      "range": 1.2,
+      "noise": 54
     },
     "held": "handbell",
     "abilities": [
@@ -87,12 +86,11 @@
     "id": "mallet",
     "name": "Mallet",
     "weapon": {
-      "range": 1,
-      "attacks": 3,
-      "strength": 5,
-      "damage": 2,
-      "critical": 5,
-      "noise": 22
+      "points": 4,
+      "damage": 15,
+      "mostDamage": 24,
+      "range": 1.2,
+      "noise": 26
     },
     "held": "mallet",
     "sound": "blunt"
@@ -101,12 +99,11 @@
     "id": "cleaver",
     "name": "Cleaver",
     "weapon": {
-      "range": 1,
-      "attacks": 3,
-      "strength": 4,
-      "damage": 2,
-      "critical": 4,
-      "noise": 18
+      "points": 3,
+      "damage": 6,
+      "mostDamage": 24,
+      "range": 1.2,
+      "noise": 22
     },
     "held": "cleaver",
     "sound": "blade"
@@ -115,12 +112,11 @@
     "id": "katzbalger",
     "name": "Katzbalger",
     "weapon": {
-      "range": 1,
-      "attacks": 4,
-      "strength": 4,
-      "damage": 2,
-      "critical": 4,
-      "noise": 22
+      "points": 3,
+      "damage": 9,
+      "mostDamage": 17,
+      "range": 1.2,
+      "noise": 26
     },
     "held": "notched-sword",
     "sound": "blade"
@@ -129,12 +125,11 @@
     "id": "two-handed-sword",
     "name": "Two-handed sword",
     "weapon": {
-      "range": 1,
-      "attacks": 3,
-      "strength": 5,
-      "damage": 3,
-      "critical": 6,
-      "noise": 26
+      "points": 4,
+      "damage": 18,
+      "mostDamage": 30,
+      "range": 1.2,
+      "noise": 31
     },
     "held": "two-handed-sword",
     "sound": "great-blade"
@@ -143,12 +138,11 @@
     "id": "halberd",
     "name": "Halberd",
     "weapon": {
-      "range": 2,
-      "attacks": 3,
-      "strength": 4,
-      "damage": 2,
-      "critical": 5,
-      "noise": 24
+      "points": 4,
+      "damage": 14,
+      "mostDamage": 24,
+      "range": 2.4,
+      "noise": 29
     },
     "held": "halberd",
     "sound": "great-blade"
@@ -157,12 +151,11 @@
     "id": "bow",
     "name": "Bow",
     "weapon": {
-      "range": 14,
-      "attacks": 1,
-      "strength": 3,
-      "damage": 3,
-      "critical": 6,
-      "noise": 6
+      "points": 4,
+      "damage": 10,
+      "mostDamage": 16,
+      "range": 13,
+      "noise": 7
     },
     "held": "bow",
     "shoots": "arrow",
@@ -172,12 +165,11 @@
     "id": "crossbow",
     "name": "Crossbow",
     "weapon": {
-      "range": 12,
-      "attacks": 1,
-      "strength": 4,
-      "damage": 3,
-      "critical": 7,
-      "noise": 10
+      "points": 5,
+      "damage": 14,
+      "mostDamage": 22,
+      "range": 13,
+      "noise": 12
     },
     "held": "crossbow",
     "shoots": "bolt",
@@ -187,12 +179,11 @@
     "id": "arquebus",
     "name": "Arquebus",
     "weapon": {
-      "range": 11,
-      "attacks": 1,
-      "strength": 4,
-      "damage": 4,
-      "critical": 8,
-      "noise": 60
+      "points": 5,
+      "damage": 18,
+      "mostDamage": 30,
+      "range": 13,
+      "noise": 72
     },
     "held": "arquebus",
     "shoots": "ball",

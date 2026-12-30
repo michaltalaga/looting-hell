@@ -11,7 +11,8 @@ export function growthModel(record: FighterAftermath, state: CampaignState, cont
   const fighter = findFighter(state.warband, record.fighterId);
   const { experienceGained: learnt, advances } = record;
   if (!fighter || record.died || (learnt === 0 && advances.length === 0)) return null;
-  const before = fighter.advances - advances.length;
+  // Advances told of from before levels were made fewer may be more than the fighter has now.
+  const before = Math.max(0, fighter.advances - advances.length);
   return {
     learnt: signed(learnt),
     of: "experience",

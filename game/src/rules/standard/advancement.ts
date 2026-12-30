@@ -5,22 +5,51 @@ import { adjustStat, roomFor } from "../../domain/model/stats";
 import type { RandomSource } from "../../domain/ports/randomSource";
 import { pickFrom } from "../../domain/ports/randomSource";
 import type { AdvanceChooser, AdvancementPath, AdvancementRule, LevelSpan } from "../../domain/rules/advancement";
+import { FIGHT, SHOOT, STRENGTH, TOUGHNESS, WOUNDS } from "./stats";
 
-/** Experience totals at which a fighter earns another advance. */
-export const ADVANCE_THRESHOLDS: readonly number[] = [2, 5, 9, 14, 20, 27, 35, 44];
+/** Experience totals at which a fighter earns another level: three in all, the first one theirs from the start. */
+export const ADVANCE_THRESHOLDS: readonly number[] = [8, 24];
 
-const ADVANCE_AMOUNT = 1;
 /** How many branches a level-up offers. */
 const BRANCHES = 2;
 
+/** A way to grow at a level-up, and whom it is offered. */
+export interface Growth extends StatAdvance {
+  readonly suits: (fighter: Fighter) => boolean;
+}
+
+const isShooter = ({ stats }: Fighter): boolean => (stats[SHOOT.id] ?? 0) > (stats[FIGHT.id] ?? 0);
+const isAnybody = (): boolean => true;
+
+/** What a level may bring: few levels, so each is one to notice. Whoever shoots better than they fight goes on learning that. */
+export const GROWTHS: readonly Growth[] = [
+  { statId: SHOOT.id, amount: 1, suits: isShooter },
+  { statId: FIGHT.id, amount: 1, suits: (fighter) => !isShooter(fighter) },
+  { statId: STRENGTH.id, amount: 2, suits: (fighter) => !isShooter(fighter) },
+  { statId: TOUGHNESS.id, amount: 2, suits: isAnybody },
+  { statId: WOUNDS.id, amount: 8, suits: isAnybody },
+];
+
+/** How a rule of levels works. */
+export interface LevelTerms {
+  /** Noted on whoever grew by it: with another one, or other growths, all are to grow anew. */
+  readonly id: string;
+  readonly thresholds: readonly number[];
+  readonly stats: readonly StatDefinition[];
+  readonly path: AdvancementPath;
+  readonly chooser: AdvanceChooser;
+}
+
 /** A level at each threshold of experience crossed: the path offers its branches and the chooser takes one. */
 export class ThresholdAdvancement implements AdvancementRule {
+  readonly id: string;
   private readonly thresholds: readonly number[];
   private readonly stats: readonly StatDefinition[];
   private readonly path: AdvancementPath;
   private readonly chooser: AdvanceChooser;
 
-  constructor(thresholds: readonly number[], stats: readonly StatDefinition[], path: AdvancementPath, chooser: AdvanceChooser) {
+  constructor({ id, thresholds, stats, path, chooser }: LevelTerms) {
+    this.id = id;
     this.thresholds = thresholds;
     this.stats = stats;
     this.path = path;
@@ -54,24 +83,26 @@ export class ThresholdAdvancement implements AdvancementRule {
   }
 }
 
-/** Two branches at each level-up: a raise of each of two different stats that still have room to grow. */
+/** Two branches at each level-up: two different ways to grow that suit the fighter and that they have room for. */
 export class StatBranches implements AdvancementPath {
-  private readonly advanceable: readonly StatDefinition[];
+  private readonly growths: readonly Growth[];
+  private readonly stats: readonly StatDefinition[];
 
-  constructor(advanceable: readonly StatDefinition[]) {
-    this.advanceable = advanceable;
+  constructor(growths: readonly Growth[], stats: readonly StatDefinition[]) {
+    this.growths = growths;
+    this.stats = stats;
   }
 
   options(fighter: Fighter, random: RandomSource): readonly StatAdvance[] {
-    const growable = this.advanceable.filter((stat) => (fighter.stats[stat.id] ?? 0) < stat.max);
-    const pool = [...(growable.length > 0 ? growable : this.advanceable)];
-    const picked: StatDefinition[] = [];
+    const suiting = this.growths.filter((growth) => growth.suits(fighter));
+    const growable = suiting.filter(({ statId }) => (fighter.stats[statId] ?? 0) < (this.stats.find(({ id }) => id === statId)?.max ?? 0));
+    const pool = [...(growable.length > 0 ? growable : suiting)];
+    const picked: StatAdvance[] = [];
     while (picked.length < BRANCHES && pool.length > 0) {
-      const stat = pickFrom(random, pool);
-      picked.push(stat);
-      pool.splice(pool.indexOf(stat), 1);
+      const { statId, amount } = pool.splice(pool.indexOf(pickFrom(random, pool)), 1)[0] as Growth;
+      picked.push({ statId, amount });
     }
-    return picked.map((stat) => ({ statId: stat.id, amount: ADVANCE_AMOUNT }));
+    return picked;
   }
 }
 

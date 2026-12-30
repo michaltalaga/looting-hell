@@ -12,7 +12,7 @@ import type { TacticalSessionEvent } from "../../../../src/domain/battle/tactica
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { SimpleEventBus } from "../../../../src/infrastructure/events/simpleEventBus";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
-import { battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { AVERAGE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
 import { housed } from "../../support/houses";
 import { FRAME, RecordingTacticalView } from "../../support/playedBattle";
 
@@ -35,7 +35,7 @@ function fightOf(places: Readonly<Record<string, readonly [number, number]>>, mo
   const random = new SeededRandom(3);
   const context = { ...tacticalContext(random, board), random };
   const cell = (x: number, z: number) => context.space.cellAt({ x, z }) as Point;
-  const fighters = Object.entries(places).map(([id, [x, z]]) => fighterOf(id, id < "m" ? "south" : "north", { at: cell(x, z), stats: { move: MOVE, toughness: 3, wounds: 9 }, wounds: 9, woundsLeft: 9 }));
+  const fighters = Object.entries(places).map(([id, [x, z]]) => fighterOf(id, id < "m" ? "south" : "north", { at: cell(x, z), stats: { ...AVERAGE, points: MOVE, wounds: 9 }, wounds: 9, woundsLeft: 9 }));
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const view = new RecordingTacticalView();
   const session = new TacticalSession(context, bus, tacticalOf(fighters, { battle: battleOf(fighters, { board, prize: prize(cell) }), ...more }));
@@ -115,7 +115,7 @@ describe("ordering what comes next while a fighter still walks", () => {
     wait(WALKED, () => walking().length === 0);
     expect(battle.state.battle.prize?.carrierId).toBe("a");
     expect(farthest()).toBe(offeredAhead);
-    expect(offeredAhead).toBeLessThan(session.context.tactics.steps(battle.state.battle.fighters[0] as BattleFighter, {}) - space.distance(cell(12, 4), cell(12, 6)));
+    expect(offeredAhead).toBeLessThan(session.context.tactics.means(battle.state.battle.fighters[0] as BattleFighter, {}).steps - space.distance(cell(12, 4), cell(12, 6)));
   });
 
   it("lets the next fighter be chosen and sent: they go once the walk is over and the enemy has had their turn", () => {
@@ -156,7 +156,7 @@ describe("ordering what comes next while a fighter still walks", () => {
   });
 
   it("strikes as ordered on getting there, and marks the enemy until then", () => {
-    const { battle, one, choose, go, strike, heard, space, standing, wait } = fightOf({ a: [12, 4], z: [12, 8.4] });
+    const { battle, one, choose, go, strike, heard, space, standing, wait } = fightOf({ a: [12, 4], z: [12, 7.2] });
     choose("a");
     const beside = battle.highlights.walks.find((at) => space.touches(at, one("z").at)) as Point;
     go(beside.x, beside.z);
@@ -170,8 +170,8 @@ describe("ordering what comes next while a fighter still walks", () => {
     expect(heard).toContain("activationEnded a");
   });
 
-  it("counts whoever strikes as having acted from the moment they swing, never as ready again", () => {
-    const { choose, strike, standing, heard, wait } = fightOf({ a: [12, 4], b: [4, 4], z: [12, 5] });
+  it("counts whoever strikes with the last of their points as having acted from the moment they swing, never as ready again", () => {
+    const { choose, strike, standing, heard, wait } = fightOf({ a: [12, 4], b: [4, 4], z: [12, 5] }, { arms: { a: [weaponOf("Maul", { points: MOVE })] } });
     choose("a");
     strike("z");
     const shown = new Set<string | undefined>();
@@ -183,8 +183,19 @@ describe("ordering what comes next while a fighter still walks", () => {
     expect(standing("b")).toBe("ready");
   });
 
+  it("has whoever strikes with points left go on, and takes their next blow while the first is on its way", () => {
+    const { choose, strike, standing, heard, wait } = fightOf({ a: [12, 4], b: [4, 4], z: [12, 5] });
+    choose("a");
+    strike("z");
+    expect(standing("a")).toBe("acting");
+    strike("z");
+    wait(WALKED);
+    expect(heard.filter((event) => event === "strikeRolled")).toHaveLength(2);
+    expect(standing("a")).toBe("spent");
+  });
+
   it("ends the turn of the one walking when told to, but not by a click on another while they could still strike", () => {
-    const { battle, view, one, choose, go, end, space, standing, wait, heard } = fightOf({ a: [12, 4], b: [16, 4], z: [12, 8.4] });
+    const { battle, view, one, choose, go, end, space, standing, wait, heard } = fightOf({ a: [12, 4], b: [16, 4], z: [12, 7.2] });
     choose("a");
     const beside = battle.highlights.walks.find((at) => space.touches(at, one("z").at)) as Point;
     go(beside.x, beside.z);
@@ -513,13 +524,13 @@ describe("what ordering ahead says about enemies nobody sees", () => {
   });
 });
 
-it("gives an archer who has walked all they can their shot at whoever they first see there", () => {
-  const { battle, choose, go, standing, wait, cell } = fightOf({ a: [12, 4], z: [12, 20] }, { arms: { a: [weaponOf("Bow", 14, 1, 3, 1, 2)] } });
+it("gives an archer who has kept points enough their shot at whoever they first see where they have walked to", () => {
+  const { battle, choose, go, standing, wait, isAt } = fightOf({ a: [12, 4], z: [12, 17] }, { arms: { a: [weaponOf("Bow", { reach: 14, damage: [1, 2] })] } });
   choose("a");
-  go(12, 4 + MOVE);
+  go(12, 6);
   expect(battle.highlights.targets).toEqual([]);
   wait(WALKED);
-  expect(battle.state.battle.fighters.some(({ at }) => at.x === cell(12, 4 + MOVE).x)).toBe(true);
+  expect(isAt("a", 12, 6)).toBe(true);
   expect(battle.highlights.aims).toHaveLength(1);
   expect(standing("a")).toBe("acting");
 });

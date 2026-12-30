@@ -55,8 +55,8 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return "They have begun to act: end their activation to be done with them.";
     case "tooFar":
       return "That is out of reach.";
-    case "alreadyStruck":
-      return "That fighter has already struck.";
+    case "tooFewPoints":
+      return "They have too few action points left for that.";
     case "nothingLeft":
       return "That fighter can do nothing more this turn.";
     case "unknownSide":

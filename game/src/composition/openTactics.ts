@@ -26,6 +26,7 @@ import { bringingOutLoot } from "../rules/battle/goals/bringingOutLoot";
 import { carryingOutThePrize } from "../rules/battle/goals/carryingOutThePrize";
 import { holdingTheField } from "../rules/battle/goals/holdingTheField";
 import { killingTheQuarry } from "../rules/battle/goals/killingTheQuarry";
+import { ActionPoints } from "../rules/battle/tactics/actionPoints";
 import { allPlunder } from "../rules/battle/tactics/allPlunder";
 import { AlternatingTurns } from "../rules/battle/tactics/alternatingTurns";
 import { GUARDED_GROUND } from "../rules/battle/tactics/guardedGround";
@@ -34,10 +35,9 @@ import { USUAL_PACE } from "../rules/battle/tactics/paces";
 import { PlunderedHouses } from "../rules/battle/tactics/plunderedHouses";
 import { stepByStep } from "../rules/battle/tactics/stepByStepPlayback";
 import { StandardTacticalRules } from "../rules/battle/tactics/standardTacticalRules";
-import { charging, flanking } from "../rules/battle/tactics/strikeEdges";
+import { farOff, flanking } from "../rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../rules/battle/tactics/tacticalAi";
 import { atWhatTheyTakeUp, besideAnEnemy } from "../rules/battle/tactics/walkStops";
-import { WalkThenStrike } from "../rules/battle/tactics/walkThenStrike";
 import type { BattleFields } from "./battlefieldProviders";
 import { battlefieldOf, inSize } from "./battlefieldProviders";
 
@@ -102,7 +102,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const walk = new BandOnFoot(board, space, pace, tactics);
-  const context = { space, tactics, edges: [flanking, charging], stops: [besideAnEnemy, atWhatTheyTakeUp], turns: new AlternatingTurns(), allowance: new WalkThenStrike(), goals: GOALS, playback: stepByStep(pace), walk, duty: new WalkingRounds(walk, pace), random };
+  const context = { space, tactics, edges: [flanking, farOff], stops: [besideAnEnemy, atWhatTheyTakeUp], turns: new AlternatingTurns(), allowance: new ActionPoints(), goals: GOALS, playback: stepByStep(pace), walk, duty: new WalkingRounds(walk, pace), random };
   const reportId = `board-${Math.floor(random.next() * ID_RANGE).toString(ID_RADIX)}`;
   const currency = theme.loot.find((loot) => loot.kind === "currency");
   return {

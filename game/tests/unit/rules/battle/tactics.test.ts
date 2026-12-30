@@ -8,16 +8,21 @@ import { followingThrough, swinging } from "../../../../src/domain/battle/blow";
 import type { Pace } from "../../../../src/domain/battle/pace";
 import { groundWatchedBy, noticed as noticedIn, watchedTogether } from "../../../../src/domain/battle/noticing";
 import type { Point } from "../../../../src/domain/battle/point";
+import { METRES_A_STEP } from "../../../../src/domain/battle/point";
+import type { StrikeOdds } from "../../../../src/domain/battle/ports/tacticalRules";
 import { seenBy } from "../../../../src/domain/battle/sight";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
-import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
+import type { Deed, TacticalState } from "../../../../src/domain/battle/tacticalState";
+import type { Weapon } from "../../../../src/domain/battle/weapon";
 import { MISSILES } from "../../../../src/domain/model/missile";
+import type { Stats } from "../../../../src/domain/model/stats";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { PACES } from "../../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../../src/rules/battle/tactics/stepByStepPlayback";
-import { charging, flanking } from "../../../../src/rules/battle/tactics/strikeEdges";
+import { ActionPoints } from "../../../../src/rules/battle/tactics/actionPoints";
+import { farOff, flanking } from "../../../../src/rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { BLADE, USUAL_PLAYBACK, USUAL_STRIKE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf, walkedBy } from "../../support/battleFixtures";
+import { AVERAGE, BLADE, USUAL_PLAYBACK, USUAL_STRIKE, battleOf, boardOf, fighterOf, obstacleOn, struckFor, tacticalContext, tacticalOf, weaponOf, walkedBy } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 
@@ -28,14 +33,23 @@ const at = (id: string, sideId: string, x: number, z: number, more: Partial<Batt
 const beside = (spot: Point, towardZ: number) => space.neighbours(spot).find((next) => Math.sign(next.z - spot.z) === Math.sign(towardZ)) as Point;
 
 describe("the standard numbers of a turn-based fight", () => {
+  const one = (id: string, stats: Partial<Record<string, number>> = {}, more: Partial<BattleFighter> = {}) => fighterOf(id, id === "a" ? "south" : "north", { stats: { ...AVERAGE, ...stats } as Stats, ...more });
+  const sword = weaponOf("sword", { damage: [10, 20] });
+  const bow = weaponOf("bow", { reach: 14, damage: [10, 20] });
+  const odds = (weapon: Weapon, attacker: BattleFighter, defender: BattleFighter, edge = 0) => tactics.odds(weapon, attacker, defender, edge);
+
   it("starts a fighter with its wounds, at least one", () => {
     expect(tactics.wounds({ move: 4, wounds: 3 })).toBe(3);
     expect(tactics.wounds({ move: 4 })).toBe(1);
   });
 
-  it("walks a hex for each point of Move, at least one", () => {
-    expect(tactics.steps(fighterOf("a", "south"), {})).toBe(4);
-    expect(tactics.steps(fighterOf("a", "south", { stats: { move: 0 } }), {})).toBe(1);
+  it("gives a turn a fighter's action points, each as far as their Move, and less far under something heavy", () => {
+    expect(tactics.means(one("a"), {})).toEqual({ points: 4, steps: 4 });
+    expect(tactics.means(one("a", { points: 6, move: 2 * METRES_A_STEP }), {})).toEqual({ points: 6, steps: 12 });
+    const prize = { propId: "chest", name: "a chest", sideId: "south", at: cell(10, 10), carrierId: "a", wayOut: [] };
+    const laden = tactics.means(one("a"), { prize });
+    expect(laden.points).toBe(4);
+    expect(laden.steps).toBeLessThan(4);
   });
 
   it("sees enemies near enough with nothing tall between, and none far off", () => {
@@ -46,46 +60,111 @@ describe("the standard numbers of a turn-based fight", () => {
     expect(tactics.sees(viewer, at("x", "north", 10, 8), walled)).toBe(false);
   });
 
-  it("hits more often the more a weapon's Strength, edge included, beats the defender's Toughness, within limits", () => {
-    const sword = weaponOf("sword", 1, 4, 4, 2, 5);
-    const defender = fighterOf("x", "north", { stats: { toughness: 4 } });
-    const even = tactics.odds(sword, defender, 0).hitChance;
-    expect(tactics.odds(sword, defender, 1).hitChance).toBeGreaterThan(even);
-    expect(tactics.odds(sword, defender, -1).hitChance).toBeLessThan(even);
-    expect(tactics.odds(sword, fighterOf("y", "north", { stats: { toughness: 3 } }), 0).hitChance).toBeGreaterThan(even);
-    expect(tactics.odds(sword, defender, 50).hitChance).toBeLessThan(1);
-    expect(tactics.odds(sword, defender, -50).hitChance).toBeGreaterThan(0);
+  it("hits by hand by one's Fight against the other's, edge included, as far from certain as from hopeless at the most", () => {
+    const even = odds(sword, one("a"), one("x")).hitChance;
+    expect(odds(sword, one("a", { fight: 8 }), one("x", { fight: 8 })).hitChance).toBe(even);
+    expect(odds(sword, one("a", { fight: 5 }), one("x")).hitChance).toBeCloseTo(even + 0.1);
+    expect(odds(sword, one("a"), one("x", { fight: 5 })).hitChance).toBeCloseTo(even - 0.1);
+    expect(odds(sword, one("a"), one("x"), 1).hitChance).toBeCloseTo(even + 0.1);
+    expect(odds(sword, one("a", { fight: 10 }), one("x", { fight: 1 }), 5).hitChance).toBeLessThan(1);
+    expect(odds(sword, one("a", { fight: 1 }), one("x", { fight: 10 }), -5).hitChance).toBeGreaterThan(0);
   });
 
-  it("gives every weapon the same chance of a critical hit, never above its chance to hit", () => {
-    const defender = fighterOf("x", "north", { stats: { toughness: 4 } });
-    const sword = tactics.odds(weaponOf("sword", 1, 4, 4, 2, 5), defender, 0);
-    const mallet = tactics.odds(weaponOf("mallet", 1, 3, 5, 2, 5), defender, 0);
-    expect(sword.criticalChance).toBe(mallet.criticalChance);
-    expect(sword.criticalChance).toBeGreaterThan(0);
-    const feeble = tactics.odds(weaponOf("twig", 1, 1, 1, 1, 1), fighterOf("y", "north", { stats: { toughness: 10 } }), 0);
-    expect(feeble.criticalChance).toBeLessThanOrEqual(feeble.hitChance);
+  it("hits with a shot by Shoot alone, and by hand by Fight alone", () => {
+    const shot = odds(bow, one("a"), one("x")).hitChance;
+    expect(odds(bow, one("a", { shoot: 6 }), one("x")).hitChance).toBeGreaterThan(shot);
+    expect(odds(bow, one("a", { fight: 9 }), one("x", { fight: 9 })).hitChance).toBe(shot);
+    expect(odds(sword, one("a", { shoot: 9 }), one("x")).hitChance).toBe(odds(sword, one("a"), one("x")).hitChance);
   });
 
-  it("rolls each attack: a critical takes the weapon's critical damage, a plain hit its damage, a miss nothing", () => {
-    const odds = tactics.odds(weaponOf("sword", 1, 3, 4, 2, 5), fighterOf("x", "north", { stats: { toughness: 4 } }), 0);
-    const critical = odds.criticalChance / 2;
-    const plain = (odds.criticalChance + odds.hitChance) / 2;
-    const miss = (odds.hitChance + 1) / 2;
-    expect(tactics.strike(odds, new ScriptedRandom([critical, plain, miss]))).toEqual({ hits: 2, criticals: 1, wounds: 5 + 2 });
-    expect(tactics.strike(odds, new ScriptedRandom([miss, miss, miss]))).toEqual({ hits: 0, criticals: 0, wounds: 0 });
+  it("has the strong strike harder by hand, not shoot harder", () => {
+    const strong = one("a", { strength: 7 });
+    expect(odds(sword, one("a"), one("x")).damage).toEqual({ least: 10, most: 20 });
+    expect(odds(sword, strong, one("x")).damage).toEqual({ least: 13, most: 26 });
+    expect(odds(sword, one("a", { strength: 2 }), one("x")).damage).toEqual({ least: 8, most: 16 });
+    expect(odds(bow, strong, one("x")).damage).toEqual({ least: 10, most: 20 });
+  });
+
+  it("takes armour off every blow and shot, never all of it, and has its burden make its wearer easier to hit by hand", () => {
+    const armoured = one("x", {}, { armour: { armour: 4, burden: 1 } });
+    for (const weapon of [sword, bow]) expect(odds(weapon, one("a"), armoured).damage).toEqual({ least: 6, most: 16 });
+    expect(odds(sword, one("a"), one("x", {}, { armour: { armour: 15 } })).damage).toEqual({ least: 1, most: 5 });
+    expect(odds(sword, one("a"), armoured).hitChance).toBeGreaterThan(odds(sword, one("a"), one("x")).hitChance);
+    expect(odds(bow, one("a"), armoured).hitChance).toBe(odds(bow, one("a"), one("x")).hitChance);
+  });
+
+  it("rolls a blow once to hit, then for any damage from the least to the most, each as likely", () => {
+    const blow = odds(sword, one("a"), one("x"));
+    const hit = blow.hitChance / 2;
+    expect(tactics.strike(blow, new ScriptedRandom([(blow.hitChance + 1) / 2]))).toBeNull();
+    const rolled = Array.from({ length: 11 }, (_, at) => tactics.strike(blow, new ScriptedRandom([hit, (at + 0.5) / 11])));
+    expect(rolled).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
   });
 
   it("strikes with bare hands when a fighter carries no weapon, and reaches as far as a weapon's Range, at least the next hex", () => {
     expect(tactics.range(tactics.unarmed)).toBe(1);
-    expect(tactics.range(weaponOf("arquebus", 8, 1, 4, 4, 8))).toBe(8);
-    expect(tactics.range(weaponOf("odd", 0, 1, 1, 1, 1))).toBe(1);
+    expect(tactics.range(weaponOf("arquebus", { reach: 8 }))).toBeCloseTo(8);
+    expect(tactics.range(weaponOf("odd", { reach: 0 }))).toBe(1);
   });
 
-  it("have each weapon heard as far as it says, and one that says nothing further than bare hands", () => {
-    expect(tactics.loudness(weaponOf("arquebus", 8, 1, 4, 4, 8, 60))).toBe(60);
-    const { noise: _noise, ...silent } = weaponOf("odd", 1, 1, 1, 1, 1).stats;
-    expect(tactics.loudness({ id: "odd", name: "Odd", stats: silent })).toBeGreaterThan(tactics.loudness(tactics.unarmed));
+  it("has each weapon heard as far as it says", () => {
+    expect(tactics.loudness(weaponOf("arquebus", { reach: 8, noise: 60 }))).toBeCloseTo(60);
+  });
+});
+
+describe("which blows are struck", () => {
+  const strike = (id: string, points: number, damage: readonly [number, number], hitChance = 0.7): StrikeOdds => ({ weapon: weaponOf(id, { points, damage }), points, hitChance, damage: { least: damage[0], most: damage[1] } });
+  const knife = strike("knife", 2, [6, 9]);
+  const mallet = strike("mallet", 4, [15, 24]);
+  const plan = (woundsLeft: number, points: number, blows = Infinity) => tactics.plan([knife, mallet], woundsLeft, { points, blows });
+
+  it("are those that take the most for the points left, one after the other", () => {
+    expect(plan(100, 6)).toMatchObject({ points: 6 });
+    expect(plan(100, 6)?.wounds).toBeCloseTo(0.7 * 7.5 + 0.7 * 19.5);
+    expect(plan(100, 3)?.first.weapon.id).toBe("knife");
+    expect(plan(100, 4, 1)?.first.weapon.id).toBe("mallet");
+  });
+
+  it("are the cheapest that do, where somebody has little left to give", () => {
+    expect(plan(4, 6)).toMatchObject({ first: knife, points: 2, wounds: 4 });
+  });
+
+  it("are none without the points, or once no more blows are allowed", () => {
+    expect(plan(100, 1)).toBeNull();
+    expect(plan(100, 6, 0)).toBeNull();
+  });
+});
+
+describe("what a turn's action points allow", () => {
+  const points = new ActionPoints();
+  const means = { points: 6, steps: 9 };
+  const after = (...did: Deed[]) => ({ fighterId: "a", did });
+
+  it("is to walk and strike in any order, for as long as a whole point is left", () => {
+    expect(points.stepsLeft(after(), means)).toBe(9);
+    expect(points.stepsLeft(after(struckFor(2)), means)).toBe(6);
+    expect(points.stepsLeft(after(walkedBy(3), struckFor(2)), means)).toBe(3);
+    expect(points.effortLeft(after(walkedBy(3)), means).points).toBe(4);
+    expect(points.effortLeft(after(struckFor(2), walkedBy(3), struckFor(2)), means).points).toBe(0);
+    expect(points.forbids("strike", after(walkedBy(7)), means)).toBeNull();
+    for (const deed of ["walk", "strike", "useDoor"] as const) expect(points.forbids(deed, after(struckFor(6)), means)).toEqual({ code: "nothingLeft" });
+  });
+
+  it("takes a whole point for each begun stretch of the way, whose rest may still be walked", () => {
+    expect(points.effortLeft(after(walkedBy(1)), means).points).toBe(5);
+    expect(points.effortLeft(after(walkedBy(1), walkedBy(0.5)), means).points).toBe(5);
+    expect(points.stepsLeft(after(walkedBy(1)), means)).toBe(8);
+  });
+
+  it("is one blow, with whatever they have, for whoever attacks before anybody knew", () => {
+    const free = { fighterId: "a", did: [], isFree: true };
+    expect(points.effortLeft(free, means)).toEqual({ points: 6, blows: 1 });
+    expect(points.stepsLeft(free, means)).toBe(0);
+    expect(points.forbids("strike", { ...free, did: [struckFor(2)] }, means)).toEqual({ code: "nothingLeft" });
+  });
+
+  it("begins the turn with the first step or blow", () => {
+    expect([after(), after({ type: "useDoor" }), after(walkedBy(1)), after(struckFor(2))].map((activation) => points.hasBegun(activation))).toEqual([false, false, true, true]);
   });
 });
 
@@ -93,19 +172,25 @@ describe("edges a strike gets", () => {
   const defender = at("x", "north", 10, 10);
   const attacker = fighterOf("a", "south", { at: beside(defender.at, -1) });
   const friends = space.neighbours(defender.at).filter((spot) => !space.sameCell(spot, attacker.at));
-  const situation = (others: BattleFighter[], walked = 0) => ({ battle: battleOf([attacker, defender, ...others]), attacker, defender, walked, space });
+  const bow = weaponOf("bow", { reach: 14 });
+  const situation = (others: BattleFighter[], weapon = BLADE) => ({ battle: battleOf([attacker, defender, ...others]), attacker, defender, weapon, space });
 
-  it("flanks with each other friend next to the defender, two at most, fallen ones not counting", () => {
+  it("flanks with each other friend next to the defender, fallen ones not counting, and never with a shot", () => {
+    const friend = fighterOf("b", "south", { at: friends[0] as Point });
     expect(flanking(situation([]))).toBe(0);
-    expect(flanking(situation([fighterOf("b", "south", { at: friends[0] as Point })]))).toBe(1);
-    expect(flanking(situation(friends.slice(0, 4).map((spot, index) => fighterOf(`f${index}`, "south", { at: spot }))))).toBe(2);
-    expect(flanking(situation([fighterOf("b", "south", { at: friends[0] as Point, activity: "down" })]))).toBe(0);
+    expect(flanking(situation([friend]))).toBe(1);
+    expect(flanking(situation(friends.slice(0, 4).map((spot, index) => fighterOf(`f${index}`, "south", { at: spot }))))).toBe(4);
+    expect(flanking(situation([{ ...friend, activity: "down" }]))).toBe(0);
     expect(flanking(situation([fighterOf("y", "north", { at: friends[0] as Point })]))).toBe(0);
+    expect(flanking(situation([friend], bow))).toBe(0);
   });
 
-  it("charges after walking in the same activation", () => {
-    expect(charging(situation([], 0))).toBe(0);
-    expect(charging(situation([], 2))).toBe(1);
+  it("makes a shot the harder the further off its target is, but not one from near, nor a blow", () => {
+    const from = (metres: number, weapon = bow) => farOff({ ...situation([], weapon), attacker: { ...attacker, at: { x: defender.at.x, z: defender.at.z - metres } } });
+    expect(from(2)).toBeCloseTo(0);
+    expect(from(8)).toBeLessThan(from(5));
+    expect(from(5)).toBeLessThan(0);
+    expect(from(8, BLADE)).toBe(0);
   });
 });
 
@@ -168,7 +253,7 @@ describe("playing moves out step by step", () => {
   it("shows a strike for a moment, then the fighter stands idle; fallen fighters stay down", () => {
     const { landsAfter, endsAfter } = USUAL_STRIKE;
     const target = fighterOf("x", "north", { activity: "down" });
-    const battle = battleOf([swinging(fighterOf("a", "south"), target, 0, USUAL_STRIKE), target]);
+    const battle = battleOf([swinging(fighterOf("a", "south"), target, BLADE, 0, USUAL_STRIKE), target]);
     const partway = USUAL_PLAYBACK.advance(battle, landsAfter);
     expect((partway.fighters[0] as BattleFighter).activity).toBe("striking");
     // The battle lands the blow, not the playback: until it has, the strike isn't over.

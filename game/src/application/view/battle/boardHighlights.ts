@@ -34,6 +34,8 @@ export interface WayShown {
   readonly to: Point;
   readonly route: readonly Point[];
   readonly beyond: readonly Point[];
+  /** What it costs to go there, such as "2 points". */
+  readonly cost: string;
 }
 
 /** How somebody is attacked: struck by hand, or shot at. */

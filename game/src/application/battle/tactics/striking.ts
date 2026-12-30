@@ -7,5 +7,5 @@ import type { Weapon } from "../../../domain/battle/weapon";
 
 /** The attacker, who begins to strike or shoot at a target now: for how long depends on the weapon, and on how far off the target is. */
 export function striking(attacker: BattleFighter, target: BattleFighter, weapon: Weapon, { battle }: TacticalState, playback: Playback): BattleFighter {
-  return swinging(attacker, target, battle.clock, playback.strike(weapon, metresBetween(attacker.at, target.at)));
+  return swinging(attacker, target, weapon, battle.clock, playback.strike(weapon, metresBetween(attacker.at, target.at)));
 }

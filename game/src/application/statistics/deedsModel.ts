@@ -18,7 +18,7 @@ export function allDeeds(fighters: readonly FighterStatistics[]): Deeds {
 
 /** Attacks and damage. */
 export function blowTallies({ attacks, hits, criticals, damage, suffered }: Deeds): readonly TallyModel[] {
-  const hitting = attacks === 0 ? "none yet" : `${Math.round((hits / attacks) * PERCENT)}% hit, ${criticals} critical`;
+  const hitting = attacks === 0 ? "none yet" : `${Math.round((hits / attacks) * PERCENT)}% hit${criticals > 0 ? `, ${criticals} critical` : ""}`;
   return [{ label: "Attacks", value: String(attacks), note: hitting }, { label: "Damage dealt", value: String(damage), note: `${suffered} taken` }];
 }
 

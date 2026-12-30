@@ -72,8 +72,8 @@ export const DIVINE: Theme = {
           {
             cost: 15,
             upkeep: 1,
-            effects: [{ kind: "statBonus", params: { statId: "move", amount: 1 } }],
-            summary: "+1 Move.",
+            effects: [{ kind: "statBonus", params: { statId: "move", amount: 0.5 } }],
+            summary: "+0.5 m of Move.",
           },
         ],
       },
@@ -104,7 +104,7 @@ export const DIVINE: Theme = {
           id: "pilgrim",
           name: "Pilgrim",
           cost: 10,
-          stats: { move: 4, toughness: 3, wounds: 1, size: 2 },
+          stats: { points: 6, move: 2, fight: 4, shoot: 3, strength: 3, toughness: 3, wounds: 24 },
           equipment: ["staff"],
           abilities: [],
           hireable: true,
@@ -117,11 +117,11 @@ export const DIVINE: Theme = {
       namePool: ["Third pilgrim", "Fourth pilgrim"],
     },
   ],
-  equipment: [{ id: "staff", name: "Staff", weapon: { range: 1, attacks: 2, strength: 3, damage: 1, critical: 2, noise: 18 } }],
+  equipment: [{ id: "staff", name: "Staff", weapon: { points: 3, damage: 7, mostDamage: 13, range: 1.2, noise: 22 } }],
   abilities: [{ id: "ward", name: "Ward", rule: "Ignore the first wound each battle." }],
   loot: [{ id: "grace", name: "Grace", kind: "currency" }],
   rivals: ["the doubters"],
-  foes: [{ id: "doubter", name: "Doubter", stats: { move: 3, toughness: 2, wounds: 1, size: 2 }, equipment: [] }],
+  foes: [{ id: "doubter", name: "Doubter", stats: { points: 6, move: 1.5, fight: 3, shoot: 3, strength: 3, toughness: 2, wounds: 18 }, equipment: [] }],
   missions: [
     {
       id: "vigil",

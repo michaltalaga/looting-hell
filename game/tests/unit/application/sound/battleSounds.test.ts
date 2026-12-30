@@ -10,7 +10,7 @@ import type { PropDefinition, TerrainType } from "../../../../src/domain/model/b
 import type { EquipmentDefinition } from "../../../../src/domain/model/equipment";
 import type { Missile } from "../../../../src/domain/model/missile";
 import { LOOTING_HELL_SOUNDS } from "../../../../src/themes/lootingHell/sounds";
-import { battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
+import { BLADE, battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
 import { RecordingPlayer } from "../../support/recordingPlayer";
 
 const LANDS_AFTER = 0.6;
@@ -48,7 +48,7 @@ function setUp({ figure = null as string | null } = {}) {
     /** Meg starts a strike at the guard. */
     swing: (weaponId: string, strike: StrikeTiming) => {
       const [meg, guard, ...rest] = fighters;
-      fighters = [swinging(meg!, guard!, 0, strike), guard!, ...rest];
+      fighters = [swinging(meg!, guard!, BLADE, 0, strike), guard!, ...rest];
       tell({ type: "swung", attackerId: "meg", defenderId: "guard", weaponId });
     },
   };

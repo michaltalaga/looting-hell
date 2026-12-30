@@ -28,6 +28,8 @@ export interface BattleFighter {
   /** The injuries it came with for good, by id, which show on it; none: it is whole. */
   readonly lastingInjuries?: readonly string[];
   readonly stats: Stats;
+  /** What the armour it wears does, all of it added up; none: it wears none. */
+  readonly armour?: Stats;
   readonly at: Point;
   /** The direction it faces, not necessarily of length one: while it strikes, the way to its target and how far that is. */
   readonly facing: Point;

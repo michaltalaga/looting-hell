@@ -38,7 +38,7 @@ export function comingToLook(state: TacticalState, just: readonly TacticalFact[]
   const walking: BattleFighter[] = [];
   for (const { who, from } of state.alarms ?? []) {
     for (const fighter of unawareOf(state, who)) {
-      const walk = walkTowards(arrived.battle, fighter, from, context.tactics.steps(fighter, state.battle), context);
+      const walk = walkTowards(arrived.battle, fighter, from, context.tactics.means(fighter, state.battle).steps, context);
       if (!walk) continue;
       const event: TacticalFact = { type: "walked", fighterId: fighter.id, steps: walk.steps, route: walk.route };
       events.push(event);

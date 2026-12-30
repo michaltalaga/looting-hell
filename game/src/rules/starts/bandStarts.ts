@@ -3,9 +3,9 @@ import { findRecruit } from "../../domain/model/warband";
 import { rollBetween } from "../../domain/ports/randomSource";
 import type { BandStart } from "../../domain/rules/bandStart";
 
-/** The experience a fighter of an experienced band has: enough for three or four levels. */
-const LEAST_EXPERIENCE = 9;
-const MOST_EXPERIENCE = 19;
+/** The experience a fighter of an experienced band has: enough for one level more, or for both there are. */
+const LEAST_EXPERIENCE = 12;
+const MOST_EXPERIENCE = 32;
 
 /** The band as its type says: every starting fighter, new to the trade. */
 export const READY_BAND: BandStart = {
@@ -27,12 +27,12 @@ export const LEADER_ONLY: BandStart = {
   experience: () => 0,
 };
 
-/** The ready band after many missions, each fighter a few levels up. */
+/** The ready band after many missions, each fighter a level or two up. */
 export const EXPERIENCED_BAND: BandStart = {
   ...READY_BAND,
   id: "experienced",
   name: "Experienced band",
-  note: "The starting fighters with a few levels each, as after many missions.",
+  note: "The starting fighters a level or two up, as after many missions.",
   experience: (random) => rollBetween(random, LEAST_EXPERIENCE, MOST_EXPERIENCE),
 };
 

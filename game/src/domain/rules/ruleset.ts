@@ -1,6 +1,6 @@
 import type { Fighter } from "../model/fighter";
 import type { HomeState } from "../model/home";
-import type { StatDefinition } from "../model/stats";
+import type { StatDefinition, Stats } from "../model/stats";
 import type { AdvancementRule } from "./advancement";
 import type { PayScale } from "./payScale";
 import type { FighterPricing } from "./pricing";
@@ -112,6 +112,10 @@ export interface Ruleset {
   readonly stats: readonly StatDefinition[];
   /** The numbers every weapon has, such as its range. */
   readonly weaponStats: readonly StatDefinition[];
+  /** The numbers all armour has, such as what it takes off the damage of a blow. */
+  readonly armourStats: readonly StatDefinition[];
+  /** The numbers of somebody neither weak nor strong, whom everybody else is measured by: whoever is of no kind known has them. */
+  readonly ordinary: Stats;
   /** What a fighter type is worth, suggested to whoever sets its price. */
   readonly pricing: FighterPricing;
   readonly injuries: readonly InjuryDefinition[];

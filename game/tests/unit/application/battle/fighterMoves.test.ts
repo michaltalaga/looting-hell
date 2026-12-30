@@ -8,10 +8,10 @@ import type { TacticalKnowledge } from "../../../../src/domain/battle/ports/tact
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { FreeSpace } from "../../../../src/rules/battle/free/freeSpace";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { boardOf, fighterOf, obstacleOn, STRUCK, tacticalContext, tacticalOf } from "../../support/battleFixtures";
+import { boardOf, fighterOf, obstacleOn, struckFor, tacticalContext, tacticalOf } from "../../support/battleFixtures";
 
 const HERE: Point = { x: 5, z: 10 };
-/** As far as an average fighter's Move takes them, in metres. */
+/** As far as an average fighter's whole turn takes them, in metres. */
 const FAR = 4 * METRES_A_STEP;
 const fighter = fighterOf("a", "south", { at: HERE });
 
@@ -65,11 +65,24 @@ describe("what a fighter can be told to do where nobody sees any cells", () => {
 
   it("is to strike from where a way would have them stop, unless they would have no strike left by then", () => {
     const { moves, knowledge } = movesOn(boardOf());
-    const going = moves.goingTo({ x: 7.6, z: 11.3 })!;
+    const going = moves.goingTo({ x: 6.4, z: 10.6 })!;
     expect(moves.strikingAfter(null)?.at).toEqual(HERE);
     expect(moves.strikingAfter(going)?.at).toEqual(going.to);
-    const done = new FighterMoves(tacticalOf([fighter]), fighter, { fighterId: fighter.id, did: [STRUCK] }, knowledge);
+    // One action point left is too few for any blow.
+    expect(moves.strikingAfter(moves.goingTo({ x: 7.6, z: 11.3 }))).toBeNull();
+    const done = new FighterMoves(tacticalOf([fighter]), fighter, { fighterId: fighter.id, did: [struckFor(4)] }, knowledge);
     expect(done.strikingAfter(null)).toBeNull();
+  });
+
+  it("says how many action points each way and each strike takes, the way up to the enemy counted in", () => {
+    const [beside, near] = [fighterOf("beside", "north", { at: { x: 5, z: 11.1 } }), fighterOf("near", "north", { at: { x: 7.5, z: 10 } })];
+    const { moves } = movesOn(boardOf(), [beside, near]);
+    expect(moves.goingTo({ x: 5, z: 9 })?.cost).toBe("1 point");
+    expect(moves.goingTo({ x: 5, z: 6 })?.cost).toBe("4 points");
+    const points = Object.fromEntries(moves.aims.map((aim) => [aim.fighterId, aim.points]));
+    // Two blows with the four there are, or a step and what that leaves room for.
+    expect(points["beside"]).toBe(moves.aims.find(({ fighterId }) => fighterId === "beside")?.odds.points);
+    expect(points["near"]).toBeGreaterThan(points["beside"]!);
   });
 
   it("is nothing of the kind on hexes, where a cell is picked first", () => {

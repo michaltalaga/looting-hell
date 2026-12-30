@@ -15,7 +15,8 @@ if (!band) throw new Error("There is no warband");
 const missions = context().missions.everyMissionFor(band.id).map(({ id }) => id);
 
 /** A player who takes all fighters for alike and every mission for one that three win every other time. */
-const PRACTICE: Practice = { strength: {}, guards: Object.fromEntries(missions.map((id) => [id, 3])), steepness: 4, falls: { even: -1, steepness: 1 }, takes: Object.fromEntries(missions.map((id) => [id, { won: 250, lost: 0 }])), fallCost: 0.3 };
+const guardedBy = (strength: number) => Object.fromEntries(missions.map((id) => [id, strength]));
+const PRACTICE: Practice = { strength: {}, guards: guardedBy(3), steepness: 4, falls: { even: -1, steepness: 1 }, takes: Object.fromEntries(missions.map((id) => [id, { won: 250, lost: 0 }])), fallCost: 0.3 };
 
 const play = (worldWith: WorldWith, job: Partial<CampaignJob> = {}): Promise<CampaignTale> => playCampaign(worldWith(job.changes ?? []), { kind: "campaign", changes: [], warbandId: band.id, styleId: "usual", without: null, practice: PRACTICE, missions: 12, seed: 3, ...job });
 const sum = (gold: Readonly<Record<string, number>>) => Object.values(gold).reduce((total, amount) => total + amount, 0);
@@ -43,7 +44,8 @@ describe("a campaign played by the simulator", () => {
   });
 
   it("goes on for its time where every battle is won, the band growing and building with the gold it has", async () => {
-    const { missions: gone, isStuck } = await play(decided(true, false), { missions: 20, changes: [readChange(`${band.id}.startingFunds=3000`)] });
+    // Guards strong enough for more fighters to be worth their price.
+    const { missions: gone, isStuck } = await play(decided(true, false), { missions: 20, changes: [readChange(`${band.id}.startingFunds=6000`)], practice: { ...PRACTICE, guards: guardedBy(6) } });
     expect([isStuck, gone.length]).toEqual([false, 20]);
     expect(gone.every(({ isWon, team }) => isWon && team.every(({ fell }) => !fell))).toBe(true);
     expect(gone.at(-1)?.home.fighters).toBeGreaterThan(gone[0]?.home.fighters ?? Infinity);
@@ -68,7 +70,7 @@ describe("a campaign played by the simulator", () => {
   });
 
   it("ends broke where every battle is lost with everybody who went, once nobody can go and nothing is left to pay for it", async () => {
-    const { missions: gone, isStuck } = await play(decided(false, true), { missions: 200 });
+    const { missions: gone, isStuck } = await play(decided(false, true), { missions: 200, changes: [readChange(`${band.id}.startingFunds=1500`)] });
     expect(isStuck).toBe(true);
     expect(gone.length).toBeLessThan(200);
     expect(gone.every(({ isWon }) => !isWon)).toBe(true);

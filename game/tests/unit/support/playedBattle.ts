@@ -43,10 +43,10 @@ export function wholeBand(): BattleReadyRoster {
   return previewMuster(ctx, mustered(ctx)).roster;
 }
 
-/** The same band, so hard to kill that they win whatever the dice and the content's numbers say. */
+/** The same band, so hard to kill, and such fighters, that they win whatever the dice and the content's numbers say. */
 export function unbeatableBand(): BattleReadyRoster {
   const band = wholeBand();
-  return { ...band, fighters: band.fighters.map((fighter) => ({ ...fighter, stats: { ...fighter.stats, wounds: 1000 } })) };
+  return { ...band, fighters: band.fighters.map((fighter) => ({ ...fighter, stats: { ...fighter.stats, wounds: 1000, fight: 10, strength: 10 } })) };
 }
 
 /** A battle as the player opens it, with what they are shown and what is reported once they leave. */
@@ -133,6 +133,6 @@ function towardsEnemies(battle: TacticalBattle): Point | null {
   if (!acting) return null;
   const farness = ({ at }: BattleFighter) => metresBetween(at, acting.at);
   const [nearest] = state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && fighter.woundsLeft > 0).toSorted((a, b) => farness(a) - farness(b));
-  const walk = nearest && walkTowards(state.battle, acting, nearest.at, context.tactics.steps(acting, state.battle), context);
+  const walk = nearest && walkTowards(state.battle, acting, nearest.at, context.tactics.means(acting, state.battle).steps, context);
   return walk && !context.space.treadsOn(walk.to, acting.at) ? walk.to : null;
 }

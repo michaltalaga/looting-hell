@@ -1,24 +1,44 @@
-import type { StatDefinition } from "../../domain/model/stats";
+import type { StatDefinition, Stats } from "../../domain/model/stats";
 
-// A fighter's own numbers, on Warcry's scale but for Move, in steps. Placeholders: the battle's rules settle them.
-export const MOVE: StatDefinition = { id: "move", label: "Move", min: 1, max: 12 };
-export const TOUGHNESS: StatDefinition = { id: "toughness", label: "Toughness", min: 1, max: 10 };
-export const WOUNDS: StatDefinition = { id: "wounds", label: "HP", min: 1, max: 40 };
-export const SIZE: StatDefinition = { id: "size", label: "Size", min: 1, max: 5 };
+// A fighter's own numbers, placeholders until battles are balanced: small ones that somebody can keep in mind, but for HP.
+export const POINTS: StatDefinition = { id: "points", label: "Action points", about: "spent on all that is done in a turn", min: 1, max: 12 };
+/** How far one action point takes a fighter. */
+export const MOVE: StatDefinition = { id: "move", label: "Move", about: "how far one action point takes them", min: 0.5, max: 6, unit: "m", step: 0.5 };
+/** How well they strike and ward off blows, hand to hand. */
+export const FIGHT: StatDefinition = { id: "fight", label: "Fight", about: "to hit by hand, and not to be hit", min: 1, max: 10 };
+export const SHOOT: StatDefinition = { id: "shoot", label: "Shoot", about: "to hit from afar", min: 1, max: 10 };
+/** How hard their blows are; a shot is as hard whoever shoots. */
+export const STRENGTH: StatDefinition = { id: "strength", label: "Strength", about: "more damage by hand", min: 1, max: 10 };
+/** How well they get over being struck down. */
+export const TOUGHNESS: StatDefinition = { id: "toughness", label: "Toughness", about: "to survive being struck down", min: 1, max: 10 };
+export const WOUNDS: StatDefinition = { id: "wounds", label: "HP", about: "how much damage they can take", min: 1, max: 120 };
 
-export const STANDARD_STATS: readonly StatDefinition[] = [MOVE, TOUGHNESS, WOUNDS, SIZE];
+export const STANDARD_STATS: readonly StatDefinition[] = [POINTS, MOVE, FIGHT, SHOOT, STRENGTH, TOUGHNESS, WOUNDS];
 
-/** Stats a fighter may gain when they advance: any but Size, which is the body's, not something learnt. */
-export const ADVANCEABLE_STATS: readonly StatDefinition[] = [MOVE, TOUGHNESS, WOUNDS];
+/** Somebody neither weak nor strong, new to fighting: what the rules measure everybody else by. */
+export const ORDINARY_HUMAN: Stats = { [POINTS.id]: 6, [MOVE.id]: 2, [FIGHT.id]: 4, [SHOOT.id]: 4, [STRENGTH.id]: 4, [TOUGHNESS.id]: 4, [WOUNDS.id]: 30 };
 
-// A weapon's numbers: Range in steps (1 strikes only whoever stands next to the fighter), and the Damage of a critical hit beside a plain one.
-export const RANGE: StatDefinition = { id: "range", label: "Range", min: 1, max: 25 };
-export const ATTACKS: StatDefinition = { id: "attacks", label: "Attacks", min: 1, max: 8 };
-export const STRENGTH: StatDefinition = { id: "strength", label: "Strength", min: 1, max: 10 };
-export const DAMAGE: StatDefinition = { id: "damage", label: "Damage", min: 1, max: 10 };
-export const CRITICAL: StatDefinition = { id: "critical", label: "Critical", min: 1, max: 20 };
+/** How far off somebody is whom an arm with a weapon in it reaches. */
+const ARMS_REACH = 1.2;
 
-/** From how many steps away a blow or a shot is heard, by guards who come to look. */
-export const NOISE: StatDefinition = { id: "noise", label: "Noise", min: 1, max: 60, aside: true };
+// A weapon's numbers: what a blow or a shot costs, what it does, from the least to the most, and how far off.
+export const WEAPON_POINTS: StatDefinition = { id: "points", label: "Action points", about: "what each blow or shot takes", min: 1, max: 12 };
+export const DAMAGE: StatDefinition = { id: "damage", label: "Damage", min: 1, max: 100, upTo: "mostDamage" };
+export const MOST_DAMAGE: StatDefinition = { id: "mostDamage", label: "Most damage", min: 1, max: 100, aside: true };
+export const RANGE: StatDefinition = { id: "range", label: "Range", about: "how far it shoots", min: 1.2, max: 30, unit: "m", step: 0.1, usual: ARMS_REACH };
+/** From how far away a blow or a shot is heard, by guards who come to look. */
+export const NOISE: StatDefinition = { id: "noise", label: "Noise", min: 1, max: 100, unit: "m", aside: true };
 
-export const WEAPON_STATS: readonly StatDefinition[] = [RANGE, ATTACKS, STRENGTH, DAMAGE, CRITICAL, NOISE];
+/** The furthest a weapon held in the hand reaches; what goes further is shot. */
+const LONGEST_REACH = 3;
+/** Whether a weapon with these numbers shoots, rather than strikes. */
+export const isShot = (weapon: Stats): boolean => (weapon[RANGE.id] ?? 0) > LONGEST_REACH;
+
+export const WEAPON_STATS: readonly StatDefinition[] = [WEAPON_POINTS, DAMAGE, MOST_DAMAGE, RANGE, NOISE];
+
+/** What armour takes off the damage of every blow and shot. */
+export const ARMOUR: StatDefinition = { id: "armour", label: "Armour", min: 0, max: 30 };
+/** How much it is in the way of whoever wears it as they ward off blows, taken off their Fight. */
+export const BURDEN: StatDefinition = { id: "burden", label: "Burden", min: 0, max: 5 };
+
+export const ARMOUR_STATS: readonly StatDefinition[] = [ARMOUR, BURDEN];

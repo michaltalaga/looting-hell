@@ -7,7 +7,7 @@ import { context, fighterNamed, newCampaign, updateFighter } from "../support/fi
 const ctx = context();
 const camp = newCampaign(ctx);
 const { id } = fighterNamed(camp, "Old Trui");
-const [first, second, third] = ADVANCE_THRESHOLDS as [number, number, number];
+const [first, second] = ADVANCE_THRESHOLDS as [number, number];
 
 /** What a fighter gained who now has this much experience and has risen so many levels in this battle. */
 const grown = (experience: number, gained: number, levels = 0, more: Partial<FighterAftermath> = {}) => {
@@ -25,8 +25,10 @@ describe("what a fighter learnt in a battle", () => {
   });
 
   it("fills the way to every level reached, and goes on from its start to the one after", () => {
+    expect(grown(first + 1, first + 1, 1)?.fills).toEqual([{ from: 0, to: 1 }, { from: 0, to: 1 / (second - first) }]);
     const growth = grown(second + 1, second + 1, 2);
-    expect(growth?.fills).toEqual([{ from: 0, to: 1 }, { from: 0, to: 1 }, { from: 0, to: 1 / (third - second) }]);
+    // Nothing is left to go on to after the last one.
+    expect(growth?.fills).toEqual([{ from: 0, to: 1 }, { from: 0, to: 1 }, { from: 1, to: 1 }]);
     expect(growth?.levels).toHaveLength(2);
     expect(new Set(growth?.levels.map(({ label }) => label)).size).toBe(2);
     // Just there, the next way is still empty.
@@ -36,6 +38,14 @@ describe("what a fighter learnt in a battle", () => {
   it("is a way already full for one who has no level left to reach", () => {
     expect(grown(ADVANCE_THRESHOLDS.at(-1)! + 10, 3)?.fills).toEqual([{ from: 1, to: 1 }]);
     expect(grown(ADVANCE_THRESHOLDS.at(-1)! + 1, 3, 1)?.fills.at(-1)).toEqual({ from: 1, to: 1 });
+  });
+
+  it("shows a battle told of by the levels there were before no further back than the first", () => {
+    const state = updateFighter(camp, id, { experience: first, advances: 1 });
+    const advances = [1, 1, 1].map((amount) => ({ statId: "toughness", amount }));
+    const growth = growthModel({ fighterId: id, name: "Old Trui", takenOutBy: null, injuryId: null, died: false, experienceGained: first, advances }, state, ctx);
+    expect(growth?.levels.every(({ label }) => !/-|−/u.test(label))).toBe(true);
+    expect(growth?.fills.flatMap(({ from, to }) => [from, to]).every((share) => share >= 0 && share <= 1)).toBe(true);
   });
 
   it("is nothing for the dead, for one who learnt nothing, and for one no longer in the band", () => {

@@ -12,7 +12,7 @@ import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { USUAL_PACE } from "../../../../src/rules/battle/tactics/paces";
 import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { boardOf, GOALS, obstacleOn, weaponOf } from "../../support/battleFixtures";
+import { boardOf, GOALS, obstacleOn, SURE_HANDS, weaponOf } from "../../support/battleFixtures";
 import { battleOnFoot, LOOK } from "../../support/battleOnFoot";
 
 const board = boardOf();
@@ -22,7 +22,7 @@ const cell = (x: number, z: number) => space.cellAt({ x, z }) as Point;
 const [HERE, FAR, OUT] = [cell(10, 10), cell(3, 18), cell(10, 1)];
 /** Cells side by side for so many things to lie on. */
 const row = (count: number) => Array.from({ length: count }, (_, index) => cell(6 + 1.2 * index, 10));
-const MIGHTY = weaponOf("maul", 1, 9, 9, 9, 9);
+const MIGHTY = weaponOf("maul", { damage: [9, 9] });
 
 const cup = (id: string, at: Point, more: Partial<Find> = {}): Find => ({ id, lootId: "cup", amount: 1, name: "the cup", propId: "cup", bulk: "pocket", worth: 45, at, carrierId: null, isKnown: true, ...more });
 const painting = (id: string, at: Point, more: Partial<Find> = {}): Find => cup(id, at, { lootId: "painting", name: "the painting", bulk: "hands", worth: 120, ...more });
@@ -149,7 +149,7 @@ describe("things worth taking, in a fight", () => {
   const beside = (at: Point) => space.neighbours(at).at(-1) as Point;
 
   it("keep whoever has one in both hands from striking, until they have put it down, which costs them nothing", () => {
-    const { order, refusal, fighter, until } = battle({ a: HERE, x: beside(HERE) }, [painting("p", FAR, { carrierId: "a" })], { ...fighting, arms: { a: [MIGHTY] } });
+    const { order, refusal, fighter, until } = battle({ a: HERE, x: beside(HERE) }, [painting("p", FAR, { carrierId: "a" })], { ...fighting, arms: { a: [MIGHTY] } }, board, SURE_HANDS);
     const strike: TacticalCommand = { type: "strike", sideId: "south", fighterId: "a", targetId: "x" };
     order({ type: "activate", sideId: "south", fighterId: "a" });
     expect(refusal(strike)).toBe("handsFull");
@@ -169,7 +169,7 @@ describe("things worth taking, in a fight", () => {
   });
 
   it("fall round whoever has them as they fall, each on a hex of its own, for others to take up", () => {
-    const { session, order, until, told, fighter } = battle({ a: HERE, b: cell(10, 3), x: beside(HERE) }, [painting("p", FAR, { carrierId: "a" }), cup("one", FAR, { carrierId: "a" }), cup("two", FAR, { carrierId: "a" })], { ...fighting, sideToAct: "north", arms: { x: [MIGHTY] } });
+    const { session, order, until, told, fighter } = battle({ a: HERE, b: cell(10, 3), x: beside(HERE) }, [painting("p", FAR, { carrierId: "a" }), cup("one", FAR, { carrierId: "a" }), cup("two", FAR, { carrierId: "a" })], { ...fighting, sideToAct: "north", arms: { x: [MIGHTY] } }, board, SURE_HANDS);
     order({ type: "activate", sideId: "north", fighterId: "x" });
     order({ type: "strike", sideId: "north", fighterId: "x", targetId: "a" });
     expect(until(() => fighter("a").activity === "down" && !session.busy)).toBe(true);
@@ -184,7 +184,7 @@ describe("things worth taking, in a fight", () => {
   });
 
   it("don't bring the enemy upon anybody", () => {
-    const { session, order } = battle({ a: space.neighbours(HERE)[0] as Point, x: HERE }, [painting("p", FAR, { carrierId: "a" })], { ...fighting, sideToAct: "north", arms: { x: [MIGHTY] } });
+    const { session, order } = battle({ a: space.neighbours(HERE)[0] as Point, x: HERE }, [painting("p", FAR, { carrierId: "a" })], { ...fighting, sideToAct: "north", arms: { x: [MIGHTY] } }, board, SURE_HANDS);
     order({ type: "activate", sideId: "north", fighterId: "x" });
     expect(new TacticalAi().decide(session.state, "north", session.context)).toMatchObject({ type: "strike", targetId: "a" });
   });

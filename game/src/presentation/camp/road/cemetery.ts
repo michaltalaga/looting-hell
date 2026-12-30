@@ -35,8 +35,8 @@ export interface Buried {
   readonly advances: number;
 }
 
-/** Who had risen this many levels gets a stone, and who had risen fewer, but had, a carved board. */
-const STONE_FROM = 3;
+/** Who had risen this many levels, as many as there are, gets a stone, and who had risen fewer, but had, a carved board. */
+const STONE_FROM = 2;
 
 /** One length of the fence, in metres: the cemetery is measured in these. */
 const LENGTH = 2.4;

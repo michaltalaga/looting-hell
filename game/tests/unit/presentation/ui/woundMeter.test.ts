@@ -11,7 +11,7 @@ describe("a fighter's wounds", () => {
     expect(meter.querySelectorAll(".wound-dot")).toHaveLength(3);
     expect(meter.querySelectorAll(".wound-dot.lost")).toHaveLength(1);
     expect(meter.querySelector(".wound-bar")).toBeNull();
-    expect(meter.getAttribute("aria-label")).toBe("2 of 3 wounds");
+    expect(meter.getAttribute("aria-label")).toBe("2 of 3 HP");
   });
 
   it("are the number left beside a bar filled as far as they go once there are many, never drawn past empty", () => {
@@ -19,7 +19,7 @@ describe("a fighter's wounds", () => {
     expect(meter.querySelectorAll(".wound-dot")).toHaveLength(0);
     expect(meter.querySelector(".wound-count")?.textContent).toBe("7");
     expect(meter.querySelector<HTMLElement>(".wound-fill")?.style.getPropertyValue("--left")).toBe("0.25");
-    expect(meter.getAttribute("aria-label")).toBe("7 of 28 wounds");
+    expect(meter.getAttribute("aria-label")).toBe("7 of 28 HP");
     expect(meterOf(-3, 28).querySelector<HTMLElement>(".wound-fill")?.style.getPropertyValue("--left")).toBe("0");
   });
 });
