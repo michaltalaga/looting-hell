@@ -3,7 +3,7 @@
   position: absolute;
   top: var(--hud-room);
   right: 20px;
-  width: min(340px, 100% - 40px);
+  width: min(360px, 100% - 40px);
   padding-top: 38px;
 }
 .villager-tools > .admin-tools {
