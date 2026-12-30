@@ -18,6 +18,7 @@ import relics
 import sick
 import soldiers
 import spoils
+import stray
 import tavern
 import watch
 from part import Prop
@@ -77,4 +78,5 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "coals-reliquary": relics.coals_reliquary,
     "lead-cloak": spoils.lead_cloak,
     "ledger-page": spoils.ledger_page,
+    **stray.SHAPES,
 }

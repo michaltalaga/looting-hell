@@ -162,34 +162,41 @@ def after_a_flea() -> tuple[Paws, ...]:
 
 
 # ---------------------------------------------------------------------------------------------- up at a stall
-EDGE = 0.80
-"""How high the edge of a table or a counter is that it puts its forepaws on, in metres."""
-UP = Paws(
-    0,
-    body=(0, -0.055, 0.09),
-    lean=(0, -60, 0),
-    back=(0, 6, 0),
-    neck=(0, 40, 0),
-    head=(0, 22, 0),
-    tail=(0, 44, 0),
-    fore_l=(-0.01, EDGE, 0.06),
-    fore_r=(0.01, EDGE, 0.06),
-    hind_l=(0.01, 0, 0.02),
-    hind_r=(-0.01, 0, 0.09),
-)
-"""On its hind legs, both forepaws on the edge."""
-STEALS = (
-    UP,
-    replace(UP, at=0.6, neck=(18, 36, 0), head=(20, 14, 0), ears=20),
-    replace(UP, at=1.2, neck=(-18, 36, 0), head=(-20, 14, 0), ears=20),
-    # It stretches over the edge, takes hold of something, and pulls.
-    replace(UP, at=1.8, body=(0, -0.030, 0.13), neck=(0, 54, 0), head=(4, 16, 0), jaw=16),
-    replace(UP, at=2.1, body=(0, -0.030, 0.14), neck=(0, 58, 0), head=(4, 18, 0), jaw=4),
-    replace(UP, at=2.4, body=(0, -0.055, 0.07), neck=(0, 44, 0), head=(-6, 12, 6), jaw=4, tail=(16, 40, 0)),
-    replace(UP, at=2.7, body=(0, -0.035, 0.13), neck=(0, 56, 0), head=(6, 16, -6), jaw=4, tail=(-16, 40, 0)),
-    replace(UP, at=3.0, body=(0, -0.060, 0.06), neck=(0, 42, 0), head=(-4, 10, 6), jaw=4, tail=(16, 40, 0)),
-    replace(UP, at=3.5),
-)
+EDGES = {"steal": 0.80, "steal-high": 1.03}
+"""How high the edge is that it puts its forepaws on, in metres: of a table, a barrel or a shelf, and of a counter."""
+UPRIGHT = 34.0
+"""By how many degrees it stands up straighter for each metre an edge is higher than a table's."""
+
+
+def steals(edge: float) -> tuple[Paws, ...]:
+    """On its hind legs, both forepaws on the edge, it looks about, takes hold of something behind it and pulls."""
+    higher = edge - EDGES["steal"]
+    raised = 0.12 * higher
+    up = Paws(
+        0,
+        body=(0, -0.055 + raised, 0.09),
+        lean=(0, -60 - UPRIGHT * higher, 0),
+        back=(0, 6, 0),
+        neck=(0, 40, 0),
+        head=(0, 22, 0),
+        tail=(0, 44, 0),
+        fore_l=(-0.01, edge, 0.06),
+        fore_r=(0.01, edge, 0.06),
+        hind_l=(0.01, 0, 0.02),
+        hind_r=(-0.01, 0, 0.09),
+    )
+    stretched = lambda sinks, ahead: (0, sinks + raised, ahead)
+    return (
+        up,
+        replace(up, at=0.6, neck=(18, 36, 0), head=(20, 14, 0), ears=20),
+        replace(up, at=1.2, neck=(-18, 36, 0), head=(-20, 14, 0), ears=20),
+        replace(up, at=1.8, body=stretched(-0.030, 0.13), neck=(0, 54, 0), head=(4, 16, 0), jaw=16),
+        replace(up, at=2.1, body=stretched(-0.030, 0.14), neck=(0, 58, 0), head=(4, 18, 0), jaw=4),
+        replace(up, at=2.4, body=stretched(-0.055, 0.07), neck=(0, 44, 0), head=(-6, 12, 6), jaw=4, tail=(16, 40, 0)),
+        replace(up, at=2.7, body=stretched(-0.035, 0.13), neck=(0, 56, 0), head=(6, 16, -6), jaw=4, tail=(-16, 40, 0)),
+        replace(up, at=3.0, body=stretched(-0.060, 0.06), neck=(0, 42, 0), head=(-4, 10, 6), jaw=4, tail=(16, 40, 0)),
+        replace(up, at=3.5),
+    )
 
 
 @dataclass(frozen=True)
@@ -204,7 +211,7 @@ TRICKS = {
     "gnaw": Trick(GNAWS, 5.6),
     "doze": Trick(DOZES, 7.0),
     "after-a-flea": Trick(after_a_flea(), 5.4),
-    "steal": Trick(STEALS, 4.0),
+    **{name: Trick(steals(edge), 4.0) for name, edge in EDGES.items()},
 }
 """By the names the camp plays them by."""
 TROT = "trot"

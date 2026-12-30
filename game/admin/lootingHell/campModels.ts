@@ -11,6 +11,7 @@ export const CAMP_KINDS = [
   { id: "anvil", label: "On the anvils" },
   { id: "cemetery", label: "The cemetery" },
   { id: "spoils", label: "Loot" },
+  { id: "den", label: "The stray dog's" },
 ] as const;
 type CampKind = (typeof CAMP_KINDS)[number]["id"];
 
@@ -21,6 +22,7 @@ const THINGS: Readonly<Record<Exclude<CampKind, "building">, Readonly<Record<str
   anvil: { ...ANVIL_WORK.hot, ...Object.fromEntries(Object.entries(ANVIL_WORK.cold).map(([model, name]) => [model, `${name}, cold`])) },
   cemetery: { "cemetery-gate": "Cemetery gate", "cemetery-fence": "Cemetery fence", "grave-pit": "Hole of a grave", "grave-heap": "Earth beside an open grave", "grave-earth": "Earth in a grave", "gravediggers-hut": "Gravedigger's hut", rope: "Rope a stretcher goes down by" },
   spoils: { peel: "Shovel for relics", "peel-board": "Board of the shovel for relics", ...Object.fromEntries(Object.entries(LOOT_MODELS).map(([lootId, model]) => [model, LOOTING_HELL.loot.find(({ id }) => id === lootId)?.name ?? lootId])) },
+  den: { "dogs-den": "Den", "find-boot": "Boot", "find-bone": "Bone", "find-horn": "Devil's horn", "find-hand": "Devil's hand", "find-ham": "Ham", "find-sausages": "Sausages", "find-candlestick": "Candlestick", "find-wooden-leg": "Wooden leg", "find-goose": "Goose" },
 };
 
 /** The kinds of grave: each a page with its mound, and what The Undertaker brings to mark it, by the end of both models' names. */
@@ -41,7 +43,7 @@ const buildings = HELLMOUTH_CAMP.improvements.map(({ id, name }): CampThing => (
   kind: "building",
   models: Array.from({ length: levelsOf[id]?.models ?? 0 }, (_, index) => ({ model: `${id}-${index + 1}`, label: `Level ${index + 1}` })),
 }));
-const things = (["road", "gathering", "anvil", "cemetery", "spoils"] as const).flatMap((kind) => Object.entries(THINGS[kind]).map(([id, name]): CampThing => ({ id, name, kind, models: [{ model: id, label: null }] })));
+const things = (["road", "gathering", "anvil", "cemetery", "spoils", "den"] as const).flatMap((kind) => Object.entries(THINGS[kind]).map(([id, name]): CampThing => ({ id, name, kind, models: [{ model: id, label: null }] })));
 
 const graves = Object.entries(GRAVES).map(([kind, name]): CampThing => ({
   id: `grave-${kind}`,
@@ -50,5 +52,5 @@ const graves = Object.entries(GRAVES).map(([kind, name]): CampThing => ({
   models: [{ model: `grave-${kind}`, label: "The grave" }, { model: `marker-${kind}`, label: "What marks it" }],
 }));
 
-/** The camp's models (`docs/design/camps.md`): each building at every level it has, what stands along the road, what the band gathers round, and the graves. */
+/** The camp's models (`docs/design/camps.md`): each building at every level it has, what stands along the road, what the band gathers round, the graves, and what the stray dog brings to his den. */
 export const CAMP_MODELS = givenModels({ id: "camp", label: "Camp", itemLabel: "thing in camp", given: [...buildings, ...things, ...graves] });
