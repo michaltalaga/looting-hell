@@ -152,7 +152,7 @@ describe("games screen in the DOM", () => {
   });
 
   it("offers the ways a band may start, the one chosen marked and explained, and reports another", () => {
-    view.render(choosing({ choices: [{ id: "ready", name: "Ready band", chosen: true }, { id: "leader", name: "Leader only", chosen: false }], note: "All of them." }));
+    view.render(choosing({ choices: [{ id: "ready", name: "Ready band", chosen: true }, { id: "leader", name: "Leader only", chosen: false }], note: "All of them.", forAdmin: false }));
     expect(button("Ready band").getAttribute("aria-pressed")).toBe("true");
     expect(button("Leader only").getAttribute("aria-pressed")).toBe("false");
     expect(root.textContent).toContain("All of them.");

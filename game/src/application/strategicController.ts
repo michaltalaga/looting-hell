@@ -14,7 +14,7 @@ import type { MilestoneKind } from "./debug/milestones";
 import type { CampAids } from "./presenters/campModel";
 import { strategicViewModel } from "./presenters/strategicViewModel";
 import { describeRefusal } from "./presenters/words";
-import { chosenMission, encounterOf } from "./queries";
+import { chosenMission, encounterOf, isBegunAgain, openingFight } from "./queries";
 import type { StatisticsOf } from "./statistics/statisticsModel";
 import { statisticsModel } from "./statistics/statisticsModel";
 import type { Intent } from "./view/intent";
@@ -32,6 +32,8 @@ export interface ControllerDependencies {
   readonly battles: BattleReportSource;
   /** Fights the mission itself, which the player leads turn by turn. */
   readonly boardBattles: BattleReportSource;
+  /** Told that the player is out of any battle, as the game opens and as each is over: not while the fight a campaign opens with is still to be won. */
+  readonly onBetweenFights?: () => void;
   /** Told what broke a battle down, for whoever makes the game: the player is only told what to do. */
   readonly onBattleFailure?: (error: unknown) => void;
   /** The dice the battles are rolled with, put back to where they stood to fight one again. */
@@ -81,6 +83,7 @@ export class StrategicController {
       this.deps.view.onIntent((intent) => void this.handle(intent)),
     ];
     this.render();
+    void this.goOn();
     return () => stops.forEach((stop) => stop());
   }
 
@@ -93,7 +96,7 @@ export class StrategicController {
         return this.fight(this.deps.boardBattles, () => this.deps.view.setOut());
       case "goBack":
         this.goBack(intent.to);
-        return;
+        return this.goOn();
       case "fightAgain":
         return this.fightAgain(intent.step);
       case "showStatistics":
@@ -119,6 +122,13 @@ export class StrategicController {
     }
   }
 
+  /** What comes next by itself: the fight the campaign opens with, for as long as it is to be won, or nothing, as the player is between fights. */
+  private async goOn(): Promise<void> {
+    const { context, session, boardBattles, onBetweenFights } = this.deps;
+    if (openingFight(context, session.state)) return this.fight(boardBattles);
+    onBetweenFights?.();
+  }
+
   /** Has the team picked fight its mission. `setOut`: what is seen of them before the battle opens, which is made ready meanwhile. */
   private async fight(battles: BattleReportSource, setOut?: () => Promise<void>): Promise<void> {
     if (this.busy || !this.deps.session.dispatch({ type: "joinBattle", dice: this.deps.dice.position }).ok) return;
@@ -133,13 +143,16 @@ export class StrategicController {
       await Promise.allSettled([opens, fought]);
       const report = await fought;
       this.busy = false;
-      this.deps.session.dispatch({ type: "recordBattle", report });
+      if (isBegunAgain(this.deps.context, this.deps.session.state, report)) this.render();
+      else this.deps.session.dispatch({ type: "recordBattle", report });
     } catch (error) {
       this.busy = false;
       this.deps.onBattleFailure?.(error);
       this.notice = BATTLE_FAILED;
       this.render();
+      return;
     }
+    return this.goOn();
   }
 
   /** Shows those who go setting out, and then the battle's own screen, even where the first couldn't be shown. */

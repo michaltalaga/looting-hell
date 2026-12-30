@@ -6,6 +6,7 @@ import fair
 import farmhouse
 import finds
 import fire
+import gate_doors
 import goods
 import graves
 import homes
@@ -46,12 +47,15 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_crooked_inn": wayhouses.crooked_inn,
     "grim_crooked_inn_top": wayhouses.crooked_inn_top,
     "grim_dead_tree": woods.dead_tree,
+    "grim_door_leant": gate_doors.door_leant,
+    "grim_door_lying": gate_doors.door_lying,
     "grim_farmhouse": farmhouse.farmhouse,
     "grim_farmhouse_door": farmhouse.farmhouse_door,
     "grim_farmhouse_top": farmhouse.farmhouse_top,
     "grim_feather_on_cushion": relics.feather_on_cushion,
     "grim_fence": yard.fence,
     "grim_haystack": yard.haystack,
+    "grim_gate_of_hell": gate_doors.gate_of_hell,
     "grim_house": homes.house,
     "grim_iron_fence": yard.iron_fence,
     "grim_lamp_post": yard.lamp_post,

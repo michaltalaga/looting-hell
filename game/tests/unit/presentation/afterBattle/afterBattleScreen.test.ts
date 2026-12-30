@@ -4,7 +4,8 @@ import { ChoiceOption } from "../../../../src/application/options/choiceOption";
 import { figureOf } from "../../../../src/application/presenters/figures";
 import type { Intent } from "../../../../src/application/view/intent";
 import type { MissionNameModel } from "../../../../src/application/view/missionCardModel";
-import type { AftermathScreenModel, CustomsModel, ClientModel, FallenModel, Fate, GrowthModel, LootLineModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
+import type { CustomsModel, ClientModel } from "../../../../src/application/view/awaitingModel";
+import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, LootLineModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";
 import type { AfterBattleViewMaker, Fought, Haul, LootTold } from "../../../../src/presentation/afterBattle/afterBattleView";
@@ -48,7 +49,7 @@ const MODEL: AftermathScreenModel = {
   loot: [line("coin", 60, 60), line("toe", 90)],
   client: null,
   customs: null,
-  total: { label: "Gained", funds: 170, currency: "gold" },
+  total: { label: "Gained", funds: 170, currency: "gold", ifNothing: "Nothing was carried off" },
   upkeepNote: "",
   details: { open: { label: "Details", intent: { type: "showDetails" }, enabled: true, reason: null }, close: { label: "Close", intent: { type: "closeDetails" }, enabled: true, reason: null }, isOpen: false },
   statistics: { label: "Statistics", intent: { type: "showStatistics", of: "last" }, enabled: true, reason: null },

@@ -1,4 +1,4 @@
-import type { AwaitingModel, ClientModel } from "../../application/view/viewModel";
+import type { AwaitingModel, ClientModel } from "../../application/view/awaitingModel";
 import { Changes } from "../ui/changes";
 import { plate } from "../ui/parts/plate";
 import type { PieceOf } from "../ui/piece";

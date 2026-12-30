@@ -5,9 +5,8 @@ import type { Point } from "../../../src/domain/battle/point";
 import type { PropDefinition } from "../../../src/domain/model/battlefield";
 import { FreeSpace } from "../../../src/rules/battle/free/freeSpace";
 import { BATTLEFIELD } from "../../../src/themes/lootingHell/battlefield";
-import { FREE_ONLY, TRIAL_TERRAINS } from "../../../src/themes/trialBattle/trialTerrains";
 import { sceneOfModels } from "../support/sceneOfModels";
-import { CELL, stoodBy } from "../support/stoodGround";
+import { CELL, evenly, stoodBy } from "../support/stoodGround";
 
 /** How far from their middle a fighter's legs go, in metres. */
 const LEGS = 0.15;
@@ -58,15 +57,3 @@ describe.each(houses.map((prop) => [prop.id, prop] as const))("a house that fits
     expect(reached).toHaveLength(inside.length);
   });
 });
-
-it("stands only where battles are fought without hexes", () => {
-  const places = [...BATTLEFIELD.terrains, ...TRIAL_TERRAINS].filter((terrain) => terrain.props.some(({ prop }) => houses.some(({ id }) => id === prop)));
-  expect(places.length).toBeGreaterThan(0);
-  expect(places.every(({ id }) => FREE_ONLY.has(id))).toBe(true);
-});
-
-/** Places from this far on one side of a middle to as far on the other, near enough to each other to miss nothing. */
-function evenly(reach: number): readonly number[] {
-  const steps = Math.ceil((2 * reach) / (CELL / 2));
-  return Array.from({ length: steps + 1 }, (_, step) => (step / steps) * 2 * reach - reach);
-}

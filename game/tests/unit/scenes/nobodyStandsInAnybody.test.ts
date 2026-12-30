@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { figureOf } from "../../../src/application/presenters/figures";
-import type { CustomsModel, ClientModel, Fate, LootLineModel } from "../../../src/application/view/viewModel";
+import type { CustomsModel, ClientModel } from "../../../src/application/view/awaitingModel";
+import type { Fate, LootLineModel } from "../../../src/application/view/viewModel";
 import { campLooks } from "../../../src/composition/campLooks";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import type { Fought } from "../../../src/presentation/afterBattle/afterBattleView";
@@ -116,7 +117,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
       loot: loot.map((line) => ({ ...line, by: line.by && named(line.by) })),
       client: waiting && { ...waiting, takes: waiting.takes && { ...waiting.takes, broughtBy: named(waiting.takes.broughtBy) } },
       customs,
-      total: { label: "", funds: 0, currency: "gold" },
+      total: { label: "", funds: 0, currency: "gold", ifNothing: "" },
     };
     const haul = haulOf(brought, box({}), { client: brought.client && clientTag(brought.client), customs: brought.customs && customsTag(brought.customs) });
     const view = bandAtGate({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read: readModel }, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: nowhere(), sheet: nowhere() });

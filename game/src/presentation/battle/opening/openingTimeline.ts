@@ -2,6 +2,8 @@ import { PATIENCE } from "../../patience";
 
 /** How long the camera drifts over the whole field, in seconds, under the name of the place. */
 export const FIELD_SECONDS = 4;
+/** The same where the reason for the fight is told as well, which takes longer to read. */
+export const TELLING_SECONDS = 8;
 /** How long the camera then flies in to where the band comes in. */
 export const LANDING_SECONDS = 2.8;
 /** A frame moves the opening on by no more than this, in seconds: the first ones after loading can take long, and would eat the first title. */
@@ -24,13 +26,16 @@ export type OpeningListener = (moment: OpeningMoment) => void;
 /** The course of a battle's opening in time, whatever shows it: it starts once the board is ready, or has been waited for long enough, and can be skipped at any time. */
 export class OpeningTimeline {
   private readonly announce: OpeningListener;
+  private readonly fieldSeconds: number;
   private at: OpeningStage = "waiting";
   private waited = 0;
   private played = 0;
   private hurried = false;
 
-  constructor(announce: OpeningListener = () => {}) {
+  /** `fieldSeconds`: how long the whole field is shown for. */
+  constructor(announce: OpeningListener = () => {}, fieldSeconds = FIELD_SECONDS) {
     this.announce = announce;
+    this.fieldSeconds = fieldSeconds;
   }
 
   get stage(): OpeningStage {
@@ -51,11 +56,11 @@ export class OpeningTimeline {
       return;
     }
     this.played += Math.min(seconds, LONGEST_STEP);
-    if (this.at === "field" && this.played >= FIELD_SECONDS) {
+    if (this.at === "field" && this.played >= this.fieldSeconds) {
       this.at = "landing";
       this.announce({ type: "bandComesIn", seconds: LANDING_SECONDS });
     }
-    if (this.played >= FIELD_SECONDS + LANDING_SECONDS) this.at = "over";
+    if (this.played >= this.fieldSeconds + LANDING_SECONDS) this.at = "over";
   }
 
   /** Goes straight to the battle; while the board still loads, as soon as it is there. */
@@ -74,6 +79,6 @@ export class OpeningTimeline {
       return;
     }
     this.at = "field";
-    this.announce({ type: "battleOpens", seconds: FIELD_SECONDS });
+    this.announce({ type: "battleOpens", seconds: this.fieldSeconds });
   }
 }

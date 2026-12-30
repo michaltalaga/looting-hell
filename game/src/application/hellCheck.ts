@@ -1,9 +1,11 @@
 import { raidsOf } from "../domain/model/hell";
 import type { Theme } from "../domain/model/theme";
+import { everyMissionOf } from "../domain/model/theme";
 
 /** What is wrong with a theme's hell: raids that can't be told from another mission, districts where nothing goes on, and levels opened by what no band keeps, or that nobody finds the way to. */
-export function hellProblems({ hell = [], missions, loot }: Theme): string[] {
-  const ids = [...missions, ...raidsOf(hell)].map(({ id }) => id);
+export function hellProblems(theme: Theme): string[] {
+  const { hell = [], loot } = theme;
+  const ids = everyMissionOf(theme).map(({ id }) => id);
   return [
     ...ids.filter((id, index) => ids.indexOf(id) < index).map((id) => `mission ${id}: there is another one of that id`),
     ...hell.flatMap(({ districts }) => districts.filter(({ raids }) => raids.length === 0).map(({ id }) => `district ${id}: nothing goes on there`)),

@@ -65,9 +65,9 @@ export function boardsOf(battlefield: BattlefieldContent): { readonly generator:
   return problems.length > 0 ? { problems } : { generator: new LayoutBoardGenerator(MAKERS) };
 }
 
-/** A terrain made in this size, or in its own without one. Its layout and ways of placing must be ones the game has. */
+/** A terrain made in this size, or in its own without one, as one with something fixed on it always is. Its layout and ways of placing must be ones the game has. */
 export function inSize(terrain: TerrainType, size: FieldSize | undefined): TerrainType {
-  if (!size) return terrain;
+  if (!size || terrain.fixed) return terrain;
   const room = roomForHexes(size);
   const { rowsAlong } = LAYOUTS[terrain.layout as LayoutName].plan(room);
   return grownTerrain(terrain, room, ({ place }) => GROWTHS[place as PlacementName](terrain.size, room, rowsAlong));

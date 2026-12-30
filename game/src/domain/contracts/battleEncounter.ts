@@ -3,11 +3,15 @@ import type { Household } from "../model/battlefield";
 import type { BattleOpposition } from "./battleReadyRoster";
 
 /** What a battle is about: a thing to be carried out of it, or one of those who stand there to be killed. */
-export type BattleObjective = ({ readonly type: "bring" } & PrizeKind) | { readonly type: "kill"; readonly fighterId: string; readonly name: string };
+export type BattleObjective = ({ readonly type: "bring" } & PrizeKind) | { readonly type: "kill"; readonly fighterId: string; readonly name: string; readonly thenOthers?: string };
 
 /** The fight a mission leads to, as the battle receives it: what it is called, who stands against the warband, and where. */
 export interface BattleEncounter {
   readonly name: string;
+  /** Why things are there as they are, told as the battle opens; none: only the name is. */
+  readonly premise?: string;
+  /** Lost or left, it is only begun again. */
+  readonly untilWon?: boolean;
   readonly opposition: BattleOpposition;
   /** The kinds of battlefield it may be fought on, by id; none listed means any. */
   readonly terrains: readonly string[];
@@ -21,4 +25,6 @@ export interface BattleEncounter {
   readonly letBy?: readonly string[];
   /** What those who stand there have by them to be carried off; none: nothing. */
   readonly hoard?: Household;
+  /** The houses there hold nothing to be carried off, whoever lives in them. */
+  readonly emptyHouses?: boolean;
 }

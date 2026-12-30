@@ -1,5 +1,6 @@
 import type { BattleEncounter } from "../domain/contracts/battleEncounter";
 import type { BattleReadyRoster, RosterFighter } from "../domain/contracts/battleReadyRoster";
+import type { BattleReport } from "../domain/contracts/battleReport";
 import type { CampaignState } from "../domain/model/campaign";
 import type { Fighter } from "../domain/model/fighter";
 import { READY } from "../domain/model/fighter";
@@ -85,6 +86,17 @@ export function chosenMission(context: CampaignContext, state: CampaignState): M
   return chosen ?? missionsOffered(context, state)[0] ?? null;
 }
 
+/** The fight the campaign opens with, while it still is to be won: until then the band has no home. */
+export function openingFight(context: CampaignContext, state: CampaignState): MissionDefinition | null {
+  const { opening } = context.missions;
+  return state.phase === "muster" && opening?.id === state.missionId ? opening : null;
+}
+
+/** Whether nothing comes of a battle that ended so, as the mission fought is begun again until it is won. */
+export function isBegunAgain(context: CampaignContext, state: CampaignState, { winnerWarbandId }: Pick<BattleReport, "winnerWarbandId">): boolean {
+  return chosenMission(context, state)?.untilWon === true && winnerWarbandId !== state.warband.id;
+}
+
 /** What a mission's prize may be worth in the funds, at its least and at its most, after home effects. */
 export function prizeWorth(context: CampaignContext, state: CampaignState, mission: MissionDefinition): { readonly least: number; readonly most: number } {
   const hooks = hooksFor(context, state);
@@ -159,7 +171,7 @@ export function encounterOf(context: CampaignContext, mission: MissionDefinition
     }));
   });
   const fighters: RosterFighter[] = guards.map(({ id, name, recruitId, stats, equipment }) => ({ id, name, recruitId, stats, equipment }));
-  return { name: mission.name, opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [], ...(mission.size ? { size: mission.size } : {}), ...(mission.hoard ? { hoard: mission.hoard } : {}), ...(mission.guards.before ? { kept: mission.guards.before } : {}), ...objectiveIn(mission), ...lettingPass(mission, band, context) };
+  return { name: mission.name, ...(mission.premise ? { premise: mission.premise } : {}), ...(mission.untilWon ? { untilWon: true } : {}), opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [], ...(mission.size ? { size: mission.size } : {}), ...(mission.hoard ? { hoard: mission.hoard } : {}), ...(mission.emptyHouses ? { emptyHouses: true } : {}), ...(mission.guards.before ? { kept: mission.guards.before } : {}), ...objectiveIn(mission), ...lettingPass(mission, band, context) };
 }
 
 /** Which of a mission's guards let a band pass, as it has the permit that they ask for. */
@@ -172,7 +184,7 @@ function lettingPass({ guards }: MissionDefinition, band: Pick<Warband, "stash">
 function objectiveIn({ objective, guards }: MissionDefinition): Pick<BattleEncounter, "objective"> {
   if (objective?.type !== "kill") return objective ? { objective } : {};
   const group = guards.groups.findIndex(({ foe }) => foe === objective.foe);
-  return group < 0 ? {} : { objective: { type: "kill", fighterId: guardId(group, 0), name: objective.name } };
+  return group < 0 ? {} : { objective: { type: "kill", fighterId: guardId(group, 0), name: objective.name, ...(objective.thenOthers ? { thenOthers: objective.thenOthers } : {}) } };
 }
 
 const guardId = (group: number, index: number): string => `guard-${group + 1}-${index + 1}`;

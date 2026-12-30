@@ -30,7 +30,7 @@ const filled = (boards: readonly Board[]) => {
 const mostIn = (size: FieldSize | undefined, ...rules: readonly (readonly [place: string, most: number])[]) => inSize(terrainOf({ props: rules.map(([place, max]) => ({ prop: "crate", count: { min: 0, max }, place })) }), size).props.map(({ count }) => count.max);
 
 describe("a battlefield made in a size", () => {
-  const everyField = SIZES.flatMap((size) => BATTLEFIELD.terrains.map((terrain) => [size.name, terrain.name, size, terrain] as const));
+  const everyField = SIZES.flatMap((size) => BATTLEFIELD.terrains.filter(({ fixed }) => !fixed).map((terrain) => [size.name, terrain.name, size, terrain] as const));
 
   it.each(everyField)("%s, %s is that large, and nobody is shut in anywhere on it", (_size, _terrain, size, terrain) => {
     for (const seed of SEEDS) {
@@ -61,6 +61,12 @@ describe("a battlefield made in a size", () => {
 
   it("is its kind as it is, where no size is asked for", () => {
     for (const terrain of BATTLEFIELD.terrains) expect(inSize(terrain, undefined)).toBe(terrain);
+  });
+
+  it("is its kind as it is in any size, where things always stand at the same spots on it", () => {
+    const withLandmarks = BATTLEFIELD.terrains.filter(({ fixed }) => fixed);
+    expect(withLandmarks).not.toEqual([]);
+    for (const terrain of withLandmarks) for (const size of SIZES) expect(inSize(terrain, size)).toBe(terrain);
   });
 
   it("gets more props the way each kind of them is placed: over the ground, round it, or along one side", () => {

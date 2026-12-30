@@ -3,6 +3,7 @@ import type { CampaignContext } from "../campaignContext";
 import type { DebugTool } from "../debug/debugTools";
 import { debugModel } from "../debug/debugTools";
 import type { MilestoneKind } from "../debug/milestones";
+import { openingFight } from "../queries";
 import type { StatisticsModel } from "../view/statisticsViewModel";
 import type { HistoryModel, ScreenModel, StrategicViewModel } from "../view/viewModel";
 import { aftermathModel } from "./aftermathModel";
@@ -52,8 +53,10 @@ function screenModel(state: CampaignState, context: CampaignContext, { busy, det
       return boardModel(state, context);
     case "map":
       return mapModel(state, context);
-    case "muster":
-      return musterModel(state, context, busy);
+    case "muster": {
+      const opening = openingFight(context, state);
+      return opening ? { kind: "opening", place: opening.name, premise: opening.premise ?? null } : musterModel(state, context, busy);
+    }
     case "aftermath":
       return aftermathModel(state, context, detailsOpen);
   }

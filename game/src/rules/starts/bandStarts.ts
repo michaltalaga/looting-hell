@@ -7,14 +7,24 @@ import type { BandStart } from "../../domain/rules/bandStart";
 const LEAST_EXPERIENCE = 12;
 const MOST_EXPERIENCE = 32;
 
-/** The band as its type says: every starting fighter, new to the trade. */
+/** The band as its type says, every starting fighter, new to the trade and in camp already. */
 export const READY_BAND: BandStart = {
   id: "ready",
-  name: "Ready band",
-  note: "The starting fighters, new to the trade.",
+  name: "Straight to camp",
+  note: "The gate of Hell is taken already, and the camp stands.",
+  fightsFirst: false,
   roster: (type) => type.startingRoster,
   extraFunds: () => 0,
   experience: () => 0,
+};
+
+/** The same band before it has a camp: it begins with the fight for the gate of Hell. */
+export const GATE_FIRST: BandStart = {
+  ...READY_BAND,
+  id: "gate",
+  name: "Fight for the gate",
+  note: "The band begins with the fight for the gate of Hell.",
+  fightsFirst: true,
 };
 
 /** Whoever leads the band and nobody else, with the gold the others would have cost, so everyone is recruited in play. */
@@ -22,6 +32,7 @@ export const LEADER_ONLY: BandStart = {
   id: "leader",
   name: "Leader only",
   note: "Nobody but the leader, and the price of the rest in gold to recruit with.",
+  fightsFirst: false,
   roster: leadersOf,
   extraFunds: (type) => type.startingRoster.filter((starter) => !leadersOf(type).includes(starter)).reduce((sum, { recruitId }) => sum + (findRecruit(type, recruitId)?.cost ?? 0), 0),
   experience: () => 0,
@@ -36,8 +47,11 @@ export const EXPERIENCED_BAND: BandStart = {
   experience: (random) => rollBetween(random, LEAST_EXPERIENCE, MOST_EXPERIENCE),
 };
 
+/** Those any player has once they have a game already: whoever has fought for the gate may go straight to camp. */
+export const LATER_STARTS: readonly BandStart[] = [GATE_FIRST, READY_BAND];
+
 /** Every way a band may set out, the usual one first. */
-export const BAND_STARTS: readonly BandStart[] = [READY_BAND, LEADER_ONLY, EXPERIENCED_BAND];
+export const BAND_STARTS: readonly BandStart[] = [GATE_FIRST, READY_BAND, LEADER_ONLY, EXPERIENCED_BAND];
 
 /** The starting fighters nobody can hire, as they lead; in a band without a leader, the first one. */
 function leadersOf(type: WarbandType): WarbandType["startingRoster"] {

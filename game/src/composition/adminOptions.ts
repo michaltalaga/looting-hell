@@ -5,7 +5,7 @@ import { IMPROVEMENT_TOOLS } from "../application/debug/improvementTools";
 import type { MilestoneKind } from "../application/debug/milestones";
 import { MILESTONES } from "../application/debug/milestones";
 import type { BandStart } from "../domain/rules/bandStart";
-import { BAND_STARTS, READY_BAND } from "../rules/starts/bandStarts";
+import { BAND_STARTS } from "../rules/starts/bandStarts";
 
 /**
  * Everything of the game that an admin has and a player doesn't. All of it hangs on one answer, whether an admin plays
@@ -27,7 +27,7 @@ export interface AdminOptions {
   readonly endsBattles: boolean;
   /** Whether there is a way back to earlier moments, of the campaign and of a battle. */
   readonly goesBack: boolean;
-  /** The ways a new band may start, the usual one first. */
+  /** The ways a new band may start, whichever game it is; none beyond those every player has. */
   readonly starts: readonly BandStart[];
 }
 
@@ -50,7 +50,7 @@ const PLAYERS: AdminOptions = {
   promptsVillagers: false,
   endsBattles: false,
   goesBack: false,
-  starts: [READY_BAND],
+  starts: [],
 };
 
 /** What whoever plays is given of it. */

@@ -6,13 +6,15 @@ import { raidsOf } from "../../domain/model/hell";
 import type { MissionDefinition } from "../../domain/model/mission";
 import { relicWonBy } from "../../domain/model/mission";
 import type { Refusal } from "../../domain/model/refusal";
+import { everyMissionOf } from "../../domain/model/theme";
 import type { Warband } from "../../domain/model/warband";
 import { hasDone } from "../../domain/model/warband";
 import type { MissionBoard } from "../../domain/rules/missionBoard";
 
-/** What the board is made of: the theme's missions, the hell that raids go to, and what there is to win and to build. */
+/** What the board is made of: the theme's missions, the one a campaign may open with, the hell that raids go to, and what there is to win and to build. */
 export interface MissionContent {
   readonly missions: readonly MissionDefinition[];
+  readonly opening?: MissionDefinition;
   readonly hell?: readonly HellLevel[];
   readonly loot: readonly LootDefinition[];
   readonly home: HomeDefinition;
@@ -20,16 +22,20 @@ export interface MissionContent {
 
 /** The default board: every mission the theme describes, each to the warband types it names (or to all). One that a client has done is gone once it is; any other is always open. One that others have to be done for first is offered once they are. One for a relic waits until the band has built where it keeps them, if it may build any such place. */
 export class DataDrivenMissionBoard implements MissionBoard {
+  readonly opening: MissionDefinition | null;
   private readonly missions: readonly MissionDefinition[];
   private readonly raids: readonly MissionDefinition[];
+  private readonly every: readonly MissionDefinition[];
   private readonly loot: readonly LootDefinition[];
   private readonly home: HomeDefinition;
 
-  constructor({ missions, hell = [], loot, home }: MissionContent) {
-    this.missions = missions;
-    this.raids = raidsOf(hell);
-    this.loot = loot;
-    this.home = home;
+  constructor(content: MissionContent) {
+    this.opening = content.opening ?? null;
+    this.missions = content.missions;
+    this.raids = raidsOf(content.hell ?? []);
+    this.every = everyMissionOf(content);
+    this.loot = content.loot;
+    this.home = content.home;
   }
 
   missionsFor(warband: Warband): readonly MissionDefinition[] {
@@ -52,7 +58,7 @@ export class DataDrivenMissionBoard implements MissionBoard {
   }
 
   mission(missionId: string): MissionDefinition | undefined {
-    return [...this.missions, ...this.raids].find((mission) => mission.id === missionId);
+    return this.every.find((mission) => mission.id === missionId);
   }
 }
 

@@ -7,6 +7,8 @@ import type { GridSpace } from "./gridSpace";
 export interface Post {
   readonly at: Point;
   readonly facing: Point;
+  /** The kind of fighter it is kept for, by id; whoever comes next where it doesn't say. */
+  readonly keptFor?: string;
 }
 
 /** A group who keep watch together: where each stands as the battle opens, and the spots they walk round from there, the first the one they are at; that one alone: they stay there. */

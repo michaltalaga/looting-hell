@@ -1,0 +1,16 @@
+{
+  "id": "fallen-door",
+  "name": "Door of Hell, fallen on the road",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_door_lying",
+  "size": {
+    "width": 3.2,
+    "depth": 6.0,
+    "height": 0.26
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": false
+}

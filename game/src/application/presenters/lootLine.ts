@@ -2,7 +2,8 @@ import type { AftermathRecord, LootLine } from "../../domain/model/aftermath";
 import type { LootDefinition } from "../../domain/model/loot";
 import { isRelic } from "../../domain/model/loot";
 import type { CampaignContext } from "../campaignContext";
-import type { ClientModel, LootLineModel } from "../view/viewModel";
+import type { ClientModel } from "../view/awaitingModel";
+import type { LootLineModel } from "../view/viewModel";
 import { lootName, signedMoney } from "./words";
 
 const NOTHING = "—";

@@ -1,3 +1,4 @@
+import type { ClientModel, CustomsModel } from "./awaitingModel";
 import type { FighterFactsModel, StatModel } from "./fighterFactsModel";
 import type { FigureModel } from "./figureModel";
 import type { Intent } from "./intent";
@@ -271,6 +272,13 @@ export interface MusterScreenModel {
   readonly drolleries: readonly string[];
 }
 
+/** The fight a campaign opens with, which begins by itself: what it is called and why things are there as they are, until it does. */
+export interface OpeningScreenModel {
+  readonly kind: "opening";
+  readonly place: string;
+  readonly premise: string | null;
+}
+
 /** A fighter who went on the mission, as the aftermath shows them. */
 export interface VeteranModel {
   readonly fighterId: string;
@@ -325,31 +333,6 @@ export interface LootLineModel {
   readonly amount: string;
 }
 
-/** Somebody who waits at the gate for the band to come back. */
-export interface AwaitingModel {
-  /** Who they are among those of the game's world who fight in no battle. */
-  readonly villagerId: string;
-  readonly name: string;
-  readonly trade: string;
-  /** What is told of them until the band has come before them, and after that. */
-  readonly waits: string;
-  readonly verdict: string;
-}
-
-/** Whoever of Hell's customs sits at the desk there. */
-export interface CustomsModel extends AwaitingModel {
-  /** What they say to whoever comes up to them. */
-  readonly asks: string;
-}
-
-/** Whoever had the mission done, who waits for the band to come back from it. */
-export interface ClientModel extends AwaitingModel {
-  /** Whether what they asked for is done. */
-  readonly isServed: boolean;
-  /** The thing they are handed, by its prop, and which fighter brought it, where that is known; null where there is none to hand over. */
-  readonly takes: { readonly propId: string; readonly broughtBy: string | null } | null;
-}
-
 /** What became of a fighter who fell: gone for good, marked for good, laid up for a while, or none the worse. */
 export type Fate = "dead" | "scarred" | "wounded" | "recovered";
 
@@ -395,7 +378,13 @@ export interface AftermathScreenModel {
   readonly loot: readonly LootLineModel[];
   readonly client: ClientModel | null;
   /** All the funds gained, loot and bonuses alike. */
-  readonly total: { readonly label: string; readonly funds: number; readonly currency: string };
+  readonly total: {
+    readonly label: string;
+    readonly funds: number;
+    readonly currency: string;
+    /** What is said in place of a sum where nothing came of it. */
+    readonly ifNothing: string;
+  };
   readonly upkeepNote: string;
   /** What opens and closes the sheet with all there is to know, and whether it is open. */
   readonly details: { readonly open: ActionModel; readonly close: ActionModel; readonly isOpen: boolean };
@@ -407,7 +396,7 @@ export interface AftermathScreenModel {
   readonly drolleries: readonly string[];
 }
 
-export type ScreenModel = CampScreenModel | BoardScreenModel | MapScreenModel | MusterScreenModel | AftermathScreenModel;
+export type ScreenModel = CampScreenModel | BoardScreenModel | MapScreenModel | MusterScreenModel | OpeningScreenModel | AftermathScreenModel;
 
 /** Tools for testing the game, such as adding gold, offered only to a player allowed to debug. */
 export interface DebugModel {

@@ -28,8 +28,8 @@ let stage: ReturnType<typeof stageSeeing>;
 let moments: OpeningMoment["type"][];
 let opening: BattleOpening;
 
-function open(still = false): void {
-  opening = new BattleOpening({ place: "Rob the toll-gate", ...stillAsh(), still, announce: (moment) => moments.push(moment.type) }, () => show());
+function open(still = false, premise?: string): void {
+  opening = new BattleOpening({ place: "Rob the toll-gate", ...(premise ? { premise } : {}), ...stillAsh(), still, announce: (moment) => moments.push(moment.type) }, () => show());
   show();
 }
 
@@ -88,6 +88,21 @@ describe("a battle's opening", () => {
     expect(stage.sight).toEqual(landing);
     expect(opening.isGone).toBe(true);
     expect(moments).toEqual(["battleOpens", "bandComesIn"]);
+  });
+
+  it("tells why things are there as they are, in the dark as the board loads and over the field, for long enough to read it", () => {
+    const told = "Whoever comes out pays twice.";
+    open(false, told);
+    play(1);
+    expect(splash().textContent).toContain(told);
+    stage.isReady = true;
+    play(FIELD_SECONDS + 1);
+    expect(splash().dataset["stage"]).toBe("field");
+    expect(splash().querySelector('[data-testid="battle-premise"]')?.textContent).toBe(told);
+    opening.dispose();
+    open();
+    play(1);
+    expect(splash().querySelector('[data-testid="battle-premise"]')).toBeNull();
   });
 
   it("lands the camera and lets it go as soon as it is skipped, by a click or by a key", () => {

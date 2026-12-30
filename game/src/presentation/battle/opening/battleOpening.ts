@@ -3,11 +3,12 @@ import type { PieceOf } from "../../ui/piece";
 import { paragraph, title } from "../../ui/pieces";
 import type { BoardStage } from "../boardStage";
 import type { SplashEnvironment } from "../splash/battleSplash";
-import { BattleSplash, splashDark } from "../splash/battleSplash";
+import { BattleSplash } from "../splash/battleSplash";
+import { openingDark } from "./openingDark";
 import type { OpeningFlight } from "./openingFlight";
-import { cutOver, flightOver, LANDED } from "./openingFlight";
+import { cutOver, flightOver } from "./openingFlight";
 import type { OpeningListener, OpeningStage } from "./openingTimeline";
-import { OpeningTimeline } from "./openingTimeline";
+import { FIELD_SECONDS, OpeningTimeline, TELLING_SECONDS } from "./openingTimeline";
 import "./openingSplash.css";
 
 /** How long the splash takes to fade once it is over, in seconds (`battleSplash.css`); then it is taken off the screen. */
@@ -17,6 +18,8 @@ const FADE_SECONDS = 0.6;
 export interface OpeningScript extends SplashEnvironment {
   /** What the battle is called, such as its mission; one with no name has no title. */
   readonly place: string;
+  /** Why things are there as they are, told under its name for as long as the field is shown; none: only the name is. */
+  readonly premise?: string;
   readonly announce?: OpeningListener;
 }
 
@@ -27,6 +30,7 @@ export interface OpeningScript extends SplashEnvironment {
  */
 export class BattleOpening {
   private readonly script: OpeningScript;
+  private readonly fieldSeconds: number;
   private readonly timeline: OpeningTimeline;
   private readonly splash: BattleSplash;
   private flight: OpeningFlight | null = null;
@@ -36,7 +40,8 @@ export class BattleOpening {
   /** `changed`: has it shown again. */
   constructor(script: OpeningScript, changed: () => void) {
     this.script = script;
-    this.timeline = new OpeningTimeline(script.announce);
+    this.fieldSeconds = script.premise ? TELLING_SECONDS : FIELD_SECONDS;
+    this.timeline = new OpeningTimeline(script.announce, this.fieldSeconds);
     const { place } = script;
     this.splash = new BattleSplash(script, { testId: "battle-opening", title: place === "" ? null : { name: "place", piece: title({ name: "box splash-sheet" }, place) } }, changed);
   }
@@ -51,11 +56,12 @@ export class BattleOpening {
   }
 
   get piece(): PieceOf<"part"> {
-    const { stage } = this;
+    const { stage, script } = this;
     return this.splash.piece({
       stage,
       anything: stage === "over" ? undefined : () => this.timeline.skip(),
-      under: splashDark(stage !== "waiting", paragraph({ name: "splash-line" }, this.script.place)),
+      under: openingDark(stage !== "waiting", script),
+      over: stage !== "waiting" && script.premise && paragraph({ name: "splash-premise", marks: { testid: "battle-premise" } }, script.premise),
     });
   }
 
@@ -66,10 +72,10 @@ export class BattleOpening {
       return;
     }
     // The board opens on the view the battle starts with: where the flight lands.
-    if (!this.flight && stage.sight) this.flight = (this.script.still ? cutOver : flightOver)(board, stage.sight, aspect);
+    if (!this.flight && stage.sight) this.flight = (this.script.still ? cutOver : flightOver)(board, stage.sight, aspect, this.fieldSeconds);
     this.timeline.frame(seconds, stage.isReady);
     const over = this.stage === "over";
-    if (this.flight) stage.lookFrom(this.flight(over ? LANDED : this.timeline.seconds));
+    if (this.flight) stage.lookFrom(this.flight(over ? Number.POSITIVE_INFINITY : this.timeline.seconds));
     // The title stays up as the camera comes down; over, the splash fades out whole.
     if (this.stage === "field") this.splash.slam();
     this.landed = over;

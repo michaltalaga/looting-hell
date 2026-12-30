@@ -19,8 +19,8 @@ export function boardShown(board: Board, props: readonly PropDefinition[]): Boar
 }
 
 function pictureOf(board: Board, props: readonly PropDefinition[]): BoardPicture {
-  const { terrainId, width, depth, soil, mood, surfaces, pieces, obstacles, floors, stairs, deployment } = board;
-  return { terrainId, width, depth, soil, mood, surfaces, pieces, obstacles, floors, stairs, houses: housesOn(board, props), comeInAt: deployment[0] ?? null };
+  const { terrainId, width, depth, soil, mood, firstSight, surfaces, pieces, obstacles, floors, stairs, deployment } = board;
+  return { terrainId, width, depth, soil, mood, ...(firstSight ? { firstSight } : {}), surfaces, pieces, obstacles, floors, stairs, houses: housesOn(board, props), comeInAt: deployment[0] ?? null };
 }
 
 /** The houses on a board that fighters go into. */

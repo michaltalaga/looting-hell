@@ -5,7 +5,7 @@ import { signInAs } from "./signInPage.ts";
 import { chooseMission, funds, hiring, recruit } from "./campPage.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { SEED } from "./dice.ts";
-import { GAMES_LAYOUT, leadWarband, startGame } from "./newGame.ts";
+import { GAMES_FROM_CAMP, GAMES_LAYOUT, leadWarband, startGame } from "./newGame.ts";
 import { expectPicturesShown } from "./pictures.ts";
 
 /** How long a save takes, in milliseconds, for a player to be quicker with their next click. */
@@ -27,8 +27,9 @@ async function openGames(page: Page): Promise<void> {
   await expect(list(page)).toBeVisible();
 }
 
-/** Starts a game with the warband from the list of games, and comes back to the list once the camp has saved it. */
+/** Starts a game with the warband, in camp at once, and comes back to the list of games once the camp has saved it. */
 async function newGame(page: Page, warband: string): Promise<string> {
+  await page.goto(GAMES_FROM_CAMP);
   await page.getByRole("button", { name: "New game" }).click();
   const gameId = await leadWarband(page, warband);
   await page.goto("/games");
@@ -97,6 +98,19 @@ test.describe("in a browser without 3D", () => {
     await page.goto("/games");
     await expect(mob).toContainText("After 1 battle");
     await expect(mob).toContainText(`${gold} gold`);
+  });
+
+  test("whoever has a game already may start the next one straight in camp, past the fight for the gate", async ({ page }) => {
+    await openGames(page);
+    await page.getByRole("button", { name: "New game" }).click();
+    await expect(troop(page, "Mad Meg's mob")).toBeVisible();
+    const starts = page.getByRole("group", { name: "How the band starts" });
+    await expect(starts, "a first game has nothing to skip").toHaveCount(0);
+    await newGame(page, "Mad Meg's mob");
+    await page.getByRole("button", { name: "New game" }).click();
+    await expect(starts.getByRole("button", { name: "Fight for the gate" })).toHaveAttribute("aria-pressed", "true");
+    await starts.getByRole("button", { name: "Straight to camp" }).click();
+    await leadWarband(page, "Mad Meg's mob");
   });
 
   test("a change made while the one before is still being saved is kept, however soon the player leaves", async ({ page }) => {

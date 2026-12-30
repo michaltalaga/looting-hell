@@ -33,6 +33,8 @@ export type MissionObjective = ({ readonly type: "bring" } & PrizeKind) | {
   readonly foe: string;
   /** What they are called, with an article, as it stands within a sentence. */
   readonly name: string;
+  /** What is said as they are dead and others still stand; that those may keep the field where it doesn't say. */
+  readonly thenOthers?: string;
 };
 
 /** Somewhere a warband can go to fight: a special mission, which pays on success, or a raid into hell, which brings what is carried out. Content, as data. */
@@ -44,6 +46,10 @@ export interface MissionDefinition {
   readonly terrains?: readonly string[];
   /** How large the battlefield is, by a size's id; as small as its kind is by itself where it doesn't say. */
   readonly size?: string;
+  /** Why things are there as they are, told as the battle opens; none: only the name is. */
+  readonly premise?: string;
+  /** Nothing comes of losing it, or of leaving it: the same team begins it again, until it is won. */
+  readonly untilWon?: boolean;
   readonly guards: MissionGuards;
   /** What the warband goes there for. None: only beating the guards wins the battle, and the reward. */
   readonly objective?: MissionObjective;
@@ -52,6 +58,10 @@ export interface MissionDefinition {
   readonly reward: readonly RewardLine[];
   /** What the guards have by them to be carried out, beside what lies in houses; none: nothing. */
   readonly hoard?: Household;
+  /** The houses there hold nothing to be carried off, whoever lives in them, as where the fight itself is all there is to it. */
+  readonly emptyHouses?: boolean;
+  /** What is the band's once it has won, in a few words, where nothing is brought home from there to show for it. */
+  readonly won?: string;
   /** The warband types offered it, by id; none listed means every warband is. */
   readonly warbands?: readonly string[];
   /** The missions that have to be done before anybody asks for it, by id; none: it is offered from the start. */

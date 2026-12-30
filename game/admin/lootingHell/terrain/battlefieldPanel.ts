@@ -1,5 +1,6 @@
 import type { EmptyBattlefield } from "../../../src/composition/composeBattlefield.ts";
 import type { FieldSize, PropDefinition, TerrainType } from "../../../src/domain/model/battlefield.ts";
+import { propsNamedBy } from "../../../src/domain/model/battlefield.ts";
 import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
 import type { OpeningSight } from "../../../src/presentation/battle/boardSight.ts";
 import type { ModelUrl } from "../../../src/presentation/battle/modelCatalogue.ts";
@@ -58,7 +59,8 @@ function mountBattlefield(host: HTMLElement, record: PanelView, sources: Battlef
     const terrain = content.get(TERRAINS.id)?.find((candidate) => idOf(candidate) === record.recordId) as unknown as TerrainType | undefined;
     const props = (content.get("props") ?? []) as unknown as readonly PropDefinition[];
     if (!terrain) return;
-    const laid = props.filter((prop) => terrain.props.some((rule) => rule.prop === prop.id));
+    const named = new Set(propsNamedBy(terrain));
+    const laid = props.filter(({ id }) => named.has(id));
     const used = [...laid, ...props.filter((prop) => laid.some(({ lineStart }) => lineStart === prop.id))];
     // Every prop's model counts, as a look may draw another one in a prop's place, such as its grim one.
     const { size } = sizes.current;

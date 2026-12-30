@@ -12,7 +12,9 @@ export function battlefieldProblems(content: BattlefieldContent, layouts: Readon
     const where = `terrain ${terrain.id}`;
     return [
       ...(layouts.has(terrain.layout) ? [] : [`${where}: unknown layout "${terrain.layout}"`]),
-      ...terrain.props.flatMap((rule) => [
+      ...(terrain.fixed?.landmarks ?? []).filter(({ prop }) => !props.has(prop)).map(({ prop }) => `${where}: unknown prop "${prop}" always stands there`),
+      ...(terrain.fixed?.watches.length === 0 ? [`${where}: no way to set its guards out`] : []),
+      ...[...(terrain.fixed?.patches ?? []).flatMap((patch) => patch.props), ...terrain.props].flatMap((rule) => [
         ...(props.has(rule.prop) ? [] : [`${where}: unknown prop "${rule.prop}"`]),
         ...(placements.has(rule.place) ? [] : [`${where}: unknown way of placing "${rule.place}"`]),
         ...(rule.count.min >= 0 && rule.count.max >= rule.count.min ? [] : [`${where}: prop "${rule.prop}" has a count from ${rule.count.min} to ${rule.count.max}`]),

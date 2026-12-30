@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import type { ClientModel, LootLineModel } from "../../../../src/application/view/viewModel";
+import type { ClientModel } from "../../../../src/application/view/awaitingModel";
+import type { LootLineModel } from "../../../../src/application/view/viewModel";
 import { clientTag } from "../../../../src/presentation/afterBattle/awaitingTag";
 import { haulOf } from "../../../../src/presentation/afterBattle/haulOf";
 import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
@@ -8,7 +9,7 @@ import { box } from "../../../../src/presentation/ui/pieces";
 
 const line = (lootId: string, funds: number, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds, amount: `+${funds}`, ...more });
 const CLIENT: ClientModel = { villagerId: "fence", name: "Lambrecht", trade: "Fence", waits: "Waits", verdict: "Pays", isServed: true, takes: null };
-const haul = (loot: readonly LootLineModel[], client: ClientModel | null = null) => haulOf({ loot, client, customs: null, total: { label: "", funds: 0, currency: "gold" } }, box({}), { client: client && clientTag(client), customs: null });
+const haul = (loot: readonly LootLineModel[], client: ClientModel | null = null) => haulOf({ loot, client, customs: null, total: { label: "", funds: 0, currency: "gold", ifNothing: "" } }, box({}), { client: client && clientTag(client), customs: null });
 
 describe("what a battle brought, as it is shown", () => {
   it("is every thing by itself, each with its own price and its share of all of its kind", () => {

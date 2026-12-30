@@ -79,6 +79,7 @@ export class PixelBoard implements BoardEngine {
   prepareFor(board: BoardPicture): void {
     this.laid = null;
     this.canvas.light.night = board.mood.darkness / 100;
+    this.canvas.isNightAround = board.mood.around === "night";
   }
 
   lay(board: BoardPicture, props: readonly PropLook[]): void {

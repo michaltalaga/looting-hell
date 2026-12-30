@@ -1,5 +1,5 @@
 import type { LayoutName, PlacementName } from "../../../src/composition/battlefieldProviders.ts";
-import type { Soil } from "../../../src/domain/model/scenery.ts";
+import type { Mood, Soil } from "../../../src/domain/model/scenery.ts";
 import { uniqueId } from "../../editor/ids.ts";
 import { idOf } from "../../editor/json.ts";
 import type { Collection, RecordSchema } from "../../editor/schema.ts";
@@ -35,6 +35,9 @@ export const PLACES = optionsOf<PlacementName>({
   "far-side": "At the far side, facing whoever comes in",
 });
 
+/** What lies beyond a battlefield's edge. */
+const SURROUNDINGS = optionsOf<NonNullable<Mood["around"]>>({ hell: "Hell's smoke and fires", night: "Night, on earth" });
+
 const MAX_BOARD_METRES = 200;
 const MAX_COUNT = 200;
 const PERCENT = 100;
@@ -69,7 +72,10 @@ export const TERRAINS: Collection = {
       { kind: "choice", key: "soil", label: "Ground", options: SOILS },
       PLACE_SOUND,
       { kind: "color", key: "ground", label: "Ground colour", advanced: true },
-      { kind: "group", key: "mood", label: "Light", advanced: true, fields: [{ kind: "color", key: "sky", label: "Sky" }, { kind: "color", key: "fog", label: "Fog" }, { kind: "number", key: "darkness", label: "Darkness (%)", min: 0, max: PERCENT }] },
+      { kind: "group", key: "mood", label: "Light", advanced: true, fields: [{ kind: "color", key: "sky", label: "Sky" }, { kind: "color", key: "fog", label: "Fog" }, { kind: "number", key: "darkness", label: "Darkness (%)", min: 0, max: PERCENT }, { kind: "choice", key: "around", label: "Round it", options: SURROUNDINGS, unset: "hell" }] },
+      // What stands in the same places every time, and where it is first looked at from: measured against the models, in the file.
+      { kind: "group", key: "firstSight", label: "Where it is first looked at from", hidden: true, optional: true, fields: [] },
+      { kind: "group", key: "fixed", label: "What is the same every time", hidden: true, optional: true, fields: [] },
       { kind: "list", key: "props", label: "Props", itemLabel: "prop", item: PROP_RULE, layout: "rows" },
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, layout: "open", size: { width: 36, depth: 36 }, soil: "earth", ground: "#4b3f2f", mood: { sky: "#2a1a16", fog: "#4a2a22", darkness: 40 }, props: [] }),

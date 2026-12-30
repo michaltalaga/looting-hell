@@ -35,7 +35,7 @@ const FRONT_TO_NEAR_SIDE = 180;
 const anyTurn = ({ prop, seating: { turns }, random }: PlacementSite): number => (prop.hasFront ? FRONT_TO_NEAR_SIDE : (turns[rollBetween(random, 0, turns.length - 1)] as number));
 /** Turned along the board's width, one way or the other, so that pieces laid in a line don't all look the same. */
 const alongWidth = (site: PlacementSite): number => (site.prop.hasFront || site.random.next() < 0.5 ? FRONT_TO_NEAR_SIDE : 0);
-const anySpot = (site: PlacementSite): Point => ({ x: site.random.next() * site.width, z: site.random.next() * site.depth });
+const anySpot = ({ random, ground: { x0, z0, x1, z1 } }: PlacementSite): Point => ({ x: x0 + random.next() * (x1 - x0), z: z0 + random.next() * (z1 - z0) });
 
 /** Pieces anywhere there is room. */
 export const scatter: Placement = (site, count) => {
