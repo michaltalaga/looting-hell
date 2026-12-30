@@ -3,6 +3,7 @@ import type { StrategicView } from "../../application/view/strategicView";
 import type { AftermathScreenModel, ScreenModel, StrategicViewModel } from "../../application/view/viewModel";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { AfterBattleListener } from "../afterBattle/afterBattleMoments";
+import { openingDark } from "../battle/opening/openingDark";
 import { AfterBattleScreen } from "../afterBattle/afterBattleScreen";
 import { movesOnceOver } from "../afterBattle/movesOnceOver";
 import { detailsSheet } from "../afterBattle/detailsSheet";
@@ -130,10 +131,10 @@ export class DomStrategicView implements StrategicView {
 
   /**
    * The missions are read in the camp, so it is kept, resting, while a team is picked for one of them. A battle and
-   * what comes of it need the room it takes: it is made again after.
+   * what comes of it need the room it takes: it is made again after. Before the fight a campaign opens with there is none.
    */
   private screen(screen: ScreenModel, inBattle: boolean): Piece {
-    if (screen.kind === "aftermath" || inBattle) this.camp.dispose();
+    if (screen.kind === "aftermath" || screen.kind === "opening" || inBattle) this.camp.dispose();
     else if (screen.kind === "muster") this.camp.rest();
     if (screen.kind !== "muster") this.muster.dispose();
     if (screen.kind !== "aftermath" || screen.battleId !== this.afterBattle?.battleId) this.endAfterBattle();
@@ -149,6 +150,8 @@ export class DomStrategicView implements StrategicView {
         return this.camp.piece;
       case "muster":
         return this.muster.show(screen, this.emit, inBattle);
+      case "opening":
+        return box({ name: "opening-screen", marks: { testid: "opening-screen" } }, openingDark(false, screen));
       case "aftermath":
         return this.aftermath(screen);
     }

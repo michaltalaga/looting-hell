@@ -37,15 +37,15 @@ const INWARDS = { x: 0, z: 1 };
 /** A battle as it opens: the intruders at the edge they come in over, the others keeping watch in their groups. Whoever finds no room stays out. */
 export function setUpTactics({ board, space, plan, tactics, random, intruders, guards, objective, plunder }: TacticalSetup): TacticalState {
   const entrance = plan.entrance(board, space, intruders.fighters.length);
-  const posted = guards.fighters.values();
   const planned = plan.watches(board, space, entrance, guards.fighters.length, random);
+  const posted = postedOn(planned.flatMap(({ posts }) => posts), guards.fighters);
   const watches = planned.map(({ posts, round }) => ({
     group: posts.flatMap((post) => {
-      const { value } = posted.next();
-      return value ? [toBattle(value, guards.side, tactics, post)] : [];
+      const guard = posted.get(post);
+      return guard ? [toBattle(guard, guards.side, tactics, post)] : [];
     }),
     round,
-  }));
+  })).filter(({ group }) => group.length > 0);
   const watching = watches.flatMap(({ group }) => group);
   const first = intruders.side.id;
   const prize = objective?.type === "bring" ? { propId: objective.propId, name: objective.name } : null;
@@ -66,7 +66,7 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
         ...watching,
       ],
       ...(prize && lies ? { prize: { ...prize, at: lies, wayOut, sideId: first, carrierId: null } } : {}),
-      ...(objective?.type === "kill" && watching.some(({ id }) => id === objective.fighterId) ? { quarry: { sideId: first, fighterId: objective.fighterId, name: objective.name } } : {}),
+      ...(objective?.type === "kill" && watching.some(({ id }) => id === objective.fighterId) ? { quarry: { sideId: first, fighterId: objective.fighterId, name: objective.name, ...(objective.thenOthers ? { thenOthers: objective.thenOthers } : {}) } } : {}),
       ...(finds.length > 0 ? { plunder: { sideId: first, wayOut, finds } } : {}),
       clock: 0,
       winner: null,
@@ -85,6 +85,19 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
     retreated: null,
     arms: Object.fromEntries([...intruders.fighters, ...guards.fighters].map(({ id, weapons }) => [id, weapons])),
   };
+}
+
+/** Who stands at each of these posts: at one kept for a kind of fighter the next of that kind, and at the rest whoever is left, in turn. */
+function postedOn(posts: readonly Post[], fighters: readonly FighterToField[]): ReadonlyMap<Post, FighterToField> {
+  const left = [...fighters];
+  const kept = new Map<Post, FighterToField>();
+  const give = (post: Post, fits: (fighter: FighterToField) => boolean) => {
+    const index = left.findIndex(fits);
+    if (index >= 0) kept.set(post, ...(left.splice(index, 1) as [FighterToField]));
+  };
+  for (const post of posts) if (post.keptFor) give(post, ({ recruitId }) => recruitId === post.keptFor);
+  for (const post of posts) if (!kept.has(post)) give(post, () => true);
+  return kept;
 }
 
 function toBattle({ id, name, recruitId, lastingInjuries = [], stats, armour }: FighterToField, side: BattleSide, tactics: TacticalRules, { at, facing }: Post): BattleFighter {

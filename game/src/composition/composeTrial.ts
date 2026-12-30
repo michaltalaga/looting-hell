@@ -58,7 +58,7 @@ export interface TrialHost {
 /** A battle between two bands picked for it, by the game's own rules; nothing of it reaches a campaign. */
 export function composeTrial({ fightersASide, place, movement = "free", ...host }: TrialHost): ComposedTactics {
   const theme = themeAt(place);
-  return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), ...host, theme, fields: FIELDS_FOR[movement](theme), leaveLabel: "Fight again" });
+  return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), ...host, theme, fields: FIELDS_FOR[movement](theme), leaveLabels: { won: "Fight again", lost: "Fight again" } });
 }
 
 /** The band size asked for in the address (`?fighters=12`), if a side may bring that many; else the smallest on offer. */

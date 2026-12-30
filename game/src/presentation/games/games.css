@@ -164,6 +164,11 @@
   border: 0;
   background: none;
 }
+/* A player's stands in the row of the ways on, level with the buttons. */
+.start-note {
+  align-self: center;
+  margin: 0;
+}
 
 /* On a wide window the page is the window, and only a crowd of warbands scrolls. */
 @media (min-width: 601px) {

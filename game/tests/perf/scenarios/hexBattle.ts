@@ -13,7 +13,7 @@ const SEED = 1;
 const missionIn = (name: string, look: string): PerfScenario => ({
   name,
   async open(page: Page) {
-    await page.goto(`/games?seed=${SEED}`);
+    await page.goto(`/games?seed=${SEED}&start=ready`);
     await page.getByRole("button", { name: "New game" }).click();
     await page.getByRole("button", { name: "Lead Mad Meg's mob" }).click();
     await page.getByTestId("camp-screen").waitFor();

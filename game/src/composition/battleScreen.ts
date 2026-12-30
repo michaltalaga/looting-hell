@@ -9,6 +9,7 @@ import { TacticsScreen } from "../presentation/battle/tactics/tacticsScreen";
 import { PageBlows } from "../presentation/dom/battle/blows/pageBlows";
 import { PageSurface } from "../presentation/dom/ui/pageSurface";
 import { pageView } from "../presentation/dom/ui/pageView";
+import type { OptionsLink } from "../presentation/options/optionsTray";
 import { optionsTray } from "../presentation/options/optionsTray";
 import type { MoveSource } from "../presentation/figures/moves/recordedMove";
 import type { SplashListener } from "../presentation/sound/splashSounds";
@@ -29,21 +30,25 @@ export interface BattleScreenParts {
   readonly warbandTypeId?: string;
   /** The place's name, which the battle opens with. */
   readonly place: string;
+  /** Why things are there as they are, told with it. */
+  readonly premise?: string | undefined;
   /** What its splashes are heard by. */
   readonly announce: SplashListener;
   /** The options in its bar. */
   readonly options: OfferedOptions;
+  /** What else is opened from there. */
+  readonly links?: readonly OptionsLink[];
   /** When the battle opens; until then it is made ready out of sight. At once, unless said. */
   readonly opens?: Promise<void> | undefined;
 }
 
 /** The screen a battle is fought on, shown in this element with its titles and its options, whoever fights and whatever for. */
-export function battleScreen(host: HTMLElement, { look, warbandTypeId, place, announce, options, opens }: BattleScreenParts): { readonly screen: TacticsScreen; readonly dispose: () => void } {
+export function battleScreen(host: HTMLElement, { look, warbandTypeId, place, premise, announce, options, opens, links }: BattleScreenParts): { readonly screen: TacticsScreen; readonly dispose: () => void } {
   dressBattle(host, warbandTypeId);
   const screen = new TacticsScreen(new PageSurface(host), { seenIn: pageView, drawOn: babylonCanvases(webglEngine), blows: new PageBlows() }, look);
   const splash = { ...browserSplash(window), announce };
-  screen.openWith({ place, ...splash }, opens);
+  screen.openWith({ place, ...(premise ? { premise } : {}), ...splash }, opens);
   screen.endWith(splash);
-  screen.offerOptions(optionsTray(options));
+  screen.offerOptions(optionsTray(options, links));
   return { screen, dispose: () => screen.dispose() };
 }

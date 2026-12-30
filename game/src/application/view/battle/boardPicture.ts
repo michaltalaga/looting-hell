@@ -1,7 +1,7 @@
 import type { Footprint } from "../../../domain/battle/footprint";
 import type { Area, Point } from "../../../domain/battle/point";
 import type { HouseStoreys } from "../../../domain/battle/storeys";
-import type { HouseLook, Mood, Soil } from "../../../domain/model/scenery";
+import type { FirstSight, HouseLook, Mood, Soil } from "../../../domain/model/scenery";
 
 /** A prop standing on a board. */
 export interface PieceShown {
@@ -54,6 +54,8 @@ export interface BoardPicture extends HouseStoreys {
   readonly depth: number;
   readonly soil: Soil;
   readonly mood: Mood;
+  /** Where it is first looked at from; none: whole, from its side. */
+  readonly firstSight?: FirstSight;
   readonly surfaces: readonly PatchShown[];
   readonly pieces: readonly PieceShown[];
   /** The room that these take up. */

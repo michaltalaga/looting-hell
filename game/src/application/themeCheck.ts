@@ -4,13 +4,13 @@ import type { EquipmentDefinition } from "../domain/model/equipment";
 import { MISSILES, SHOOTS_NOTHING } from "../domain/model/missile";
 import type { FoeType } from "../domain/model/foe";
 import type { ImprovementDefinition } from "../domain/model/home";
-import type { Household } from "../domain/model/battlefield";
-import { raidsOf } from "../domain/model/hell";
+import type { Household, TerrainType } from "../domain/model/battlefield";
 import type { LootDefinition } from "../domain/model/loot";
 import type { MissionDefinition } from "../domain/model/mission";
-import { relicWonBy } from "../domain/model/mission";
+import { guardCount, relicWonBy } from "../domain/model/mission";
 import type { Stats } from "../domain/model/stats";
 import type { Theme } from "../domain/model/theme";
+import { everyMissionOf } from "../domain/model/theme";
 import type { WarbandType } from "../domain/model/warband";
 import type { EffectEngine } from "../domain/rules/effects";
 import type { Ruleset } from "../domain/rules/ruleset";
@@ -50,7 +50,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...theme.home.improvements.flatMap((improvement) => improvementProblems(improvement, known, effects)),
     ...theme.home.improvements.flatMap((improvement) => prerequisiteReachProblems(improvement, theme)),
     ...theme.foes.flatMap((foe) => foeProblems(foe, known)),
-    ...[...theme.missions, ...raidsOf(theme.hell ?? [])].flatMap((mission) => [...missionProblems(mission, known), ...relicProblems(mission, theme.loot), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
+    ...everyMissionOf(theme).flatMap((mission) => [...missionProblems(mission, known), ...(mission === theme.opening ? [] : offerProblems(mission)), ...postProblems(mission, theme.battlefield?.terrains ?? []), ...relicProblems(mission, theme.loot), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
     ...hellProblems(theme),
     ...drolleryProblems(theme.drolleries ?? [], OCCASIONS),
     ...(theme.epitaphs ? epitaphProblems(theme.epitaphs, ruleset.deaths) : []),
@@ -148,8 +148,7 @@ function missionProblems(mission: MissionDefinition, known: KnownIds): string[] 
     ...(mission.terrains ?? []).filter((id) => !known.terrains.has(id)).map((id) => `${where}: unknown battlefield "${id}"`),
     ...(mission.size === undefined || known.sizes.has(mission.size) ? [] : [`${where}: unknown battlefield size "${mission.size}"`]),
     ...objectiveProblems(mission, known, where),
-    ...clientProblems(mission, known, where),
-    ...(mission.reward.length === 0 && !mission.hoard ? [`${where}: pays nothing`] : []),
+    ...(mission.client === undefined || known.clients.has(mission.client) ? [] : [`${where}: unknown client "${mission.client}"`]),
     ...mission.reward.flatMap((line) => [
       ...(known.loot.has(line.lootId) ? [] : [`${where}: unknown loot "${line.lootId}"`]),
       ...(line.min > line.max ? [`${where}: pays "${line.lootId}" from ${line.min} up to less, ${line.max}`] : []),
@@ -164,10 +163,19 @@ function objectiveProblems({ objective, guards }: MissionDefinition, known: Know
   return [];
 }
 
-/** What a mission is about, somebody has to want, and pay for. */
-function clientProblems({ objective, client }: MissionDefinition, known: KnownIds, where: string): string[] {
-  if (client !== undefined && !known.clients.has(client)) return [`${where}: unknown client "${client}"`];
-  return objective && client === undefined ? [`${where}: nobody has it done, so nobody would pay for it`] : [];
+/** Whatever a band is offered has to be worth going for, and what it is about, somebody has to want, and pay for. */
+function offerProblems({ id, objective, client, reward, hoard }: MissionDefinition): string[] {
+  return [
+    ...(reward.length === 0 && !hoard ? [`mission ${id}: pays nothing`] : []),
+    ...(objective && client === undefined ? [`mission ${id}: nobody has it done, so nobody would pay for it`] : []),
+  ];
+}
+
+/** A battlefield with posts for its guards needs one for each of them, in whichever way they are set out: whoever has none stays out of the fight. */
+function postProblems({ id, terrains = [], guards }: MissionDefinition, known: readonly TerrainType[]): string[] {
+  const count = guardCount(guards);
+  const least = ({ fixed }: TerrainType) => Math.min(...(fixed?.watches ?? []).map((groups) => groups.reduce((total, { posts }) => total + posts.length, 0)));
+  return known.filter((terrain) => terrains.includes(terrain.id) && least(terrain) < count).map((terrain) => `mission ${id}: has ${count} guards, and "${terrain.id}" posts for no more than ${least(terrain)}`);
 }
 
 function warbandListProblems(warbands: readonly string[] | undefined, known: KnownIds, where: string): string[] {

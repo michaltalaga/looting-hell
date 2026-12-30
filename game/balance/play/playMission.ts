@@ -19,6 +19,7 @@ const bandOf = (team: readonly string[]): BandStart => ({
   roster: () => team.map((recruitId, at) => ({ recruitId, name: `${recruitId} ${at + 1}` })),
   extraFunds: () => PLENTY,
   experience: () => 0,
+  fightsFirst: false,
 });
 
 export async function playMission(world: World, { warbandId, missionId, team, seed }: MissionJob): Promise<MissionTale> {

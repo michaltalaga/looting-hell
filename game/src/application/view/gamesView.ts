@@ -64,6 +64,8 @@ export interface StartChoiceModel {
 export interface StartsModel {
   readonly choices: readonly StartChoiceModel[];
   readonly note: string;
+  /** Whether only an admin is given them. */
+  readonly forAdmin: boolean;
 }
 
 export type GamesScreenModel =

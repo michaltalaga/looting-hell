@@ -23,7 +23,7 @@ executionEnvironments = [
     { root = "checks/tests/sculpt", extraPaths = ["sculpt"] },
     { root = "blender/drawn", extraPaths = ["blender"] },
     { root = "blender", extraPaths = ["pixel"] },
-    { root = "scenery", extraPaths = ["wardrobe", "sculpt"] },
+    { root = "scenery", extraPaths = ["wardrobe", "sculpt", "camp", "pixel", "dressed"] },
     { root = "camp", extraPaths = ["scenery", "wardrobe", "sculpt", "pixel", "dressed"] },
     { root = "dressed", extraPaths = ["pixel", "sculpt", "pixel_wardrobe"] },
     { root = "pixel_wardrobe", extraPaths = ["dressed", "sculpt", "pixel"] },

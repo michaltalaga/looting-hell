@@ -1,4 +1,5 @@
-import type { HouseLook, Mood, PropLook, Soil, StoreyLook } from "./scenery";
+import type { Area, Point } from "../battle/point";
+import type { FirstSight, HouseLook, Mood, PropLook, Soil, StoreyLook } from "./scenery";
 
 /**
  * The content battlefields are made from: props (houses, trees, lamps) and terrain types that say
@@ -84,6 +85,8 @@ export interface PropDefinition extends PropLook {
   readonly blocksMovement: boolean;
   /** What it stands on, where that is less than its size: there is room to walk under the rest. */
   readonly footing?: PropFooting;
+  /** The pieces of ground it stands on, where there is a way through between them, as between the two sides of a gate: each hides and blocks as a thing of its own does. */
+  readonly feet?: readonly PropFooting[];
   /** What it is made of where it is a house fighters go into: they walk on its floors, and only its walls and stairs stand in their way. */
   readonly house?: PropHouse;
   /** What there is to be carried out of it, where it is such a house; none: nothing. */
@@ -108,6 +111,53 @@ export interface PropRule {
   readonly place: string;
 }
 
+/** A prop that stands on a battlefield every time, always at the same spot. */
+export interface Landmark {
+  readonly prop: string;
+  /** The middle of its footprint. */
+  readonly at: Point;
+  /** Which way it is turned, in degrees clockwise seen from above: 0 looks to the far side. */
+  readonly turn: number;
+}
+
+/** A road over a battlefield: it bends through these spots, each further from the near side than the last. */
+export interface TerrainRoad {
+  readonly width: number;
+  readonly through: readonly Point[];
+}
+
+/** A part of a battlefield with props of its own, thrown for there alone, such as the cover beside one of the ways over it. */
+export interface TerrainPatch {
+  readonly name: string;
+  readonly area: Area;
+  readonly props: readonly PropRule[];
+}
+
+/** Where one guard stands as the battle opens, and which way they look, in degrees clockwise seen from above: 0 is to the far side. */
+export interface GuardPost {
+  readonly at: Point;
+  readonly turn: number;
+  /** The kind of foe it is kept for, by id; whoever comes next where it doesn't say. */
+  readonly foe?: string;
+}
+
+/** The posts of guards who keep watch together, and the spots they walk round from there; none: they stay. */
+export interface GuardGroupPosts {
+  readonly posts: readonly GuardPost[];
+  readonly round?: readonly Point[];
+}
+
+/** What of a battlefield is the same every time, however the rest of it falls out. Spots are in metres from its corner at the left of the near side. */
+export interface FixedGround {
+  /** How far from the near side the ways over it lead: to where something closes it, such as a gate. */
+  readonly waysLead: number;
+  readonly landmarks: readonly Landmark[];
+  readonly road?: TerrainRoad;
+  readonly patches: readonly TerrainPatch[];
+  /** How its guards may be set out: one of these is thrown for each time. Where a mission has fewer guards than posts, the last posts stay empty. */
+  readonly watches: readonly (readonly GuardGroupPosts[])[];
+}
+
 /** How much ground a battlefield takes, in metres: `width` from west to east, `depth` from south to north. */
 export interface FieldRoom {
   readonly width: number;
@@ -127,7 +177,22 @@ export interface TerrainType {
   readonly mood: Mood;
   /** The kind of place it is heard as, by its id among the theme's; the theme's usual one where it doesn't say. */
   readonly sound?: string;
+  /** Where it is first looked at from; none: whole, from its side. */
+  readonly firstSight?: FirstSight;
+  /** What stands on it at the same spots every time, and what goes with that; none: all of it is thrown for. */
+  readonly fixed?: FixedGround;
   readonly props: readonly PropRule[];
+}
+
+/** The props a kind of battlefield is made of, by id: those it always has and those it may have. */
+export function propsNamedBy({ fixed, props }: Pick<TerrainType, "fixed" | "props">): readonly string[] {
+  return [...(fixed?.landmarks ?? []), ...(fixed?.patches ?? []).flatMap((patch) => patch.props), ...props].map(({ prop }) => prop);
+}
+
+/** Whether a kind of battlefield can be cut into hexes: not where something stands just where it was put, nor where a house has a shape of its own. */
+export function fitsHexes(terrain: Pick<TerrainType, "fixed" | "props">, props: readonly PropDefinition[]): boolean {
+  const named = new Set(propsNamedBy(terrain));
+  return !terrain.fixed && !props.some(({ id, house }) => house?.outline && named.has(id));
 }
 
 /** A size a mission may ask a battlefield to be made in, in cells: `across` from west to east, `along` from the first side's edge to the second's. */

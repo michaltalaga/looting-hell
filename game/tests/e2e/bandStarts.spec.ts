@@ -38,7 +38,7 @@ test("a band starts experienced, every fighter a level or two up", async ({ page
 });
 
 test("everybody is drawn at one size, a leader alone as those in a whole band, however large the window", async ({ page }) => {
-  for (const start of ["Leader only", "Ready band"]) {
+  for (const start of ["Leader only", "Straight to camp"]) {
     await chooseStart(page, start);
     await leadWarband(page, "Mad Meg's mob");
   }

@@ -1,0 +1,48 @@
+{
+  "id": "gate-of-hell",
+  "name": "Gate of Hell",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_gate_of_hell",
+  "size": {
+    "width": 35.9,
+    "depth": 16,
+    "height": 18
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true,
+  "feet": [
+    {
+      "width": 35.9,
+      "depth": 9.5,
+      "right": 0,
+      "front": -3.25
+    },
+    {
+      "width": 15.15,
+      "depth": 3.9,
+      "right": 10.375,
+      "front": 3.45
+    },
+    {
+      "width": 15.05,
+      "depth": 3.9,
+      "right": -10.425,
+      "front": 3.45
+    },
+    {
+      "width": 13.75,
+      "depth": 2.2,
+      "right": 11.075,
+      "front": 6.5
+    },
+    {
+      "width": 13.75,
+      "depth": 2.2,
+      "right": -11.075,
+      "front": 6.5
+    }
+  ]
+}

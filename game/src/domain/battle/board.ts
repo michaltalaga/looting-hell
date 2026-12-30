@@ -1,5 +1,5 @@
 import type { Cover, PropDefinition, PropFooting, PropHouse, WallPart } from "../model/battlefield";
-import type { Mood, Soil } from "../model/scenery";
+import type { FirstSight, Mood, Soil } from "../model/scenery";
 import type { Footprint } from "./footprint";
 import { spotOf } from "./footprint";
 import type { Area, Point } from "./point";
@@ -51,9 +51,10 @@ export interface Board {
   readonly soil: Soil;
   readonly ground: string;
   readonly mood: Mood;
+  readonly firstSight?: FirstSight;
   readonly surfaces: readonly Surface[];
   readonly pieces: readonly SceneryPiece[];
-  /** What the pieces mean to the rules, in their order: each is one, but a house one for every part of its walls. */
+  /** What the pieces mean to the rules, in their order: each is one, but one with several feet one for each, and a house one for every part of its walls. */
   readonly obstacles: readonly Obstacle[];
   /** The floors of the houses fighters go into, one for each storey, the one on the ground too. */
   readonly floors: readonly Footprint[];
@@ -65,7 +66,8 @@ export interface Board {
 
 /** What a prop standing here means to the rules. `piece`, its place among the board's pieces, names its doors. */
 export function obstaclesOf(prop: PropDefinition, at: Point, turn: number, piece: number): readonly Obstacle[] {
-  const { size: { width, depth, height }, footing, house, cover, blocksMovement } = prop;
+  const { size: { width, depth, height }, footing, feet, house, cover, blocksMovement } = prop;
+  if (feet) return feet.map((foot) => groundUnder(foot, { at, turn })).map((ground): Obstacle => ({ footprint: ground, footing: blocksMovement ? ground : null, height, cover }));
   if (!house) return [{ footprint: groundOf(prop, at, turn), footing: blocksMovement ? groundUnder(footing ?? { width, depth, right: 0, front: 0 }, { at, turn }) : null, height, cover }];
   const walls = storeysOf(house).flatMap((storey) => storey.walls.map((part) => ({ part, level: storey.level })));
   return [

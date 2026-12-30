@@ -268,6 +268,13 @@ export interface MusterScreenModel {
   readonly drolleries: readonly string[];
 }
 
+/** The fight a campaign opens with, which begins by itself: what it is called and why things are there as they are, until it does. */
+export interface OpeningScreenModel {
+  readonly kind: "opening";
+  readonly place: string;
+  readonly premise: string | null;
+}
+
 /** A fighter who went on the mission, as the aftermath shows them. */
 export interface VeteranModel {
   readonly fighterId: string;
@@ -382,7 +389,13 @@ export interface AftermathScreenModel {
   readonly loot: readonly LootLineModel[];
   readonly client: ClientModel | null;
   /** All the funds gained, loot and bonuses alike. */
-  readonly total: { readonly label: string; readonly funds: number; readonly currency: string };
+  readonly total: {
+    readonly label: string;
+    readonly funds: number;
+    readonly currency: string;
+    /** What is said in place of a sum where nothing came of it. */
+    readonly ifNothing: string;
+  };
   readonly upkeepNote: string;
   /** What opens and closes the sheet with all there is to know, and whether it is open. */
   readonly details: { readonly open: ActionModel; readonly close: ActionModel; readonly isOpen: boolean };
@@ -392,7 +405,7 @@ export interface AftermathScreenModel {
   readonly drolleries: readonly string[];
 }
 
-export type ScreenModel = CampScreenModel | BoardScreenModel | MapScreenModel | MusterScreenModel | AftermathScreenModel;
+export type ScreenModel = CampScreenModel | BoardScreenModel | MapScreenModel | MusterScreenModel | OpeningScreenModel | AftermathScreenModel;
 
 /** Tools for testing the game, such as adding gold, offered only to a player allowed to debug. */
 export interface DebugModel {

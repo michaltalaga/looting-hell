@@ -1,0 +1,508 @@
+{
+  "id": "before-the-gate",
+  "name": "Before the gate",
+  "layout": "open",
+  "size": {
+    "width": 36,
+    "depth": 53
+  },
+  "soil": "earth",
+  "ground": "#40302a",
+  "mood": {
+    "sky": "#07070b",
+    "fog": "#1a1a22",
+    "darkness": 60,
+    "around": "night"
+  },
+  "sound": "country",
+  "firstSight": {
+    "at": {
+      "x": 20,
+      "z": 24
+    },
+    "turn": -34,
+    "metresHigh": 36
+  },
+  "fixed": {
+    "waysLead": 36,
+    "landmarks": [
+      {
+        "prop": "gate-of-hell",
+        "at": {
+          "x": 18,
+          "z": 45
+        },
+        "turn": 180
+      },
+      {
+        "prop": "round-house",
+        "at": {
+          "x": 7.6,
+          "z": 28.5
+        },
+        "turn": 95
+      },
+      {
+        "prop": "bell-frame",
+        "at": {
+          "x": 28.5,
+          "z": 31.5
+        },
+        "turn": 200
+      },
+      {
+        "prop": "fallen-door",
+        "at": {
+          "x": 14.6,
+          "z": 18.2
+        },
+        "turn": 28
+      },
+      {
+        "prop": "leant-door",
+        "at": {
+          "x": 6.6,
+          "z": 15.5
+        },
+        "turn": 188
+      },
+      {
+        "prop": "hanging-cage",
+        "at": {
+          "x": 12.4,
+          "z": 35
+        },
+        "turn": 170
+      },
+      {
+        "prop": "hanging-cage",
+        "at": {
+          "x": 24,
+          "z": 35
+        },
+        "turn": 190
+      },
+      {
+        "prop": "skull-lamp",
+        "at": {
+          "x": 15.2,
+          "z": 32.5
+        },
+        "turn": 180
+      },
+      {
+        "prop": "skull-lamp",
+        "at": {
+          "x": 23,
+          "z": 31.5
+        },
+        "turn": 180
+      },
+      {
+        "prop": "ribcage",
+        "at": {
+          "x": 30.5,
+          "z": 18.5
+        },
+        "turn": 150
+      }
+    ],
+    "road": {
+      "width": 4.4,
+      "through": [
+        {
+          "x": 18,
+          "z": 0
+        },
+        {
+          "x": 17,
+          "z": 7
+        },
+        {
+          "x": 13.5,
+          "z": 13
+        },
+        {
+          "x": 14,
+          "z": 19
+        },
+        {
+          "x": 18.5,
+          "z": 25
+        },
+        {
+          "x": 19.5,
+          "z": 31
+        },
+        {
+          "x": 18,
+          "z": 38
+        },
+        {
+          "x": 18,
+          "z": 53
+        }
+      ]
+    },
+    "patches": [
+      {
+        "name": "The quiet side, by the lodge",
+        "area": {
+          "x0": 0,
+          "z0": 6,
+          "x1": 10,
+          "z1": 24
+        },
+        "props": [
+          {
+            "prop": "rock",
+            "count": {
+              "min": 2,
+              "max": 3
+            },
+            "place": "scatter"
+          },
+          {
+            "prop": "stake-row",
+            "count": {
+              "min": 1,
+              "max": 1
+            },
+            "place": "scatter"
+          },
+          {
+            "prop": "dead-tree",
+            "count": {
+              "min": 1,
+              "max": 1
+            },
+            "place": "scatter"
+          },
+          {
+            "prop": "bush",
+            "count": {
+              "min": 2,
+              "max": 3
+            },
+            "place": "scatter"
+          }
+        ]
+      },
+      {
+        "name": "Along the road",
+        "area": {
+          "x0": 10,
+          "z0": 6,
+          "x1": 25,
+          "z1": 27
+        },
+        "props": [
+          {
+            "prop": "broken-cart",
+            "count": {
+              "min": 1,
+              "max": 1
+            },
+            "place": "scatter"
+          },
+          {
+            "prop": "rock",
+            "count": {
+              "min": 1,
+              "max": 2
+            },
+            "place": "scatter"
+          },
+          {
+            "prop": "bone-field",
+            "count": {
+              "min": 1,
+              "max": 2
+            },
+            "place": "scatter"
+          },
+          {
+            "prop": "bush",
+            "count": {
+              "min": 1,
+              "max": 2
+            },
+            "place": "scatter"
+          }
+        ]
+      },
+      {
+        "name": "The open side, below the bell",
+        "area": {
+          "x0": 25,
+          "z0": 6,
+          "x1": 36,
+          "z1": 29
+        },
+        "props": [
+          {
+            "prop": "rock",
+            "count": {
+              "min": 2,
+              "max": 3
+            },
+            "place": "scatter"
+          },
+          {
+            "prop": "stake-row",
+            "count": {
+              "min": 1,
+              "max": 1
+            },
+            "place": "scatter"
+          },
+          {
+            "prop": "dead-tree",
+            "count": {
+              "min": 1,
+              "max": 2
+            },
+            "place": "scatter"
+          },
+          {
+            "prop": "bone-field",
+            "count": {
+              "min": 1,
+              "max": 2
+            },
+            "place": "scatter"
+          },
+          {
+            "prop": "bush",
+            "count": {
+              "min": 2,
+              "max": 3
+            },
+            "place": "scatter"
+          }
+        ]
+      }
+    ],
+    "watches": [
+      [
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 12.8,
+                "z": 29.6
+              },
+              "turn": 25,
+              "foe": "horned-warden"
+            },
+            {
+              "at": {
+                "x": 16.6,
+                "z": 31.6
+              },
+              "turn": 5
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 26.8,
+                "z": 29.6
+              },
+              "turn": 325
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 7.6,
+                "z": 28.5
+              },
+              "turn": 180,
+              "foe": "clerk-devil"
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 21,
+                "z": 32.5
+              },
+              "turn": 345
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 30,
+                "z": 29.2
+              },
+              "turn": 320
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 20.6,
+                "z": 28.6
+              },
+              "turn": 350,
+              "foe": "horned-warden"
+            },
+            {
+              "at": {
+                "x": 14.8,
+                "z": 32.2
+              },
+              "turn": 40
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 25.4,
+                "z": 32.8
+              },
+              "turn": 325
+            }
+          ],
+          "round": [
+            {
+              "x": 28,
+              "z": 27
+            },
+            {
+              "x": 24.5,
+              "z": 24.5
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 7.6,
+                "z": 28.5
+              },
+              "turn": 180,
+              "foe": "clerk-devil"
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 14.2,
+                "z": 34
+              },
+              "turn": 55
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 24.4,
+                "z": 31
+              },
+              "turn": 330
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 7.6,
+                "z": 28.5
+              },
+              "turn": 180,
+              "foe": "horned-warden"
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 17.4,
+                "z": 30.8
+              },
+              "turn": 15,
+              "foe": "clerk-devil"
+            },
+            {
+              "at": {
+                "x": 21.4,
+                "z": 33
+              },
+              "turn": 335
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 27,
+                "z": 28.8
+              },
+              "turn": 325
+            }
+          ],
+          "round": [
+            {
+              "x": 30.5,
+              "z": 25
+            },
+            {
+              "x": 25,
+              "z": 24
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 15,
+                "z": 33.4
+              },
+              "turn": 40
+            }
+          ]
+        },
+        {
+          "posts": [
+            {
+              "at": {
+                "x": 26,
+                "z": 33.6
+              },
+              "turn": 310
+            }
+          ]
+        }
+      ]
+    ]
+  },
+  "props": []
+}

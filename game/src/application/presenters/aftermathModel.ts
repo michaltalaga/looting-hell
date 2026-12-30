@@ -50,7 +50,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext, d
     standing: stood.map((fighter) => veteran(fighter, state, context)),
     loot: record.loot.map((line) => lootLine(line, record, client, context)),
     client,
-    total: { label: "Gained on this mission", funds: record.fundsGained, currency: context.theme.skin.currencyName },
+    total: { label: "Gained on this mission", funds: record.fundsGained, currency: context.theme.skin.currencyName, ifNothing: wonThere(record, context) ?? "Nothing was carried off" },
     upkeepNote: `Upkeep for this mission, ${money(bill.buildings + bill.wages, context)} (wages ${money(bill.wages, context)}, buildings ${money(bill.buildings, context)}), is paid at ${context.theme.skin.homeShortName.toLowerCase()}.`,
     details: {
       open: { label: "Details", intent: { type: "showDetails" }, enabled: true, reason: null },
@@ -60,13 +60,16 @@ export function aftermathModel(state: CampaignState, context: CampaignContext, d
     statistics: SHOW_LAST_BATTLE,
     drolleries: drolleriesNow(state, context),
     continue: {
-      label: backHome(context),
+      label: record.missionId !== undefined && record.missionId === context.missions.opening?.id ? context.theme.skin.firstCampLabel : backHome(context),
       intent: { type: "enterCamp" },
       enabled: true,
       reason: null,
     },
   };
 }
+
+/** What is theirs now that they have won there, where the mission says so. */
+const wonThere = ({ outcome, missionId }: AftermathRecord, context: CampaignContext): string | undefined => (outcome === "won" && missionId ? context.missions.mission(missionId)?.won : undefined);
 
 /** The camp's cards of those who fought. */
 function cardsOf(record: AftermathRecord, state: CampaignState, context: CampaignContext): AftermathScreenModel["cards"] {

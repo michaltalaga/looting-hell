@@ -735,6 +735,14 @@
       "height": 2.0
     }
   },
+  "fallen-door": {
+    "shape": "grim_door_lying",
+    "size": {
+      "width": 3.2,
+      "depth": 6.0,
+      "height": 0.26
+    }
+  },
   "fallen-mast": {
     "shape": "fallen_mast",
     "size": {
@@ -861,6 +869,14 @@
       "width": 2.95,
       "depth": 2.55,
       "height": 3.8
+    }
+  },
+  "gate-of-hell": {
+    "shape": "grim_gate_of_hell",
+    "size": {
+      "width": 35.9,
+      "depth": 16,
+      "height": 18
     }
   },
   "giant-ears": {
@@ -3005,6 +3021,14 @@
       "width": 1.45,
       "depth": 1.6,
       "height": 1.9
+    }
+  },
+  "leant-door": {
+    "shape": "grim_door_leant",
+    "size": {
+      "width": 6.0,
+      "depth": 2.6,
+      "height": 2.9
     }
   },
   "lectern": {

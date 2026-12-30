@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OpeningMoment } from "../../../../../src/presentation/battle/opening/openingTimeline";
 import { PATIENCE } from "../../../../../src/presentation/patience";
-import { FIELD_SECONDS, LANDING_SECONDS, OpeningTimeline } from "../../../../../src/presentation/battle/opening/openingTimeline";
+import { FIELD_SECONDS, LANDING_SECONDS, OpeningTimeline, TELLING_SECONDS } from "../../../../../src/presentation/battle/opening/openingTimeline";
 
 const STEP = 0.1;
 
@@ -27,6 +27,14 @@ describe("a battle's opening in time", () => {
     play(LANDING_SECONDS + STEP);
     expect(timeline.stage).toBe("over");
     expect(moments).toEqual(["battleOpens", "bandComesIn"]);
+  });
+
+  it("shows the field for longer where there is more to read", () => {
+    const timeline = new OpeningTimeline(undefined, TELLING_SECONDS);
+    for (let played = 0; played < FIELD_SECONDS + 2 * STEP; played += STEP) timeline.frame(STEP, true);
+    expect(timeline.stage).toBe("field");
+    for (let played = 0; played < TELLING_SECONDS - FIELD_SECONDS; played += STEP) timeline.frame(STEP, true);
+    expect(timeline.stage).toBe("landing");
   });
 
   it("begins without a board that doesn't get ready, once it was waited for long enough", () => {

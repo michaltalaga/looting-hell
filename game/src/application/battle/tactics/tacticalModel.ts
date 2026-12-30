@@ -13,7 +13,7 @@ import { goal, hint } from "./tacticalAdvice";
 import { handleTacticalCommand } from "./tacticalCommands";
 import { newsLine } from "./tacticalNews";
 import type { TacticalSnapshot } from "./tacticalSnapshot";
-import { enemiesInSight, hasTheField } from "./tacticalSnapshot";
+import { COUNT_LOSSES, enemiesInSight, hasTheField } from "./tacticalSnapshot";
 import { describeTacticalRefusal } from "./whyNot";
 import { mayFinish, mayRetreat } from "./winning";
 
@@ -158,12 +158,12 @@ function puttingDown(snapshot: TacticalSnapshot): TacticalAction[] {
 }
 
 function banner(snapshot: TacticalSnapshot): TacticalBanner | null {
-  const { state, sideId, history, leaveLabel = "Count the losses" } = snapshot;
+  const { state, sideId, history, leaveLabels } = snapshot;
   if (state.phase !== "over") return null;
   const won = state.battle.winner === sideId;
   const detail = [state.retreated === sideId ? "You left the field." : won ? wonBy(snapshot) : "Your warband has fallen.", bringsHome(snapshot)].join(" ").trim();
   const lastTurn = (history?.rounds[0]?.moments[0] ?? history?.beginning)?.actions[0];
-  return { title: won ? "Victory" : "Defeat", detail, won, goBack: lastTurn ? { ...lastTurn, label: "Back to my last turn" } : null, leave: { label: leaveLabel, intent: { type: "leave" }, enabled: true, reason: null } };
+  return { title: won ? "Victory" : "Defeat", detail, won, goBack: lastTurn ? { ...lastTurn, label: "Back to my last turn" } : null, leave: { label: leaveLabels?.[won ? "won" : "lost"] ?? COUNT_LOSSES, intent: { type: "leave" }, enabled: true, reason: null } };
 }
 
 /** How the battle was won, by whichever of the goals it was. */

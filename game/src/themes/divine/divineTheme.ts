@@ -22,6 +22,7 @@ export const DIVINE: Theme = {
     noMissions: "Nothing calls now.",
     musterHeading: "Who walks?",
     setOutLabel: "Set out",
+    firstCampLabel: "Pitch camp",
   },
   home: {
     exclusiveGroups: [{ id: "patron", name: "Patron" }],

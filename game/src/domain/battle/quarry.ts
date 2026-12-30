@@ -7,6 +7,8 @@ export interface Quarry {
   readonly fighterId: BattleFighterId;
   /** What they are called, with an article, such as "the cantor", as it stands within a sentence. */
   readonly name: string;
+  /** What is said once they are dead and others still stand; that those may keep the field where it doesn't say. */
+  readonly thenOthers?: string;
 }
 
 type Hunted = Pick<BattleState, "quarry" | "fighters">;

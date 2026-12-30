@@ -4,7 +4,7 @@ import numpy as np
 import grown_in
 from forms import Form, ball, limb, lump, shaped, trimmed
 from noise import cloudy
-from part import Prop, larger, turned
+from part import Part, Prop, larger, turned
 from sculpted import sculpted
 
 HILL = ("prop",)
@@ -21,19 +21,41 @@ SIZE = 0.86
 """How large the hill stands, as a share of the size it is sculpted at: about 18 metres high."""
 REACH = 60
 """How far the hill reaches to each side, until its ends are under the slopes of the valley, in metres."""
+BOARD_HALF, BOARD_BACK = 17.95, 8.3
+"""How far it reaches on a battlefield, to each side of its middle and behind it, in metres."""
 
 
 def gate() -> Prop:
     """The hill, its tunnel with the glow at the end of it, and the people it has taken."""
-    solid, cut = hill(), holes()
-    crowd = grown_in.people([solid, *cut])
-    clay = [solid, *cut, *crowd]
-    parts = [sculpted(clay, 0.08, 11500, seed=1, box=FACE, attention=grown_in.attention(crowd), blend=0.06)]
-    parts += [sculpted([solid], 0.3, 520, seed=2, box=box, fineness=0.55) for box in (((-REACH, -9, -0.6), (-16.6, FAR_SIDE, 24)), ((16.6, -9, -0.6), (REACH, FAR_SIDE, 24)))]
-    parts += [sculpted([solid], 0.35, 380, seed=3, box=((-REACH, FAR_SIDE, -0.6), (REACH, 16, 24)), fineness=0.25)]
-    parts += [sculpted([solid, *cut], 0.12, 420, seed=4, box=((-5, FACE[1][1] - 0.2, -0.6), (5, TUNNEL_END, 7)), fineness=0.7)]
-    parts += [sculpted([ball((0, 0, 0), (3.4, 0.5, 3.4), HILL, "far_glow")], 0.3, 60, (0, TUNNEL_END, 2.2), seed=5, fineness=0.4)]
+    solid = hill()
+    face, *way_in = face_of(solid, 11500)
+    parts = [face, *(sculpted([solid], 0.3, 520, seed=2, box=box, fineness=0.55) for box in (((-REACH, -9, -0.6), (-16.6, FAR_SIDE, 24)), ((16.6, -9, -0.6), (REACH, FAR_SIDE, 24))))]
+    parts += [sculpted([solid], 0.35, 380, seed=3, box=((-REACH, FAR_SIDE, -0.6), (REACH, 16, 24)), fineness=0.25), *way_in]
     return Prop([larger(part, SIZE) for part in parts], 2048, mud=0.0, moss=0.0, shade_reach=2.2, from_below=True)
+
+
+def at_battle() -> Prop:
+    """The same gate for a battlefield before it: cut off flat where the board ends, at its sides and behind, and in fewer triangles, as it is seen from further away."""
+    side, back = BOARD_HALF / SIZE, BOARD_BACK / SIZE
+    solid = hill()
+    for at, way in (((side, 0, 0), (1, 0, 0)), ((-side, 0, 0), (-1, 0, 0)), ((0, back, 0), (0, 1, 0))):
+        solid = trimmed(solid, at, way)
+    end = side + 0.5
+    parts = face_of(solid, 7000)
+    parts += [sculpted([solid], 0.3, 260, seed=2, box=box, fineness=0.55) for box in (((-end, -9, -0.6), (-16.6, FAR_SIDE, 24)), ((16.6, -9, -0.6), (end, FAR_SIDE, 24)))]
+    parts += [sculpted([solid], 0.35, 260, seed=3, box=((-end, FAR_SIDE, -0.6), (end, back + 0.5, 24)), fineness=0.25)]
+    return Prop([larger(part, SIZE) for part in parts], 1024, mud=0.0, moss=0.0, shade_reach=2.2)
+
+
+def face_of(solid: Form, triangles: int) -> list[Part]:
+    """What of this hill is the face, with the people in it, the tunnel behind its mouth and the glow at the end of that."""
+    cut = holes()
+    crowd = grown_in.people([solid, *cut])
+    return [
+        sculpted([solid, *cut, *crowd], 0.08, triangles, seed=1, box=FACE, attention=grown_in.attention(crowd), blend=0.06),
+        sculpted([solid, *cut], 0.12, 420, seed=4, box=((-5, FACE[1][1] - 0.2, -0.6), (5, TUNNEL_END, 7)), fineness=0.7),
+        sculpted([ball((0, 0, 0), (3.4, 0.5, 3.4), HILL, "far_glow")], 0.3, 60, (0, TUNNEL_END, 2.2), seed=5, fineness=0.4),
+    ]
 
 
 def hill() -> Form:

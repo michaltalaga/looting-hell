@@ -14,3 +14,27 @@
 .kit-note .in-kit .splash-sheet {
   padding: 0.7em 1.4em 0.8em;
 }
+/* Why things are there as they are: in the dark while the board loads, then low over the field. */
+.splash-told {
+  display: grid;
+  gap: 0.8em;
+  justify-items: center;
+}
+.splash-why,
+.splash-premise {
+  max-width: min(34em, 84vw);
+  margin: 0;
+  color: #cfc6b4;
+  font-size: clamp(1.05rem, 3dvh, 1.6rem);
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 0 6px #000, 0 2px 14px #000;
+}
+.splash-premise {
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  width: max-content;
+  transform: translateX(-50%);
+}

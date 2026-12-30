@@ -14,6 +14,9 @@ export const OWN_COMPUTER = {
   baseURL: async ({ baseURL }: { readonly baseURL: string | undefined }, use: (baseURL: string | undefined) => Promise<void>) => use(baseURL?.replace("127.0.0.1", "localhost")),
 };
 
+/** The player's games, where a new one begins in camp at once: the fight every game opens with has a test of its own, and all others would have to win it first. */
+export const GAMES_FROM_CAMP = `/games?seed=${SEED}&start=ready`;
+
 /** A request that saves a game, as the camp makes after each change. */
 export const isSave = (response: Response) => response.request().method() === "PUT" && response.url().includes("/api/games/");
 
@@ -31,9 +34,9 @@ export async function leadWarband(page: Page, warband: string): Promise<string> 
   return gameId;
 }
 
-/** Starts a new game the way a player does, from the list of games, and opens its camp with a fixed seed, every test's unless it needs one of its own. Resolves to the game's id. */
+/** Starts a new game the way a player does, from the list of games, but in camp at once, and opens its camp with a fixed seed, every test's unless it needs one of its own. Resolves to the game's id. */
 export async function startGame(page: Page, warband = "Mad Meg's mob", seed = SEED): Promise<string> {
-  await page.goto(`/games?seed=${SEED}`);
+  await page.goto(GAMES_FROM_CAMP);
   await page.getByRole("button", { name: "New game" }).click();
   const gameId = await leadWarband(page, warband);
   await page.goto(`/camp?game=${gameId}&seed=${seed}`);

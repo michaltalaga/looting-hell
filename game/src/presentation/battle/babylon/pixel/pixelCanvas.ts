@@ -42,6 +42,8 @@ export class PixelCanvas {
   perMetre = 0;
   /** Whether it shows a cellar, with nothing but the dark round it. */
   isUnderground = false;
+  /** Whether what lies round it is the night on earth, and no hell. */
+  isNightAround = false;
   private readonly engine: AbstractEngine;
   private readonly picture: PixelPicture;
   private readonly view: PixelView;
@@ -115,7 +117,7 @@ export class PixelCanvas {
   render(): void {
     this.materials.pointsAcross = this.picture.across;
     this.materials.update();
-    this.picture.draw({ time: this.light.time, drift: this.camera.drift, isUnderground: this.isUnderground });
+    this.picture.draw({ time: this.light.time, drift: this.camera.drift, isUnderground: this.isUnderground, isNightAround: this.isNightAround });
   }
 
   dispose(): void {

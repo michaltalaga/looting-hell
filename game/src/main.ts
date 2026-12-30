@@ -33,6 +33,7 @@ import { leisure } from "./presentation/dom/leisure";
 import { MapOver } from "./presentation/dom/map/mapOver";
 import { PaintedMap } from "./presentation/dom/map/paintedMap";
 import { markLook } from "./presentation/dom/markLook";
+import type { OptionsLink } from "./presentation/options/optionsTray";
 import { optionsTray } from "./presentation/options/optionsTray";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { buildingSounds } from "./presentation/sound/buildingSounds";
@@ -56,13 +57,13 @@ const navigator = pageNavigator();
 /** The code of the battles fought turn by turn, loaded once and then kept. */
 const boardBattleCode = () => import("./tacticsOverlay");
 
-/** Missions fought turn by turn. `onReturn` is told when the player is back at camp. */
-function boardBattles(random: RepeatableRandom, { injuries, goesBack, fighterInBattle }: LentToBattles, onReturn: () => void): BattleReportSource {
+/** Missions fought turn by turn. `links`: the ways to another page, for a battle that nothing is lost by leaving. */
+function boardBattles(random: RepeatableRandom, { injuries, goesBack, fighterInBattle }: LentToBattles, links: readonly OptionsLink[]): BattleReportSource {
   const cardOf = (warbandTypeId: string) => (fighterId: string) => {
     const fighter = fighterInBattle(fighterId);
     return fighter && fighterCard(fighter, styles.settingFor(warbandTypeId), { actions: [] });
   };
-  return { fight: (roster, encounter, opens) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { opens, random, options, sounds, announce: splashesOfNext(), injuries, goesBack, cardOf: cardOf(roster.warbandTypeId) })).finally(onReturn) };
+  return { fight: (roster, encounter, opens) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { opens, random, options, sounds, announce: splashesOfNext(), injuries, goesBack, cardOf: cardOf(roster.warbandTypeId), links })) };
 }
 
 const styles = new CampStyles(campStyles({ read: (url) => siteFiles.read(url), moves: siteMoves }, campPictureStore(window, servedAt)), options.look);
@@ -90,9 +91,9 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const editing = import.meta.env.DEV && isAdmin ? (await import("./localEditing")).localEditing(window) : {};
   const random = pageRandom();
   const heard = campSounds(sounds);
-  const enterCamp = () => heard.enter(game.session.state);
+  const toMainMenu = { label: "Main menu", open: () => void game.controller.handle({ type: "toMainMenu" }) };
   const links = [
-    { label: "Main menu", open: () => void game.controller.handle({ type: "toMainMenu" }) },
+    toMainMenu,
     { label: "Show statistics", open: () => void game.controller.handle({ type: "showStatistics", of: "campaign" }) },
   ];
   const store = new LibraryCampaignStore(library, gameId, campaign, {
@@ -116,7 +117,8 @@ async function openCamp(app: HTMLElement): Promise<void> {
     random,
     whims: whims(window.navigator),
     timer: new PresenceTimer(document, SYSTEM_CLOCK),
-    boardBattles: (lent) => boardBattles(random, lent, enterCamp),
+    boardBattles: (lent) => boardBattles(random, lent, [toMainMenu]),
+    onBetweenFights: () => heard.enter(game.session.state),
     onBattleFailure: (error) => console.error("Something went wrong with a battle", error),
     listeners: [(event) => heard.hear(event)],
     navigator,
@@ -124,7 +126,6 @@ async function openCamp(app: HTMLElement): Promise<void> {
     ...(steps ? { steps } : {}),
   });
   game.start();
-  enterCamp();
 }
 
 void openCamp(root);
