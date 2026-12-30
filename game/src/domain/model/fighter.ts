@@ -25,6 +25,8 @@ export interface Fighter {
   readonly owed?: number;
   /** The leader's type, by recruit id, whose place the fighter took when the band had lost its own; they lead it and are paid as that type is. */
   readonly leadsAs?: string;
+  /** Who was brought home in their place, by the kind of foe: that one lies in their bed, and they in one in hell. None for whoever is where they belong. */
+  readonly swappedFor?: string;
 }
 
 export const READY: FighterCondition = { kind: "ready" };

@@ -1,9 +1,12 @@
+import { isMissionDone } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
 import { READY } from "../../domain/model/fighter";
 import type { ImprovementDefinition } from "../../domain/model/home";
 import { without } from "../../domain/model/home";
+import { named } from "../../domain/model/patient";
 import type { DeadFighter, RecruitType, Wage } from "../../domain/model/warband";
+import { swappedIn } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
 import type { FighterStatus } from "../debug/fighterStatuses";
@@ -17,11 +20,11 @@ import { relicHome } from "./clientModel";
 import { commandAction } from "./commandAction";
 import { epitaphsOf } from "./epitaphs";
 import { fighterFacts } from "./fighterFacts";
-import { linedUpFighter } from "./linedUpFighter";
+import { bedNote, linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
 import { noticesUp } from "./noticesUp";
 import { relicsKept } from "./relicsKept";
-import { describeRefusal, levelAfter, missesMissions, missionName, money, plural, signedMoney } from "./words";
+import { describeRefusal, levelAfter, missionName, money, plural, signedMoney } from "./words";
 
 /** What the player may do in camp by hand, to test the game. */
 export interface CampAids {
@@ -56,11 +59,23 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     promptsVillagers,
     drolleries: drolleriesNow(state, context),
     notices: noticesUp(state, context),
+    talkOfTheCamp: talkOfTheCamp(state, context),
   };
 }
 
+/** What villagers have to say while one of the enemy lies in a fighter's bed. */
+function talkOfTheCamp({ warband }: CampaignState, { theme: { mixUp } }: CampaignContext): CampScreenModel["talkOfTheCamp"] {
+  const patient = swappedIn(warband);
+  if (!patient || !mixUp) return {};
+  return Object.fromEntries(Object.entries(mixUp.sayings).map(([villagerId, sayings]) => [villagerId, sayings.map((saying) => named(saying, patient.name))]));
+}
+
+/** The last battle, and who comes home from it: all who went, and whoever they went to fetch. */
 function lastBattleOf({ lastAftermath }: CampaignState, context: CampaignContext): LastBattle {
-  return lastAftermath ? { id: lastAftermath.reportId, team: lastAftermath.fighters.map(({ fighterId }) => fighterId), relic: relicHome(lastAftermath, context) } : { id: null, team: [], relic: null };
+  if (!lastAftermath) return { id: null, team: [], relic: null };
+  const { reportId, fighters, patient } = lastAftermath;
+  const fetched = patient && isMissionDone(lastAftermath) ? [patient.fighterId] : [];
+  return { id: reportId, team: [...fighters.map(({ fighterId }) => fighterId), ...fetched], relic: relicHome(lastAftermath, context) };
 }
 
 /** All that is told of everybody in the band, and of its dead. */
@@ -83,6 +98,7 @@ export function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], 
   const lined = linedUpFighter(fighter, state, context);
   return {
     ...lined,
+    typeId: fighter.recruitId,
     wage: wageWords(wagesOf(context, state.warband.typeId)(fighter), context),
     owed: (fighter.owed ?? 0) > 0,
     detail: lined.figure.role,
@@ -133,9 +149,8 @@ function statusModel(status: FighterStatus, fighter: Fighter, state: CampaignSta
 }
 
 function badgeFor(fighter: Fighter, state: CampaignState, context: CampaignContext): BadgeModel | null {
-  if (fighter.condition.kind === "recovering") {
-    return { text: missesMissions(fighter.condition.battlesToMiss, state, context), tone: "ember" };
-  }
+  const inBed = bedNote(fighter, state, context);
+  if (inBed) return { text: inBed, tone: "ember" };
   if (fighter.owed) return { text: `Owed ${money(fighter.owed, context)}`, tone: "ember" };
   if (state.ledger.entries.some((entry) => entry.kind === "hire" && entry.subjectId === fighter.id)) {
     return { text: "Hired", tone: "green" };

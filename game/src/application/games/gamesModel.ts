@@ -5,6 +5,7 @@ import type { BandStart } from "../../domain/rules/bandStart";
 import type { CampaignContext } from "../campaignContext";
 import { fundsToStart } from "../newCampaign";
 import { figureInBand, figureOf } from "../presenters/figures";
+import { whoIsSeen } from "../presenters/whoIsSeen";
 import { abilitiesOf, campaignTime, money } from "../presenters/words";
 import type { BandMemberModel, GamesScreenModel, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "../view/gamesView";
 
@@ -72,7 +73,7 @@ function savedGameCard(game: SavedGame, state: GamesState, context: CampaignCont
     gameId: game.id,
     warbandTypeId: game.warbandTypeId,
     warbandName: game.warbandName,
-    band: type ? game.band.map((fighter) => ({ recruitId: fighter.recruitId, lastingInjuries: fighter.lastingInjuries ?? [], figure: figureInBand(fighter.name, fighter, type), recovering: fighter.recovering })) : [],
+    band: type ? game.band.map((fighter) => ({ ...whoIsSeen(fighter), figure: figureInBand(fighter.name, fighter, type), recovering: fighter.recovering || fighter.swappedFor !== undefined })) : [],
     fundsLabel: game.funds === null ? null : money(game.funds, context),
     timeLabel: campaignTime(game.battlesPlayed),
     savedAt: game.savedAt,

@@ -4,7 +4,7 @@ import { ChoiceOption } from "../../../../src/application/options/choiceOption";
 import { figureOf } from "../../../../src/application/presenters/figures";
 import type { Intent } from "../../../../src/application/view/intent";
 import type { MissionNameModel } from "../../../../src/application/view/missionCardModel";
-import type { CustomsModel, ClientModel } from "../../../../src/application/view/awaitingModel";
+import type { ClientModel, CustomsModel } from "../../../../src/application/view/awaitingModel";
 import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, LootLineModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";
@@ -28,7 +28,7 @@ const veteran = (id: string, growth: GrowthModel | null = learnt()): VeteranMode
 const line = (lootId: string, funds: number, pieces = 1): LootLineModel => ({ lootId, isCoin: lootId === "coin", pieces, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: `${lootId} detail`, funds, amount: `+${funds}` });
 const fallen = (id: string, fate: Fate): FallenModel => ({ ...veteran(id), fate, verdict: `${fate} verdict`, consequence: `${fate} consequence`, scar: fate === "scarred" ? "lost-eye" : null });
 /** As the camp tells of them. */
-const row = (fighter: VeteranModel): RosterRowModel => ({ ...fighter, level: "", advances: 0, recovering: false, wounds: [], wage: "", owed: false, detail: "", progress: [], badge: null, action: null, statuses: [], dead: fighter.fighterId === "c", epitaph: null, facts: null });
+const row = (fighter: VeteranModel): RosterRowModel => ({ ...fighter, typeId: fighter.recruitId, level: "", advances: 0, recovering: false, wounds: [], wage: "", owed: false, detail: "", progress: [], badge: null, action: null, statuses: [], dead: fighter.fighterId === "c", epitaph: null, facts: null });
 const MODEL: AftermathScreenModel = {
   kind: "aftermath",
   battleId: "battle",
@@ -490,6 +490,12 @@ describe("the screen after a battle", () => {
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(phase()).toBe("known");
     expect(page.querySelector('[data-testid="takings"]')?.textContent).toContain("Nothing was carried off");
+  });
+
+  it("says whom the band fetched, where that is all they went for", async () => {
+    await open({ ...MODEL, fallen: [], loot: [], total: { ...MODEL.total, funds: 0, ifNothing: "Lijsbet is home" } });
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(page.querySelector('[data-testid="takings"]')?.textContent).toBe("Lijsbet is home");
     button("Back")?.click();
     expect(asked).toEqual([MODEL.continue.intent]);
   });

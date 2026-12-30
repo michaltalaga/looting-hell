@@ -14,7 +14,7 @@ import { accepted, refused, requirePhase } from "./command";
 export const setStatuses: CommandHandler<Extract<Command, { type: "setStatuses" }>> = (state, { fighterId, statusIds }, context) => {
   const wrongPhase = requirePhase(state, "camp");
   if (wrongPhase) return refused(wrongPhase);
-  const everyStatus = fighterStatuses(context.ruleset);
+  const everyStatus = fighterStatuses(context);
   const unknown = statusIds.find((statusId) => !everyStatus.some(({ id }) => id === statusId));
   if (unknown !== undefined) return refused({ code: "unknownStatus", statusId: unknown });
   const fighter = whoever(state, fighterId);

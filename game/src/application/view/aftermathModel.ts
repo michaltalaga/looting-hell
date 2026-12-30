@@ -106,7 +106,7 @@ export interface AftermathScreenModel {
     readonly label: string;
     readonly funds: number;
     readonly currency: string;
-    /** What is said in place of a sum where nothing came of it. */
+    /** What is said in place of a sum where nothing came of it, or something that isn't loot, such as a fighter of theirs who was left in hell. */
     readonly ifNothing: string;
   };
   readonly upkeepNote: string;

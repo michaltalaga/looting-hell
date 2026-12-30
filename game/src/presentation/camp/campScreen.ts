@@ -280,7 +280,7 @@ export class CampScreen {
   /** Whoever of the villagers is picked has something new to say each time. They are let go once it is said, unless an admin may ask them for more. */
   private hearVillager(): void {
     const { villager, selected } = this;
-    const words = villager && this.smallTalk.next(villager);
+    const words = villager && this.smallTalk.next(villager, this.model?.talkOfTheCamp[villager.id]);
     if (!words) return;
     this.scene?.speech?.say([{ by: villager.id, words }], () => {
       if (isSameTarget(this.selected, selected) && !this.tools) this.select(null);

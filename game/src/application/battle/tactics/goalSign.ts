@@ -7,16 +7,19 @@ import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { capitalised } from "../../presenters/words";
 import type { BoardSign } from "../../view/battle/battlePicture";
 
-/** What is said over where a side is to go next, the first thing first: over what or whom it is out for, and over the middle of the way out, once anything has to be got out. None where there is nothing for them to do about any of it. */
-export function goalSigns(state: TacticalState, sideId: SideId, seen: ReadonlySet<BattleFighterId>, goals: readonly Goal[]): readonly BoardSign[] {
+/** Where a side is to go next, the first thing first: to what or whom it is out for, and to the middle of the way out, once anything has to be got out. None where there is nothing for them to do about any of it. */
+export function goalsAhead(state: TacticalState, sideId: SideId, seen: ReadonlySet<BattleFighterId>, goals: readonly Goal[]): readonly GoalSign[] {
   if (state.phase === "over") return [];
   const signs = goals.flatMap((goal) => goal.signs?.(state, sideId, seen) ?? []);
   const middle = middleOf(wayOutFor(state, sideId, goals));
-  return [...signs.map(signOf), ...(middle ? [{ id: "way-out", at: middle, name: "Way out", on: { type: "pointAtCell", at: middle } } as const] : [])];
+  return [...signs, ...(middle ? [{ id: "way-out", at: middle, name: "way out" }] : [])];
 }
 
-function signOf({ id, at, name, fighterId }: GoalSign): BoardSign {
-  return { id, at, name: capitalised(name), on: fighterId === undefined ? { type: "pointAtCell", at } : { type: "pointAtFighter", fighterId } };
+/** What is said over each of those. */
+export const goalSigns = (...asked: Parameters<typeof goalsAhead>): readonly BoardSign[] => goalsAhead(...asked).map(signOf);
+
+function signOf({ id, at, over = at, name, fighterId }: GoalSign): BoardSign {
+  return { id, at: over, name: capitalised(name), on: fighterId === undefined ? { type: "pointAtCell", at } : { type: "pointAtFighter", fighterId } };
 }
 
 /** What is said over everything else that lies there for a side to take, as far as they know of it. */

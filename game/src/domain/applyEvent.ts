@@ -54,6 +54,10 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
       return { ...state, warband: died(state.warband, event.fighterId), musterSelection: state.musterSelection.filter((id) => id !== event.fighterId) };
     case "fighterRaised":
       return { ...state, warband: raised(state.warband, event.fighterId) };
+    case "fighterSwapped":
+      return withFighter(state, event.fighterId, (fighter) => ({ ...fighter, swappedFor: event.foe }));
+    case "fighterFetched":
+      return withFighter(state, event.fighterId, ({ swappedFor: _gone, ...fighter }) => fighter);
     case "experienceGained":
       return withFighter(state, event.fighterId, (fighter) => ({ ...fighter, experience: fighter.experience + event.amount }));
     case "levelGained":

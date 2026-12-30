@@ -28,5 +28,5 @@ export function roomTaken({ moves, things, models }: MeasuredOn, figure: CampFig
   const needed = [...shown.flatMap(movesIn), ...held.flatMap(({ part: { fitted } }) => (fitted === "aloft" ? ALOFT_IN : fitted ? FITTED_IN : []))];
   if (!moves.hasReady(figure, needed, false) || held.some(({ model }) => model === "waiting")) return "waiting";
   const holds = held.flatMap(({ part }) => things.fits(figure, part).map(({ model, bone, fit }) => ({ isHeldIn: (pose: Pose) => things.inPose(figure, pose).includes(part), bone, corners: model.corners.map((corner) => spotIn(corner, fit)) })));
-  return figureRoom({ show: figure.show, holds, moveOf: (clip) => moves.moveOf(figure, clip) }, shown, but);
+  return figureRoom({ show: figure.show, holds, size: figure.size, moveOf: (clip) => moves.moveOf(figure, clip) }, shown, but);
 }

@@ -11,7 +11,7 @@ export interface MissionBoard {
   missionsFor(warband: Warband): readonly MissionDefinition[];
   /** What a band has to see to before it may go on a mission that it is offered; null where nothing keeps it from going. */
   barTo(mission: MissionDefinition, warband: Warband, home: HomeState): Refusal | null;
-  /** Every mission that a band of this type may ever go on, raids into hell too, but for those that are part of a drollery: chance alone has them there. */
+  /** Every mission that a band of this type may choose to go on some day, raids into hell too; none that is a part of a drollery, as chance alone has it there, or that is there only for something that came of a battle, as to bring somebody home. */
   everyMissionFor(warbandTypeId: string): readonly MissionDefinition[];
   /** The missions a band of this type may do but once: no longer offered when done. */
   missionsDoneOnceBy(warbandTypeId: string): readonly MissionDefinition[];

@@ -81,12 +81,12 @@
 .coffer-tray {
   width: min(340px, calc(100vw - 16px));
 }
-/* What there is to choose stands in two columns, as one of all of it would be taller than a low window. */
+/* What there is to choose stands in as many columns as there is room for, up to three, as fewer of all of it would be taller than a low window. */
 .debug-tray {
   display: block;
-  columns: 2 280px;
+  columns: 3 260px;
   column-gap: 28px;
-  width: min(680px, calc(100vw - 16px));
+  width: min(940px, calc(100vw - 40px - var(--corner-taken)));
 }
 .debug-tray > * {
   break-inside: avoid;

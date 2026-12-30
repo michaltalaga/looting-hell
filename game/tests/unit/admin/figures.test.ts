@@ -98,7 +98,7 @@ describe("a figure dressed from the wardrobe", () => {
   it("drops what a head can't wear, and keeps it for when a human head is back", () => {
     const goat = figure({ head: { head: "head-goat", hair: "hair-matted", mark: "both" } });
     expect(pieces(goat)).toEqual(["head-goat.glb", "dress.glb"]);
-    expect(fieldsShown("head", goat)).toEqual(["head", "furColour", "scar"]);
+    expect(fieldsShown("head", goat)).toEqual(["head", "furColour", "scar", "brow"]);
     expect((goat["head"] as JsonObject)["hair"]).toBe("hair-matted");
   });
 

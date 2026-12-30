@@ -92,6 +92,23 @@ const FIRES: Field = {
   },
 };
 
+/** How far from the middle of a prop something may lie on it, in metres. */
+const REST_REACH = 5;
+
+/** Where something put on a prop lies, such as whoever is in a bed. */
+const REST: Field = {
+  kind: "group",
+  key: "rest",
+  label: "Where something lies on it (m)",
+  advanced: true,
+  optional: true,
+  fields: [
+    { kind: "number", key: "right", label: "To the right", min: -REST_REACH, max: REST_REACH, step: METRES.step },
+    { kind: "number", key: "front", label: "To the front", min: -REST_REACH, max: REST_REACH, step: METRES.step },
+    { kind: "number", key: "height", label: "Above the ground", min: 0, max: REST_REACH, step: METRES.step },
+  ],
+};
+
 /** What a liquid in a prop is, and how it lies there. */
 const LIQUID_KINDS = optionsOf<LiquidKind>({ water: "Water", "dirty-water": "Dirty water", blood: "Blood", pitch: "Pitch" });
 const LIQUID_FORMS = optionsOf<LiquidForm>({
@@ -182,6 +199,7 @@ export const PROPS: Collection = {
       { kind: "color", key: "glow", label: "Glow", optional: true, advanced: true },
       FIRES,
       LIQUIDS,
+      REST,
       HOUSE,
       HOUSEHOLD,
       { kind: "ref", key: "lineStart", label: "In a line, begins with", collection: "props", none: "Nothing else", advanced: true },

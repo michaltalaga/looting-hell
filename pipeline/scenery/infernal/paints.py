@@ -5,9 +5,12 @@ import numpy as np
 
 from noise import blotches, cloudy, pebbles, random_at, strands
 from paint import Coat, mix, rgb, rise
+from skins import dirtied
+from skins import flesh as bare_skin
 from surfaces import EMBER, EMBER_LOW, SHINING, SURFACES, Place, bare_stone, courses, laid_round, linen, stones, wooden
 
 UPWARD = np.array((0, 0, 1), np.float32)
+worn_cloth = linen("#ffffff", 15)
 
 
 def ice(spots: Place) -> Coat:
@@ -84,6 +87,23 @@ def dead_skin(spots: Place) -> Coat:
     red = rise(cloudy(at, 0.15, 763), 0.60, 0.76)
     colour = mix(mix(mix(rgb("#9c8e78"), rgb("#6a6a5e"), cloudy(at, 0.40, 764)), rgb("#4b3f47"), 0.65 * bruised), rgb("#7a3b30"), 0.40 * red)
     return Coat(mix(colour, rgb("#2f2a2e"), 0.45 * veins), 0.62, 0, 0.003 * cloudy(at, 0.05, 765))
+
+
+def live_skin(spots: Place) -> Coat:
+    """The skin of somebody well enough, only pale and unwashed."""
+    return Coat(dirtied(bare_skin(spots.at), spots.at, 0.12) * 0.80, 0.62, 0, 0.002 * cloudy(spots.at, 0.02, 768))
+
+
+def quilt(spots: Place) -> Coat:
+    """A quilt of square patches out of worn-out clothes, yellow by turns with whatever else there was, stitched along every seam."""
+    side = 0.115
+    place = np.stack([spots.at[:, 0] + 0.5 * side, spots.at[:, 2]], -1) / side
+    patch, within = np.floor(place), place - np.floor(place)
+    seam = rise(np.minimum(within, 1 - within).min(-1) * side, spots.fine(0.007), 0)
+    others = np.stack([rgb("#8d3a2c"), rgb("#6f7358"), rgb("#a99a7c")])[(patch[:, 0] * 2 + patch[:, 1]).astype(np.int64) % 3]
+    dye = np.where((patch.sum(-1) % 2 == 0)[:, None], rgb("#a88b36"), others)
+    coat = worn_cloth(spots)
+    return Coat(mix(coat.colour * dye * 1.05, rgb("#2b2119"), 0.7 * seam), 0.96, 0, coat.relief - 0.006 * seam)
 
 
 def chitin(spots: Place) -> Coat:
@@ -365,6 +385,8 @@ SURFACES.update(
         "sulphur": sulphur,
         "flesh": flesh,
         "dead_skin": dead_skin,
+        "live_skin": live_skin,
+        "quilt": quilt,
         "chitin": chitin,
         "crab": crab,
         "painted_skin": painted_skin,

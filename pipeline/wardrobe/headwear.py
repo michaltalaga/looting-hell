@@ -197,3 +197,14 @@ def hood(wearer: Wearer) -> Made:
         return inside | ((points[:, 2] < foot[2] + 0.02) & (wearer.skin.distance(points) < 0.024))
 
     return Made([Piece(Clay([top, cape, *chin_room]), "dyed", 0.0052, 720, unseen=hidden)], {**grim.PAINTS, "cloth": grim.cloth(2.0, seed=24)}, side=768)
+
+
+def wet_cloth(build: Build) -> Made:
+    """A folded cloth laid wet over a goat's forehead and eyes, its ends hanging down beside the face."""
+    over = [(-0.086, 0.004, -0.040), (-0.080, -0.030, 0.012), (-0.052, -0.066, 0.052), (0, -0.082, 0.070), (0.052, -0.066, 0.052), (0.080, -0.030, 0.012), (0.090, 0.006, -0.056)]
+
+    def folds(points: np.ndarray) -> np.ndarray:
+        return 0.0030 * creased(points, 0.030, 47) + 0.0022 * np.sin((points[:, 2] - points[:, 1]) * 190)
+
+    laid = shaped(limb(over, [(0.0100, 0.0330)] * 2 + [(0.0105, 0.0360)] * 3 + [(0.0100, 0.0330)] * 2, "head", "cloth", wide=(0, -0.75, 0.66)), folds, 0.006)
+    return Made([Piece(Clay(build.head.put([laid])), "plain", 0.0032, 260)], {**grim.PAINTS, "cloth": grim.cloth(1.0, seed=33)}, side=256)

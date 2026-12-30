@@ -28,7 +28,7 @@ describe("keeping watch before a gate", () => {
   it("never sends them on a round, and has what they keep by them", () => {
     const watches = plan.watches(board, space, entrance, 2, new SeededRandom(4));
     expect(watches[0]?.round).toHaveLength(1);
-    expect(plan.prize(board, space, entrance, watches, new SeededRandom(4))?.z).toBeGreaterThan(26);
+    expect(plan.prize({}, { board, space, entrance, watches }, new SeededRandom(4))?.at.z).toBeGreaterThan(26);
   });
 
   it("leaves the others where they would be, and all of them where there is no such thing", () => {

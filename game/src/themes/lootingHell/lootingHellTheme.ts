@@ -24,6 +24,7 @@ import loot from "./content/loot.json";
 import missions from "./content/missions.json";
 import opening from "./content/opening.json";
 import permits from "./content/permits.json";
+import wrongPatient from "./content/wrongPatient.json";
 
 /** The first theme: mortal warbands raiding Hell for loot. */
 export const LOOTING_HELL: Theme = {
@@ -60,6 +61,7 @@ export const LOOTING_HELL: Theme = {
   loot: loot as readonly LootDefinition[],
   permits: permits as readonly PermitDefinition[],
   customs,
+  mixUp: wrongPatient,
   pack: "backpack",
   rivals: ["the Malebranche", "the hypocrites' procession", "a landsknecht company", "the mendicant friars"],
   battlefield: BATTLEFIELD,

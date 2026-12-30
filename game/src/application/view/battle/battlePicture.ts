@@ -1,7 +1,7 @@
 import type { Point } from "../../../domain/battle/point";
 import type { FighterLook } from "../../../domain/model/look";
 import type { Missile } from "../../../domain/model/missile";
-import type { BoardPicture } from "./boardPicture";
+import type { BoardPicture, PieceShown } from "./boardPicture";
 import type { BoardIntent } from "./tacticalIntent";
 import type { BattlePhase } from "./tacticalViewModel";
 
@@ -70,7 +70,10 @@ export function isStanding({ activity }: Pick<FighterShown, "activity">): boolea
 /** Something that lies on the board to be taken up, by the prop it is drawn as. */
 export interface ThingShown {
   readonly propId: string;
+  /** Where it is taken up from. */
   readonly at: Point;
+  /** What stands beside that and has it on it, such as a bed; nothing: it lies right there. */
+  readonly on?: PieceShown;
 }
 
 /** A word over a spot of the board where something is for the player's side: what or whom they have come for, the way out with it, or anything else worth taking. */

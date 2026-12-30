@@ -4,7 +4,7 @@ from by_hand import Folds, line, patches, torn
 from draped import bell, within
 from forms import Form, ball, both, hoop, limb, slab
 from heads import HEAD, both_marks, on_head, set_on
-from paints import EMBER, FLAME, HOOD, INSIDE, IRON, RUST, RUSTED, STRAP, WAX
+from paints import EMBER, FLAME, HOOD, INSIDE, IRON, RUST, RUSTED, STRAP, WAX, WRAPS
 from stand import Face, Mark, Sculpted, Stand
 
 def candle(at: tuple[float, float, float], high: float, thick: float, lean: tuple[float, float] = (0, 0)) -> tuple[list[Form], list[Mark]]:
@@ -92,3 +92,11 @@ def iron_mask(stand: Stand) -> Sculpted:
     rust = [ball((0.085, 0.020, 0.110), (0.045, 0.050, 0.070), HEAD, RUST), ball((-0.055, 0.215, 0.110), (0.055, 0.030, 0.060), HEAD, RUSTED)]
     rusty = [patches(0.055, 0.45, 3, RUSTED, (IRON,)), patches(0.040, 0.36, 8, RUST, (RUSTED,))]
     return Sculpted(set_on(stand, [strap, plate, ridge, brow, guard, *nails]), [*rusty, *(Mark(form, (IRON, RUST, RUSTED)) for form in set_on(stand, [*rust, *slits, *holes]))], Face((0.050, 0.118, 0.140), (0.022, 0.013), "#f2dfae"))
+
+
+def wet_cloth(stand: Stand) -> Sculpted:
+    """A folded cloth laid wet over a goat's forehead and eyes, its ends hanging down beside the face."""
+    over = [(-0.112, 0.030, 0.026), (-0.106, 0.110, 0.050), (-0.070, 0.150, 0.100), (0, 0.158, 0.126), (0.070, 0.150, 0.100), (0.106, 0.110, 0.050), (0.116, 0.010, 0.022)]
+    laid = limb(over, [(0.024, 0.052)] * len(over), HEAD, WRAPS, wide=(0, 0.42, 0.9))
+    fold = line([(1.2 * x, up - 0.010, ahead + 0.022) for x, up, ahead in over], 0.012, HEAD, -2, (WRAPS,))
+    return Sculpted(set_on(stand, [laid]), on_head(stand, [fold]))

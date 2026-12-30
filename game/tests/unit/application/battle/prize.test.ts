@@ -53,6 +53,15 @@ describe("what the band has come for, while they walk about freely", () => {
     expect(carrier()).toBeNull();
   });
 
+  it("is pointed to where it rests, though it is taken up from beside that, and rests nowhere once somebody has it", () => {
+    const bed = { propId: "bed", at: { x: HERE.x + 1.5, z: HERE.z }, turn: 90 };
+    const { session, until, send, carrier } = battle({ a: cell(10, 4), x: FAR }, {}, { on: bed });
+    expect(goalSigns(session.state, "south", NOBODY, GOALS)).toMatchObject([{ at: bed.at, on: { type: "pointAtCell", at: HERE } }]);
+    send(HERE, "a");
+    expect(until(() => carrier() === "a")).toBe(true);
+    expect(session.state.battle.prize?.on).toBeUndefined();
+  });
+
   it("slows down whoever has it", () => {
     const secondsWith = (carrierId: string | null) => {
       const { send, until, arrived } = battle({ a: cell(4, 6), x: FAR }, {}, { carrierId });

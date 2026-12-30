@@ -50,11 +50,11 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
   })).filter(({ group }) => group.length > 0);
   const watching = watches.flatMap(({ group }) => group);
   const first = intruders.side.id;
-  const prize = objective?.type === "bring" ? { propId: objective.propId, name: objective.name } : null;
-  const lies = prize ? plan.prize(board, space, entrance, planned, random) : null;
+  const sought = objective?.type === "bring" ? objective : null;
+  const lies = sought && plan.prize(sought, { board, space, entrance, watches: planned }, random);
   const wayOut = plan.wayOut(board, space, entrance);
   const [wayIn] = entrance;
-  const taken = [...entrance, ...planned.flatMap(({ posts, round }) => [...posts.map(({ at }) => at), ...round]), ...(lies ? [lies] : [])];
+  const taken = [...entrance, ...planned.flatMap(({ posts, round }) => [...posts.map(({ at }) => at), ...round]), ...(lies ? [lies.at] : [])];
   const finds = wayIn ? (plunder?.finds({ board, space, wayIn, watches: planned, taken, lying: [] }, random) ?? []) : [];
   return {
     battle: {
@@ -67,7 +67,7 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
         }),
         ...watching,
       ],
-      ...(prize && lies ? { prize: { ...prize, at: lies, wayOut, sideId: first, carrierId: null } } : {}),
+      ...(sought && lies ? { prize: { propId: sought.propId, name: sought.name, ...lies, wayOut, sideId: first, carrierId: null } } : {}),
       ...(objective?.type === "kill" && watching.some(({ id }) => id === objective.fighterId) ? { quarry: { sideId: first, fighterId: objective.fighterId, name: objective.name, ...(objective.thenOthers ? { thenOthers: objective.thenOthers } : {}) } } : {}),
       ...(finds.length > 0 ? { plunder: { sideId: first, wayOut, finds } } : {}),
       clock: 0,

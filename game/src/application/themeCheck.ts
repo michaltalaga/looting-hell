@@ -7,6 +7,7 @@ import type { ImprovementDefinition } from "../domain/model/home";
 import type { Household, TerrainType } from "../domain/model/battlefield";
 import type { LootDefinition } from "../domain/model/loot";
 import type { MissionDefinition } from "../domain/model/mission";
+import type { MixUp } from "../domain/model/mixUp";
 import { guardCount, keepsakeWonBy } from "../domain/model/mission";
 import type { Stats } from "../domain/model/stats";
 import type { Theme } from "../domain/model/theme";
@@ -60,6 +61,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...customsProblems(theme),
     ...drolleryProblems(theme.drolleries ?? [], OCCASIONS),
     ...(theme.epitaphs ? epitaphProblems(theme.epitaphs, ruleset.deaths) : []),
+    ...(theme.mixUp ? mixUpProblems(theme.mixUp, known) : []),
     ...theme.loot.flatMap((loot) => lootProblems(loot, known)),
     ...(theme.pack && !known.props.has(theme.pack) ? [`unknown prop "${theme.pack}" to carry small loot in`] : []),
     ...(theme.battlefield?.props ?? []).flatMap((prop) => hoardProblems(`prop ${prop.id}`, prop.household, theme.loot)),
@@ -81,6 +83,14 @@ function hoardProblems(where: string, hoard: Household | undefined, loot: readon
     ...(goods.length === 0 && count.max > 0 ? [`${where}: has things in it, but none to choose from`] : []),
     ...(count.min > count.max ? [`${where}: has from ${count.min} things in it up to less, ${count.max}`] : []),
     ...goods.filter((good) => !loot.some((one) => one.id === good.loot && one.carried && !one.kept)).map((good) => `${where}: "${good.loot}" in it is no loot that can be carried out`),
+  ];
+}
+
+/** Whoever may lie in a fighter's bed must be a foe there is, and whoever speaks of it somebody of the camp. */
+function mixUpProblems({ foes, sayings }: MixUp, known: KnownIds): string[] {
+  return [
+    ...foes.filter((id) => !known.foes.has(id)).map((id) => `mix-up: unknown foe "${id}"`),
+    ...Object.keys(sayings).filter((id) => !known.clients.has(id)).map((id) => `mix-up: unknown villager "${id}" to speak of it`),
   ];
 }
 
@@ -169,14 +179,15 @@ function missionProblems(mission: MissionDefinition, known: KnownIds): string[] 
 function objectiveProblems({ objective, guards }: MissionDefinition, known: KnownIds, where: string): string[] {
   if (objective && !["bring", "kill"].includes(objective.type)) return [`${where}: "${objective.type}" is nothing a mission can be about`];
   if (objective?.type === "bring" && !known.props.has(objective.propId)) return [`${where}: unknown prop "${objective.propId}" to carry out`];
+  if (objective?.type === "bring" && objective.restsOn !== undefined && !known.props.has(objective.restsOn)) return [`${where}: unknown prop "${objective.restsOn}" for that to rest on`];
   if (objective?.type === "kill" && !guards.groups.some(({ foe }) => foe === objective.foe)) return [`${where}: nobody of the kind "${objective.foe}", who is to be killed, is among the guards`];
   return [];
 }
 
-/** Whatever a band is offered has to be worth going for, and what it is about, somebody has to want, and pay for. */
-function offerProblems({ id, objective, client, reward, hoard }: MissionDefinition): string[] {
+/** Whatever a band is offered has to be worth going for, as one of their own whom they bring home is, and what it is about, somebody has to want, and pay for. */
+function offerProblems({ id, objective, client, reward, hoard, rescue }: MissionDefinition): string[] {
   return [
-    ...(reward.length === 0 && !hoard ? [`mission ${id}: pays nothing`] : []),
+    ...(reward.length === 0 && !hoard && !rescue ? [`mission ${id}: pays nothing`] : []),
     ...(objective && client === undefined ? [`mission ${id}: nobody has it done, so nobody would pay for it`] : []),
   ];
 }

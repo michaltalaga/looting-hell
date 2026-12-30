@@ -114,7 +114,7 @@ export function composeGame(host: HostServices): Game {
     navigator: host.navigator,
     debugTools,
     milestones,
-    campAids: { statuses: givesStatuses ? fighterStatuses(context.ruleset) : [], improvementTools, promptsVillagers },
+    campAids: { statuses: givesStatuses ? fighterStatuses(context) : [], improvementTools, promptsVillagers },
     ...(chronicle ? { chronicle } : {}),
   });
   return {

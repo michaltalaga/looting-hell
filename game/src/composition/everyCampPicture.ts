@@ -14,11 +14,11 @@ export interface CampPicture {
   readonly take: (taker: PictureTaker) => Promise<string | null>;
 }
 
-/** Every picture that any warband's camp may show, each once: its fighter types, whole and wounded, and with each lasting injury that shows on them; each weapon there is, and each relic they may bring home. Several injuries at once are too many to make ahead, so they are taken live. */
+/** Every picture that any warband's camp may show, each once: its fighter types, whole and wounded, and with each lasting injury that shows on them; whichever foes may lie wounded in a fighter's bed by mistake; each weapon there is, and each relic they may bring home. Several injuries at once are too many to make ahead, so they are taken live. */
 export function everyCampPicture(theme: Theme, looks: CampLooks): readonly CampPicture[] {
   const pictures = theme.warbandTypes.flatMap((warband) => {
     const look = looks.lookFor(warband.id);
-    return [...fightersOf(warband, look), ...theme.equipment.flatMap(({ id }) => weaponIn(look, id)), ...theme.loot.flatMap(({ id, kind }) => (kind === "item" ? relicIn(look, id) : []))];
+    return [...fightersOf(warband, look), ...(theme.mixUp?.foes ?? []).flatMap((foe) => foeInBed(look, foe)), ...theme.equipment.flatMap(({ id }) => weaponIn(look, id)), ...theme.loot.flatMap(({ id, kind }) => (kind === "item" ? relicIn(look, id) : []))];
   });
   return [...new Map(pictures.map((picture) => [picture.name, picture])).values()];
 }
@@ -29,6 +29,11 @@ function fightersOf({ recruits }: WarbandType, look: CampLook): readonly CampPic
     if (!figure) return [];
     return [[], ...Object.keys(figure.marks ?? {}).map((injury) => [injury])].flatMap((lastingInjuries) => [false, true].flatMap((wounded) => pictureOf(look, figure, { recruitId, lastingInjuries }, wounded)));
   });
+}
+
+function foeInBed(look: CampLook, recruitId: string): readonly CampPicture[] {
+  const figure = look.figureOf({ recruitId });
+  return figure ? pictureOf(look, figure, { recruitId, lastingInjuries: [] }, true) : [];
 }
 
 function relicIn(look: CampLook, lootId: string): readonly CampPicture[] {

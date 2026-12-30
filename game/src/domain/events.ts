@@ -47,6 +47,10 @@ export type StateEvent =
   | { readonly type: "fighterDied"; readonly fighterId: string }
   /** A dead fighter is alive again and back in the band, as they were when they died. */
   | { readonly type: "fighterRaised"; readonly fighterId: string }
+  /** The bearers brought home one of the enemy's wounded in place of a fighter, who was put to bed in hell. */
+  | { readonly type: "fighterSwapped"; readonly fighterId: string; readonly foe: string }
+  /** A fighter who lay in hell is home again, and whoever lay in their bed is gone. */
+  | { readonly type: "fighterFetched"; readonly fighterId: string }
   | { readonly type: "experienceGained"; readonly fighterId: string; readonly amount: number }
   | { readonly type: "levelGained"; readonly fighterId: string; readonly statId: string; readonly amount: number }
   /** A fighter takes a dead leader's place, with the leader's abilities they lacked. */

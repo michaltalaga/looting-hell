@@ -6837,5 +6837,152 @@
       }
     ],
     "fleshless": false
+  },
+  "wrong-patient": {
+    "model": "/models/wardrobe/man/body.glb",
+    "hide": [
+      "skin-shoulders",
+      "skin-chest",
+      "skin-hips",
+      "skin-thighs",
+      "skin-knees",
+      "skin-upper-arms",
+      "skin-forearms"
+    ],
+    "tints": {
+      "skin-collar": "#8f2f22",
+      "skin-shoulders": "#8f2f22",
+      "skin-chest": "#8f2f22",
+      "skin-hips": "#8f2f22",
+      "skin-thighs": "#8f2f22",
+      "skin-knees": "#8f2f22",
+      "skin-shins": "#8f2f22",
+      "skin-feet": "#8f2f22",
+      "skin-upper-arms": "#8f2f22",
+      "skin-forearms": "#8f2f22",
+      "skin-hands": "#8f2f22"
+    },
+    "worn": [
+      {
+        "model": "/models/wardrobe/man/head-goat.glb",
+        "tints": {
+          "skin": "#8f2f22",
+          "dyed": "#241a19"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/wet-cloth.glb",
+        "tints": {
+          "skin": "#8f2f22"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/tunic.glb",
+        "tints": {
+          "skin": "#8f2f22",
+          "dyed": "#5a4a3a"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/trousers.glb",
+        "tints": {
+          "skin": "#8f2f22",
+          "dyed": "#2b2226"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/wraps-arms.glb",
+        "tints": {
+          "skin": "#8f2f22",
+          "dyed": "#d8cbb0"
+        }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-goat.glb",
+        "tints": {
+          "skin": "#8f2f22",
+          "dyed": "#241a19"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
+      }
+    ],
+    "shapes": {
+      "stout": 0.2
+    },
+    "moves": [
+      {
+        "id": "idle",
+        "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
+        "id": "walk",
+        "clip": "walk"
+      },
+      {
+        "id": "run",
+        "clip": "jog"
+      },
+      {
+        "id": "attack",
+        "clip": "punch"
+      },
+      {
+        "id": "block",
+        "clip": "block"
+      },
+      {
+        "id": "dodge",
+        "clip": "dodge"
+      },
+      {
+        "id": "hit",
+        "clip": "hit"
+      },
+      {
+        "id": "knockback",
+        "clip": "knockback"
+      },
+      {
+        "id": "get-up",
+        "clip": "get-up"
+      },
+      {
+        "id": "death",
+        "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
+      }
+    ],
+    "fleshless": false
   }
 }

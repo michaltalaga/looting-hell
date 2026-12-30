@@ -31,6 +31,7 @@ import one_hand
 import paperwork
 import peel
 import pole
+import sickbed
 import smithy
 import spilling
 import tipping
@@ -46,13 +47,14 @@ CAMP = REPOSITORY / "game" / "public" / "models" / "camp"
 ARMS_FULL = REPOSITORY / "game" / "public" / "models" / "moves"
 """Where the moves are of whoever carries something in both arms through a battle, for a fighter to be lent once there is such a thing."""
 MOVES = one_hand.MOVES | gun.MOVES | bow.MOVES | crossbow.MOVES | pole.MOVES | greatsword.MOVES | paperwork.MOVES
-CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | tipping.MOVES | spilling.MOVES | markers.MOVES | smithy.MOVES | chores.MOVES | customs.MOVES
+CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | tipping.MOVES | spilling.MOVES | markers.MOVES | smithy.MOVES | sickbed.MOVES | chores.MOVES | customs.MOVES
+SLOW = {*sickbed.MOVES, *chores.MOVES}
 FOLD_ARMS = "fold-arms"
 RIGHT_FINGERS = tuple(f"_0{joint}_r" for joint in (1, 2, 3))
 FAR = 0.02
 """How far off its hold a hand may be before it is said, in metres."""
 UNHURRIED = 15
-"""How many times a second it is written how the body is in a chore: half as often as in other moves, as nothing there is quick."""
+"""How many times a second it is written how the body is in a chore or asleep: half as often as in other moves, as nothing there is quick."""
 
 
 def builds() -> list[str]:
@@ -89,7 +91,7 @@ def with_camp_moves(library: Glb, camp: Glb) -> GlbWriter:
     times, pose = folded_arms.arms_folded(body)
     clips.append((FOLD_ARMS, pose.keys(times)))
     clips += [(name, still_holding(move, made(body, name, move))) for name, move in moves.items()]
-    writer.json["animations"] = [write_clip(writer, name, keys, theirs.nodes, None, UNHURRIED if name in chores.MOVES else FRAMES_A_SECOND) for name, keys in clips]
+    writer.json["animations"] = [write_clip(writer, name, keys, theirs.nodes, None, UNHURRIED if name in SLOW else FRAMES_A_SECOND) for name, keys in clips]
     return writer
 
 

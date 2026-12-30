@@ -114,6 +114,7 @@ FOR_ALL: dict[str, Callable[[Build], Made]] = {
     "hat-coif": headwear.coif,
     "hat-candles": headwear.candle_crown,
     "hat-hood": worn(headwear.hood),
+    "wet-cloth": headwear.wet_cloth,
     "mask-iron": headwear.iron_mask,
     "dress": worn(garments.dress),
     "tunic": worn(garments.tunic),

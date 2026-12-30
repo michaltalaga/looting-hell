@@ -2,6 +2,7 @@ import type { PrizeKind } from "../battle/prize";
 import type { Household } from "./battlefield";
 import type { LootDefinition } from "./loot";
 import { isRelic } from "./loot";
+import { named } from "./patient";
 
 /** Guards of one kind on a mission: the theme's foe they are, by id, and how many stand there. */
 export interface GuardGroup {
@@ -56,6 +57,8 @@ export interface MissionDefinition {
   /** Whoever has it done, by id: they wait for what it is about, and pay for it. */
   readonly client?: string;
   readonly reward: readonly RewardLine[];
+  /** Whether it is to bring home a fighter who was put to bed in hell by mistake: on offer only while one lies there, and each time one does. `PATIENT` in its texts stands for their name. */
+  readonly rescue?: boolean;
   /** What the guards have by them to be carried out, beside what lies in houses; none: nothing. */
   readonly hoard?: Household;
   /** The houses there hold nothing to be carried off, whoever lives in them, as where the fight itself is all there is to it. */
@@ -79,6 +82,12 @@ export function keepsakeWonBy({ reward }: Pick<MissionDefinition, "reward">, loo
 export function relicWonBy(mission: Pick<MissionDefinition, "reward">, loot: readonly LootDefinition[]): LootDefinition | undefined {
   const keepsake = keepsakeWonBy(mission, loot);
   return keepsake && isRelic(keepsake) ? keepsake : undefined;
+}
+
+/** The mission with this patient's name in its texts. */
+export function aboutPatient(mission: MissionDefinition, name: string): MissionDefinition {
+  const { objective } = mission;
+  return { ...mission, description: named(mission.description, name), ...(objective ? { objective: { ...objective, name: named(objective.name, name) } } : {}) };
 }
 
 export function guardCount(guards: MissionGuards): number {

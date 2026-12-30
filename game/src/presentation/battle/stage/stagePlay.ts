@@ -18,6 +18,7 @@ import { PART_HEIGHTS } from "../pickOnBoard";
 import type { StoreysInView } from "../storeysInView";
 import { GROUND_IN_VIEW } from "../storeysInView";
 import type { SeenThing } from "../thingUnder";
+import { lyingPlace } from "./scenery/lyingPlace";
 import type { MovingParts } from "./scenery/movingParts";
 import { boardSeen } from "./scenery/movingParts";
 
@@ -100,7 +101,7 @@ export class StagePlay {
   get things(): readonly SeenThing[] {
     if (!this.lastFrame) return [];
     const { field, props } = this.lastFrame;
-    return field.things.filter(({ at }) => this.shows(at)).flatMap(({ propId, at }) => props.filter(({ id }) => id === propId).map(({ size }) => ({ at, size })));
+    return field.things.filter(({ at }) => this.shows(at)).flatMap((thing) => props.filter(({ id }) => id === thing.propId).map(({ size }) => ({ at: thing.at, seen: lyingPlace(thing, props).at, size })));
   }
 
   /** Shows the battle as it is now, this many seconds after the last frame; `boardIsComing` while the models of its board load. */

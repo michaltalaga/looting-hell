@@ -2,17 +2,18 @@ import type { SourcedAbility } from "../../domain/model/abilities";
 import { fighterScope, referenceFrom, warbandScope } from "../../domain/model/abilities";
 import type { EquipmentDefinition } from "../../domain/model/equipment";
 import type { Fighter } from "../../domain/model/fighter";
+import { isRecovering } from "../../domain/model/fighter";
 import type { Warband, WarbandType } from "../../domain/model/warband";
 import type { DraftFighter, MusterDraft } from "../../domain/rules/effects";
 import type { MusterRules } from "../../domain/rules/ruleset";
 
 /**
- * Only fighters who aren't recovering may fight. The base roster gathers abilities
+ * Only fighters who aren't recovering may fight, and who are at home at all. The base roster gathers abilities
  * from the warband type, the fighters and their gear; home effects come after.
  */
 export class StandardMuster implements MusterRules {
   isEligible(fighter: Fighter): boolean {
-    return fighter.condition.kind === "ready";
+    return !isRecovering(fighter) && fighter.swappedFor === undefined;
   }
 
   draft(warband: Warband, selection: readonly string[], type: WarbandType, equipment: readonly EquipmentDefinition[]): MusterDraft {

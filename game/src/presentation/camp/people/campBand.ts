@@ -5,7 +5,7 @@ import { HeldModels } from "../../figures/heldModels";
 import { FittedThings } from "../../figures/onBody/fittedThings";
 import type { Colour } from "../../space/colour";
 import { WHITE } from "../../space/colour";
-import type { Matrix } from "../../space/matrix";
+import { Matrix } from "../../space/matrix";
 import type { Vector3 } from "../../space/vector3";
 import type { Borne } from "../onFoot/bearing";
 import type { CampFigure } from "../road/campLook";
@@ -160,8 +160,10 @@ export class CampBand {
   }
 
   /** Draws somebody, and says how they are held. */
-  private draw(member: CastMember, placement: Matrix): CampPose | null {
+  private draw(member: CastMember, place: Matrix): CampPose | null {
     const { id, figure, pose, lit = 1 } = member;
+    const { size = 1 } = figure;
+    const placement = Matrix.Scaling(size, size, size).multiply(place);
     const shown = this.bodies.of(member);
     if (!shown) {
       this.moves.hurry();

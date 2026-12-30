@@ -23,7 +23,7 @@ export const carryingOutThePrize: Goal = {
     const { prize } = state.battle;
     if (state.phase === "over" || prize?.sideId !== sideId) return null;
     if (!hasRivals(state, sideId)) return prize.carrierId === null ? `take ${prize.name} before you finish` : null;
-    return prize.carrierId === null ? `take ${prize.name} and carry it out` : `carry ${prize.name} out where you came in`;
+    return prize.carrierId === null ? `take ${prize.name} and get out` : `carry ${prize.name} out where you came in`;
   },
   victory: ({ battle: { prize } }, sideId) => {
     if (prize?.sideId !== sideId) return null;
@@ -32,7 +32,7 @@ export const carryingOutThePrize: Goal = {
   },
   signs: ({ battle }, sideId) => {
     const lying = lyingPrize(battle);
-    return lying?.sideId === sideId ? [{ id: lying.propId, at: lying.at, name: lying.name }] : [];
+    return lying?.sideId === sideId ? [{ id: lying.propId, at: lying.at, ...(lying.on ? { over: lying.on.at } : {}), name: lying.name }] : [];
   },
   wayOut: (state, sideId) => {
     const prize = prizeToGetAwayWith(state, sideId);

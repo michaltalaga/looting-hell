@@ -16,8 +16,8 @@ import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 
 const ruleset = standardRuleset();
 const effects = new EffectRegistry(STANDARD_EFFECT_HANDLERS);
-/** The game with nothing but what it offers, as there is a fight before any of that. */
-const { opening: _before, ...OFFERS_ALONE } = LOOTING_HELL;
+/** The game with nothing but what it offers: neither the fight before any of that nor who may be mixed up after one. */
+const { opening: _before, mixUp: _none, ...OFFERS_ALONE } = LOOTING_HELL;
 const check = (theme: Theme) => themeProblems(theme, ruleset, effects);
 
 describe("theme check", () => {
@@ -162,6 +162,21 @@ describe("theme check", () => {
     const { opening } = LOOTING_HELL;
     const crowded: MissionDefinition = { ...opening!, guards: { ...opening!.guards, groups: [...opening!.guards.groups, { foe: "imp", count: 20 }] } };
     expect(check({ ...LOOTING_HELL, opening: crowded })).toEqual([expect.stringContaining(`mission ${crowded.id}: has 24 guards`)]);
+  });
+
+  it("finds what is on a prop that there isn't, and lets nothing but a mission to bring somebody home pay nothing", () => {
+    const rescue = LOOTING_HELL.missions.find((mission) => mission.rescue)!;
+    const { rescue: _asked, ...unpaid } = rescue;
+    const objective = { ...rescue.objective!, type: "bring", propId: "patient-in-quilt", restsOn: "cloud" } as const;
+    expect(check({ ...LOOTING_HELL, missions: [rescue] })).toEqual([]);
+    expect(check({ ...LOOTING_HELL, missions: [{ ...unpaid, id: "unpaid" }, { ...rescue, id: "aloft", objective }] })).toEqual([
+      "mission unpaid: pays nothing",
+      expect.stringContaining('unknown prop "cloud"'),
+    ]);
+  });
+
+  it("finds foes that nobody could be mistaken for, and villagers who aren't there to speak of it", () => {
+    expect(check({ ...LOOTING_HELL, mixUp: { foes: ["angel"], patient: { figure: "wrong-patient", size: 1 }, ailment: "", sayings: { stranger: [] } } })).toEqual(['mix-up: unknown foe "angel"', 'mix-up: unknown villager "stranger" to speak of it']);
   });
 
   it("finds missions for a relic that are about something else, or pay for it too", () => {

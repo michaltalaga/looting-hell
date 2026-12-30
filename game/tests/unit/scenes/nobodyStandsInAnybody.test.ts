@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { figureOf } from "../../../src/application/presenters/figures";
-import type { CustomsModel, ClientModel } from "../../../src/application/view/awaitingModel";
+import type { ClientModel, CustomsModel } from "../../../src/application/view/awaitingModel";
 import type { Fate, LootLineModel } from "../../../src/application/view/viewModel";
 import { campLooks } from "../../../src/composition/campLooks";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
@@ -20,6 +20,7 @@ import { elementOf } from "../../../src/presentation/dom/ui/pageSurface";
 import { TagOver } from "../../../src/presentation/ui/parts/tagOver";
 import { box, pressable } from "../../../src/presentation/ui/pieces";
 import { pageView } from "../../../src/presentation/dom/ui/pageView";
+import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
 import { choice, hurt } from "../presentation/muster/musterModels";
@@ -41,7 +42,9 @@ const TIMES = 2;
 const LOOKS_A_SECOND = 1000 / FRAME;
 /** How long everybody is watched once the last of the loot is in the chest, in frames: until all are back in their places. */
 const GOING_BACK = 60;
-const FATES: Readonly<Record<string, Fate>> = { D: "dead", R: "recovered", W: "wounded", S: "scarred" };
+const FATES: Readonly<Record<string, Fate>> = { D: "dead", R: "recovered", W: "wounded", S: "scarred", B: "wounded" };
+/** One far larger than people, whom they take for one of their wounded. */
+const BY_MISTAKE = "B";
 
 let stage: NullStage;
 afterEach(async () => {
@@ -90,12 +93,13 @@ function byChance(number: number): AfterBattle {
 const GO_FAR = { fought: 1.5, picked: 20 } as const;
 
 describe("nobody goes through anybody else or through things, slides over the ground, or marches in step with anybody, as they are drawn", () => {
-  // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell.
+  // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell, or of a devil in their place.
   it.each<AfterBattle>([
     [FIRST, ".D.RW.S...", "a strongbox for the fence, and much besides", [paid("mammons-gold", 60), paid("toe-of-st-servatius", 1), ...NOTHING_LOST], client("fence", true, 7), OFFICER],
     [SECOND, ".D.R..", "what they found alone", MANY_HANDS, null, OFFICER],
     [SECOND, "..W.", "word for the priest, who pays", [paid("mammons-gold", 60)], client("priest", true, null), null],
     [FIRST, "D...", "nothing for the sutler, who doesn't pay", [found("silver-chalice", 2)], client("sutler", false, null), null],
+    [FIRST, "..B..", "a devil among them, whom they take for one of theirs", [paid("mammons-gold", 60)], null, null],
     ...BANDS.map(byChance),
   ])("after a battle: %s, %s, with %s", async (warbandId, plan, _, loot, waiting, customs) => {
     stage = new NullStage(1366, 633);
@@ -104,7 +108,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     const { recruits } = PLAYED_WARBANDS.find(({ id }) => id === warbandId)!;
     const fought = plan.split("").map((letter, index): Fought => ({
       id: `${index} ${recruits[index % recruits.length]!.id}`,
-      recruitId: recruits[index % recruits.length]!.id,
+      recruitId: letter === BY_MISTAKE ? LOOTING_HELL.mixUp!.foes[0]! : recruits[index % recruits.length]!.id,
       lastingInjuries: [],
       scar: null,
       fell: letter !== ".",

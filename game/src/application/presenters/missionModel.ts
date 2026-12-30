@@ -27,7 +27,7 @@ export function missionCard(mission: MissionDefinition, state: CampaignState, co
     missionId: mission.id,
     name: mission.name,
     description: mission.description,
-    reward: [...mission.reward.map((line) => rewardWords(line, context)), ...(mission.hoard ? [`about ${money(hoardWorth(context, state, mission.hoard), context)}`] : [])],
+    reward: [...(mission.rescue && mission.objective ? [mission.objective.name] : []), ...mission.reward.map((line) => rewardWords(line, context)), ...(mission.hoard ? [`about ${money(hoardWorth(context, state, mission.hoard), context)}`] : [])],
     guards: scouted ? `${mission.guards.name}: ${guardCount(mission.guards)}` : roughGuards(mission.guards),
     guardGroups: scouted ? mission.guards.groups.map((group) => ({ name: foeOf(context, group.foe).name, count: group.count })) : null,
     intel: intelBadge(scouted),

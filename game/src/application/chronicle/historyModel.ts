@@ -56,6 +56,8 @@ const TOLD: Told = {
   fighterUnscarred: null,
   fighterDied: null,
   fighterRaised: null,
+  fighterSwapped: null,
+  fighterFetched: null,
   experienceGained: null,
   levelGained: null,
   leaderSucceeded: null,
@@ -77,6 +79,8 @@ const BEFELL: Partial<Told> = {
   fighterUnscarred: ({ injuryId }, names) => `no more ${injuryName(names.context, injuryId).toLowerCase()}`,
   fighterDied: () => "dead",
   fighterRaised: () => "back from the dead",
+  fighterSwapped: () => "left in Hell",
+  fighterFetched: () => "home from Hell",
   wagesOwed: ({ amount }, names) => (amount > 0 ? `owed ${money(amount, names.context)}` : "owed nothing"),
 };
 

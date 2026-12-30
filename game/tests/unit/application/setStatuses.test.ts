@@ -17,7 +17,7 @@ const eventsOf = (state: CampaignState, statusIds: readonly string[], id = fight
   return outcome.ok ? outcome.events.map(({ type }) => type) : expect.fail("refused");
 };
 const neel = (state: CampaignState) => fighterNamed(state, "Neel Ladle");
-const statuses = fighterStatuses(ctx.ruleset);
+const statuses = fighterStatuses(ctx);
 const leading = ({ warband }: CampaignState) => warband.fighters.filter(({ recruitId, leadsAs }) => leadsAs !== undefined || recruitId === leader.recruitId).map(({ id }) => id);
 
 describe("setting a fighter's statuses", () => {
@@ -103,8 +103,8 @@ describe("the statuses on a fighter's card", () => {
     expect(campModel(camp, ctx).roster.every((row) => row.statuses.length === 0)).toBe(true);
     const ids = offered(camp).map(({ id }) => id);
     const injuries = ctx.ruleset.injuries.filter(({ outcome }) => outcome.kind !== "recovered").map(({ id }) => id);
-    expect(new Set(ids)).toEqual(new Set([...injuries, "owed-wages"]));
-    expect(ids).toHaveLength(injuries.length + 1);
+    expect(new Set(ids)).toEqual(new Set([...injuries, "owed-wages", "left-in-hell"]));
+    expect(ids).toHaveLength(injuries.length + 2);
     expect(offered(camp).every(({ outcome }) => outcome.length > 0)).toBe(true);
   });
 

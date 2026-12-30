@@ -1,7 +1,9 @@
 """Small things people sit on, lie on and stand round, each a model of its own so that a camp can be laid out from them."""
-from part import Prop, Stain
+from forms import slab
+from part import Prop, Stain, turned
 from remains import beast_skull, chain, claw, nail, rag, shackle, skull
-from things import anvil, bench, candles, keg, lantern, pallet, table, tankard
+from sculpted import sculpted
+from things import CLAY, anvil, bench, candles, keg, lantern, pallet, table, tankard
 from timber import beam
 from walls import FRONT
 
@@ -26,6 +28,13 @@ def dice_barrel() -> Prop:
 
 def sickbed() -> Prop:
     return Prop(pallet((0, 0, 0), 0, 20), 512, mud=0.35, shade_reach=0.35, stains=(Stain("blood", (0.1, 0.2, 0.40), (0.25, 0.35, 0.12)),))
+
+
+def bolster() -> Prop:
+    """Two sacks of straw behind the back of a patient too long for the bed, in the place they have there: from the middle of the body, as whoever is `propped` has it (`handling/sickbed.py`)."""
+    lower = slab((0, 0.80, 0.10), (0.36, 0.36, 0.11), CLAY, "sacking", turned((7, 0, 0)), rounding=0.10)
+    upper = slab((0.02, 0.88, 0.25), (0.33, 0.26, 0.10), CLAY, "bandage", turned((16, 0, 3)), rounding=0.095)
+    return Prop([sculpted([lower, upper], 0.05, 260, seed=21)], 256, mud=0.1, shade_reach=0.3)
 
 
 def kegs() -> Prop:

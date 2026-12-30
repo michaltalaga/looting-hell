@@ -99,6 +99,7 @@ const HEAD_SLOTS: readonly Slot[] = [
     onlyWith: HATTED,
     forGear: true,
   },
+  { key: "brow", label: "On the forehead", choices: [none("Nothing"), one("wet-cloth", "Wet cloth")], onlyWith: { key: "head", is: ["head-goat"] } },
   { key: "mask", label: "Mask", choices: [none("None"), one("mask-iron", "Iron mask")], onlyWith: HATTED, forGear: true },
 ];
 

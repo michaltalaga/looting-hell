@@ -14,6 +14,8 @@ export interface Reached {
 export interface GoalSign {
   readonly id: string;
   readonly at: Point;
+  /** The spot it is said over, where that is another one. */
+  readonly over?: Point;
   /** What is there, as it stands within a sentence, such as "the strongbox". */
   readonly name: string;
   readonly fighterId?: BattleFighterId;
@@ -28,7 +30,7 @@ export interface Goal {
   readonly reached?: (state: TacticalState, space: GridSpace) => Reached | null;
   /** Whether a side has won by it, and may say so whenever it likes. */
   readonly isDone?: (state: TacticalState, sideId: SideId) => boolean;
-  /** What there is for the side to do about it now, such as "take the strongbox and carry it out"; null where there is nothing. */
+  /** What there is for the side to do about it now, such as "take the strongbox and get out"; null where there is nothing. */
   readonly task?: (state: TacticalState, sideId: SideId) => string | null;
   /** How a side that has won the battle did it, in a sentence or two, where it was by this; null where it wasn't. */
   readonly victory?: (state: TacticalState, sideId: SideId) => string | null;
