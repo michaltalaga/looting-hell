@@ -12,6 +12,8 @@ export const BY_RIM: Growth = (before, after) => (after.width + after.depth) / (
 export const BY_ROW: Growth = (before, after, rowsAlong) => after[rowsAlong] / before[rowsAlong];
 /** Pieces in a line from west to east. */
 export const BY_WIDTH: Growth = (before, after) => after.width / before.width;
+/** Pieces of which there are as many on any ground, such as those at its far side. */
+export const NO_MORE: Growth = () => 1;
 
 /** A terrain made in another size: as full of props as in its own, but with no second one of what it has only one of, such as an altar. */
 export function grownTerrain(terrain: TerrainType, size: FieldRoom, growthOf: (rule: PropRule) => number): TerrainType {

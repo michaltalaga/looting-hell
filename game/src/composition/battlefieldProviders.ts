@@ -11,24 +11,24 @@ import { HexSpace } from "../rules/battle/hexSpace";
 import { FreeSeating } from "../rules/battle/free/freeSeating";
 import { FreeSpace } from "../rules/battle/free/freeSpace";
 import type { Growth } from "../rules/battlefield/grownTerrain";
-import { BY_AREA, BY_RIM, BY_ROW, BY_WIDTH, grownTerrain } from "../rules/battlefield/grownTerrain";
+import { BY_AREA, BY_RIM, BY_ROW, BY_WIDTH, NO_MORE, grownTerrain } from "../rules/battlefield/grownTerrain";
 import type { BoardMakers } from "../rules/battlefield/layoutBoardGenerator";
 import { LayoutBoardGenerator } from "../rules/battlefield/layoutBoardGenerator";
-import { CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../rules/battlefield/layouts";
-import { across, clusters, edges, rows, scatter } from "../rules/battlefield/placements";
+import { APPROACH_LAYOUT, CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../rules/battlefield/layouts";
+import { across, clusters, edges, farSide, rows, scatter } from "../rules/battlefield/placements";
 import { waysAcross } from "../rules/battlefield/waysAcross";
 
 /** The board layouts terrain types may name. */
-const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOUT, cave: CAVE_LAYOUT };
+const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOUT, cave: CAVE_LAYOUT, approach: APPROACH_LAYOUT };
 /** The ways of placing props terrain types may name. */
-const PLACEMENTS = { scatter, rows, edges, clusters, across };
+const PLACEMENTS = { scatter, rows, edges, clusters, across, "far-side": farSide };
 
 /** A layout, and a way of placing, that a terrain type may name. */
 export type LayoutName = keyof typeof LAYOUTS;
 export type PlacementName = keyof typeof PLACEMENTS;
 
 /** How many more pieces each of them puts down on larger ground. */
-const GROWTHS: Readonly<Record<PlacementName, Growth>> = { scatter: BY_AREA, clusters: BY_AREA, rows: BY_ROW, edges: BY_RIM, across: BY_WIDTH };
+const GROWTHS: Readonly<Record<PlacementName, Growth>> = { scatter: BY_AREA, clusters: BY_AREA, rows: BY_ROW, edges: BY_RIM, across: BY_WIDTH, "far-side": NO_MORE };
 
 /** The ground a board is fought on: fighters go anywhere on it, on no cells that anybody sees. */
 export const gridOf = (board: Pick<Board, "width" | "depth" | "obstacles"> & Partial<Pick<Board, "floors" | "stairs">>): GridSpace => new FreeSpace(board);

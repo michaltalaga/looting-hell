@@ -27,6 +27,7 @@ import gun
 import loot
 import markers
 import one_hand
+import paperwork
 import peel
 import pole
 import smithy
@@ -41,7 +42,7 @@ CLIPS = "clips.glb"
 CAMP = REPOSITORY / "game" / "public" / "models" / "camp"
 ARMS_FULL = REPOSITORY / "game" / "public" / "models" / "moves"
 """Where the moves are of whoever carries something in both arms through a battle, for a fighter to be lent once there is such a thing."""
-MOVES = one_hand.MOVES | gun.MOVES | bow.MOVES | crossbow.MOVES | pole.MOVES | greatsword.MOVES
+MOVES = one_hand.MOVES | gun.MOVES | bow.MOVES | crossbow.MOVES | pole.MOVES | greatsword.MOVES | paperwork.MOVES
 CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | markers.MOVES | smithy.MOVES | chores.MOVES
 FOLD_ARMS = "fold-arms"
 RIGHT_FINGERS = tuple(f"_0{joint}_r" for joint in (1, 2, 3))

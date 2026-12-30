@@ -7,7 +7,7 @@ import { optionsOf } from "../../editor/schema.ts";
 import { PLACE_SOUND } from "../sounds/sounds.ts";
 
 /** How a terrain's generator lays out a battlefield. Each is a generator of its own in the game. */
-export const LAYOUTS = optionsOf<LayoutName>({ open: "Open ground", street: "Street with houses", square: "Town square", cave: "Cave" });
+export const LAYOUTS = optionsOf<LayoutName>({ open: "Open ground", street: "Street with houses", square: "Town square", cave: "Cave", approach: "Road up to a gate" });
 
 /** What the ground mostly is: pixel looks draw it so, with patches of others in it. */
 export const SOILS = optionsOf<Soil>({
@@ -32,6 +32,7 @@ export const PLACES = optionsOf<PlacementName>({
   rows: "In rows",
   clusters: "In small groups",
   across: "In a line across the middle, with ways through",
+  "far-side": "At the far side, facing whoever comes in",
 });
 
 const MAX_BOARD_METRES = 200;

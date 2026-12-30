@@ -8,6 +8,10 @@ import roadside from "./content/roadside.json";
 export const GATHERINGS = { street, tavern } as const;
 /** What stands along the road up to Hell's gate, whoever's camp it is. */
 export const ROADSIDE = roadside;
+/** Where each permit's notice hangs, at the gate of Hell, by the permit. */
+export const NOTICES: Readonly<Record<string, { readonly model: string; readonly x: number; readonly z: number; readonly turn: number; readonly scale: number }>> = {
+  looting: { model: "camp/permit-notice", x: -4.6, z: 53, turn: 12, scale: 1.3 },
+};
 /** How many of each building's levels have a model, and what goes on there. */
 export const CAMP_BUILDINGS = campBuildings;
 /** Who looks after the cemetery, which every camp has. */

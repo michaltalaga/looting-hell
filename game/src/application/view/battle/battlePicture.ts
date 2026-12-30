@@ -5,8 +5,8 @@ import type { BoardPicture } from "./boardPicture";
 import type { BoardIntent } from "./tacticalIntent";
 import type { BattlePhase } from "./tacticalViewModel";
 
-/** What a fighter is doing this moment. Whatever draws it picks its move from it. */
-export type Activity = "idle" | "walking" | "running" | "striking" | "down";
+/** What a fighter is doing this moment. Whatever draws it picks its move from it. One who is reading has a paper in hand, and one who reads along looks at it over their shoulder. */
+export type Activity = "idle" | "reading" | "readingAlong" | "walking" | "running" | "striking" | "down";
 
 /** A blow a fighter strikes. Its moments are on the battle's clock, in seconds: whatever draws it fits its moves to them. */
 export interface BlowShown {

@@ -11,6 +11,7 @@ export type GameSound =
   | "click"
   | "refusal"
   | "parchment"
+  | "stamp"
   | "quill"
   | "brush"
   | "wax-breaks"

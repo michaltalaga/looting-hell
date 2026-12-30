@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 from glb import Glb, GlbWriter
-from moves import TRAVELLING, on_the_spot, write_clip, write_moves
+from moves import HELD, TRAVELLING, on_the_spot, write_clip, write_moves
 from skeleton import Skeleton
 from whole import in_own_hands
 
@@ -65,6 +65,10 @@ class Stance:
     bones: Callable[[Skeleton], Skeleton] = lambda skeleton: skeleton
     """Adds bones the rig lacks, such as a tail's."""
     finish: Finish = lambda name, keys, skeleton: keys
+    drawn_on: "Stance | None" = None
+    """The same stance at the size its shapes for ordinary 3D are made for, if they are made for another: the model is enlarged with its bones."""
+    carried: tuple[str, ...] = ()
+    """Its own bones that go from place to place, as a thing that is put into its hand does."""
 
     def skeleton(self) -> Skeleton:
         bones = Skeleton.of(Glb(self.rig.body))
@@ -85,18 +89,19 @@ class Stance:
         return made
 
     def write_clips(self, moves: Mapping[str, Move], skeleton: Skeleton, writer: GlbWriter, keys_a_second: int) -> list[dict]:
-        return [write_clip(writer, name, keys, skeleton.nodes, seconds, keys_a_second, (self.rig.hips,)) for name, (keys, seconds) in self.clips(moves, skeleton).items()]
+        return [write_clip(writer, name, keys, skeleton.nodes, seconds, keys_a_second, (self.rig.hips, *self.carried)) for name, (keys, seconds) in self.clips(moves, skeleton).items()]
 
     def write_more(self, skeleton: Skeleton, model: Path, keys_a_second: int) -> None:
         """Writes the file that a model on `naming_moves` bones names."""
         write_moves(model.parent / MOVES / model.name, skeleton.nodes, skeleton.root, lambda writer: self.write_clips(self.more, skeleton, writer, keys_a_second))
 
     def on_own_legs(self, keys: Keys, skeleton: Skeleton) -> Keys:
-        """The hips' travels, made as much larger as the creature is and from where its own hips are."""
-        path = (self.rig.hips, "translation")
-        rest = {name: np.array(next(node for node in nodes if node["name"] == self.rig.hips)["translation"]) for name, nodes in (("rig", Skeleton.of(Glb(self.rig.body)).nodes), ("own", skeleton.nodes))}
-        times, values = keys[path]
-        return keys | {path: (times, rest["own"] + self.size * (values - rest["rig"]))}
+        """The hips' travels, and those of what slides through a hand, made as much larger as the creature is and from where its own hips and hands are."""
+        rig, own = ({node["name"]: np.array(node.get("translation", (0, 0, 0))) for node in nodes} for nodes in (Skeleton.of(Glb(self.rig.body)).nodes, skeleton.nodes))
+        hips = (self.rig.hips, "translation")
+        times, values = keys[hips]
+        slides = {(bone, path): (at, own[bone] + self.size * (places - own[bone])) for (bone, path), (at, places) in keys.items() if path == "translation" and bone.startswith(HELD) and bone in own}
+        return keys | slides | {hips: (times, own[hips[0]] + self.size * (values - rig[hips[0]]))}
 
 
 def on_both_sides(joints: Mapping[str, tuple[float, float, float]]) -> dict[str, tuple[float, float, float]]:

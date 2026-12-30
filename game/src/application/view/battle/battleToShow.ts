@@ -42,6 +42,8 @@ export interface BattleCast {
 /** Something that happens in a battle and is shown as it does. */
 export type BattleMoment =
   | { readonly type: "fightBegan" }
+  /** Somebody who keeps watch has noticed the band and comes up, as if to fight; then has its permit in hand and reads it; and lets the band pass, as it is in order. */
+  | { readonly type: "permitAsked" | "permitHanded" | "permitAccepted" }
   /** Nobody who knows of the player's fighters is left standing, and they walk about freely again; `isFieldClear`: nobody of the enemy is left at all. */
   | { readonly type: "fightEnded"; readonly isFieldClear: boolean }
   /** A blow has reached whoever it was struck at: with this many wounds, none where it missed. */

@@ -3,6 +3,7 @@ import type { FigureModel } from "./figureModel";
 import type { Intent } from "./intent";
 import type { MapScreenModel } from "./mapScreenModel";
 import type { MissionCardModel, MissionNameModel, MissionOfferModel } from "./missionCardModel";
+import type { NoticeModel } from "./noticeModel";
 import type { RelicModel } from "./relicModel";
 import type { StatisticsModel } from "./statisticsViewModel";
 
@@ -191,6 +192,8 @@ export interface CampScreenModel {
   readonly promptsVillagers: boolean;
   /** The drolleries to be seen now, by id. */
   readonly drolleries: readonly string[];
+  /** What hangs at the gate of Hell for all to read. */
+  readonly notices: readonly NoticeModel[];
 }
 
 /** The board of missions, read in the camp: every mission on offer, and the way back. */

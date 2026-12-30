@@ -42,6 +42,7 @@ import { Cemetery } from "./cemetery";
 import { Furnishings } from "./furnishings";
 import { HelpersThere } from "./helpersThere";
 import { MissionSheets } from "./missionSheets";
+import { Notices } from "./notices";
 import { Outlines } from "./outlines";
 import type { PersonsPlace } from "./people";
 import { People } from "./people";
@@ -99,6 +100,7 @@ export class CampStage implements Curtained {
   /** Who and what has components here, for the systems that look for them. */
   readonly bearers = new CampBearers();
   private readonly furnishings: Furnishings;
+  private readonly notices: Notices;
   private readonly buildings: Buildings;
   readonly relics: Relics;
   private readonly shovels: Shovels;
@@ -154,13 +156,14 @@ export class CampStage implements Curtained {
     this.people = new People(plan, this.figures, this.goings, homecoming, burials);
     this.dug = new OpenGraves(models, look.cemetery, { strike: (strike) => this.strike(strike), stir: () => engine.stir(), filled: rested });
     this.furnishings = new Furnishings(models, plan, look);
+    this.notices = new Notices(models, plan, look);
     this.buildings = new Buildings(models, plan, look, this.sites);
     this.relics = new Relics(models, plan, look, this.buildings);
     this.shovels = new Shovels({ models, plan, look, buildings: this.buildings, relics: this.relics });
     this.cemetery = new Cemetery(models, plan, look, this.dug, burials);
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
     this.sheets = board ? new MissionSheets(engine.things, board, groundUnderfoot(plan, board), restood) : null;
-    this.outlines = new Outlines({ things: engine.things, camera: this.camera, models, sites: this.sites, band: this.band, furnishings: this.furnishings, cemetery: this.cemetery });
+    this.outlines = new Outlines({ things: engine.things, camera: this.camera, models, sites: this.sites, band: this.band, furnishings: this.furnishings, notices: this.notices, cemetery: this.cemetery });
     this.furnishings.putDown(look);
     this.cemetery.putMarkersReady(look.cemeteryLife);
   }
@@ -199,6 +202,7 @@ export class CampStage implements Curtained {
     const { look, whereabouts, goings, returns } = this;
     this.furnishings.settle(model.drolleries);
     this.relics.settle(model.buildings);
+    this.notices.settle(model.notices.map(({ id }) => id));
     const lively = this.buildings.lively(model.buildings);
     const band = whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, whereabouts.band);
     const there = { buildings: lively, cemetery: layCemetery(model.dead.length), drolleries: model.drolleries };
@@ -280,7 +284,7 @@ export class CampStage implements Curtained {
     if (this.stale) {
       this.relics.put();
       this.shovels.put();
-      this.tall = [...this.furnishings.tall, ...this.buildings.tall];
+      this.tall = [...this.furnishings.tall, ...this.notices.tall, ...this.buildings.tall];
       this.camera.stand();
     }
     this.stale = false;
@@ -361,7 +365,7 @@ export class CampStage implements Curtained {
       look,
       band,
       figures,
-      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names]),
+      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.notices.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names]),
       fences: () => [...stream, ...this.cemetery.inTheWay],
       onLoft: (ladder) => this.buildings.onLoft(ladder),
     });

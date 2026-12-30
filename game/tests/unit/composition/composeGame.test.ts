@@ -116,7 +116,7 @@ describe("composition root", () => {
     const milestoneIds = tester.view.last.debug?.milestones?.groups.map(({ choices }) => choices[0]?.id ?? "") ?? [];
     expect(milestoneIds.length).toBeGreaterThan(1);
     tester.view.perform({ type: "setMilestones", milestoneIds });
-    expect(tester.store.load()?.warband).toMatchObject({ stash: [{ amount: 1 }], missionsDone: [expect.any(String)] });
+    expect(tester.store.load()?.warband).toMatchObject({ stash: expect.arrayContaining([{ lootId: expect.any(String), amount: 1 }]), missionsDone: [expect.any(String)] });
     expect(tester.view.last.debug?.milestones?.groups.flatMap(({ choices }) => choices.filter(({ isOn }) => isOn).map(({ id }) => id))).toEqual(milestoneIds);
   });
 

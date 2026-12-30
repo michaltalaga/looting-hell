@@ -3111,6 +3111,14 @@
       "height": 2.3
     }
   },
+  "notarys-hand": {
+    "shape": "grim_notarys_hand",
+    "size": {
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.44
+    }
+  },
   "notice-board": {
     "shape": "notice_board",
     "size": {
@@ -3173,6 +3181,22 @@
       "width": 4.0,
       "depth": 0.65,
       "height": 2.45
+    }
+  },
+  "permit-form": {
+    "shape": "grim_permit_form",
+    "size": {
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.33
+    }
+  },
+  "permit-seal": {
+    "shape": "grim_permit_seal",
+    "size": {
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.59
     }
   },
   "pew": {

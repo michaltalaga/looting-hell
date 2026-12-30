@@ -17,9 +17,10 @@ export class Attention {
     this.told = told;
   }
 
-  /** The fighters to look at now: the one acting, or ordered next, or picked alone, or an enemy who has just come in sight and whoever saw them, or the two through whom a fight has just begun. */
+  /** The fighters to look at now: the one acting, or ordered next, or picked alone, or whoever reads the permit and the one they have it from, or an enemy who has just come in sight and whoever saw them, or the two through whom a fight has just begun. */
   get selection(): ReadonlySet<BattleFighterId> {
-    const { phase, activation } = this.session.state;
+    const { phase, activation, permit } = this.session.state;
+    if (permit?.shown) return new Set([permit.shown.by, permit.shown.to]);
     const { chosen: { picked, acting }, told: { justMet, justSighted } } = this;
     if (phase === "walking") return justSighted ? new Set([justSighted.by, ...justSighted.whom]) : picked.size === 1 ? picked : new Set();
     const looked = acting?.id ?? activation?.fighterId;

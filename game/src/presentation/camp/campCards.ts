@@ -8,6 +8,7 @@ import type { CampSetting, CampTarget } from "./campScene";
 import { fighterCard } from "./fighterCard";
 import type { Hiring } from "./hiring";
 import type { CardMaker } from "./pictures/cardsAhead";
+import { noticeSheet } from "./noticeSheet";
 import { relicSheet } from "./relicSheet";
 import type { Sheets } from "./relicSheet";
 import type { StatusFold } from "./statusFold";
@@ -15,7 +16,7 @@ import type { FighterTypeEditor } from "./typeEditor";
 
 /** What the cards are made with, and remember from one time to the next. */
 export interface CardParts {
-  /** What a relic's story is written on. */
+  /** What a relic's story, or a notice, is written on. */
   readonly sheets: Sheets;
   readonly hiring: Hiring;
   /** What an admin finds on a fighter's card besides. */
@@ -37,6 +38,10 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
     case "fighter": {
       const row = [...model.roster, ...model.dead].find((fighter) => fighter.fighterId === target.id);
       return row ? bandCard(row, emit, setting, statuses, editor && (() => editor.open(model.warbandType, row))) : null;
+    }
+    case "notice": {
+      const notice = model.notices.find(({ id }) => id === target.id);
+      return notice ? noticeSheet(notice, sheets) : null;
     }
     case "hire":
       return hiring.card(model, setting, emit);

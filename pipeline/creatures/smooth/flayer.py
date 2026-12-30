@@ -1,5 +1,6 @@
 """A demon of the flaying pits: skin charred black over raw red flesh, embers in its cracks, a goat's legs, great horns, one
 of them broken, and a loincloth of what it has skinned."""
+from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
@@ -14,7 +15,7 @@ from forms import Clay, Form, ball, both, facing, hoop, limb, placed, shaped, tr
 from horns import horns_clay, horns_mesh
 from irons import chain
 from noise import blotches, cloudy, strands
-from paint import Coat, Spots, mix, rgb, rise
+from paint import Coat, Paint, Spots, mix, rgb, rise
 from rags import Slit, dyed, lit, rags
 from skeleton import Skeleton
 
@@ -265,7 +266,16 @@ def tail(build: Build) -> list[Form]:
     return [limb([line[0] + (0, -0.050, 0.040), *line], [(0.058, 0.060), (0.050, 0.050), (0.038, 0.036), (0.030, 0.029), (0.025, 0.024), (0.020, 0.020), (0.016, 0.016), (0.012, 0.012)], ("pelvis", *names), "charred", rounds=5), *barb]
 
 
-def figure(skeleton: Skeleton) -> Figure:
+SKINNED_CLOTH = grim.bloodied(dyed(grim.cloth(0.8, seed=9, weave=0.0), SKINNED), (0, -0.20, 0.95), (0.14, 0.12, 0.22))
+"""Rags of skin, bloody."""
+
+
+def buckled(build: Build, at: np.ndarray) -> Piece:
+    """What its belt is closed with: a man's skull."""
+    return Piece(Clay(human_skull(build, at + (0, 0, -0.040), 0.60)), MESH, 0.0024, 460)
+
+
+def figure(skeleton: Skeleton, hide: Paint = charred, worn: Paint = SKINNED_CLOTH, on_belt: Callable[[Build, np.ndarray], Piece] = buckled) -> Figure:
     build = Build("man", for_blender(skeleton), shape())
     skin = Clay([*trunk(build), *(form.but(paint="charred") for form in [*neck(build), *both(*arm(build), *hand(build))])])
     head = build.head
@@ -284,7 +294,7 @@ def figure(skeleton: Skeleton) -> Figure:
         return on_skin(hips, np.array((0, build.ring(high)[1], high)), way) + off * way
 
     belt = limb([on_hips(turn, bell.top - 0.020 + 0.016 * np.cos(turn), 0.006) for turn in np.linspace(0, 2 * np.pi, 17)], [(0.0290, 0.0135)] * 17, ("pelvis",), "strap", wide=(0, 0, 1))
-    buckle = human_skull(build, on_hips(0.0, bell.top - 0.040, 0.046), 0.60)
+    buckle = on_belt(build, on_hips(0.0, bell.top - 0.040, 0.046) + (0, 0, 0.040))
     throat = build.at("neck_01") + 0.42 * (build.at("head") - build.at("neck_01"))
     ring = hoop(throat, unit(build.at("head") - build.at("neck_01")), (0.094, 0.099), 0.0120, 0.0420, "neck_01", "iron")
     breast = on_skin(skin, np.array((0.02, 0, 1.36 * SIZE)), np.array((0, -1.0, 0)))
@@ -301,14 +311,14 @@ def figure(skeleton: Skeleton) -> Figure:
         Piece(Clay(tail(build)), MESH, 0.0050, 300),
         Piece(Clay([rags(bell, sides)]), MESH, 0.0066, 340),
         Piece(Clay([belt]), MESH, 0.0046, 170),
-        Piece(Clay(buckle), MESH, 0.0024, 460),
+        buckle,
         Piece(Clay([ring]), MESH, 0.0040, 90),
         chain([throat + (0.010, -0.112, -0.010), breast + (0, -0.018, 0.02), low + (0, -0.016, 0)], 0.052, MESH, ("spine_03",)),
     ]
     paints = {
-        **grim.PAINTS, "charred": lit(charred, head.there(SOCKET), 0.018, 0.045, EMBER, 0.35), "socket": lit(grim.hollow, head.there(SOCKET), 0.012, 0.034, EMBER, 0.6), "sinew": lambda spots: Coat(mix(rgb("#1e0705"), rgb("#5a1410"), strands(spots.at, spots.grain, 0.0060, 0.050, 4)), 0.40), "gullet": lambda spots: Coat(np.broadcast_to(rgb("#2a0a08"), spots.at.shape), 0.4),
+        **grim.PAINTS, "charred": lit(hide, head.there(SOCKET), 0.018, 0.045, EMBER, 0.35), "socket": lit(grim.hollow, head.there(SOCKET), 0.012, 0.034, EMBER, 0.6), "sinew": lambda spots: Coat(mix(rgb("#1e0705"), rgb("#5a1410"), strands(spots.at, spots.grain, 0.0060, 0.050, 4)), 0.40), "gullet": lambda spots: Coat(np.broadcast_to(rgb("#2a0a08"), spots.at.shape), 0.4),
         "pelt": pelt, "hoof": hoof, "tooth": tooth, "ember": ember, HORN: horned, "spine horn": spine_horn, "iron": dyed(grim.iron, (0.62, 0.55, 0.54)),
-        "cloth": grim.bloodied(dyed(grim.cloth(0.8, seed=9, weave=0.0), SKINNED), (0, -0.20, 0.95), (0.14, 0.12, 0.22)),
+        "cloth": worn,
     }
     face = head.there((0, -0.080, -0.020))
     return Figure(pieces, paints, side=1280, attention=lambda points: 1 + 0.9 * rise(np.linalg.norm((points - face) / (0.14, 0.14, 0.15), axis=-1), 1.3, 0.8), size=SIZE)

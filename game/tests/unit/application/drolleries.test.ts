@@ -7,13 +7,12 @@ import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { Drollery } from "../../../src/domain/model/drollery";
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { attempt, context, DEFAULT_SEED, mustered, newCampaign, report, run } from "../support/fixtures";
+import { attempt, context, DEFAULT_SEED, mustered, newCampaign, report, run, withDrolleries } from "../support/fixtures";
 
 const drollery = (id: string, more: Partial<Drollery> = {}): Drollery => ({ id, name: `The ${id}`, tells: `See the ${id}.`, chance: 1, ...more });
 const DROLLERIES = [drollery("ghost"), drollery("digger", { needs: "grave" }), drollery("mourner", { suits: "grave" })];
 const WHIMS: RandomSource = { next: () => 0 };
-const contextWith = (whims: RandomSource | null = WHIMS) => context({ ...LOOTING_HELL, drolleries: DROLLERIES }, new SeededRandom(DEFAULT_SEED), whims);
+const contextWith = (whims: RandomSource | null = WHIMS) => context(withDrolleries(DROLLERIES), new SeededRandom(DEFAULT_SEED), whims);
 
 const ctx = contextWith();
 const camp = newCampaign(ctx);

@@ -10,6 +10,8 @@ export type TacticalRefusal =
   | { readonly code: "enemyStanding" }
   | { readonly code: "stillMoving" }
   | { readonly code: "nobodySent" }
+  /** Somebody has the side's permit in their hands, or has asked for it. */
+  | { readonly code: "permitShown" }
   | { readonly code: "unknownDoor"; readonly doorId: string }
   | { readonly code: "notAtDoor" }
   | { readonly code: "doorwayTaken" }

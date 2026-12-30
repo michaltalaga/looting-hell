@@ -90,7 +90,7 @@ export class BattlePresenter implements BattleToShow {
     });
   }
 
-  private readonly asShown = (fighter: BattleFighter): FighterShown => this.fighters.of(fighter, this.battle.state.battle);
+  private readonly asShown = (fighter: BattleFighter): FighterShown => this.fighters.of(fighter, this.battle.state.battle, this.battle.state.permit?.shown);
 }
 
 function aimShown({ fighterId, odds: { weapon, hitChance, damage: { least, most } }, points, heardFrom }: Aim): AimShown {

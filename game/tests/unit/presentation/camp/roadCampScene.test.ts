@@ -260,6 +260,22 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(picks).toEqual([{ kind: "hell" }]);
   });
 
+  it("has a notice hang at the gate only while there is one, which lights up under the pointer and is picked by a click", async () => {
+    scene.show(CAMP);
+    await draw();
+    expect(reads).not.toContain("/props/notice.glb");
+    scene.show({ ...CAMP, notices: [{ id: "tolls", heading: "Tolls" }] });
+    await draw(2);
+    expect(reads).toContain("/props/notice.glb");
+    at('[data-covers="notice tolls"]').dispatchEvent(new Event("pointerenter"));
+    expect(lit()).toEqual(["notice tolls"]);
+    at('[data-covers="notice tolls"]').click();
+    expect(picks).toEqual([{ kind: "notice", id: "tolls" }]);
+    scene.show(CAMP);
+    await draw(2);
+    expect(page().querySelector('[data-covers="notice tolls"]')).toBeNull();
+  });
+
   it("lights up everything that can be picked for as long as left Alt is held, with no ring, and then what the pointer is on alone", async () => {
     scene.show({ ...CAMP, dead: [fighter("x")] });
     await draw();

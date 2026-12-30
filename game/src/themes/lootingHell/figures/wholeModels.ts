@@ -6,7 +6,10 @@ const FOLDER = "models/trial";
 const SWORD = "models/parts/sword.glb";
 const KNIFE = "models/parts/knife.glb";
 
-/** A weapon in a hand, by the bone it hangs from. */
+/** The bone that what a doorkeeper reads hangs from: in the left fist while they read, and out of sight inside their chest at any other time. */
+const PAPER = "paper";
+
+/** What somebody holds, by the bone it hangs from. */
 interface Held {
   readonly model: string;
   readonly bone: string;
@@ -28,9 +31,11 @@ export type WholeModels = Readonly<Record<string, WholeModel>>;
 /** Hell's creatures (`pipeline/creatures/`), each sculpted once for ordinary 3D and once more for pixel art, as what they hold is. */
 const creaturesMadeFor = (look: "smooth" | "pixel"): WholeModels => {
   const folder = `creatures/${look}`;
-  const creature = (id: string, weapon?: string) => model(`${folder}/${id}`, [WHOLE_FIGURE], weapon ? [heldIn(SOCKETS.rightHand, `${FOLDER}/${folder}/held/${weapon}.glb`, 0)] : []);
+  const creature = (id: string, ...held: readonly Held[]) => model(`${folder}/${id}`, [WHOLE_FIGURE], held);
+  const holding = (thing: string, roll = 0, bone: string = SOCKETS.rightHand) => heldIn(bone, `${FOLDER}/${folder}/held/${thing}.glb`, roll);
   return {
-    flayer: creature("flayer", "flaying-blade"),
+    flayer: creature("flayer", holding("flaying-blade")),
+    doorkeeper: creature("doorkeeper", holding("great-halberd", -90), holding("permit", 0, PAPER)),
     hellhound: biting(creature("hellhound"), "jaws"),
   };
 };

@@ -102,7 +102,7 @@ describe("simulated battle", () => {
       takenOutChance: 0,
     }).fight(roster);
     expect(report.winnerWarbandId).toBe("rival");
-    expect(report.loot[0]?.items.map((i) => i.lootId)).toEqual(["mammons-gold", ctx.theme.loot.at(-1)?.id]);
+    expect(report.loot[0]?.items.map((i) => i.lootId)).toEqual(["mammons-gold", ctx.theme.loot.filter(({ kept }) => !kept).at(-1)?.id]);
     expect(report.abilitiesUsed).toHaveLength(roster.abilities.length);
     expect(report.actions.some((a) => a.kind === "takedown")).toBe(true);
   });
@@ -119,6 +119,21 @@ describe("simulated battle", () => {
     expect(won.items).toEqual(won.standing.slice(0, 3).map((by) => ({ lootId: "silver-chalice", amount: 1, by })));
     expect((await brought(0, { drawChance: 0, takenOutChance: 1 })).items).toEqual([]);
     expect((await brought(0.99, { drawChance: 0, takenOutChance: 0 })).items).toEqual([]);
+  });
+
+  it("is won with nobody hurt and nobody struck down where all who stand there let the warband pass, and rolled as ever where only some do", async () => {
+    const toll = encounterOf(ctx, ctx.missions.mission("toll-gate")!);
+    const guards = toll.opposition.fighters.map(({ id }) => id);
+    const fought = (letBy: readonly string[], dice: number) => new SimulatedBattle(ctx.theme, new ScriptedRandom([dice]), { ...STANDARD_SIMULATION, takenOutChance: 1, drawChance: 0 }).fight(roster, { ...toll, letBy });
+    for (const dice of [0, 0.5, 0.99]) {
+      const report = await fought(guards, dice);
+      expect(report.winnerWarbandId).toBe(roster.warbandId);
+      expect(report.fighters.some(({ takenOut }) => takenOut !== null)).toBe(false);
+      expect(report.actions.some(({ kind }) => kind === "takedown")).toBe(false);
+    }
+    const report = await fought(guards.slice(1), 0.99);
+    expect(report.winnerWarbandId).toBe("rival");
+    expect(report.fighters.every(({ takenOut }) => takenOut !== null)).toBe(true);
   });
 
   it("works for a theme without items and never rates a rival below zero", async () => {

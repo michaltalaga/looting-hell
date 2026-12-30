@@ -54,7 +54,7 @@ const lookNamed = (id: string, sights?: SightKeeper): BoardLook => ({
 /** A weapon that no look has an icon for. */
 const NO_ICON = "ladle";
 /** Rolls that draw a battle whose first fight nobody else hears to its end. */
-const OTHERS_STAY_AWAY = 5;
+const OTHERS_STAY_AWAY = 6;
 const LOOKS = [lookNamed("plain"), lookNamed("other"), lookNamed("bare")];
 const WIDTH = 800;
 const HEIGHT = 600;

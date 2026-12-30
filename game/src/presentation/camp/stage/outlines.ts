@@ -8,6 +8,7 @@ import type { RoadCamera } from "../view/roadCamera";
 import type { CampModels } from "./campModels";
 import type { Cemetery } from "./cemetery";
 import type { Furnishings } from "./furnishings";
+import type { Notices } from "./notices";
 
 /** What of the camp can be seen, and by whom. */
 interface Seen {
@@ -17,6 +18,7 @@ interface Seen {
   readonly sites: BuildingSites;
   readonly band: CampBand;
   readonly furnishings: Furnishings;
+  readonly notices: Notices;
   readonly cemetery: Cemetery;
 }
 
@@ -30,12 +32,14 @@ export class Outlines {
 
   /** The points of a thing furthest out on every side: what it covers, from wherever it is seen. None until it is drawn, and for what is a mark on the picture alone. */
   of(target: CampTarget): readonly Vector3[] {
-    const { sites, models, furnishings, band } = this.seen;
+    const { sites, models, furnishings, notices, band } = this.seen;
     switch (target.kind) {
       case "building":
         return sites.outlineOf(target.id);
       case "missions":
         return furnishings.board === null ? [] : models.outlineOf(furnishings.board);
+      case "notice":
+        return notices.outlineOf(target.id);
       case "hell":
         return furnishings.face;
       case "fighter":

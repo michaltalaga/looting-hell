@@ -65,13 +65,14 @@ describe("a battlefield made in a size", () => {
 
   it("gets more props the way each kind of them is placed: over the ground, round it, or along one side", () => {
     // Over three times as wide as its own 20 m, and a little less deep.
-    const [scattered, clustered, round, inRows, inLine] = mostIn(WIDE, ["scatter", 10], ["clusters", 10], ["edges", 10], ["rows", 10], ["across", 10]) as [number, number, number, number, number];
+    const [scattered, clustered, round, inRows, inLine, atTheFarSide] = mostIn(WIDE, ["scatter", 10], ["clusters", 10], ["edges", 10], ["rows", 10], ["across", 10], ["far-side", 10]) as [number, number, number, number, number, number];
     expect(scattered).toBe(clustered);
     expect(scattered).toBeGreaterThan(10);
     expect(round).toBeGreaterThan(10);
     expect(round).toBeLessThan(scattered);
     expect(inRows).toBe(inLine);
     expect(inLine).toBeGreaterThan(scattered);
+    expect(atTheFarSide).toBe(10);
   });
 
   it("never gets a second one of what its kind has only one of", () => {

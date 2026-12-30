@@ -12,5 +12,10 @@ export interface Occasion {
 /** Somebody of the band lies in the cemetery. */
 const GRAVE: Occasion = { id: "grave", name: "a grave", isNow: ({ warband }) => (warband.dead ?? []).length > 0 };
 
+/** How many battles it takes to know one's way about. */
+const A_FEW_BATTLES = 3;
+/** The band knows how things go by now, so that something new may come up. */
+const SEASONED: Occasion = { id: "seasoned", name: `${A_FEW_BATTLES} battles behind the band`, isNow: ({ warband }) => warband.battlesPlayed >= A_FEW_BATTLES };
+
 /** Every occasion there is today. */
-export const OCCASIONS: readonly Occasion[] = [GRAVE];
+export const OCCASIONS: readonly Occasion[] = [GRAVE, SEASONED];

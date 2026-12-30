@@ -7,11 +7,13 @@ import type { FoeType } from "../domain/model/foe";
 import type { Household } from "../domain/model/battlefield";
 import { lootWorth } from "../domain/model/loot";
 import type { MissionDefinition, RewardLine } from "../domain/model/mission";
-import type { RecruitType, Wage } from "../domain/model/warband";
+import { hasPermit } from "../domain/model/permit";
+import type { RecruitType, Wage, Warband } from "../domain/model/warband";
 import type { EffectHooks, MusterDraft } from "../domain/rules/effects";
 import { rosterFromDraft } from "../domain/rules/roster";
 import type { UpkeepBill, UpkeepContext, WageDue } from "../domain/rules/ruleset";
 import type { CampaignContext } from "./campaignContext";
+import { isDrolleryNow } from "./drolleries/drolleries";
 import { homeRulesOf, payTermsOf, wagesOf, warbandTypeOf } from "./campaignContext";
 
 /** Every active home effect of the campaign's warband folded into one set of hooks. */
@@ -67,9 +69,9 @@ function wageDueTo(context: CampaignContext, { warband, phase, lastAftermath }: 
   return (fighter) => context.ruleset.pay.wageForMission(fighter, lastAftermath, terms);
 }
 
-/** The special missions on offer to the campaign's warband. */
+/** The special missions on offer to the campaign's warband: one that is a part of a drollery only while there is any of that. */
 export function missionsOffered(context: CampaignContext, state: CampaignState): readonly MissionDefinition[] {
-  return context.missions.missionsFor(state.warband);
+  return context.missions.missionsFor(state.warband).filter(({ drollery }) => drollery === undefined || isDrolleryNow(drollery, state, context));
 }
 
 /** The raids it may go on now: one for each district of hell that it gets to. */
@@ -136,8 +138,11 @@ export function foeOf(context: CampaignContext, foeId: string): FoeType {
   return foe;
 }
 
-/** The fight a mission leads to, as the battle receives it: its guards, rated by the same rule as the warband, on its own kinds of battlefield. */
-export function encounterOf(context: CampaignContext, mission: MissionDefinition): BattleEncounter {
+/** A band that keeps nothing, and so has no permit either. */
+const EMPTY_HANDED: Pick<Warband, "stash"> = { stash: [] };
+
+/** The fight a mission leads this band to, as the battle receives it: its guards, rated by the same rule as the warband, on its own kinds of battlefield. */
+export function encounterOf(context: CampaignContext, mission: MissionDefinition, band = EMPTY_HANDED): BattleEncounter {
   const guards: Fighter[] = mission.guards.groups.flatMap((group, groupIndex) => {
     const { id: recruitId, name, stats, equipment } = foeOf(context, group.foe);
     return Array.from({ length: group.count }, (_, index) => ({
@@ -154,7 +159,13 @@ export function encounterOf(context: CampaignContext, mission: MissionDefinition
     }));
   });
   const fighters: RosterFighter[] = guards.map(({ id, name, recruitId, stats, equipment }) => ({ id, name, recruitId, stats, equipment }));
-  return { name: mission.name, opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [], ...(mission.size ? { size: mission.size } : {}), ...(mission.hoard ? { hoard: mission.hoard } : {}), ...objectiveIn(mission) };
+  return { name: mission.name, opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [], ...(mission.size ? { size: mission.size } : {}), ...(mission.hoard ? { hoard: mission.hoard } : {}), ...(mission.guards.before ? { kept: mission.guards.before } : {}), ...objectiveIn(mission), ...lettingPass(mission, band, context) };
+}
+
+/** Which of a mission's guards let a band pass, as it has the permit that they ask for. */
+function lettingPass({ guards }: MissionDefinition, band: Pick<Warband, "stash">, { theme }: CampaignContext): Pick<BattleEncounter, "letBy"> {
+  const letBy = guards.groups.flatMap(({ asksFor, count }, group) => (asksFor !== undefined && hasPermit(asksFor, theme.loot, band) ? Array.from({ length: count }, (_, index) => guardId(group, index)) : []));
+  return letBy.length > 0 ? { letBy } : {};
 }
 
 /** What a mission is about, with whom to kill picked out among its guards. */

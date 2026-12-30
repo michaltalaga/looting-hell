@@ -41,6 +41,13 @@ describe("a battle played out with nobody looking on", () => {
     expect(session.state.battle.winner).not.toBeNull();
   });
 
+  it("comes to no blows where whoever keeps watch lets the band by for its permit, and is won all the same", () => {
+    const session = battle({ phase: "walking", round: 0, unaware: ["x"], permit: { asking: ["x"], letBy: [], shown: null } });
+    playOut(session, { sideId: "south", commander: new BandCommander() }, { sideId: "north", commander: new TacticalAi() });
+    expect(session.state).toMatchObject({ phase: "over", retreated: null, round: 0, battle: { winner: "south" }, permit: { letBy: ["x"] } });
+    expect(session.state.battle.fighters.every(({ wounds, woundsLeft }) => woundsLeft === wounds)).toBe(true);
+  });
+
   it("brings home what lay about, once the field is the band's", () => {
     const session = battle({ phase: "walking", round: 0, unaware: ["x"] });
     const { state } = session;

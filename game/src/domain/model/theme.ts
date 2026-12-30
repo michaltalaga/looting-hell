@@ -10,6 +10,7 @@ import type { HomeDefinition } from "./home";
 import type { PartDefinition } from "./look";
 import type { LootDefinition } from "./loot";
 import type { MissionDefinition } from "./mission";
+import type { PermitDefinition } from "./permit";
 import type { Wage, WarbandType } from "./warband";
 
 /** A theme's words for things. Shared code never hard-codes these. */
@@ -59,6 +60,8 @@ export interface Theme {
   readonly equipment: readonly EquipmentDefinition[];
   readonly abilities: readonly AbilityDefinition[];
   readonly loot: readonly LootDefinition[];
+  /** What a band may be asked for a permit for. */
+  readonly permits?: readonly PermitDefinition[];
   /** The prop that whoever has carried off something small has it in, seen on their back; none: it is seen nowhere. */
   readonly pack?: string;
   /** Names for opponents in battles fought without a real opponent. */

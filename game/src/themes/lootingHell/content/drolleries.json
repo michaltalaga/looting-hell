@@ -12,5 +12,13 @@
     "tells": "Somebody lives in the hanging cage by the gate of Hell and won't come out. Click on them to hear why.",
     "chance": 0.15,
     "lasts": "for-good"
+  },
+  {
+    "id": "permit",
+    "name": "Looting needs a permit",
+    "tells": "A notice hangs at the gate of Hell, and the missions board asks for the form, the seal and the signature, one after another. With all three, the two guards before the last door read the permit and let the band pass.",
+    "chance": 0.15,
+    "lasts": "for-good",
+    "suits": "seasoned"
   }
 ]

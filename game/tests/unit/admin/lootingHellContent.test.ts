@@ -185,7 +185,10 @@ describe("Looting Hell's content in the editor", () => {
   it("shows foes, whose figures are put together ready, with the very weapons they fight with in their hands", async () => {
     const workspace = await workspaceOnRealFiles();
     const heldFor = new Map(workspace.records("equipment").map((item) => [idOf(item), item["held"]]));
-    for (const foe of LOOTING_HELL.foes) {
+    const dressed = LOOTING_HELL.foes.filter(({ figure }) => workspace.record("figures", figure ?? "") !== undefined);
+    // A creature sculpted whole has no record, and holds what its model says.
+    expect(dressed.length).toBeGreaterThan(0);
+    for (const foe of dressed) {
       const hands = Object.values(objectAt(workspace.record("figures", foe.figure ?? "") ?? {}, "hands")).filter((held) => held !== null);
       expect(new Set(hands), foe.name).toEqual(new Set(foe.equipment.map((id) => heldFor.get(id)).filter((held) => held !== undefined)));
     }

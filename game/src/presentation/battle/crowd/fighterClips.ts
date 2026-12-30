@@ -16,12 +16,17 @@ export const PLAYED = new Set([...Object.values(CLIPS), ...FALLS, ...STANDING, R
 export const PLAYED_ONCE = new Set<string>([...FALLS, REELING, LOADING, ARMS_FULL.reeling]);
 /** Clips that take a fighter along its way. */
 export const STEPPED = new Set<string>([CLIPS.walking, CLIPS.running, ARMS_FULL.walking, ARMS_FULL.running]);
+/** Clips that somebody stays in for as long as they do that, over and over; the others who stand about breathe, and look round now and then. */
+export const STAYED = new Set<string>([ARMS_FULL.idle, CLIPS.reading, CLIPS.readingAlong]);
 export const RATES = new Map([...STANDING_RATES, ...[...STEPPED].map((clip) => [clip, STEPS_RATE] as const)]);
 
-/** The clip a body plays for what its fighter does, its arms full or not: one that never learned to run walks faster. */
+/** What a body does instead of what it never learned: one that can't run walks faster, and one that can't read stands there. */
+const INSTEAD: ReadonlyMap<string, string> = new Map([[CLIPS.running, CLIPS.walking], [CLIPS.reading, CLIPS.idle], [CLIPS.readingAlong, CLIPS.idle]]);
+
+/** The clip a body plays for what its fighter does, its arms full or not. */
 export function clipFor({ activity }: FighterShown, fall: Fall | undefined, body: Body, armsFull = false): string {
   if (activity === "down") return fall?.clip ?? "";
-  if (armsFull && activity !== "striking") return ARMS_FULL[activity];
+  if (armsFull && activity !== "striking") return activity in ARMS_FULL ? ARMS_FULL[activity as keyof typeof ARMS_FULL] : ARMS_FULL.idle;
   const clip = CLIPS[activity];
-  return clip === CLIPS.running && !body.clips.has(clip) ? CLIPS.walking : clip;
+  return body.clips.has(clip) ? clip : (INSTEAD.get(clip) ?? clip);
 }

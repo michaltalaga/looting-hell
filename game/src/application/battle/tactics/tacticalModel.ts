@@ -1,5 +1,6 @@
-import type { BattleFighter, BattleSide } from "../../../domain/battle/battleState";
+import type { BattleFighter, BattleSide, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding, lastSideStanding } from "../../../domain/battle/battleState";
+import { isLetByAll, letsBy } from "../../../domain/battle/permit";
 import type { Find } from "../../../domain/battle/plunder";
 import { carriedBy, findsHome, inBothHands } from "../../../domain/battle/plunder";
 import { hasPrize } from "../../../domain/battle/prize";
@@ -20,6 +21,8 @@ import { mayFinish, mayRetreat } from "./winning";
 const STATUS: Readonly<Record<FighterStanding, string>> = {
   unaware: "Hasn't noticed you",
   alarmed: "Heard the fight",
+  reading: "Wants to see your permit",
+  lettingBy: "Lets you pass",
   waiting: "Waits",
   underWay: "On the way",
   ready: "Ready",
@@ -31,8 +34,8 @@ const STATUS: Readonly<Record<FighterStanding, string>> = {
   fled: "Left the field",
 };
 
-const HEADINGS: Readonly<Record<TacticalPhase, (state: TacticalState) => string>> = {
-  walking: ({ battle }) => (lastSideStanding(battle) ? "The field is yours" : "Unnoticed"),
+const HEADINGS: Readonly<Record<TacticalPhase, (state: TacticalState, sideId: SideId) => string>> = {
+  walking: (state, sideId) => (lastSideStanding(state.battle) ? "The field is yours" : state.permit?.shown ? "Stopped" : isLetByAll(state, sideId) ? "Let through" : "Unnoticed"),
   fighting: ({ round }) => `Round ${round}`,
   over: () => "The battle is over",
 };
@@ -49,7 +52,7 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
   return {
     phase: state.phase,
     title: snapshot.title ?? "Battle",
-    heading: HEADINGS[state.phase](state),
+    heading: HEADINGS[state.phase](state, sideId),
     turn: turnLine(snapshot, yourTurn),
     yourTurn,
     fighters: fightersOf(state, sideId).map((fighter) => card(fighter, snapshot)),
@@ -108,6 +111,8 @@ function statusOf(fighter: BattleFighter, standing: FighterStanding, { state: { 
 
 function standingOf(fighter: BattleFighter, { state, outlook = state, ordered, sideId, context: { turns } }: TacticalSnapshot): FighterStanding {
   if (!isStanding(fighter)) return "down";
+  if (state.phase !== "over" && letsBy(state, fighter.id)) return "lettingBy";
+  if (state.permit?.shown?.who.includes(fighter.id)) return "reading";
   if (state.phase !== "over" && state.unaware.includes(fighter.id)) return state.alarms?.some(({ who }) => who.includes(fighter.id)) ? "alarmed" : "unaware";
   if (state.phase === "walking") return fighter.route.length > 0 ? "underWay" : "waiting";
   if (state.phase === "over") return state.retreated === fighter.sideId ? "fled" : "stood";
@@ -121,7 +126,8 @@ function standingOf(fighter: BattleFighter, { state, outlook = state, ordered, s
 function turnLine(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   const { state, busy, paused } = snapshot;
   if (hasTheField(snapshot)) return "";
-  if (state.phase === "walking") return paused ? "Paused" : "Nobody knows you are here";
+  if (state.permit?.shown) return "They want to see your permit";
+  if (state.phase === "walking") return paused ? "Paused" : isLetByAll(state, snapshot.sideId) ? "Your permit is in order" : "Nobody knows you are here";
   if (state.phase === "over") return "";
   if (yourTurn) return "Your turn";
   return busy ? "Watch them move" : "The enemy's turn";
@@ -137,6 +143,7 @@ function actions(snapshot: TacticalSnapshot): TacticalAction[] {
   const puts = puttingDown(snapshot);
   // With nobody left to notice them there is nothing to stop time for.
   if (hasTheField(snapshot)) return puts;
+  if (state.permit?.shown) return [];
   if (state.phase === "walking") return [...puts, { label: paused ? "Go on" : "Pause", intent: { type: "pause", paused: !paused }, enabled: true, reason: null }];
   if (state.phase === "fighting") return [...puts, { label: "End activation", intent: { type: "endActivation" }, ...allowed({ type: "endActivation", sideId }, snapshot) }];
   return [];

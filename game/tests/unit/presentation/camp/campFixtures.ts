@@ -50,6 +50,7 @@ export const STOCK: CemeteryLife["stock"] = { cross: { x: -23, z: 7, turn: 0 }, 
 export const LOOK: CampLook = {
   gathering: YARD,
   roadside: [{ model: "props/rock", x: 8, z: 20, turn: 0 }],
+  noticeAt: (id) => (id === "tolls" ? { model: "props/notice", x: 5, z: 45, turn: 0 } : null),
   models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", stretcher: "/stretcher.glb", rope: "/rope.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb", chest: "/chest.glb", peel: "/peel.glb", peelBoard: "/peel-board.glb" },
   pack: "/pack.glb",
   cemetery: { gate: "/lychgate.glb", fence: "/fence.glb", pit: "/pit.glb", heap: "/heap.glb", earth: "/earth.glb", cross: "/cross.glb", stake: "/stake.glb", board: "/board.glb", stone: "/stone.glb", tomb: "/tomb.glb" },
@@ -100,7 +101,7 @@ export const buildingsAt = (improvements: readonly { readonly id: string; readon
 export const bandOf = (recruits: readonly { readonly id: string }[], size: number, hurt = 0): SceneFighter[] => Array.from({ length: size }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= hurt }));
 
 /** A camp whose band has nobody dead, has yet to fight and has no missions on offer, unless told otherwise. */
-export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ dead: [], lastBattle: YET_TO_FIGHT, missions: [], gate: null, drolleries: [], selected: null, ...about });
+export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ dead: [], lastBattle: YET_TO_FIGHT, missions: [], gate: null, drolleries: [], notices: [], selected: null, ...about });
 
 export const CAMP: CampSceneModel = quietCamp({
   buildings: [building("smithy", 1), building("healer", 1), building("shrine", 0)],

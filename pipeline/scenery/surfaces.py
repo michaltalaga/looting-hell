@@ -325,6 +325,13 @@ def parchment(spots: Place) -> Coat:
     return Coat(mix(mix(colour, INK, 0.85 * written), SEAL, seal * 0.95), 0.9)
 
 
+def seal_wax(spots: Place) -> Coat:
+    """Red wax, poured thick and pressed: dark where it pooled, worn bright where the stamp stood it up."""
+    pooled, crust = cloudy(spots.at, 0.09, 175, 4), cloudy(spots.at, 0.030, 176, 3)
+    colour = mix(mix(rgb("#a3231a"), rgb("#4f0d0a"), rise(pooled, 0.35, 0.75)), rgb("#cf5a48"), 0.45 * rise(spots.edge, spots.fine(0.010), 0))
+    return Coat(colour * (0.85 + 0.3 * crust)[:, None], 0.40, 0, 0.003 * crust)
+
+
 def lashing(spots: Place) -> Coat:
     turns = np.sin(spots.own[:, 0] * 2 * np.pi / spots.fine(0.020) + spots.own[:, 1] * 20)
     colour = mix(rgb("#7d6746"), rgb("#33271a"), 0.5 - 0.5 * turns) * (0.7 + 0.5 * blotches(spots.at, 0.02, 181))[:, None]
@@ -541,6 +548,7 @@ SURFACES: dict[str, Callable[[Place], Coat]] = {
     "old_bone": old_bone,
     "hollow": as_grim(grim.hollow, 0.6),
     "wax": as_grim(grim.wax),
+    "seal_wax": seal_wax,
     "flame": as_grim(grim.flame),
     "rope": as_grim(grim.rope, 0.8),
     "hide": as_grim(grim.hide),

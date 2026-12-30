@@ -5,7 +5,9 @@ import type { Drollery } from "../../domain/model/drollery";
 import { drolleriesThere } from "../../domain/model/drollery";
 import type { HellLevel } from "../../domain/model/hell";
 import type { LootDefinition } from "../../domain/model/loot";
+import { isRelic } from "../../domain/model/loot";
 import type { MissionDefinition } from "../../domain/model/mission";
+import { hasPermit, partsOf } from "../../domain/model/permit";
 import { hasDone, keeps } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
 import { hasOccasion } from "../drolleries/drolleries";
@@ -36,7 +38,13 @@ export interface MilestoneKind {
 
 const RELICS: MilestoneKind = {
   heading: "Relics",
-  of: (_state, { theme }) => theme.loot.filter(({ kept }) => kept).map((loot) => relic(loot, theme.hell?.find(({ barrier }) => barrier?.lootId === loot.id))),
+  of: (_state, { theme }) => theme.loot.filter(isRelic).map((loot) => relic(loot, theme.hell?.find(({ barrier }) => barrier?.lootId === loot.id))),
+};
+
+/** What permits are made of. */
+const PERMITS: MilestoneKind = {
+  heading: "Permits",
+  of: (_state, { theme }) => (theme.permits ?? []).flatMap(({ id, name }) => partsOf(id, theme.loot).map((part) => paper(part, name))),
 };
 
 /** Only those done once: whether a raid was ever won makes no difference to anything. */
@@ -49,7 +57,7 @@ const MISSIONS_DONE: MilestoneKind = {
 const DROLLERIES: MilestoneKind = { heading: "Funny things", of: (_state, { theme }) => (theme.drolleries ?? []).map(funny) };
 
 /** Every kind there is today. */
-export const MILESTONES: readonly MilestoneKind[] = [RELICS, MISSIONS_DONE, DROLLERIES];
+export const MILESTONES: readonly MilestoneKind[] = [RELICS, PERMITS, MISSIONS_DONE, DROLLERIES];
 
 /** What there is to choose from of these kinds; null where there is nothing. */
 export function milestonesModel(kinds: readonly MilestoneKind[], state: CampaignState, context: CampaignContext): MilestonesModel | null {
@@ -62,12 +70,30 @@ function choiceModel(milestone: Milestone, state: CampaignState, context: Campai
   return { id: milestone.id, label: milestone.name, isOn: milestone.isOn(state), slot: null, outcome: milestone.outcome(state, context), enabled: true, reason: null };
 }
 
+/** That the band has no more of a loot, of which it may have several. */
+const allLost = (lootId: string, { warband }: CampaignState): readonly StateEvent[] => warband.stash.filter((item) => item.lootId === lootId).map(({ amount }) => ({ type: "lootLost", lootId, amount }));
+
+/** What a permit is made of, one by one: with all of it the band has the permit. */
+function paper({ id: lootId, name, permit }: LootDefinition, permitName: string): Milestone {
+  const give = (): readonly StateEvent[] => [{ type: "lootKept", lootId, amount: 1 }];
+  const isOn = ({ warband }: CampaignState) => keeps(warband, lootId);
+  return {
+    id: `paper ${lootId}`,
+    name,
+    isOn,
+    outcome: (state, { theme }) => {
+      if (isOn(state)) return `The band has no ${permitName} without it.`;
+      return permit && hasPermit(permit.id, theme.loot, applyEvents(state, give()).warband) ? `The band then has its ${permitName}.` : "Goes up at the gate; more is needed.";
+    },
+    give,
+    takeAway: (state) => allLost(lootId, state),
+  };
+}
+
 /** A relic, and the level of hell that it opens, if any. Given, it still has to be used on the map; taken away, the way it opened is shut, so that it can be opened anew. */
 function relic({ id: lootId, name }: LootDefinition, level: HellLevel | undefined): Milestone {
-  // One may be had twice.
-  const lost = ({ warband }: CampaignState): readonly StateEvent[] => warband.stash.filter((item) => item.lootId === lootId).map(({ amount }) => ({ type: "lootLost", lootId, amount }));
   const shut = ({ warband }: CampaignState): readonly StateEvent[] => (level && warband.waysOpened?.includes(level.id) ? [{ type: "wayShut", levelId: level.id }] : []);
-  const takeAway = (state: CampaignState) => [...lost(state), ...shut(state)];
+  const takeAway = (state: CampaignState) => [...allLost(lootId, state), ...shut(state)];
   return {
     id: `relic ${lootId}`,
     name,
