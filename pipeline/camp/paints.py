@@ -5,7 +5,7 @@ import numpy as np
 
 from noise import blotches, cloudy, pebbles, strands
 from paint import Coat, mix, rgb, rise
-from surfaces import EMBER, EMBER_LOW, STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DARK, WOOD_DEEP, Place, courses, gilt, picture_of, soil, stones
+from surfaces import EMBER, EMBER_LOW, INK, PAGE, PAGE_DARK, STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DARK, WOOD_DEEP, Place, courses, gilt, picture_of, soil, stones
 
 DEAD, DEAD_DARK, DEAD_ASH, DEAD_DEEP = rgb("#37322e"), rgb("#1b1817"), rgb("#5d5750"), rgb("#070605")
 BELOW, BELOW_HOT = rgb("#b81a0a"), rgb("#ff3214")
@@ -14,6 +14,8 @@ BEATEN, SCALE = rgb("#77716a"), rgb("#2b2522")
 BOLE, BARE = rgb("#5a2a1c"), rgb("#2d2119")
 """The red clay that gold is laid on, and old wood where that is gone too."""
 NICHE, NICHE_DARK, CANDLELIGHT = rgb("#2b1512"), rgb("#0f0908"), rgb("#e08a35")
+LEATHER, LEATHER_WORN = rgb("#1d1613"), rgb("#4a382b")
+CHALKED, CHALK_DUST = rgb("#1b1c1d"), rgb("#8d8f8c")
 HOT_AS_FAR = 0.26
 """How far from where it is beaten iron out of the fire still glows, in metres."""
 BLOCK_WIDE, BLOCK_HIGH = 0.85, 0.46
@@ -184,6 +186,44 @@ def blistered(paint: Callable[[Place], Coat]) -> Callable[[Place], Coat]:
     return own
 
 
+def black_leather(spots: Place) -> Coat:
+    """A ledger's boards: black, and brown wherever a thumb has been."""
+    worn = rise(cloudy(spots.at, 0.10, 681), 0.52, 0.80)
+    grain = blotches(spots.at, 0.012, 682)
+    return Coat(mix(LEATHER, LEATHER_WORN, 0.8 * worn) * (0.75 + 0.5 * grain)[:, None], 0.62, 0, 0.0008 * grain)
+
+
+def leaves(spots: Place) -> Coat:
+    """The edges of a book's leaves, one over the other."""
+    layer = 0.5 + 0.5 * np.sin(spots.own[:, 2] * 2 * np.pi / spots.fine(0.007))
+    return Coat(mix(PAGE, PAGE_DARK, 0.25 + 0.45 * layer * cloudy(spots.at, 0.06, 683)), 0.95)
+
+
+LINES = 7
+"""How many names a page of the ledger holds."""
+
+
+def death_list(spots: Place) -> Coat:
+    """A page of names in a careful hand, most of them crossed out: its lines lie one under another down its own x."""
+    down, across = (spots.own[:, axis] / (2 * spots.half[:, axis]) for axis in (0, 1))
+    line = (down + 0.5) * LINES
+    which, within = np.floor(line), line % 1
+    reaches = 0.12 + 0.28 * ((which * 0.618) % 1)
+    letters = rise(blotches(spots.at * (1, 2.0, 1), 0.012, 684), 0.34, 0.44)
+    written = (np.abs(within - 0.5) < 0.20) * letters * (across > -0.40) * (across < reaches)
+    struck = (np.abs(within - 0.5 - 0.5 * across) < 0.09) * (across > -0.43) * (across < reaches + 0.04) * ((which * 0.755) % 1 < 0.7)
+    paper = mix(PAGE, PAGE_DARK, 0.7 * rise(cloudy(spots.at, 0.09, 685), 0.45, 0.80))
+    return Coat(mix(paper, INK, np.maximum(0.8 * written, 0.95 * struck)), 0.95)
+
+
+def chalked(spots: Place) -> Coat:
+    """Boards blackened to be chalked on, grey where many a number has been wiped off."""
+    seams = rise(np.abs(((spots.own[:, 0] / 0.27 + 0.5) % 1) - 0.5), 0.030, 0.012)
+    wiped = rise(blotches(spots.at * (0.25, 1, 1), 0.05, 686), 0.45, 0.85) * rise(cloudy(spots.at, 0.45, 687), 0.38, 0.62)
+    colour = mix(CHALKED * (0.8 + 0.4 * cloudy(spots.at, 0.05, 688))[:, None], CHALK_DUST, 0.30 * wiped)
+    return Coat(mix(colour, WOOD_DEEP * 0.5, 0.8 * seams), 0.95, 0, -0.004 * seams)
+
+
 SURFACES.update(
     {
         "great_masonry": great_masonry,
@@ -195,6 +235,10 @@ SURFACES.update(
         "far_glow": far_glow,
         "taken_skin": taken_skin,
         "cobbles": cobbles,
+        "chalked": chalked,
+        "ledger": black_leather,
+        "leaves": leaves,
+        "death_list": death_list,
         "bright_iron": bright_iron,
         "hot_iron": hot_iron,
         "painted_saint": painted_saint,

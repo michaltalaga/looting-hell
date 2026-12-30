@@ -54,6 +54,8 @@ class Moment:
     """In a move of one hand, where the left hand is, from the middle between the shoulders. A bow is in the left hand, so there it is the right one."""
     left_along: Way = (0.0, 0.8, 0.6)
     """In a move of one hand, or with a bow, which way what that other hand holds points; never straight to a side."""
+    left_up: Way = (0.0, 1.0, 0.0)
+    """Where a move `lays` what that other hand holds, which way its back looks, as made."""
     from_ground: float = 0.0
     """Whether `grip` and `left_at` are counted from the point between the feet instead of the shoulders (1), for hands that go to something on the ground, however tall the figure is."""
     stands: float = 0.0
@@ -159,6 +161,8 @@ class Move:
     """How much the head keeps facing as the library's move has it while the back turns."""
     one_hand: bool = False
     """The weapon is in the right hand alone, and the left one is free, or holds a thing of its own."""
+    lays: bool = False
+    """In a move of one hand, the thing in the left one lies just as `left_along` and `left_up` say, however that hand is turned round it: a book, say, which isn't as round as a handle."""
     drops: Drop | None = None
     blade: bool = True
     """The weapon has an edge, on the side away from `up`; otherwise it is a gun, its barrel on the side of `up`."""
@@ -301,6 +305,8 @@ def take_up(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move, 
     if on[loading].any():
         off = max(off, hold(pose, loading, other, on[loading], move.loops))
         ease_back(pose, before, loading, on[loading])
+    if move.lays:
+        put(pose, SOCKETS[1], other.spots, other.along, (facing @ track["left_up"][..., None])[..., 0], blade=False)
     if move.bow:
         # It hangs from the bones of the arm that has just been moved.
         put(pose, SOCKETS[0], grip, along, up, move.blade)
