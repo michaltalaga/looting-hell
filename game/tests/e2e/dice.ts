@@ -9,11 +9,11 @@ export const DUEL_WON = 71;
 
 /** Dice by which three of the six fall in the first quick battle of all of Mad Meg's mob, on the sunken farm: the leader dies, two are laid up, and somebody of the other three leads the band from then on. `leaderFalls.test.ts` checks it, and finds others. */
 export const LEADER_FALLS = {
-  seed: 936,
+  seed: 1047,
   leader: "Mother Geertruy",
   laidUp: [
-    { name: "Neel Ladle", told: "Misses 2 missions" },
-    { name: "Lijsbet Two-Pans", told: "Misses 1 mission" },
+    { name: "Old Trui", told: "Misses 1 mission" },
+    { name: "Neel Ladle", told: "Misses 1 mission" },
   ],
   heir: "Kaat the Sack",
 } as const;

@@ -54,6 +54,14 @@
         "crossbower": {
           "camp": 3,
           "mission": 18
+        },
+        "kenau": {
+          "camp": 3,
+          "mission": 18
+        },
+        "mariken": {
+          "camp": 3,
+          "mission": 12
         }
       }
     },

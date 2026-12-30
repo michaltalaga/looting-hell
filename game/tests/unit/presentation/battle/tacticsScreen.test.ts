@@ -37,7 +37,7 @@ import { tinyFigure } from "../../admin/stage/tinyModels";
 import { walkedBy } from "../../support/battleFixtures";
 import { context, mustered } from "../../support/fixtures";
 import "../../support/pageSizes";
-import { begin, meet, NOBODY_IN_SIGHT, playOn, unbeatableBand } from "../../support/playedBattle";
+import { begin, meet, NOBODY_IN_SIGHT, OTHERS_STAY_AWAY, playOn, unbeatableBand } from "../../support/playedBattle";
 import { stillAsh } from "../../support/stillAsh";
 
 /** Every body is the tiny figure; nothing else has a model, so props are stand-ins. */
@@ -54,8 +54,6 @@ const lookNamed = (id: string, sights?: SightKeeper): BoardLook => ({
 });
 /** A weapon that no look has an icon for. */
 const NO_ICON = "ladle";
-/** Rolls that draw a battle whose first fight nobody else hears to its end. */
-const OTHERS_STAY_AWAY = 6;
 const LOOKS = [lookNamed("plain"), lookNamed("other"), lookNamed("bare")];
 const WIDTH = 800;
 const HEIGHT = 600;
@@ -357,7 +355,7 @@ describe("the battle's screen", () => {
   it("shows on each portrait what the fighter fights with, that of the right hand first, and nothing for what has no icon", () => {
     const icons = (fighter: BattleFighter) => [...chipOf(fighter).querySelectorAll(".weapon-icon img")].map((icon) => icon.getAttribute("src"));
     const ofKind = (recruitId: string) => own().find((fighter) => fighter.recruitId === recruitId)!;
-    expect(icons(ofKind("leader"))).toEqual(["plain/frying-pan.webp", "plain/cleaver.webp"]);
+    expect(icons(ofKind("leader"))).toEqual(["plain/sword.webp", "plain/frying-pan.webp"]);
     expect(icons(ofKind("rioter"))).toEqual(["plain/frying-pan.webp"]);
     expect(icons(ofKind("hag"))).toEqual([]);
     screen.wear(LOOKS[1] as BoardLook);

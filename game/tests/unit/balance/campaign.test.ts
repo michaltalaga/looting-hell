@@ -7,6 +7,7 @@ import type { Practice } from "../../../balance/player/practice.ts";
 import { raidsOf } from "../../../src/domain/model/hell";
 import type { BattleReportSource } from "../../../src/domain/ports/battleReportSource";
 import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBattle";
+import { BAND_OF_SIX } from "../../bandOfSix.ts";
 import { context } from "../support/fixtures";
 import { quickWorld, worldFoughtBy } from "./quickWorld.ts";
 
@@ -84,7 +85,7 @@ describe("a campaign played by the simulator", () => {
 
   it("is played without a type of fighter from beginning to end, with the gold those of the first band would have cost", async () => {
     const changes = [readChange(`${band.id}.startingFunds=3000`)];
-    const [starter] = band.startingRoster.flatMap(({ recruitId }) => band.recruits.filter(({ id, hireable }) => hireable && id === recruitId));
+    const [starter] = BAND_OF_SIX.flatMap(({ recruitId }) => band.recruits.filter(({ id, hireable }) => hireable && id === recruitId));
     if (!starter) throw new Error("The band starts with nobody who can be hired");
     const isThem = ({ recruitId }: { readonly recruitId: string }) => recruitId === starter.id;
     const wants = { ...PRACTICE, strength: { [starter.id]: 5 } };
@@ -92,7 +93,7 @@ describe("a campaign played by the simulator", () => {
     const [usual, without] = [await play(quickWorld, { changes, practice: wants }), await play(quickWorld, { changes, practice: wants, without: starter.id })];
     expect(typesOf(usual)).toContain(starter.id);
     expect(typesOf(without)).not.toContain(starter.id);
-    expect(without.missions[0]?.home.funds).toBe(3000 + band.startingRoster.filter(isThem).length * starter.cost);
+    expect(without.missions[0]?.home.funds).toBe(3000 + BAND_OF_SIX.filter(isThem).length * starter.cost);
   });
 
   it("is played more daringly by some than by others", async () => {

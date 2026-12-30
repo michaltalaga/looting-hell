@@ -157,7 +157,7 @@ test("the details of a fighter open over the board, as on their card in camp, an
   const weapons = card("Mother Geertruy").getByRole("list", { name: "Weapons" });
   // A weapon is told by its picture alone, and named to whoever points at it.
   await expect(weapons.getByRole("listitem")).toHaveText([/Damage/, /Damage/]);
-  for (const name of ["Frying pan", "Cleaver"]) await expect(weapons.getByRole("listitem", { name })).toBeVisible();
+  for (const name of ["Sword", "Frying pan"]) await expect(weapons.getByRole("listitem", { name })).toBeVisible();
   await expect(weapons.locator("img")).toHaveCount(2, DRAWN);
   await expect(card("Mother Geertruy")).toContainText("Breastplate");
   await expect(card("Mother Geertruy")).toContainText("HP");

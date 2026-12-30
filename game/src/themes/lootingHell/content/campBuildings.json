@@ -55,7 +55,7 @@
       }
     ],
     "posts": [
-      { "x": -1.5, "out": 2.5, "turn": 15, "doing": "stand", "suits": ["ringer", "drummer", "arquebusier"] }
+      { "x": -1.5, "out": 2.5, "turn": 15, "doing": "stand", "suits": ["ringer", "drummer", "arquebusier", "kenau"] }
     ]
   },
   "gaping-jaw": {
@@ -86,7 +86,7 @@
       }
     ],
     "posts": [
-      { "x": 1.6, "out": 3.35, "turn": -50, "doing": "talk", "suits": ["rioter", "looter"] },
+      { "x": 1.6, "out": 3.35, "turn": -50, "doing": "talk", "suits": ["rioter", "looter", "mariken"] },
       { "x": 3.2, "out": 3.2, "turn": 50, "doing": "drink", "suits": ["rioter", "brute"] }
     ]
   },
@@ -184,7 +184,7 @@
       }
     ],
     "posts": [
-      { "x": 0.9, "out": 2.0, "turn": -147, "doing": "talk", "suits": ["looter", "rioter"] }
+      { "x": 0.9, "out": 2.0, "turn": -147, "doing": "talk", "suits": ["looter", "rioter", "mariken"] }
     ]
   },
   "reliquary": {

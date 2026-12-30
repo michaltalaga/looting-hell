@@ -27,11 +27,12 @@ const owing = (state: typeof camp, amount: number) => updateFighter(state, fight
 
 describe("a new campaign", () => {
   it("starts at home with the starting roster and funds", () => {
+    const camp = createCampaign(ctx, MAD_MEGS_MOB.id, READY_BAND);
     expect(camp.phase).toBe("camp");
     expect(camp.funds).toBe(500);
     expect(camp.ledger).toEqual({ opening: 500, entries: [] });
     expect(camp.warband.fighters.map((f) => f.name)).toEqual(MAD_MEGS_MOB.startingRoster.map((s) => s.name));
-    expect(new Set(camp.warband.fighters.map((f) => f.id)).size).toBe(6);
+    expect(new Set(camp.warband.fighters.map((f) => f.id)).size).toBe(MAD_MEGS_MOB.startingRoster.length);
     expect(camp.home).toEqual({ levels: { "bonesetters-tent": 1 } });
     expect(camp.missionId).toBeNull();
   });

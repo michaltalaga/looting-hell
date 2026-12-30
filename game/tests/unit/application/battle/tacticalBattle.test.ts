@@ -23,7 +23,7 @@ import { GUARDED_GROUND } from "../../../../src/rules/battle/tactics/guardedGrou
 import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { AVERAGE, battleOf, boardOf, fighterOf, GOALS, tacticalContext, tacticalOf, walkedBy, weaponOf } from "../../support/battleFixtures";
-import { begin, FRAME, meet, NOBODY_IN_SIGHT, openedBattle, playOn, settle, unbeatableBand, wholeBand } from "../../support/playedBattle";
+import { begin, FRAME, meet, NOBODY_IN_SIGHT, openedBattle, OTHERS_STAY_AWAY, playOn, settle, unbeatableBand, wholeBand } from "../../support/playedBattle";
 
 /** A frame as slow as a screen drawn on the CPU makes, in seconds. */
 const SLOW_FRAME = 3;
@@ -420,7 +420,7 @@ describe("the two sides meeting", () => {
   });
 
   it("can't be paused, and is over once nobody who knows of the band is left: everybody is picked and walks on", () => {
-    const { battle, view } = openedBattle({ roster: unbeatableBand() });
+    const { battle, view } = openedBattle({ roster: unbeatableBand() }, OTHERS_STAY_AWAY);
     meet(battle);
     battle.handle({ type: "pause", paused: true });
     expect(battle.isPaused).toBe(false);

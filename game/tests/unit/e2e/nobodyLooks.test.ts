@@ -13,7 +13,7 @@ import { PACES } from "../../../src/rules/battle/tactics/paces";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { NOBODY_LOOKS, SEED } from "../../e2e/dice.ts";
 import { GOALS } from "../support/battleFixtures";
-import { RecordingNavigator } from "../support/fixtures";
+import { context, newCampaign, RecordingNavigator } from "../support/fixtures";
 
 /** How long the guards go on whenever the band has stopped, before time stands still, in seconds. */
 const WAITS = [0, 0.3, 1];
@@ -29,8 +29,7 @@ const PLENTY = 1000;
 
 /** The mission for the relic with everybody sent, as the browser test opens it by these dice. */
 async function openMission(seed: number): Promise<TacticalBattle> {
-  const store = new MemoryCampaignStore();
-  composeGame({ view: new HeadlessStrategicView(), store, navigator: new RecordingNavigator(), random: new SeededRandom(SEED) }).start();
+  const store = new MemoryCampaignStore(newCampaign(context(LOOTING_HELL, new SeededRandom(SEED))));
   const random = new SeededRandom(seed);
   const [pace] = PACES.toReversed();
   let opened: TacticalBattle | null = null;

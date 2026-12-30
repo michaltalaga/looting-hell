@@ -18,11 +18,14 @@ import type { MissionDefinition } from "../../../src/domain/model/mission";
 import type { Theme } from "../../../src/domain/model/theme";
 import type { GamePage, PageNavigator, PageQuery } from "../../../src/domain/ports/pageNavigator";
 import type { RandomSource, RepeatableRandom } from "../../../src/domain/ports/randomSource";
+import type { BandStart } from "../../../src/domain/rules/bandStart";
 import type { PostBattleContext } from "../../../src/domain/rules/postBattle";
 import { SimpleEventBus } from "../../../src/infrastructure/events/simpleEventBus";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { READY_BAND } from "../../../src/rules/starts/bandStarts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
+import { BAND_OF_SIX } from "../../bandOfSix";
 
 export const DEFAULT_SEED = 1234;
 
@@ -76,10 +79,14 @@ export function needing(improvementId: string, prerequisite: Prerequisite, theme
   return { ...theme, home: { ...theme.home, improvements } };
 }
 
+/** Mad Meg's mob sets out as the tests' own band; a warband of any other theme as its type says. */
+export const SIX_START: BandStart = { ...READY_BAND, id: "six", roster: (type) => (type.id === MAD_MEGS_MOB.id ? BAND_OF_SIX : type.startingRoster) };
+
+/** A new game of the first warband of the theme. */
 export function newCampaign(ctx: CampaignContext = context()): CampaignState {
   const [type] = ctx.theme.warbandTypes;
   if (!type) throw new Error("Theme has no warband type");
-  return createCampaign(ctx, type.id, READY_BAND);
+  return createCampaign(ctx, type.id, SIX_START);
 }
 
 export function fighterNamed(state: CampaignState, name: string): Fighter {

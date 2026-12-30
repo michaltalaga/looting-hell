@@ -50,7 +50,7 @@ Some imagery will overlap anyway, such as armour, monks and devils, because both
 
 None of these is final. Two to four of the most different ones are enough to start with.
 
-A warband is named after what inspired it, never after its leader: its leader is a role any fighter can hold. Mad Meg's mob is led by a matriarch, not by Meg herself, as Mordheim's Sisters of Sigmar are led by a matriarch, not by Sigmar.
+A warband is named after what inspired it, and its leader is a role any fighter can hold. Mad Meg's mob sets out with Meg herself at its head (Michal, 30 December 2026), but it goes on under another matriarch once she is dead.
 
 | Warband | Source | What makes it different |
 |---|---|---|

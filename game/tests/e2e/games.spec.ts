@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, refuse3d, test } from "./fixtures.ts";
 import { answerLate } from "./pace.ts";
 import { signInAs } from "./signInPage.ts";
-import { chooseMission, funds, hiring, recruit } from "./campPage.ts";
+import { band, chooseMission, funds, hiring, recruit } from "./campPage.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { SEED } from "./dice.ts";
 import { GAMES_FROM_CAMP, GAMES_LAYOUT, leadWarband, startGame } from "./newGame.ts";
@@ -64,7 +64,7 @@ test("the bands' pictures are taken once and kept in the browser: opened again, 
     await page.getByRole("button", { name: "New game" }).click();
     await expect(bands).toHaveCount(2);
     for (const band of await bands.all()) await expect(band).toHaveCSS("opacity", "1", BAND_DRAWN);
-    await expect(pictures).toHaveCount(12);
+    await expect(pictures).toHaveCount(9);
     await expectPicturesShown(pictures);
     return pictures.evaluateAll((all) => all.map((picture) => (picture as HTMLImageElement).src));
   };
@@ -82,7 +82,7 @@ test.describe("in a browser without 3D", () => {
     await newGame(page, "Mad Meg's mob");
     const mob = troop(page, "Mad Meg's mob");
     const fighters = mob.getByRole("img");
-    await expect(fighters).toHaveCount(6);
+    await expect(fighters).toHaveCount(3);
     // A fighter's picture has room above their head for a weapon held high, which may reach past the window's edge.
     for (const fighter of await fighters.all()) await expect(fighter).toBeInViewport({ ratio: 0.9 });
     await expect(mob).toContainText("500 gold");
@@ -90,6 +90,8 @@ test.describe("in a browser without 3D", () => {
 
     await fighters.first().click();
     await expect(page.getByTestId("camp-screen")).toBeVisible();
+    // Whoever starts a game with them has the same three people.
+    for (const name of ["Mad Meg", "Kenau Hasselaer", "Mariken of Nijmegen"]) await expect(band(page).filter({ hasText: name })).toHaveCount(1);
     await chooseMission(page, "Plunder the sunken farm");
     await page.getByRole("button", { name: "Quick battle" }).click();
     await expect(page.getByTestId("after-battle")).toBeVisible();

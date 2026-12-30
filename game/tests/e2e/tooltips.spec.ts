@@ -15,7 +15,7 @@ test("a sign says what it stands for once the mouse rests on it, the next one at
   await expect(tooltip(page).locator(".tip-ground"), "wears the warband's own sheet").toHaveCSS("border-image-source", /url\(/);
   await expectTold(page, signs.nth(1), "XP");
   await expect(tooltip(page)).toHaveScreenshot("tooltip.png", KIT_CARD_LAYOUT);
-  await expectTold(page, page.locator(".camp-card-slot .weapon-picture").first(), "Frying pan");
+  await expectTold(page, page.locator(".camp-card-slot .weapon-picture").first(), "Sword");
   await page.mouse.move(400, 700);
   await expect(tooltip(page)).toHaveCount(0);
 });

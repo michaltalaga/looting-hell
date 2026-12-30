@@ -851,6 +851,29 @@
       ]
     }
   },
+  "kenau": {
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/kenau.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/arquebus.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
   "laundress": {
     "smooth": {
       "body": "models/trial/dressed/smooth/laundress.glb",
@@ -949,6 +972,29 @@
       ]
     }
   },
+  "mariken": {
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/mariken.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
   "masked-brute": {
     "smooth": {
       "body": "models/trial/dressed/smooth/masked-brute.glb",
@@ -998,7 +1044,7 @@
       "body": "models/trial/dressed/smooth/matriarch.glb",
       "held": [
         {
-          "model": "models/wardrobe/held/frying-pan.glb",
+          "model": "models/wardrobe/held/notched-sword.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -1014,12 +1060,12 @@
           }
         },
         {
-          "model": "models/wardrobe/held/cleaver.glb",
+          "model": "models/wardrobe/held/frying-pan.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
               "x": 0,
-              "y": -90,
+              "y": 0,
               "z": 0
             },
             "offset": {
@@ -1035,7 +1081,7 @@
       "body": "models/trial/dressed/sculpted/matriarch.glb",
       "held": [
         {
-          "model": "models/trial/dressed/sculpted/held/frying-pan.glb",
+          "model": "models/trial/dressed/sculpted/held/notched-sword.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -1051,12 +1097,12 @@
           }
         },
         {
-          "model": "models/trial/dressed/sculpted/held/cleaver.glb",
+          "model": "models/trial/dressed/sculpted/held/frying-pan.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
               "x": 0,
-              "y": -90,
+              "y": 0,
               "z": 0
             },
             "offset": {

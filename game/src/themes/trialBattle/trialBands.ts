@@ -10,7 +10,7 @@ const BONES: readonly AbilityGrant[] = [{ id: "no-blood" }];
 
 /** The figures dressed from the wardrobe's pieces, by their ids in the content: Mad Meg's band, then the men, then the dead. */
 const DRESSED: readonly RecruitType[] = [
-  recruit("matriarch", "Matriarch", [2, 6, 5, 60], ["frying-pan", "cleaver"]),
+  recruit("matriarch", "Matriarch", [2, 6, 5, 60], ["sword", "frying-pan"]),
   recruit("rioter", "Rioter", [2, 4, 4, 30], ["frying-pan"]),
   recruit("looter", "Looter", [2.5, 3, 3, 30], ["knife"]),
   recruit("hag", "Hag", [2, 4, 3, 24], ["ladle"]),

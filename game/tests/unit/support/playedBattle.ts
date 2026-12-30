@@ -19,6 +19,8 @@ export const PLAYED_OUT = 30;
 export const FRAME = 0.1;
 /** These dice leave nobody of the enemy in sight as the band comes in. */
 export const NOBODY_IN_SIGHT = 4;
+/** These draw a battle whose first fight nobody else hears to its end, if the band can't be beaten. */
+export const OTHERS_STAY_AWAY = 7;
 /** Frames a whole battle takes at most. */
 const MOST_FRAMES = 200_000;
 

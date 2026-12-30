@@ -35,7 +35,7 @@ describe("a fighter's card", () => {
 
   it("shows each weapon by its picture, with its own numbers", async () => {
     const card = cardOf(leader);
-    await expect.poll(() => slotsOn(card).map((slot) => slot.querySelector("img")?.getAttribute("src"))).toEqual(["frying-pan.png", "cleaver.png"]);
+    await expect.poll(() => slotsOn(card).map((slot) => slot.querySelector("img")?.getAttribute("src"))).toEqual(["sword.png", "frying-pan.png"]);
     for (const [index, { stats }] of leader.facts!.weapons.entries()) {
       expect([...slotsOn(card)[index]!.querySelectorAll(".stat-row > span")].map((number) => number.textContent)).toEqual(stats.map(({ text, label }) => `${text}${label}`));
     }

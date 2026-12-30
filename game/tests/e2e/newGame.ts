@@ -1,4 +1,11 @@
-import type { Page, Response } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { Page, Response, Route } from "@playwright/test";
+import { newFighter } from "../../src/application/fighterFactory.ts";
+import type { CampaignState } from "../../src/domain/model/campaign.ts";
+import type { Warband, WarbandType } from "../../src/domain/model/warband.ts";
+import { findRecruit, joinedBy } from "../../src/domain/model/warband.ts";
+import { BAND_OF_SIX } from "../bandOfSix.ts";
 import { SEED } from "./dice.ts";
 import { expect } from "./fixtures.ts";
 import { layoutOnly } from "./screenshots.ts";
@@ -34,11 +41,36 @@ export async function leadWarband(page: Page, warband: string): Promise<string> 
   return gameId;
 }
 
-/** Starts a new game the way a player does, from the list of games, but in camp at once, and opens its camp with a fixed seed, every test's unless it needs one of its own. Resolves to the game's id. */
+/** Mad Meg's mob as the content has it now. */
+const readMob = async () => JSON.parse(await readFile(join(import.meta.dirname, "../../src/themes/lootingHell/content/warbands/mad-megs-mob.json"), "utf8")) as WarbandType;
+
+/** The address a new game is sent to, as it is made. */
+const NEW_GAMES = "**/api/games";
+
+/** A new game of Mad Meg's mob on its way to be kept gets the tests' own band; any other goes as it is. */
+async function withBandOfSix(route: Route): Promise<void> {
+  const request = route.request();
+  if (request.method() !== "POST") return route.fallback();
+  const sent = request.postDataJSON() as { readonly state: { readonly campaign: CampaignState } };
+  const { campaign } = sent.state;
+  const mob = await readMob();
+  if (campaign.warband.typeId !== mob.id) return route.fallback();
+  const id = campaign.warband.fighters[0]!.grownBy!;
+  const nobodyYet: Warband = { ...campaign.warband, fighters: [], nextSerial: 1 };
+  const warband = BAND_OF_SIX.reduce((band, { recruitId, name }) => joinedBy(band, newFighter(band, findRecruit(mob, recruitId)!, name, { id })), nobodyYet);
+  return route.continue({ postData: { ...sent, state: { ...sent.state, campaign: { ...campaign, warband } } } });
+}
+
+/**
+ * Starts a new game the way a player does, from the list of games, but in camp at once, and opens its camp with a fixed seed, every test's unless it needs one of its own.
+ * Mad Meg's mob sets out with the tests' own band: who really starts is for the specs about new games, which lead a warband themselves. Resolves to the game's id.
+ */
 export async function startGame(page: Page, warband = "Mad Meg's mob", seed = SEED): Promise<string> {
   await page.goto(GAMES_FROM_CAMP);
   await page.getByRole("button", { name: "New game" }).click();
+  await page.route(NEW_GAMES, withBandOfSix);
   const gameId = await leadWarband(page, warband);
+  await page.unroute(NEW_GAMES, withBandOfSix);
   await page.goto(`/camp?game=${gameId}&seed=${seed}`);
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   return gameId;

@@ -8,9 +8,10 @@ import type { BattleReportSource } from "../../../src/domain/ports/battleReportS
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBattle";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { SIX_START } from "../support/fixtures";
 
-/** The game with another engine in place of the turn-based battle, a quick one unless told otherwise: nothing else of the simulator is told of it. */
-export const worldFoughtBy = (engine: (theme: Theme, random: RandomSource) => BattleReportSource = (theme, random) => new SimulatedBattle(theme, random)): WorldWith => (changes) => ({ ...lootingHellWorld(changes), battles: (random) => engine(changed(LOOTING_HELL, changes), random) });
+/** The game with another engine in place of the turn-based battle, a quick one unless told otherwise, and the tests' own band: nothing else of the simulator is told of it. */
+export const worldFoughtBy = (engine: (theme: Theme, random: RandomSource) => BattleReportSource = (theme, random) => new SimulatedBattle(theme, random)): WorldWith => (changes) => ({ ...lootingHellWorld(changes), start: SIX_START, battles: (random) => engine(changed(LOOTING_HELL, changes), random) });
 
 export const quickWorld = worldFoughtBy();
 /** Somebody who plays one job after another right here. */

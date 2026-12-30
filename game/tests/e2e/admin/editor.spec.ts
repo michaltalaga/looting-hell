@@ -704,7 +704,7 @@ test.describe("dressed figures", () => {
       head: { head: "head-skull", scar: "eye", hat: "hat-hood", hatColour: "#202428" },
       clothes: { main: "tunic", legs: "skirt", apron: "none" },
     });
-    expect(saved?.equipment).toEqual(["frying-pan", "knife", "breastplate"]);
+    expect(saved?.equipment).toEqual(["sword", "knife", "breastplate"]);
     expect(saved?.figure, "what is in the hands is kept once, as the weapons").not.toHaveProperty("hands");
   });
 
@@ -715,15 +715,15 @@ test.describe("dressed figures", () => {
     const armour = matriarch.locator(".chip", { hasText: "Breastplate" });
     const [right, left, over] = [wornOver3d(page, "hands.right"), wornOver3d(page, "hands.left"), wornOver3d(page, "clothes.over")];
     await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);
-    await expect(weapons).toHaveText(["Frying panright hand×", "Cleaverleft hand×"]);
-    await expect(right).toHaveText("Right handFrying pan");
-    await expect(left).toHaveText("Left handCleaver");
+    await expect(weapons).toHaveText(["Swordright hand×", "Frying panleft hand×"]);
+    await expect(right).toHaveText("Right handSword");
+    await expect(left).toHaveText("Left handFrying pan");
     await expect(over).toHaveText("Over itBreastplate");
     const armoured = await triangles(page);
 
     // On the card, and the figure follows: the one weapon left is in the right hand.
-    await matriarch.getByRole("button", { name: "Remove Frying pan" }).click();
-    await expect(right).toHaveText("Right handCleaver");
+    await matriarch.getByRole("button", { name: "Remove Sword" }).click();
+    await expect(right).toHaveText("Right handFrying pan");
     await expect(left).toHaveCount(0);
     await matriarch.getByLabel("Add to Weapons").selectOption({ label: "Knife" });
     await expect(left).toHaveText("Left handKnife");

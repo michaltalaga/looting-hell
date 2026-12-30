@@ -22,10 +22,10 @@ test("a band starts with its leader alone, and gold to recruit the rest", async 
   await expect(page).toHaveScreenshot("leader-only.png", GAMES_LAYOUT);
   await leadWarband(page, "Mad Meg's mob");
   await expect(band(page)).toHaveCount(1);
-  await expect(funds(page)).toHaveText("855");
+  await expect(funds(page)).toHaveText("645");
   await hire(page, "Rioter");
   await expect(band(page)).toHaveCount(2);
-  await expect(funds(page)).toHaveText("790");
+  await expect(funds(page)).toHaveText("580");
 });
 
 test("a band starts experienced, every fighter a level or two up", async ({ page }) => {

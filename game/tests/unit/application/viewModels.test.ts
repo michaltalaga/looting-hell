@@ -142,9 +142,9 @@ describe("camp screen", () => {
 
   it("tells of each weapon what it does, but for what is seldom decided by, and counts no armour among them", () => {
     const { weapons } = campModel(camp, ctx).roster[0]!.facts!;
-    expect(namesOf(weapons)).toEqual(["Frying pan", "Cleaver"]);
-    const { points, damage, mostDamage } = LOOTING_HELL.equipment.find(({ id }) => id === "cleaver")!.weapon!;
-    expect(weapons[1]).toMatchObject({ equipmentId: "cleaver", name: "Cleaver" });
+    expect(namesOf(weapons)).toEqual(["Sword", "Frying pan"]);
+    const { points, damage, mostDamage } = LOOTING_HELL.equipment.find(({ id }) => id === "frying-pan")!.weapon!;
+    expect(weapons[1]).toMatchObject({ equipmentId: "frying-pan", name: "Frying pan" });
     // Nothing of an arm's length, which is as with every weapon in the hand, nor of the noise.
     expect(weapons[1]?.stats.map(({ id, text }) => [id, text])).toEqual([["points", String(points)], ["damage", `${damage}–${mostDamage}`]]);
   });
@@ -448,7 +448,8 @@ describe("a fighter's card during a battle", () => {
 
 describe("muster screen", () => {
   it("shows choices, the sealed roster and its abilities", () => {
-    const state = mustered(ctx, withLevels(camp, { "cauldron-forge": 3, "bell-of-alarms": 2 }));
+    const armed = updateFighter(camp, fighterNamed(camp, "Mother Geertruy").id, { equipment: ["frying-pan", "cleaver", "breastplate"] });
+    const state = mustered(ctx, withLevels(armed, { "cauldron-forge": 3, "bell-of-alarms": 2 }));
     const model = musterModel(state, ctx, false);
     expect(model.ask).toBeNull();
     expect(model.statHeaders).toEqual(ctx.ruleset.stats.map(({ label }) => label));
