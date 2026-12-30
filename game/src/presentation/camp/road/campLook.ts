@@ -63,6 +63,8 @@ export interface Villager {
   readonly trade: string;
   /** What they say to whoever speaks to them, one thing at a time. */
   readonly sayings: readonly string[];
+  /** What they say in its place as they measure the living, where they do that. */
+  readonly sayingsMeasuring?: readonly string[];
   /** Whether they come to do what the band has nobody left to do, such as carrying its dead, from other camps too; the rest have work of their own. */
   readonly lendsAHand: boolean;
   /** What they bring into what goes on in the camp, wherever they are. */

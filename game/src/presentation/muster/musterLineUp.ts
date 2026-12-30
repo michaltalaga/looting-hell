@@ -17,6 +17,8 @@ const NEAREST = 6.4;
 /** How high up the viewer may stand, in radians from the feet of those who go, best first: the higher, the more is seen of those who stay over their heads. A lower one is taken where the mission's sheet would keep the viewer much further off otherwise, this many times as far. */
 const RAISED = [0.3, 0.25, 0.2] as const;
 const MUCH_FURTHER = 1.08;
+/** Whoever looks on and isn't of the band stands at least so far beyond the end of the line, clear of it, and so far behind those who go, in metres. */
+const LOOKS_ON = { off: 0.3, behind: 1 } as const;
 /** The room the tallest takes in the picture with what they hold, and whoever sits, in metres. */
 const TAKES = { standing: { tall: 2.05, wide: 0.9 }, sitting: { tall: 1.4, wide: 0.9 } } as const;
 /** A name takes about this much room under somebody's feet, in pixels: where they stand closer, every other one is written lower. */
@@ -55,6 +57,8 @@ export interface Room {
 export interface MusterLine extends Framing {
   readonly places: ReadonlyMap<string, Places>;
   readonly benches: readonly Standing[];
+  /** Where whoever looks on waits; null where nobody does. */
+  readonly onlooker: Standing | null;
   /** They stand closer than their names are long. */
   readonly crowded: boolean;
 }
@@ -66,9 +70,10 @@ export type Apart = (left: string, right: string) => number;
  * Gives everybody a line of their own from the viewer's eye into the dark: they stand at its far end, and step forward along
  * it. So nobody changes places when somebody else is picked, and nobody who goes hides somebody who stays. All who go stand in
  * one line and all who stay in another, always as far behind it: in rows, the last of those who go would stand nearer to the
- * first of those who stay than to the front, and a larger band's would go ever further back.
+ * first of those who stay than to the front, and a larger band's would go ever further back. `isLookedOn`: somebody who isn't
+ * of the band has a place at the end of the line.
  */
-export function musterLine(band: readonly Mustered[], room: Room, apart: Apart): MusterLine {
+export function musterLine(band: readonly Mustered[], room: Room, apart: Apart, isLookedOn = false): MusterLine {
   const { picture: { wide, high, halfUp }, free } = room;
   /** How much of the world a pixel shows, in metres for each metre away. */
   const perPixel = (2 * halfUp) / high;
@@ -78,10 +83,11 @@ export function musterLine(band: readonly Mustered[], room: Room, apart: Apart):
   const line = inOneLine(able.map(({ id }) => id), apart);
   const seated = inPairs(band.filter(({ hurt }) => hurt));
   const seenFrom = (before: number, raised: number): { readonly fits: boolean; readonly seen: () => MusterLine } => {
+    const nameWide = NAME_WIDE * perPixel * before;
     // A narrow window has no room to spare beside a bench at one end only.
-    const { middle, halfWide, benches } = withBenches(line, seated, before, wide > high);
-    const crowded = closest(line) < NAME_WIDE * perPixel * before;
-    const seen = () => ({ ...placed(line, middle, benches, before, crowded), crowded, away: before / Math.cos(raised), raised, over });
+    const { middle, halfWide, benches, onlooker } = withBenches(line, seated, before, { ableInMiddle: wide > high, isLookedOn, nameWide });
+    const crowded = closest(line) < nameWide;
+    const seen = () => ({ ...placed(line, middle, { benches, onlooker }, before, crowded), crowded, away: before / Math.cos(raised), raised, over });
     return { fits: halfWide <= halfFree * before && areAllInSight(seen(), room), seen };
   };
   const [first, ...lower] = RAISED.map((raised) => {
@@ -126,8 +132,14 @@ function inOneLine(ids: readonly string[], apart: Apart): readonly InLine[] {
 /** How far apart the two are who stand closest in a line. */
 const closest = (line: readonly InLine[]): number => Math.min(...line.slice(1).map(({ off }, index) => off - (line[index] as InLine).off));
 
-/** Puts benches at both ends of the line by turns, and says where the middle of it all is and how far to each side of that it reaches, in metres. `ableInMiddle`: whether those who may go keep the middle, or all of the line has it, benches too. */
-function withBenches(line: readonly InLine[], seated: readonly (readonly Mustered[])[], before: number, ableInMiddle: boolean): { readonly middle: number; readonly halfWide: number; readonly benches: readonly Bench[] } {
+/** What is beside the line of those who may go: benches, and how far to its side somebody who looks on stands, if anybody does. */
+interface Beside {
+  readonly benches: readonly Bench[];
+  readonly onlooker: number | null;
+}
+
+/** Puts benches at both ends of the line by turns, and whoever looks on at the one with fewer of them; says where the middle of it all is and how far to each side of that it reaches, in metres. `ableInMiddle`: whether those who may go keep the middle, or all of the line has it, benches too. `nameWide`: how much room a name takes, in metres. */
+function withBenches(line: readonly InLine[], seated: readonly (readonly Mustered[])[], before: number, { ableInMiddle, isLookedOn, nameWide }: { readonly ableInMiddle: boolean; readonly isLookedOn: boolean; readonly nameWide: number }): Beside & { readonly middle: number; readonly halfWide: number } {
   const [first, last] = [line[0], line.at(-1)];
   const [ableLeft, ableRight] = first && last ? [first.off - REACH, last.off + REACH] : [0, 0];
   // Whatever stands further back takes less of the picture.
@@ -136,15 +148,19 @@ function withBenches(line: readonly InLine[], seated: readonly (readonly Mustere
     const out = (BENCH.clear + BENCH.wide / 2 + Math.floor(index / 2) * BENCH.wide) * smaller;
     return { off: index % 2 === 0 ? ableRight + out : ableLeft - out, sitters };
   });
+  const isAtLeft = benches.length % 2 === 1;
+  // The name of whoever stands last lies over nobody else, but where there are benches at both ends there is no room for that.
+  const off = benches.length > 1 ? LOOKS_ON.off : Math.max(LOOKS_ON.off, (nameWide + TAKES.standing.wide) / 2 - REACH);
+  const onlooker = !isLookedOn ? null : isAtLeft ? ableLeft - off : ableRight + off;
   const half = (BENCH.wide / 2) * smaller;
-  const right = Math.max(ableRight, ...benches.map(({ off }) => off + half));
-  const left = Math.min(ableLeft, ...benches.map(({ off }) => off - half));
+  const right = Math.max(ableRight, ...benches.map(({ off }) => off + half), onlooker === null ? -Infinity : onlooker + REACH);
+  const left = Math.min(ableLeft, ...benches.map(({ off }) => off - half), onlooker === null ? Infinity : onlooker - REACH);
   const middle = line.length > 0 && ableInMiddle ? (ableLeft + ableRight) / 2 : (left + right) / 2;
-  return { middle, halfWide: Math.max(right - middle, middle - left), benches };
+  return { middle, halfWide: Math.max(right - middle, middle - left), benches, onlooker };
 }
 
 /** Where all of them stand and sit for a viewer so far before those who go, along the ground, who looks at the middle of the line. */
-function placed(line: readonly InLine[], middle: number, benches: readonly Bench[], before: number, crowded: boolean): Pick<MusterLine, "places" | "benches"> {
+function placed(line: readonly InLine[], middle: number, { benches, onlooker }: Beside, before: number, crowded: boolean): Pick<MusterLine, "places" | "benches" | "onlooker"> {
   const eye = { x: 0, z: FIRST_ROW - before };
   const standing = (off: number, behind: number): Standing => {
     const at = { x: (off - middle) * (1 + behind / before), z: FIRST_ROW + behind };
@@ -153,18 +169,19 @@ function placed(line: readonly InLine[], middle: number, benches: readonly Bench
   const stood = benches.map(({ off }) => standing(off, STEP + BENCH.behind));
   const inLine = line.map(({ id, off }, index): [string, Places] => [id, { stays: standing(off, STEP), goes: standing(off, 0), named: crowded && index % 2 === 1 ? "lower" : "at their feet" }]);
   const seats = benches.flatMap(({ sitters }, index) => sitters.map(({ id }, seat): [string, Places] => [id, { stays: seatOn(stood[index] as Standing, seat, sitters.length), goes: null, named: seat === 0 ? "at their feet" : "lower" }]));
-  return { places: new Map([...inLine, ...seats]), benches: stood };
+  return { places: new Map([...inLine, ...seats]), benches: stood, onlooker: onlooker === null ? null : standing(onlooker, LOOKS_ON.behind) };
 }
 
 /** Whether everybody is seen whole, whether they go or stay: under what lies along the picture's top edge, and not behind the sheet. */
 function areAllInSight(line: MusterLine, { picture, free, sheet }: Room): boolean {
   const kept = sheet && { left: sheet.left - ROUND_SHEET, right: sheet.right + ROUND_SHEET, top: sheet.top - ROUND_SHEET, bottom: sheet.bottom + ROUND_SHEET };
-  return [...line.places.values()].every(({ stays, goes }) =>
-    (goes ? [stays, goes] : [stays]).every((at) => {
-      const box = boxOf({ at, ...(goes ? TAKES.standing : TAKES.sitting) }, LOOKED_AT, line, picture);
-      return box.top >= free.top && !(kept && overlap(box, kept));
-    })
-  );
+  const isInSight = (at: GroundPoint, takes: { readonly tall: number; readonly wide: number }) => {
+    const box = boxOf({ at, ...takes }, LOOKED_AT, line, picture);
+    return box.top >= free.top && !(kept && overlap(box, kept));
+  };
+  const { onlooker, places } = line;
+  if (onlooker && !isInSight(onlooker, TAKES.standing)) return false;
+  return [...places.values()].every(({ stays, goes }) => (goes ? [stays, goes] : [stays]).every((at) => isInSight(at, goes ? TAKES.standing : TAKES.sitting)));
 }
 
 function inPairs<T>(people: readonly T[]): readonly (readonly T[])[] {

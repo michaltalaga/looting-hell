@@ -61,6 +61,14 @@
     "chance": 0.3
   },
   {
+    "id": "undertaker-measures",
+    "name": "The Undertaker measures",
+    "tells": "As a team is picked for a dangerous mission, The Undertaker measures those who go and writes them down.",
+    "chance": 0.35,
+    "lasts": 2,
+    "suits": "dangerous-mission"
+  },
+  {
     "id": "missions-without-a-death",
     "name": "Missions without a death",
     "tells": "A coffin lid in the camp, with the number of missions in a row that nobody died on in chalk.",

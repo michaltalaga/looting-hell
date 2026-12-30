@@ -1,10 +1,13 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, chooseRaid, lineUp, musterView, setOut, takeMission } from "./campPage.ts";
+import { atRest } from "./atRest.ts";
+import { KIT_CARD_LAYOUT, KIT_LAYOUT, chooseRaid, lineUp, musterView, setOut, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, GLOW, glowOfHell } from "./pictures.ts";
+import { picksATeam } from "./savedGame.ts";
+import { noteWords } from "./wordsSeen.ts";
 
 // Picking a team from the band in 3D before the gate of Hell, drawn on the CPU, so it runs with the other heavy 3D specs.
 
@@ -94,6 +97,39 @@ test("whoever goes stands in the light and whoever stays in the dark, and all wh
   for (const name of [goes, "Mother Geertruy"]) await expect.poll(() => tallness(page, name), DRAWN).toBeGreaterThan(far * NEARER);
   await expect.poll(async () => (await brightness(page, goes)) / (await brightness(page, stays)), DRAWN).toBeGreaterThan(IN_THE_LIGHT);
   await expect.poll(async () => Math.abs((await tallness(page, goes)) - (await tallness(page, "Mother Geertruy"))), DRAWN).toBeLessThan(2);
+});
+
+test("The Undertaker walks up to whoever is picked for a dangerous mission, writes them down, strikes them out as they stay after all, and has a word for whoever speaks to him", async ({ page }) => {
+  await startGame(page);
+  await picksATeam(page, "relic-procession", ["undertaker-measures"]);
+  const undertaker = musterView(page).locator("[data-villager]");
+  await expect(undertaker).toHaveCount(1);
+  const onHisPage = undertaker.locator(".undertaker-page li");
+  await expect(onHisPage).toHaveCount(0);
+  await expect(musterView(page)).toHaveAttribute("data-state", "ready", DRAWN);
+  const waits = await atRest(undertaker);
+  const farFromWhereHeWaits = async () => Math.abs((await undertaker.boundingBox())!.x - waits.x);
+  await fighter(page, "Old Trui").click();
+  await expect(onHisPage).toHaveText(["Old Trui"], DRAWN);
+  expect(await farFromWhereHeWaits()).toBeGreaterThan(waits.width);
+  // He stands right behind her now, and is never in the way of a click on her.
+  await fighter(page, "Old Trui").click();
+  await expect(fighter(page, "Old Trui")).toHaveAttribute("aria-pressed", "false");
+  await expect(onHisPage).toHaveClass(/crossed-out/, DRAWN);
+  await expect.poll(farFromWhereHeWaits, DRAWN).toBeLessThan(waits.width / 4);
+  await atRest(undertaker);
+  const said = await noteWords(page);
+  const himself = page.locator('.covering[data-covers="the undertaker"]');
+  // He breathes, so he never stays still enough for what waits for that.
+  await himself.hover({ force: true });
+  const told = undertaker.getByRole("tooltip");
+  await expect(told).toBeInViewport(WHOLE);
+  await expect(told).toHaveScreenshot("the-undertakers-page.png", { ...KIT_CARD_LAYOUT, ...DRAWN });
+  // What he says takes the place of his page, until he has said it.
+  await himself.click({ force: true });
+  await expect.poll(said, DRAWN).toEqual([{ by: "the undertaker", words: "Don't mind me.", isWhole: true, isOverThem: true }]);
+  await expect(page.getByTestId("spoken")).toHaveCount(0, DRAWN);
+  await expect(told).toBeInViewport(WHOLE);
 });
 
 test("those picked walk off into Hell with nothing over the picture, until a key is pressed, then their battle opens, made ready meanwhile", async ({ page }) => {

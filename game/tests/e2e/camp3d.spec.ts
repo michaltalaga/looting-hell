@@ -14,6 +14,7 @@ import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
 import { hasPapers, hasRelics } from "./savedGame.ts";
 import { signInAs } from "./signInPage.ts";
+import { noteWords } from "./wordsSeen.ts";
 
 // The 3D camp draws its models on the CPU, so it runs with the other heavy 3D specs, one at a time.
 
@@ -269,36 +270,6 @@ test("a notice hangs at the gate of Hell while it asks for a permit; a click on 
   await expect(sheet).toHaveCount(0);
 });
 
-/** What somebody said, as the page showed it: by whom, whether the whole of it was in the window, and whether it stood over them and clear of their name. */
-interface WordsSeen {
-  readonly by: string;
-  readonly words: string;
-  readonly isWhole: boolean;
-  readonly isOverThem: boolean;
-}
-
-/** Writes down whatever is said from now on, each line as it looked once it was there, as it is gone in some seconds. */
-async function noteWords(page: Page): Promise<() => Promise<readonly WordsSeen[]>> {
-  const noted = await page.evaluateHandle(() => {
-    const seen = new Map<Element, WordsSeen>();
-    const look = () => {
-      for (const said of document.querySelectorAll<HTMLElement>("[data-testid=spoken]")) {
-        const [by, words, line] = [said.dataset["by"] ?? "", said.textContent, said.querySelector(".spoken-words")?.getBoundingClientRect()];
-        const [them, plate] = [document.querySelector(`[data-covers="villager ${by}"]`)?.getBoundingClientRect(), document.querySelector(`[data-villager="${by}"] .plate`)];
-        if (!line || !them || !plate || line.width === 0) continue;
-        // Their name is seen only while they are pointed at or picked, and then the words stand clear of it.
-        const lowest = plate.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? plate.getBoundingClientRect().top : innerHeight;
-        const isWhole = line.left >= 0 && line.top >= 0 && line.right <= innerWidth && line.bottom <= innerHeight;
-        seen.set(said, { by, words, isWhole, isOverThem: line.left < them.right && line.right > them.left && line.bottom <= Math.min(them.top + them.height / 4, lowest) });
-      }
-      requestAnimationFrame(look);
-    };
-    requestAnimationFrame(look);
-    return seen;
-  });
-  return () => noted.evaluate((seen) => [...seen.values()]);
-}
-
 test("a click on a villager has them say something over their head, and something else at the next", async ({ page }) => {
   await nobodyWalksOff(page);
   await openCamp(page);
@@ -528,7 +499,6 @@ test("a band comes home from a battle out of the gate of Hell, also when the pag
 });
 
 test("an admin has the missions without a death counted on a coffin lid in the camp, which stands there at once and tells of them at a click", async ({ page }) => {
-  await openInLook(page, `pixel-${PIXEL}`);
   await signInAs(page);
   await openCamp(page);
   const lid = scene(page).getByRole("button", { name: /^Missions without a death/ });

@@ -1,0 +1,31 @@
+/* The Undertaker among those a team is picked from: told of only while he is pointed at, with his page as he has written it. */
+.muster-undertaker:is(.pointed, :focus-visible) .muster-tip {
+  display: grid;
+}
+/* He stands right behind those who go, so the mouse finds him only where he is seen himself (what covers him), never through the box round him, which would take the clicks meant for them. */
+.view-overlay > .muster-undertaker {
+  pointer-events: none;
+}
+.muster-undertaker .muster-tip {
+  width: 216px;
+}
+.muster-undertaker .muster-tip strong {
+  color: var(--lit);
+}
+.undertaker-page {
+  justify-self: stretch;
+  padding-top: 4px;
+  border-top: 1px solid rgb(234 223 198 / 0.25);
+}
+.undertaker-page ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.undertaker-page li {
+  font: 1.15rem/1.35 var(--quill);
+}
+.undertaker-page .crossed-out {
+  opacity: 0.6;
+  text-decoration: line-through 1.5px;
+}

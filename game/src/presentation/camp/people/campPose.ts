@@ -1,6 +1,8 @@
 import type { FighterPose } from "../../battle/crowd/fighterCrowd";
 import type { HeldPart } from "../../battle/fighterFigure";
 import type { Body } from "../../figures/body";
+import { bodyPointsOf } from "../../figures/bodyPoints";
+import { inThrees } from "../../space/box";
 import { Matrix, spotIn } from "../../space/matrix";
 import { Vector3 } from "../../space/vector3";
 
@@ -32,6 +34,9 @@ export function jointAt({ body, row, placement }: Placed, bone: string): Vector3
   const joint = jointsOf(body).get(bone);
   return joint ? spotIn(Vector3.FromArray(joint, row * FLOATS_PER_PLACE), placement) : null;
 }
+
+/** How high a body reaches as it is drawn now, in metres. */
+export const topOf = ({ body, figure, row, placement }: Pick<CampPose, "body" | "figure" | "row" | "placement">): number => inThrees(bodyPointsOf(body, figure.show).as(body.rows.read(row))).reduce((top, point) => Math.max(top, spotIn(point, placement).y), -Infinity);
 
 /** The line through the middle of a body, the way it is longest as it is held now, from end to end. */
 export function lineThrough({ body, row, placement }: Placed): readonly [Vector3, Vector3] {

@@ -9,7 +9,7 @@ import { actionButton, aside, box, group, head, headline, live, main, paragraph 
 import { Place } from "../ui/place";
 import { billOf } from "./billOf";
 import { musterNumbers } from "./musterNumbers";
-import type { MusterView, MusterViewMaker } from "./musterView";
+import type { MusterPlace, MusterView, MusterViewMaker } from "./musterView";
 import "../camp/camp.css";
 import "./muster.css";
 
@@ -43,13 +43,15 @@ export class MusterScreen {
   private readonly quests: Pick<MissionBoardView, "notice">;
   private readonly styles: CampStyles;
   private readonly standIn: MusterViewMaker;
+  private readonly hear: MusterPlace["hear"];
   private shown: Shown | null = null;
 
-  /** The band is drawn in the style the camp is drawn in, or by `standIn` where that can't be drawn. */
-  constructor(quests: Pick<MissionBoardView, "notice">, styles: CampStyles, standIn: MusterViewMaker) {
+  /** The band is drawn in the style the camp is drawn in, or by `standIn` where that can't be drawn. `hear` is told of what is to be heard there. */
+  constructor(quests: Pick<MissionBoardView, "notice">, styles: CampStyles, standIn: MusterViewMaker, hear?: MusterPlace["hear"]) {
     this.quests = quests;
     this.styles = styles;
     this.standIn = standIn;
+    this.hear = hear;
   }
 
   /** All of the screen, which goes on changing by itself. `inBattle`: those picked are on their way into a battle, which needs the room the band takes: it goes dark, and is gone. */
@@ -58,7 +60,7 @@ export class MusterScreen {
     if (this.shown && (this.shown.key !== key || (this.shown.leaving !== null && !inBattle))) this.dispose();
     const shown = this.shown ??= this.opened(key, model, emit);
     Object.assign(shown, { model, emit });
-    shown.view?.show(model.choices);
+    shown.view?.show(model.choices, model.drolleries);
     if (inBattle)
       shown.leaving ??= setTimeout(() => {
         letGo(shown);
@@ -96,8 +98,8 @@ export class MusterScreen {
     const showWith = (make: MusterViewMaker) => {
       if (this.shown !== shown || shown.leaving !== null) return;
       const press = ({ intent }: MusterChoiceModel) => shown.emit(intent);
-      shown.view = make(setting, { room: shown.room, sheet: shown.sheet, press });
-      shown.view.show(shown.model.choices);
+      shown.view = make(setting, { room: shown.room, sheet: shown.sheet, press, hear: this.hear });
+      shown.view.show(shown.model.choices, shown.model.drolleries);
       shown.changes.tell();
     };
     this.styles.chosen.muster().then(showWith).catch((error: unknown) => {

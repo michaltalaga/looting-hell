@@ -48,8 +48,26 @@ export const ANVIL_WORK = {
   hot: { "hot-horseshoe": "Horseshoe", "hot-sword": "Sword blade", "hot-cleaver": "Cleaver blade", "hot-halberd": "Halberd's head", "hot-shackle": "Shackle" },
   cold: { "cold-sword": "Sword blade", "cold-cleaver": "Cleaver blade", "cold-shackle": "Shackle" },
 } as const;
-/** Whose tool everybody takes up for a move that needs one, by the move's clip and the id of the figure that holds it. */
-export const CAMP_TOOLS: Readonly<Record<string, string>> = { hammer: "smith", stir: "alewife", saw: "bonesetter", "look-out": "watchman" };
+/** A thing in each hand, by the camp's model of it. */
+export interface HandsFull {
+  readonly right: string;
+  readonly left: string;
+}
+/** What The Undertaker measures the living with, and has open to write them down. */
+const MEASURING: HandsFull = { right: "measuring-stick", left: "ledger" };
+const WRITING: HandsFull = { ...MEASURING, left: "ledger-open" };
+/** What everybody takes up for a move that needs it, by the move's clip: what the figure of this id holds, or things made for the camp, one for each hand (`pipeline/camp/measuring.py`). */
+export const CAMP_TOOLS: Readonly<Record<string, string | HandsFull>> = {
+  hammer: "smith",
+  stir: "alewife",
+  saw: "bonesetter",
+  "look-out": "watchman",
+  "measure-stand": MEASURING,
+  "measure-walk": MEASURING,
+  measure: MEASURING,
+  "write-down": WRITING,
+  "cross-out": WRITING,
+};
 /** How a creature is about in the camp. */
 interface CreatureInCamp {
   /** The model that holds what it does there. */

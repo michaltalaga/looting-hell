@@ -14,7 +14,7 @@ import { POSES, poseShown } from "../road/poses";
 import { BandMoves } from "./bandMoves";
 import { BodiesHeld } from "./bodiesHeld";
 import type { CampPose } from "./campPose";
-import { cornersRound, crownAt, jointAt, lineThrough, spotUnder } from "./campPose";
+import { cornersRound, crownAt, jointAt, lineThrough, spotUnder, topOf } from "./campPose";
 import type { CastMember } from "./cast";
 import { onTheGround } from "./cast";
 import { LaidDown } from "./laidDown";
@@ -113,6 +113,11 @@ export class CampBand {
     const member = this.cast.find((each) => each.id === id);
     const move = member && this.moveOf(member.figure, member.pose.clip);
     return move ? this.ofDrawn(id, ({ placement }) => crownAt({ body: move.body, row: move.rows.start, placement })) : null;
+  }
+
+  /** How high somebody reaches as they are drawn now, hair, hat and all, in metres; null while they aren't. */
+  topOf(id: string): number | null {
+    return this.ofDrawn(id, topOf);
   }
 
   /** The end of the longest thing somebody holds that is further from their hand, such as a spade's blade; null while they aren't drawn, and for whoever holds nothing. */

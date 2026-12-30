@@ -40,6 +40,7 @@ import { markLook } from "./presentation/dom/markLook";
 import type { OptionsLink } from "./presentation/options/optionsTray";
 import { optionsTray } from "./presentation/options/optionsTray";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
+import { measuringSounds } from "./presentation/sound/measuringSounds";
 import { buildingSounds } from "./presentation/sound/buildingSounds";
 import { lootSounds } from "./presentation/sound/lootSounds";
 import { servedAt, siteFiles } from "./siteFiles";
@@ -122,7 +123,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
       { styles, standIns: PLAIN_VIEWS, hear: allHear(buildingSounds(sounds, () => performance.now() / 1000), lootSounds(sounds)), hint: new SteeringHint(settings), dice: showDice(window.navigator), leisure, seen: new KeptSeenBand(tabSettings(window), gameId), stray: new KeptHoard(settings, gameId), ...editing },
       { missions, map: new MapOver(new PaintedMap(RAID_MAP, drawing, missions, ...mapMaker(window, paints, sounds))) },
       CAMPAIGN_KITS,
-      { options: [optionsTray(options, links)], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
+      { options: [optionsTray(options, links)], announce: afterBattleSounds(sounds), measuring: measuringSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),
     store,
     random,

@@ -13,6 +13,7 @@ import { USUAL_PACE } from "../afterBattle/tellingPaces";
 import type { CampScreenParts, WaysOnViews } from "../camp/campScreen";
 import { CampScreen } from "../camp/campScreen";
 import type { CampStyles, StandIns } from "../camp/campStyles";
+import type { MeasuringMoment } from "../muster/measuring/measuringMoment";
 import { MusterScreen } from "../muster/musterScreen";
 import { statisticsSheet } from "../statistics/statisticsSheet";
 import { Hud } from "../ui/parts/hud";
@@ -38,6 +39,8 @@ export interface StrategicViewExtras {
   readonly options?: readonly Child[];
   /** Told what happens on the screen after a battle, such as for its sounds. */
   readonly announce?: AfterBattleListener;
+  /** Told as The Undertaker measures those who go, such as for its sounds. */
+  readonly measuring?: (moment: MeasuringMoment) => void;
   /** How fast what follows a battle is told, as the player last chose; always as usual where nothing keeps it. */
   readonly pace?: PaceChoice;
 }
@@ -63,13 +66,13 @@ export class DomStrategicView implements StrategicView {
   /** The battle being told of. */
   private afterBattle: { readonly battleId: string; readonly screen: AfterBattleScreen } | null = null;
 
-  constructor(root: HTMLElement, camp: CampScreenParts, waysOn: WaysOnViews, kits: UiKits = NO_KITS, { options = [], announce = () => undefined, pace = ALWAYS_USUAL }: StrategicViewExtras = {}) {
+  constructor(root: HTMLElement, camp: CampScreenParts, waysOn: WaysOnViews, kits: UiKits = NO_KITS, { options = [], announce = () => undefined, measuring, pace = ALWAYS_USUAL }: StrategicViewExtras = {}) {
     this.page = new PageSurface(root);
     this.hud = new Hud(options, () => this.showAgain());
     this.announce = announce;
     this.pace = pace;
     this.quests = waysOn.missions;
-    this.muster = new MusterScreen(waysOn.missions, camp.styles, camp.standIns.muster);
+    this.muster = new MusterScreen(waysOn.missions, camp.styles, camp.standIns.muster, measuring);
     this.dresser = new UiKitDresser(root, kits);
     this.camp = new CampScreen(camp, waysOn, this.page);
     this.styles = camp.styles;

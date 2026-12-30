@@ -18,6 +18,8 @@ const A_HAIR = 4;
 const ELBOWS = 0.6;
 /** So far apart any two stand side by side, unless a test says otherwise, in metres. */
 const APART = 1;
+/** As much room as the longest name takes in the picture, in pixels. */
+const LONGEST_NAME = 120;
 const musterLine = (mustered: readonly Mustered[], room: Room, apart: Apart = () => APART) => lineUp(mustered, room, apart);
 const FIGHTER = { tall: 1.85, wide: 0.7 } as const;
 const HURT = { tall: 1.3, wide: 0.7 } as const;
@@ -64,6 +66,30 @@ describe("lining up a band to pick from", () => {
       const line = musterLine(band(able, hurt), room);
       const seen = everybody(line).flatMap(({ goes }) => (goes ? seenAt(goes, line, room) : []));
       expect(Math.abs((Math.min(...seen) + Math.max(...seen) - room.picture.wide) / 2)).toBeLessThan(A_HAIR);
+    }
+  });
+
+  it.each([[1, 0], [6, 0], [9, 3], [17, 3], [18, 2]])("has a place in sight at the end of the line for somebody who looks on, clear of %i who may go and %i who can't, and leaves nobody out of sight for it", (able, hurt) => {
+    expect(lineUp(band(able, hurt), LAPTOP, () => APART).onlooker).toBeNull();
+    for (const [name, room] of Object.entries(WINDOWS)) {
+      const line = lineUp(band(able, hurt), room, () => APART, true);
+      const onlooker = line.onlooker!;
+      const places = everybody(line).flatMap(({ stays, goes }) => (goes ? [stays, goes] : [stays]));
+      expect(Math.min(...places.map((place) => Math.hypot(place.x - onlooker.x, place.z - onlooker.z))), name).toBeGreaterThan(ELBOWS);
+      for (const box of [onlooker, ...places].map((spot) => boxAt(spot, line, room))) {
+        expect((box.left + box.right) / 2, name).toBeGreaterThan(room.free.left);
+        expect((box.left + box.right) / 2, name).toBeLessThan(room.free.right);
+        expect(overlap(box, room.sheet!), name).toBe(false);
+      }
+    }
+  });
+
+  it.each([[1, 0], [7, 0], [9, 1]])("leaves the name of whoever is last in a line of %i, with %i hurt, clear of somebody who looks on", (able, hurt) => {
+    const line = lineUp(band(able, hurt), LAPTOP, () => APART, true);
+    const { left, right } = boxAt(line.onlooker!, line, LAPTOP);
+    for (const { stays } of everybody(line).filter(({ goes }) => goes)) {
+      const at = seenAt(stays, line, LAPTOP);
+      expect(Math.max(left - at, at - right)).toBeGreaterThan(LONGEST_NAME / 2);
     }
   });
 
