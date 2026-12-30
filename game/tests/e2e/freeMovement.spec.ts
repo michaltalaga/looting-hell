@@ -90,50 +90,48 @@ test("fighters move freely, or on hexes where that is chosen from the page, but 
   await expect(movements(page)).toHaveCount(0);
 });
 
-for (const look of ["3d", "pixel-2"]) {
-  test(`whoever acts has all the ground they can get to outlined, the way to the mouse drawn and what their weapons reach from there, is let go of by Escape, goes anywhere on it, and comes up to whom they strike by themselves (${look})`, async ({ page }) => {
-    await page.goto(`/trial?${IN_THE_OPEN}&fighters=1&mood=bright&look=${look}`);
-    await skipOpening(page);
-    await moveVeryFast(page);
-    await meetTheEnemy(page);
-    await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-    const unmarked = await pixelsOf(page, isBlue);
-    await chooseNext(page);
-    await expect.poll(() => pixelsOf(page, isBlue), DRAWN).toBeGreaterThan(unmarked + OUTLINED);
-    // Let go of before they have done anything, they may be chosen again.
-    await page.keyboard.press("Escape");
-    await expect(chips(page, "acting")).toHaveCount(0);
-    await expect.poll(() => pixelsOf(page, isBlue), DRAWN).toBeLessThan(unmarked + OUTLINED);
-    await chooseNext(page);
+test("whoever acts has all the ground they can get to outlined, the way to the mouse drawn and what their weapons reach from there, is let go of by Escape, goes anywhere on it, and comes up to whom they strike by themselves", async ({ page }) => {
+  await page.goto(`/trial?${IN_THE_OPEN}&fighters=1&mood=bright`);
+  await skipOpening(page);
+  await moveVeryFast(page);
+  await meetTheEnemy(page);
+  await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+  const unmarked = await pixelsOf(page, isBlue);
+  await chooseNext(page);
+  await expect.poll(() => pixelsOf(page, isBlue), DRAWN).toBeGreaterThan(unmarked + OUTLINED);
+  // Let go of before they have done anything, they may be chosen again.
+  await page.keyboard.press("Escape");
+  await expect(chips(page, "acting")).toHaveCount(0);
+  await expect.poll(() => pixelsOf(page, isBlue), DRAWN).toBeLessThan(unmarked + OUTLINED);
+  await chooseNext(page);
 
-    const whole = await toldOfActing(page);
-    expect(whole).toMatch(POINTS_LEFT);
-    const points = page.locator(OWN_TAG).getByTestId("points-left");
-    await expect(points).toHaveAttribute("aria-label", whole);
-    const spot = await pointWhereToGo(page);
-    // What the click would take is marked over their head and said at the mouse, with whether they could still strike.
-    await expect(points).not.toHaveAttribute("data-spends", "0");
-    await expect(page.getByTestId("way-leaves")).toHaveText(/strike/);
-    await expectReachShown(page, spot);
-    await page.mouse.click(spot.x, spot.y);
-    await expect.poll(() => toldOfActing(page), ENEMY_TURN).not.toBe(whole);
-    await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-    // Whoever has gone all they could, as on a long way round something, is done by that.
-    const left = await toldOfActing(page);
-    if (left) {
-      expect(left).toMatch(POINTS_LEFT);
-      expect(Number.parseFloat(left)).toBeLessThan(Number.parseFloat(whole));
-      await expect(points).toHaveAttribute("aria-label", left);
-      await endButton(page).click();
-    }
+  const whole = await toldOfActing(page);
+  expect(whole).toMatch(POINTS_LEFT);
+  const points = page.locator(OWN_TAG).getByTestId("points-left");
+  await expect(points).toHaveAttribute("aria-label", whole);
+  const spot = await pointWhereToGo(page);
+  // What the click would take is marked over their head and said at the mouse, with whether they could still strike.
+  await expect(points).not.toHaveAttribute("data-spends", "0");
+  await expect(page.getByTestId("way-leaves")).toHaveText(/strike/);
+  await expectReachShown(page, spot);
+  await page.mouse.click(spot.x, spot.y);
+  await expect.poll(() => toldOfActing(page), ENEMY_TURN).not.toBe(whole);
+  await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+  // Whoever has gone all they could, as on a long way round something, is done by that.
+  const left = await toldOfActing(page);
+  if (left) {
+    expect(left).toMatch(POINTS_LEFT);
+    expect(Number.parseFloat(left)).toBeLessThan(Number.parseFloat(whole));
+    await expect(points).toHaveAttribute("aria-label", left);
+    await endButton(page).click();
+  }
 
-    for (let turn = 0; turn < MOST_TURNS; turn += 1) {
-      if (await strikeInReach(page, await chooseNext(page))) return;
-      await endButton(page).click();
-    }
-    throw new Error("Nobody came within reach");
-  });
-}
+  for (let turn = 0; turn < MOST_TURNS; turn += 1) {
+    if (await strikeInReach(page, await chooseNext(page))) return;
+    await endButton(page).click();
+  }
+  throw new Error("Nobody came within reach");
+});
 
 test("a round house is gone into by a click on its roof, and seen from inside then", async ({ page }) => {
   await page.goto(`/trial?${ROUND_HOUSE.seed}&place=crooked-hamlet&fighters=1&mood=bright`);

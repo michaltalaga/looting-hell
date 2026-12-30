@@ -7,14 +7,16 @@ import type { BattleFigure } from "../../../admin/lootingHell/wardrobe/battleFig
 import { FigureFiles } from "../../../admin/lootingHell/wardrobe/figureFiles.ts";
 import { figureMaker } from "../../../admin/lootingHell/wardrobe/figureMaker.ts";
 import { outfitJson } from "../../../admin/lootingHell/wardrobe/outfit.ts";
-import { DRESSED_LOOKS } from "../../../src/themes/lootingHell/figures/dressedLooks.ts";
+import { MADE_LOOKS } from "../../../src/themes/lootingHell/figures/dressedLooks.ts";
 import { GAME } from "../support/publicFiles.ts";
 import { scratchFolder } from "../support/scratchFolder.ts";
 
 const WARBAND = "src/themes/lootingHell/content/warbands/mad-megs-mob.json";
 const EQUIPMENT = "src/themes/lootingHell/content/equipment.json";
 const LIST = "src/themes/lootingHell/figures/dressedFigures.json";
+/** Where pictures of the camp's figures are kept for a look that has them made ahead, as ordinary 3D had. */
 const PICTURES = "src/themes/lootingHell/campPictures/3d/trial/dressed/smooth";
+const PICTURED = ["rioter", "rioter-wounded", "ringer"];
 const PORTRAITS = "src/themes/lootingHell/portraits/trial/dressed";
 const MODELS = "public/models/trial/dressed";
 const MADE_FROM = `${MODELS}/sculpted/made.json`;
@@ -38,7 +40,9 @@ describe("the game's models of its dressed figures", () => {
   beforeEach(() => {
     game = scratchFolder();
     for (const folder of ["parts", "warbands", "villagers", "figures"]) cpSync(join(GAME, "src/themes/lootingHell/content", folder), join(game, "src/themes/lootingHell/content", folder), { recursive: true });
-    for (const folder of ["public/models/parts", "public/models/wardrobe", MODELS, PICTURES, PORTRAITS]) emptyCopy(game, folder);
+    for (const folder of ["public/models/parts", "public/models/wardrobe", MODELS, PORTRAITS]) emptyCopy(game, folder);
+    mkdirSync(inGame(PICTURES), { recursive: true });
+    for (const picture of PICTURED) writeFileSync(inGame(`${PICTURES}/${picture}.webp`), "");
     for (const file of [EQUIPMENT, LIST, MADE_FROM]) cpSync(join(GAME, file), join(game, file));
     files = new FigureFiles(game);
   });
@@ -59,7 +63,7 @@ describe("the game's models of its dressed figures", () => {
         say("sculpting");
         if (failing.includes(id)) throw new Error("the clay cracked");
         made.push(id);
-        for (const look of DRESSED_LOOKS) writeFileSync(join(folder, look, `${id}.glb`), `${id} as it is now`);
+        for (const look of MADE_LOOKS) writeFileSync(join(folder, look, `${id}.glb`), `${id} as it is now`);
         writeFileSync(inGame(MADE_FROM), JSON.stringify({ ...json(MADE_FROM), [id]: outfitJson(outfit) }));
       },
     };
@@ -68,17 +72,20 @@ describe("the game's models of its dressed figures", () => {
     return { made, said, run };
   }
 
+  /** The models of what a figure of the list holds. */
+  const heldBy = (id: string) => ((json(LIST)[id] as JsonObject)["sculpted"] as { held: { model: string }[] }).held.map(({ model }) => model);
+
   it("are listed for the game as its own list has them", async () => {
     expect(await files.writeList(await files.figures())).toEqual([]);
     expect(json(LIST)).toEqual(JSON.parse(readFileSync(join(GAME, LIST), "utf8")));
   });
 
-  it("are held things too, of which each look draws its own copies", async () => {
-    const heldBy = (look: string) => ((json(LIST)["rioter"] as JsonObject)[look] as { held: { model: string }[] }).held.map(({ model }) => model);
+  it("are held things too, of which pixel art draws its own copies", async () => {
     rmSync(inGame(LIST));
     await files.writeList(await files.figures());
-    for (const model of heldBy("sculpted")) expect(model).toContain("/sculpted/held/");
-    expect(heldBy("smooth")).not.toEqual(heldBy("sculpted"));
+    const held = heldBy("rioter");
+    expect(held.length).toBeGreaterThan(0);
+    for (const model of held) expect(model).toContain("/sculpted/held/");
   });
 
   it("are left as they are while every figure is dressed as its models are", async () => {
@@ -96,7 +103,7 @@ describe("the game's models of its dressed figures", () => {
     expect(made).toEqual(["rioter"]);
     expect(said).toHaveLength(1);
     expect(said[0]).toContain("Rioter");
-    expect(readFileSync(inGame(`${MODELS}/smooth/rioter.glb`), "utf8")).toContain("as it is now");
+    expect(readFileSync(inGame(`${MODELS}/sculpted/rioter.glb`), "utf8")).toContain("as it is now");
     expect(readdirSync(inGame(PICTURES)).filter((name) => name.startsWith("rioter"))).toEqual([]);
     expect(existsSync(inGame(`${PICTURES}/ringer.webp`))).toBe(true);
     const portraits = readdirSync(inGame(PORTRAITS), { recursive: true }).map(String);
@@ -116,11 +123,11 @@ describe("the game's models of its dressed figures", () => {
     const { made, run } = maker();
     await run();
     expect(made).toEqual(["newcomer"]);
-    expect(json(LIST)["newcomer"]).toMatchObject({ smooth: { body: "models/trial/dressed/smooth/newcomer.glb" } });
+    expect(json(LIST)["newcomer"]).toMatchObject({ sculpted: { body: "models/trial/dressed/sculpted/newcomer.glb" } });
   });
 
   it("follow a change of weapon by the list alone, where the figure's moves stay the same", async () => {
-    const [held] = ((json(LIST)["rioter"] as JsonObject)["smooth"] as { held: { model: string }[] }).held;
+    const [held] = heldBy("rioter");
     const warband = json(WARBAND) as { recruits: { id: string; equipment: string[] }[] };
     const rioter = warband.recruits.find(({ id }) => id === "rioter")!;
     rioter.equipment = ["ladle"];
@@ -128,10 +135,10 @@ describe("the game's models of its dressed figures", () => {
     const { made, run } = maker();
     await run();
     expect(made).toEqual([]);
-    expect(((json(LIST)["rioter"] as JsonObject)["smooth"] as { held: { model: string }[] }).held[0]?.model).not.toBe(held?.model);
+    expect(heldBy("rioter")[0]).not.toBe(held);
     expect(existsSync(inGame(`${PICTURES}/rioter.webp`))).toBe(false);
     // Nobody holds anything in a portrait.
-    expect(existsSync(inGame(`${PORTRAITS}/smooth/rioter.webp`))).toBe(true);
+    expect(existsSync(inGame(`${PORTRAITS}/sculpted/rioter.webp`))).toBe(true);
   });
 
   it("are all tried, one that fails told of by whose it is and left to be made the next time", async () => {

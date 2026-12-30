@@ -1,6 +1,8 @@
-"""Makes the content's dressed figures ready for a battle, each as one model for ordinary 3D and one sculpted for pixel
-art (`pipeline/pixel_wardrobe/`), and says in the trial battle's content which models each look draws them from. The
-content editor makes a figure changed in it by itself (`make_one.py`).
+"""Makes the content's dressed figures ready for a battle, each sculpted as one model for pixel art
+(`pipeline/pixel_wardrobe/`), and says in the trial battle's content which models each look draws them from. The
+content editor makes a figure changed in it by itself (`make_one.py`). It can also put a figure together as one model for
+ordinary 3D, a look that is put away: which of the two are made is the game's to say (`MADE_LOOKS` in
+`game/src/themes/lootingHell/figures/dressedLooks.ts`).
 
 Usage: python make.py [--to <folder>] [--models-only] [id ...]
 
@@ -60,13 +62,14 @@ def make_folders(out: Path) -> None:
 
 
 def make_figure(record: dict, out: Path) -> str:
-    """Writes a figure's models, and says how large they came out."""
+    """Writes a figure's models, one for each look they are wanted for, and says how large they came out."""
     outfit = outfit_of(record["outfit"], PUBLIC)
     library, clips = Glb(outfit.clips), clips_for(record, played=True)
     for_pixels = replace(outfit, skeleton=outfit.skeleton.with_moves_in(f"../{MOVES}/{moves_file(record)}"))
     said = [record["id"]]
     writers = {SMOOTH: (partial(write_whole, detail=1.0 if record["fights"] else FROM_AFAR), outfit), SCULPTED: (write_sculpted, for_pixels)}
-    for look, (write, made) in writers.items():
+    for look in record["looks"]:
+        write, made = writers[look]
         path = out / look / f"{record['id']}.glb"
         triangles = write(made, library, clips, path=path)
         said.append(f"{look}: {triangles} triangles, {path.stat().st_size // 1024} KB")

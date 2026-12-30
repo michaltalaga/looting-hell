@@ -1,10 +1,10 @@
-"""Makes hell's creatures for a battle, each as one model for ordinary 3D and one sculpted for pixel art, with what they
-hold in their hands.
+"""Makes hell's creatures for a battle, each sculpted as one model for pixel art, with what they hold in their hands.
 
 Usage: python make.py [--to <folder>] [id ...]
 
-With no ids, every creature is made again. A creature is a stance (`stances.py`) and a module of its name in `smooth/` and
-in `pixel/` that says its shapes; a new one is a line in each and in the game's list of whole models (`themes/lootingHell/figures/wholeModels.ts`).
+With no ids, every creature is made again. A creature is a stance (`stances.py`) and a module of its name in `pixel/`
+that says its shapes; a new one is a line in each and in the game's list of whole models (`themes/lootingHell/figures/wholeModels.ts`).
+Those in `smooth/` are the same for ordinary 3D, a look that is put away: they are made only once `MADE` names it.
 """
 import argparse
 import importlib
@@ -19,7 +19,9 @@ SMOOTH, PIXEL, HELD = "smooth", "pixel", "held"
 SHARED = ("pixel", "dressed", "sculpt")
 """The folders of tools that both looks are made with."""
 KITS = {SMOOTH: ("wardrobe", "trial/sculpt"), PIXEL: ("pixel_wardrobe",)}
-"""The folders whose pieces each look's shapes borrow. The two looks name their modules alike, so each is made in a process of its own."""
+"""The folders whose pieces each look's shapes borrow. The two name their modules alike, so each look is made in a process of its own."""
+MADE = (PIXEL,)
+"""The looks that models are made for: the game draws in no other."""
 CREATURES = ("flayer", "hellhound", "doorkeeper", "cur")
 WARDROBE = {SMOOTH: MODELS.parent.parent / "wardrobe" / HELD, PIXEL: MODELS.parent / "dressed" / "sculpted" / HELD}
 """Where what people hold is for each look."""
@@ -67,8 +69,7 @@ def make_alone(look: str, id: str, out: Path) -> str:
 
 
 def main(wanted: list[str], out: Path) -> None:
-    # The smooth ones take a minute each, so they go first.
-    jobs = [(look, id) for look in KITS for id in (*(wanted or CREATURES), HELD)]
+    jobs = [(look, id) for look in MADE for id in (*(wanted or CREATURES), HELD)]
     with ThreadPoolExecutor(AT_ONCE) as workers:
         for said in workers.map(lambda job: make_alone(job[0], job[1], out), jobs):
             print(said, flush=True)

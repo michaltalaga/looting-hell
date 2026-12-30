@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { band, scene } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
-import { chooseLook, cursorSizes, openOptions } from "./optionsTray.ts";
+import { cursorSizes, openOptions } from "./optionsTray.ts";
 
 // The cursor itself is the browser's to draw and on no screenshot, so the tests ask what the browser was given for it, and
 // look at the one the game draws on the page near the window's edges.
@@ -65,22 +65,16 @@ test("the cursor's size is chosen on the title screen or in the camp, changes at
   await expect(chosen(cursorSizes(page))).toHaveText("Large");
 });
 
-test("the cursor is drawn as the game is, painted or in pixel art, and has another edge over what can be clicked", async ({ page }) => {
+test("the cursor has another edge over what can be clicked", async ({ page }) => {
   await startGame(page);
   const ground = page.locator("body");
   const clickable = [page.getByRole("button", { name: "Options" }), scene(page).locator("[data-plot]").first(), band(page).first()];
-  const seen: string[] = [];
-  for (const look of ["3d", "pixel-2"]) {
-    await chooseLook(page, look);
-    const plain = await cursorOver(ground);
-    expect(plain.length).toBe(USUAL);
-    const [lit, ...others] = await Promise.all(clickable.map(cursorOver));
-    expect(lit?.length).toBe(USUAL);
-    expect(lit?.picture).not.toBe(plain.picture);
-    for (const other of others) expect(other).toEqual(lit);
-    seen.push(plain.picture, lit!.picture);
-  }
-  expect(new Set(seen).size, "the two looks share no picture").toBe(4);
+  const plain = await cursorOver(ground);
+  expect(plain.length).toBe(USUAL);
+  const [lit, ...others] = await Promise.all(clickable.map(cursorOver));
+  expect(lit?.length).toBe(USUAL);
+  expect(lit?.picture).not.toBe(plain.picture);
+  for (const other of others) expect(other).toEqual(lit);
 });
 
 test("near the window's edges, where a browser shows no cursor of a page's, the game draws it itself, over a dialog too", async ({ page }) => {
@@ -95,12 +89,9 @@ test("near the window's edges, where a browser shows no cursor of a page's, the 
 
   await page.getByRole("menuitem", { name: "Options" }).click();
   await cursorSizes(page).getByRole("button", { name: "Huge" }).click();
-  for (const look of ["3d", "pixel-2"]) {
-    await page.locator(`[data-look="${look}"]`).click();
-    await page.mouse.move(AT_LEFT_EDGE, height / 2);
-    await expect(drawn(page)).toBeVisible();
-    const place = (await drawn(page).boundingBox())!;
-    expect(Math.hypot(place.x - AT_LEFT_EDGE, place.y - height / 2), "its point is right at the mouse").toBeLessThan(HUGE / 8);
-    await expect(drawn(page)).toHaveScreenshot(`cursor-${look}.png`, { stylePath: fileURLToPath(new URL("drawnCursor.css", import.meta.url)) });
-  }
+  await page.mouse.move(AT_LEFT_EDGE, height / 2);
+  await expect(drawn(page)).toBeVisible();
+  const place = (await drawn(page).boundingBox())!;
+  expect(Math.hypot(place.x - AT_LEFT_EDGE, place.y - height / 2), "its point is right at the mouse").toBeLessThan(HUGE / 8);
+  await expect(drawn(page)).toHaveScreenshot("cursor.png", { stylePath: fileURLToPath(new URL("drawnCursor.css", import.meta.url)) });
 });

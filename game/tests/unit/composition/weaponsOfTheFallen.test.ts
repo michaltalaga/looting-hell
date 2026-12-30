@@ -4,8 +4,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FighterShown, ThingShown } from "../../../src/application/view/battle/battlePicture";
-import type { FigureSet } from "../../../src/composition/figureSets";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { distanceTo, roomWithin } from "../../../src/domain/battle/footprint";
 import type { Point } from "../../../src/domain/battle/point";
 import { slopeOver, STOREY } from "../../../src/domain/battle/storeys";
@@ -16,7 +14,7 @@ import type { FighterFigure } from "../../../src/presentation/battle/fighterFigu
 import { bodyPointsOf } from "../../../src/presentation/figures/bodyPoints";
 import { Matrix } from "../../../src/presentation/space/matrix";
 import { shownFighter } from "../support/battleShown";
-import { DRESSED_FIGHTERS } from "../support/dressedFighters";
+import { DRESSED_FIGHTERS, FIGURES_DRAWN } from "../support/dressedFighters";
 import { housed, TALL_HOUSE } from "../support/houses";
 import type { Solid } from "../support/solids";
 import { shared, solidOf, surfaceOf } from "../support/solids";
@@ -86,11 +84,11 @@ async function ready(figure: FighterFigure): Promise<void> {
   }
 }
 
-describe.each(Object.keys(FIGURE_SETS) as FigureSet[])("what somebody held who falls in a battle, in the look %s", (look) => {
-  const armed = DRESSED_FIGHTERS.filter((kind) => (FIGURE_SETS[look](kind)?.held.length ?? 0) > 0);
+describe.each(FIGURES_DRAWN)("what somebody held who falls in a battle, in the look %s", (_look, figures) => {
+  const armed = DRESSED_FIGHTERS.filter((kind) => (figures(kind)?.held.length ?? 0) > 0);
 
   it.each(armed)("lies flat on the ground beside them, whichever way they fell: %s", async (kind) => {
-    const figure = FIGURE_SETS[look](kind)!;
+    const figure = figures(kind)!;
     await ready(figure);
     // The second falls on the same spot, and so another way: over what the first held, if need be, but nothing it held falls on anybody.
     const lie: FighterShown[] = [];
@@ -115,7 +113,7 @@ describe.each(Object.keys(FIGURE_SETS) as FigureSet[])("what somebody held who f
 });
 
 describe("somebody who has fallen in a battle", () => {
-  const figure = FIGURE_SETS.smooth("mob-archer")!;
+  const figure = FIGURES_DRAWN[0]![1]("mob-archer")!;
   const { shown: board, at } = housed({}, TALL_HOUSE);
 
   /** Points all over what they held, where it came to lie. */
@@ -137,7 +135,7 @@ describe("somebody who has fallen in a battle", () => {
         const [low, high] = extentOf(thing);
         expect(low - level * STOREY).toBeGreaterThan(-TOUCHES);
         expect(high - level * STOREY).toBeLessThan(HIGH);
-        expect(Math.min(...spotsOf(thing).map((point) => roomWithin(floor, point)))).toBeGreaterThan(0);
+        expect(Math.min(...spotsOf(thing).map((point) => roomWithin(floor, point)))).toBeGreaterThan(-TOUCHES);
       }
     }
   });

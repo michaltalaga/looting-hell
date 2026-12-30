@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { everyCampPicture } from "../../../src/composition/everyCampPicture";
+import { campPicturesAhead, everyCampPicture, isPicturedAhead } from "../../../src/composition/everyCampPicture";
 import { everyPortrait } from "../../../src/composition/everyPortrait";
-import { GAME_LOOKS } from "../../../src/composition/gameLooks";
+import { GAME_LOOKS, PUT_AWAY_LOOKS } from "../../../src/composition/gameLooks";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { TRIAL_WEAPONS } from "../../../src/composition/theme";
 import { everyWeaponIcon, weaponIconName } from "../../../src/composition/weaponIcons";
@@ -22,7 +22,7 @@ import { whoIsIn } from "../presentation/camp/campFixtures";
 import { fingerprint } from "../../../tools/campPictures/madeFrom.ts";
 import { PUBLIC } from "../support/publicFiles";
 
-const pictures = everyCampPicture(LOOTING_HELL, campLooks());
+const pictures = campPicturesAhead(LOOTING_HELL);
 
 describe("the camp's pictures made ahead", () => {
   it("has every picture a camp may show, and none that no camp shows any more", () => {
@@ -32,6 +32,11 @@ describe("the camp's pictures made ahead", () => {
   it("shows the models as they are now: after changing one, run npm run bake:pictures", () => {
     const outOfDate = pictures.filter(({ name, models, posed }) => (MADE as Readonly<Record<string, string>>)[name] !== fingerprint({ models, posed, recipe: STUDIO_RECIPE }, PUBLIC));
     expect(outOfDate.map(({ name }) => name)).toEqual([]);
+  });
+
+  it("are of the looks that show them alone, as pixel art takes its own as they are needed", () => {
+    expect(GAME_LOOKS.filter(isPicturedAhead)).toEqual([]);
+    expect(PUT_AWAY_LOOKS.filter(isPicturedAhead)).toEqual(PUT_AWAY_LOOKS);
   });
 
   it("has every portrait a battle may show, none that none shows, each of its model as it is now", () => {
@@ -82,12 +87,13 @@ describe("the camp's pictures made ahead", () => {
 
   it("asks the studio for what the picture is named for", async () => {
     const taker = { fighter: vi.fn((_look, likeness: Likeness, wounded: boolean) => Promise.resolve(`${whoIsIn(likeness)} ${wounded}`)), relic: vi.fn((_look, lootId: string) => Promise.resolve(lootId)), weapon: vi.fn((_look, equipmentId: string) => Promise.resolve(equipmentId)), turned: () => Promise.resolve(), rest: () => undefined };
-    const take = (name: string) => pictures.find((picture) => picture.name === name)?.take(taker);
-    expect(await take("trial/dressed/smooth/hag")).toBe("hag false");
-    expect(await take("trial/dressed/smooth/rioter-wounded")).toBe("rioter true");
+    const every = everyCampPicture(LOOTING_HELL, campLooks());
+    const take = (name: string) => every.find((picture) => picture.name === name)?.take(taker);
+    expect(await take("trial/dressed/sculpted/hag")).toBe("hag false");
+    expect(await take("trial/dressed/sculpted/rioter-wounded")).toBe("rioter true");
     // The camp has no card of somebody who isn't of the band, so there is no picture of them.
-    expect(take("trial/dressed/smooth/undertaker")).toBeUndefined();
+    expect(take("trial/dressed/sculpted/undertaker")).toBeUndefined();
     expect(await take("camp/toe-reliquary")).toBe("toe-of-st-servatius");
-    expect(await take("wardrobe/held/ladle")).toBe("ladle");
+    expect(await take("trial/dressed/sculpted/held/ladle")).toBe("ladle");
   });
 });

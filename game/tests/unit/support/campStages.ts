@@ -30,7 +30,7 @@ interface Setting {
   /** Who the player saw dead and hurt there last, by their ids. */
   readonly seen?: { readonly dead?: Iterable<string>; readonly hurt?: Iterable<string> };
   readonly chance?: number;
-  /** Whom its people are drawn as: in full quality unless told otherwise. */
+  /** Whom its people are drawn as: as the game shows them unless told otherwise. */
   readonly figures?: FigureSource;
   /** What everybody looks like, where that has no part in what is looked at. */
   readonly figureOf?: CampLook["figureOf"];

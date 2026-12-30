@@ -1,4 +1,4 @@
-import { DRESSED_LOOKS } from "../../../src/themes/lootingHell/figures/dressedLooks.ts";
+import { DRESSED_LOOKS, MADE_LOOKS } from "../../../src/themes/lootingHell/figures/dressedLooks.ts";
 import type { DressedLook } from "../../../src/themes/lootingHell/figures/dressedLooks.ts";
 import { idOf } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
@@ -22,6 +22,8 @@ export interface BattleFigure {
   /** How it uses what it holds, which says what moves it has. */
   readonly handling: string;
   readonly outfit: Outfit;
+  /** Which looks' models are made of it. */
+  readonly looks: readonly DressedLook[];
   readonly attached: readonly Attachment[];
 }
 
@@ -47,7 +49,7 @@ export function battleFigures(content: ContentSnapshot, hasModel: HasModel): rea
   return byId.map(({ figure, owner, fights }) => {
     const shown = dressedFigure(figure, modelUrl, partFits(content), handlingOf);
     const outfit = outfitOf(figure, shown);
-    return { id: idOf(figure), owner, fights, handling: handlingOf(heldInUse(figure))?.id ?? EMPTY_HAND, outfit: fights ? outfit : { ...outfit, injuries: [] }, attached: shown.attached ?? [] };
+    return { id: idOf(figure), owner, fights, handling: handlingOf(heldInUse(figure))?.id ?? EMPTY_HAND, outfit: fights ? outfit : { ...outfit, injuries: [] }, attached: shown.attached ?? [], looks: MADE_LOOKS };
   });
 }
 

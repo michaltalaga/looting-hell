@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { encounterOf, previewMuster } from "../../../src/application/queries";
 import type { TacticalViewModel } from "../../../src/application/view/battle/tacticalViewModel";
 import { composeTactics } from "../../../src/composition/composeTactics";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { covers } from "../../../src/domain/battle/footprint";
 import type { Pace } from "../../../src/domain/battle/pace";
 import type { BattleEncounter } from "../../../src/domain/contracts/battleEncounter";
@@ -11,6 +10,7 @@ import type { MissionDefinition } from "../../../src/domain/model/mission";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { PACES } from "../../../src/rules/battle/tactics/paces";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { FIGURES_DRAWN } from "../support/dressedFighters";
 import { context, mustered } from "../support/fixtures";
 import { isServed } from "../support/publicFiles";
 
@@ -127,8 +127,8 @@ describe("the pace chosen for battles", () => {
 describe("who fights on missions", () => {
   const kinds = [...LOOTING_HELL.warbandTypes.flatMap((type) => type.recruits), ...LOOTING_HELL.foes];
 
-  it.each(kinds.map(({ id, figure }): [string, string | null | undefined] => [id, figure]))("%s has a figure of its own, in ordinary 3D and in pixel art", (_id, figure) => {
-    for (const figures of [FIGURE_SETS.smooth, FIGURE_SETS.pixel]) {
+  it.each(kinds.map(({ id, figure }): [string, string | null | undefined] => [id, figure]))("%s has a figure of its own in every look", (_id, figure) => {
+    for (const [, figures] of FIGURES_DRAWN) {
       const drawn = figures(figure ?? "");
       expect(drawn).not.toBeNull();
       for (const model of [drawn!.body, ...drawn!.held.map((held) => held.model)]) expect(isServed(model), model).toBe(true);

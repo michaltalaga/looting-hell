@@ -17,7 +17,7 @@ import { injured } from "../presentation/battle/injuredFigure";
 import { portraitName } from "../presentation/battle/portraitName";
 import { smallTiles } from "./battleGrounds";
 import type { LookChoices, LookSources, Setting3D } from "./boardLooks";
-import { boardLooks } from "./boardLooks";
+import { boardLookIn, boardLooks } from "./boardLooks";
 import { FIGURE_SETS } from "./figureSets";
 import type { FigureSet } from "./figureSets";
 import { GAME_LOOKS } from "./gameLooks";
@@ -38,9 +38,6 @@ export interface BoardDrawing extends Pick<LookChoices, "lens"> {
   readonly tilesOf?: TilesOf | undefined;
 }
 
-/** Which figures each of the game's looks draws, by its id. */
-const FIGURES_IN: ReadonlyMap<string, FigureSet> = new Map(GAME_LOOKS.map(({ id, figures }) => [id, figures]));
-
 /** The props whose grim model pixel art draws too, where the land is cursed. Hell's own are grim as they are, and were made for pixel art, in which a model full of detail turns to mud. */
 const GRIM_IN_PIXELS: ReadonlySet<string> = new Set(THEME.battlefield?.props.filter(({ grimInPixels }) => grimInPixels).map(({ id }) => id));
 
@@ -53,10 +50,10 @@ export function looksByMood(sources: LookSources, opening: OpeningSight, how: Bo
   };
 }
 
-/** The looks of a battle, each drawing the figures made for it. In ordinary 3D the scenery is the one made grim, as the figures are. */
+/** The game's looks as a battle is drawn in them, each drawing the figures made for it. In ordinary 3D the scenery is the one made grim, as the figures are. */
 function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, { lens, tilesOf = smallTiles }: BoardDrawing): readonly BoardLook[] {
-  return boardLooks(sources, { setting: adriftInHell(light, tilesOf), pixelSetting: pixelsInHell(tilesOf), sights, lens, smoothModels: grimScenery })
-    .map((look) => drawing(look, FIGURES_IN.get(look.id) ?? "pixel"));
+  const looks = boardLooks(sources, { setting: adriftInHell(light, tilesOf), pixelSetting: pixelsInHell(tilesOf), sights, lens, smoothModels: grimScenery });
+  return GAME_LOOKS.map((look) => drawing(boardLookIn(looks, look), look.figures));
 }
 
 /** A look that draws its fighters as these figures, and those whose kind has none among them as it did; somebody stands in for one it can't draw either. */

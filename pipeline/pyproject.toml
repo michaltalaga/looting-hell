@@ -18,6 +18,7 @@ reportMissingModuleSource = "none"
 # The scripts of a folder see those of the folders that they put on their path.
 executionEnvironments = [
     { root = "checks/tests/camp", extraPaths = ["camp", "scenery", "sculpt", "pixel"] },
+    { root = "checks/tests/dressed", extraPaths = ["dressed", "pixel"] },
     { root = "checks/tests/handling", extraPaths = ["handling", "pixel"] },
     { root = "checks/tests/pixel", extraPaths = ["pixel"] },
     { root = "checks/tests/sculpt", extraPaths = ["sculpt"] },

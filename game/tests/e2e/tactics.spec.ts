@@ -15,7 +15,7 @@ import { hasPapers, hasReliquary } from "./savedGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
-import { chooseLook, moveVeryFast, openInLook } from "./optionsTray.ts";
+import { moveVeryFast } from "./optionsTray.ts";
 import { signInAs } from "./signInPage.ts";
 import type { Mine, Spot } from "./whereToWalk.ts";
 import { whereBothWalk, whereToWalk } from "./whereToWalk.ts";
@@ -182,8 +182,6 @@ test("the details of a fighter open over the board, as on their card in camp, an
   await expect(card("Fat Mayken").getByRole("listitem", { name: "Mallet" })).toBeVisible();
   await expect(picked(page)).toHaveCount(1);
 
-  // It has a picture in every look, and is still open once that has changed.
-  await chooseLook(battle, "pixel-2");
   await expect(card("Fat Mayken").locator(".fighter-card-figure img")).toBeVisible(DRAWN);
   await page.keyboard.press("Escape");
   await expect(card("Fat Mayken")).toHaveCount(0);
@@ -198,16 +196,11 @@ const BARE_BOARD = { style: ".fighter-tag, .fighter-mark, .goal-sign { visibilit
 /** How much of a patch of the board is whole art pixels. */
 const boardInPixels = async (page: Page) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...BARE_BOARD })), PIXEL);
 
-test("a mission is drawn in the game's look, which the options change in the middle of it, and so is what follows it", async ({ page }) => {
-  const battle = await openBoard(page);
-  const band = await chips(page, "waiting").count();
+test("a mission is drawn in pixel art, and so is what follows it", async ({ page }) => {
   // Pixel art is as many page pixels wide in any window, and a small one is drawn faster.
   await page.setViewportSize(SMALL_WINDOW);
-  await chooseLook(battle, `pixel-${PIXEL}`);
-  await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
-  // The battle goes on as it was: only its look changes.
-  await expect(chips(page, "waiting")).toHaveCount(band);
-  // The new look is drawn a frame or two after the board reports ready, so wait for its pixels.
+  await openBoard(page);
+  // It is drawn a frame or two after the board reports ready, so wait for its pixels.
   await expect.poll(() => boardInPixels(page), DRAWN).toBe(1);
 
   await page.getByRole("button", { name: "Retreat" }).click();
@@ -454,7 +447,6 @@ test.describe("in a small window, which is drawn faster", () => {
     });
 
     test("a fighter strikes the enemy beside it, what it came to is shown beside them, a wound leaves blood on the ground, and the enemies in sight stay as the last of the band falls", async ({ page }) => {
-      await openInLook(page, `pixel-${PIXEL}`);
       const battle = await openBoard(page);
       await moveVeryFast(battle);
       await meetTheEnemy(page);

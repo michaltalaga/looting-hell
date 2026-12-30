@@ -3,6 +3,8 @@ import { campLooks } from "../../../src/composition/campLooks";
 import { campModelsAhead } from "../../../src/composition/campModelsAhead";
 import { campStyles } from "../../../src/composition/campStyles";
 import { composeOptions } from "../../../src/composition/composeOptions";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
+import { GAME_LOOKS } from "../../../src/composition/gameLooks";
 import { CampStyles } from "../../../src/presentation/camp/campStyles";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
@@ -12,8 +14,7 @@ describe("a camp's models fetched ahead", () => {
   it("are those of the look the game was left in", () => {
     const leaderIn = (last: string | null) => new CampStyles(campStyles({ read: unread }), composeOptions({ read: () => last, write: () => undefined }).look).chosen.looks.lookFor("mad-megs-mob").figureOf({ recruitId: "leader" })?.body;
     expect(leaderIn(null)).toBeDefined();
-    expect(leaderIn("3d")).toBe(leaderIn(null));
-    expect(leaderIn("pixel-2")).not.toBe(leaderIn(null));
+    for (const { id, figures } of GAME_LOOKS) expect(leaderIn(id)).toBe(campLooks(FIGURE_SETS[figures]).lookFor("mad-megs-mob").figureOf({ recruitId: "leader" })?.body);
   });
 
   it("are the place's and the band's own, each once, and nobody else's", () => {

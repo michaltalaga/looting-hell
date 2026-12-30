@@ -1,5 +1,6 @@
 """A dressed figure's pieces, read from the wardrobe as the editor puts them together: which meshes show, taken as stout
-as asked, each with its pictures and the colour it is dyed in, all on the bones of the figure's body."""
+as asked, each with its pictures and the colour it is dyed in, all on the bones of the figure's body. A piece made for pixel
+art alone has no model there: of such a one this knows no more than that it is worn, and how it is dyed."""
 import io
 import sys
 from dataclasses import dataclass
@@ -74,11 +75,11 @@ def outfit_of(record: dict, public: Path) -> Outfit:
     body = Glb(at(record["model"]))
     hidden = set(record["hide"])
     shapes = record["shapes"]
-    worn = [(at(record["model"]), body, record["tints"])]
-    worn += [(at(each["model"]), Glb(at(each["model"])), each["tints"]) for each in record["worn"]]
     outfit = Outfit(body, Skeleton.of(body), [], shapes.get(STOUT, 0), record["fleshless"], at(record["model"]).parent.name, at(record["model"]).parent / clips_named_by(body), [])
-    for path, glb, tints in worn:
-        outfit.layers += layers_of(path.stem, glb, tints, hidden, shapes, outfit.skeleton.names)
+    outfit.layers += layers_of(at(record["model"]).stem, body, record["tints"], hidden, shapes, outfit.skeleton.names)
+    for each in record["worn"]:
+        path = at(each["model"])
+        outfit.layers += layers_of(path.stem, Glb(path), each["tints"], hidden, shapes, outfit.skeleton.names) if path.exists() else known_by_name(path.stem, each["tints"])
     for each in record["injuries"]:
         glb = Glb(at(each["model"]))
         stump = said_of(glb, STUMP)
@@ -93,6 +94,12 @@ def clips_named_by(body: Glb) -> str:
 def said_of(glb: Glb, key: str) -> Any:
     """What a model says of itself under this name, beside its bones; None where it says nothing."""
     return next((node["extras"][key] for node in glb.json["nodes"] if key in node.get("extras", {})), None)
+
+
+def known_by_name(piece: str, dyes: dict[str, str]) -> list[Layer]:
+    """A piece made for pixel art alone: its dyes, by the meshes they would colour, with nothing of its shape."""
+    none, no_triangles = np.empty((0, 3)), np.empty((0, 3), int)
+    return [Layer(piece, mesh, none, none, np.empty((0, 2)), np.empty((0, 4), int), np.empty((0, 4)), no_triangles, {}, dye) for mesh, dye in (dyes or {"": None}).items()]
 
 
 def layers_of(piece: str, glb: Glb, dyes: dict, hidden: set[str], shapes: dict, bones: list[str]) -> list[Layer]:

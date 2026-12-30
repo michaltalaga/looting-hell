@@ -115,7 +115,7 @@ export class TacticsScreen implements TacticalView {
     return this.viewport.stage;
   }
 
-  /** Lets the player choose how the battle is drawn, among these looks from now on: the one of the same name as the last is worn at once. `remember` keeps the choice. */
+  /** Lets the player choose how the battle is drawn, among these looks from now on, where there is more than one: the one of the same name as the last is worn at once. `remember` keeps the choice. */
   offerLooks(looks: readonly BoardLook[], remember: (id: string) => void): void {
     const wear = (id: string) => {
       const look = looks.find((each) => each.id === id);
@@ -126,7 +126,7 @@ export class TacticsScreen implements TacticalView {
       remember(id);
     };
     wear(this.look.id);
-    this.picker = () => stylePicker(looks, this.look.id, choose);
+    this.picker = () => (looks.length > 1 ? stylePicker(looks, this.look.id, choose) : null);
     this.showAll();
   }
 

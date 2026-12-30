@@ -89,7 +89,7 @@ test("a fighter type changed over the camp shows there once saved, with a model 
   await expect(picture).toBeVisible(DRAWN);
   expect(await picture.getAttribute("src")).not.toBe(before);
   // Its models are the ones just made: the stand-in for Blender gives it another fighter's.
-  const [made, brute] = await Promise.all(["rioter", "brute"].map((figure) => readFile(join(game.folder, `public/models/trial/dressed/smooth/${figure}.glb`))));
+  const [made, brute] = await Promise.all(["rioter", "brute"].map((figure) => readFile(join(game.folder, `public/models/trial/dressed/sculpted/${figure}.glb`))));
   expect(made?.equals(brute!)).toBe(true);
 });
 

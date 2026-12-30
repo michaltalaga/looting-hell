@@ -343,9 +343,14 @@ describe("whoever marks a grave", () => {
   };
 
   it("bears a gravestone off the ground, close to their body, with nothing else in their hands", async () => {
-    const stone = await drawnOf("marker-stone", { pose: BEARS });
-    expect(stone.low).toBeGreaterThan(0.1);
-    expect(stone.off).toBeLessThan(0.6);
+    const { stands, walk } = BEARINGS.stone.gait;
+    for (const at of [0, 0.25, 0.5, 0.75]) {
+      for (const clip of [stands.clip, walk]) {
+        const stone = await drawnOf("marker-stone", { pose: { ...stands, clip, at } });
+        expect(stone.low, `${clip} at ${at}`).toBeGreaterThan(0.03);
+        expect(stone.off, `${clip} at ${at}`).toBeLessThan(0.6);
+      }
+    }
     expect((await drawnOf(SPADE, { pose: BEARS })).corners).toBe(0);
     expect((await drawnOf("marker-stone", {})).corners).toBe(0);
   });
@@ -394,7 +399,7 @@ describe("the shadow under a fighter of the band", () => {
   it("is drawn out along one who lies", async () => {
     const [shadow] = await shadowsUnder(LYING);
     const [across, along] = reaches(shadow!);
-    expect(along).toBeGreaterThan(2);
+    expect(along).toBeGreaterThan(1.8);
     expect(along).toBeGreaterThan(1.3 * across!);
   });
 

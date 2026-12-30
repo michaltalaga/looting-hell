@@ -1,12 +1,13 @@
 import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
-import { expectPicturesShown } from "./pictures.ts";
 import { KIT_LAYOUT } from "./campPage.ts";
-import { chooseLook, looks, openOptions, paces } from "./optionsTray.ts";
-import { expectReadable } from "./readable.ts";
+import { openOptions, paces } from "./optionsTray.ts";
 
 test.use({ draws3d: false });
+
+/** How many page pixels one of the game's own is wide. */
+const PIXEL = 2;
 
 const chosen = (among: Locator) => among.getByRole("button", { pressed: true });
 
@@ -33,27 +34,21 @@ test("how fast fighters move in battle is chosen on the title screen or in the c
   await expect(chosen(paces(page))).toHaveText("Very fast");
 });
 
-test("the look of the game is chosen on the title screen or in the camp, and is the same in both", async ({ page }) => {
+/** A look the game had once, as a browser may still remember it. */
+const PUT_AWAY = "3d";
+
+test("the game is in pixel art, with no look to choose, for whoever once chose another too", async ({ page }) => {
+  await page.addInitScript((look) => window.localStorage.setItem("looting-hell.look", look), PUT_AWAY);
   await page.goto("/");
   await page.getByRole("menuitem", { name: "Options" }).click();
-  await expect(looks(page).getByRole("button")).toHaveText(["3D", "Pixel 2"]);
-  await expect(chosen(looks(page))).toHaveText("3D");
-  await looks(page).getByRole("button", { name: "Pixel 2", exact: true }).click();
-  await expect(chosen(looks(page))).toHaveText("Pixel 2");
-  await page.getByRole("button", { name: "Done" }).click();
+  await expect(paces(page)).toBeVisible();
+  await expect(page.locator("[data-look]")).toHaveCount(0);
 
   await startGame(page);
   const options = await openOptions(page);
-  await expect(chosen(looks(options))).toHaveText("Pixel 2");
-  await expectPicturesShown(looks(options).locator("img"));
-  await expectReadable(looks(options).locator(".look-card-name"));
+  await expect(page.locator("[data-look]")).toHaveCount(0);
+  await expect(page.locator(":root")).toHaveAttribute("data-game-look", `pixel-${PIXEL}`);
   await expect(options).toHaveScreenshot("options.png", KIT_LAYOUT);
-  await page.keyboard.press("Escape");
-  await chooseLook(page, "3d");
-
-  await page.goto("/");
-  await page.getByRole("menuitem", { name: "Options" }).click();
-  await expect(chosen(looks(page))).toHaveText("3D");
 });
 
 /** The strokes of a volume's tally that are to be seen, in ink or in pixel art. */
@@ -81,7 +76,7 @@ async function countUpTo(slider: Locator, nths: readonly number[]): Promise<void
   }
 }
 
-test("a volume is counted up to the stroke that is clicked, dragged to or reached by the keys, in ink and in pixel art", async ({ page }) => {
+test("a volume is counted up to the stroke that is clicked, dragged to or reached by the keys", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("menuitem", { name: "Options" }).click();
   const onTitle = page.getByRole("slider", { name: "Music" });
@@ -94,8 +89,6 @@ test("a volume is counted up to the stroke that is clicked, dragged to or reache
   const inCamp = options.getByRole("slider", { name: "Music" });
   await expect(inCamp).toHaveValue("100");
   await countUpTo(inCamp, [1, 7, 20]);
-  await options.locator('[data-look="pixel-2"]').click();
-  await countUpTo(inCamp, [20, 11, 1]);
 
   const place = (await inCamp.boundingBox())!;
   await page.mouse.move(await middleOf(handle(inCamp)), place.y + place.height / 2);
@@ -117,12 +110,12 @@ test("the checkbox in the options is crossed out by a click on it or on its word
   const cross = (options: Locator) => options.locator(".ink-checkbox .cross:visible");
   const options = await openOptions(page);
   await expect(checkbox(options)).toBeChecked();
-  await expect(cross(options)).toHaveCount(2);
+  await expect(cross(options)).toHaveCount(1);
   await options.getByText("Mute when the game").click();
   await expect(checkbox(options)).not.toBeChecked();
   await expect(cross(options)).toHaveCount(0);
   await checkbox(options).click();
-  await expect(cross(options)).toHaveCount(2);
+  await expect(cross(options)).toHaveCount(1);
   await checkbox(options).press("Space");
   await expect(checkbox(options)).not.toBeChecked();
   await page.reload();
@@ -139,29 +132,14 @@ const pixelsOf = (element: Locator) =>
     return [width / picture.naturalWidth, height / picture.naturalHeight];
   });
 
-/** How many page pixels one of the game's own is wide in pixel art. */
-const PIXEL = 2;
-
-test("in pixel art the icons of gold and of the options are in pixels as large as the game's, and in 3D they are painted", async ({ page }) => {
+test("the icons of gold and of the options are in pixels as large as the game's", async ({ page }) => {
   await startGame(page);
   const icons = [page.getByRole("img", { name: "gold" }), page.getByRole("button", { name: "Options" }).locator(".painted-icon")];
-  await chooseLook(page, `pixel-${PIXEL}`);
   for (const icon of icons) expect(await pixelsOf(icon)).toEqual([PIXEL, PIXEL]);
-  await chooseLook(page, "3d");
-  for (const icon of icons) for (const side of await pixelsOf(icon)) expect(side).toBeLessThan(0.5);
 });
 
-test("the player's games stand before Hell in the pixels of the look chosen", async ({ page }) => {
-  const gameId = await startGame(page);
-  const behindGames = async (look: string) => {
-    await page.goto(`/camp?game=${gameId}`);
-    await chooseLook(page, look);
-    await page.goto("/games");
-    await expect(page.locator(":root")).toHaveAttribute("data-game-look", look);
-    const ground = () => page.locator(".games-app").evaluate((app) => getComputedStyle(app, "::before").backgroundImage);
-    await expect.poll(ground).toContain("before-hell");
-    return ground();
-  };
-  const [in3D, inPixels] = [await behindGames("3d"), await behindGames("pixel-2")];
-  expect(inPixels).not.toBe(in3D);
+test("the player's games stand before Hell in the game's pixels", async ({ page }) => {
+  await startGame(page);
+  await page.goto("/games");
+  await expect.poll(() => page.locator(".games-app").evaluate((app) => getComputedStyle(app, "::before").backgroundImage)).toContain(`before-hell-pixel-${PIXEL}`);
 });

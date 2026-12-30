@@ -1,7 +1,6 @@
 import { startingChoice } from "../src/application/options/choiceOption.ts";
 import { problemsOfBattlefield } from "../src/composition/battlefieldProviders.ts";
 import { composeBattlefield } from "../src/composition/composeBattlefield.ts";
-import { GAME_LOOKS } from "../src/composition/gameLooks.ts";
 import { looksByMood } from "../src/composition/looksByMood.ts";
 import { SeededRandom } from "../src/infrastructure/random/seededRandom.ts";
 import { babylonCanvases } from "../src/presentation/battle/babylon/babylonCanvas.ts";
@@ -34,7 +33,7 @@ import { hashPlaces } from "./editor/view/hashPlaces.ts";
 import { Workspace } from "./editor/workspace.ts";
 import { lootingHellContent } from "./lootingHell/content.ts";
 import { drawnDesign } from "./lootingHell/fighters/drawn/drawnDesign.ts";
-import { GAME_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
+import { FULL_QUALITY, GAME_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { fighterPictures } from "./lootingHell/looks/pictures.ts";
 import { IN_GAME_MADE_FROM, MadePixelFigures } from "./lootingHell/looks/pixelFigures.ts";
@@ -56,14 +55,14 @@ const http = (url: string, init?: RequestInit) => fetch(url, init);
 const jobs = new HttpJobs(JOBS_API, http);
 const madeFiles = new HttpMadeFiles(MADE_API, http, jobs);
 const loadModel = async (url: string) => new Uint8Array(await (await fetch(url)).arrayBuffer());
-/** Battlefields as a mission opens on them, in the look it opens in and in its pixel looks. */
+/** Battlefields as a mission opens on them, in each of the game's looks. */
 const battlefields = battlefieldPanel({
   drawOn: babylonCanvases(webglEngine),
   sizes: LOOTING_HELL.battlefield?.sizes ?? [],
   make: (terrain, props, number, size) => composeBattlefield(terrain, props, new SeededRandom(number), size),
   looks: (modelUrl, opening) => {
     const looks = looksByMood({ read: loadModel, modelUrl }, opening).grimdark;
-    return (version) => startingChoice(looks, version === GAME_VERSIONS[0] ? GAME_LOOKS[0].id : version.id, null);
+    return (version) => startingChoice(looks, version.id, null);
   },
   versions: GAME_VERSIONS,
 });
@@ -92,8 +91,8 @@ try {
     grids: new HttpGrids(GRIDS_API, http, jobs),
     links: [{ label: "Balance", href: "balance.html" }, { label: "Concept art", href: "gallery.html" }],
     sections: new BrowserOpenSections(window.localStorage),
-    viewer: stageViewer(webglEngine, loadModel, GAME_VERSIONS[0]),
-    pictures: fighterPictures(new FigurePictures(webglStudioCanvas, loadModel, GAME_VERSIONS[0].look)),
+    viewer: stageViewer(webglEngine, loadModel, FULL_QUALITY),
+    pictures: fighterPictures(new FigurePictures(webglStudioCanvas, loadModel, GAME_VERSIONS[0].look), pixelFigures),
     colours: canvasPictureColours(document),
   });
   await app.readMadeFiles();

@@ -8,11 +8,10 @@ import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
-import { chooseLook, openInLook } from "./optionsTray.ts";
 import { goAt, hurry } from "./pace.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
-import { hasPapers } from "./savedGame.ts";
+import { hasPapers, hasRelics } from "./savedGame.ts";
 import { signInAs } from "./signInPage.ts";
 
 // The 3D camp draws its models on the CPU, so it runs with the other heavy 3D specs, one at a time.
@@ -70,6 +69,8 @@ const NOTICE = "No looting without a permit";
 const RELIC = { id: "arm-of-st-christopher", model: "/arm-on-cushion-" };
 /** A saved game whose band has that relic, as winning it takes missions. */
 const withRelic = (saved: string): unknown => JSON.parse(saved, (key, value: unknown) => (key === "stash" ? [{ lootId: RELIC.id, amount: 1 }] : value));
+/** The one that breaks the first seal on the map of hell. */
+const OPENS_THE_STORM = "toe-of-st-servatius";
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 test.use({ viewport: WINDOW });
@@ -231,8 +232,10 @@ test("whatever the mouse is on in the camp lights up, a fighter, the board of mi
   expect(Math.max(...await lightened())).toBeLessThan(LIT_UP);
 });
 
-test("the gate of Hell lights up under the mouse, by its face alone, and a click on it spreads out the map of hell over the camp", async ({ page }) => {
-  await openCamp(page);
+test("the gate of Hell lights up under the mouse, by its face alone, and a click on it spreads out the map of hell over the camp, with the relic that opens the next level", async ({ page }) => {
+  await startGame(page);
+  await hasRelics(page, [OPENS_THE_STORM]);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
   await expectToLightUp(page, "hell");
   const face = await atRest(covering(page, "hell"));
   await page.mouse.click(face.x + face.width / 2, face.y + face.height / 2);
@@ -241,6 +244,8 @@ test("the gate of Hell lights up under the mouse, by its face alone, and a click
   // The camp is still there behind it, without its own buttons.
   await expect(scene(page).locator("canvas")).toBeVisible();
   await expect(scene(page).locator("[data-plot]").first()).toBeHidden();
+  await map.locator(".hell-map-below").hover();
+  await expectPicturesShown(map.locator(".hell-map-told .hell-map-relic img"));
   await page.keyboard.press("Escape");
   await expect(map).toHaveCount(0);
   await expect(plate(page, "gaping-jaw")).toBeVisible();
@@ -418,15 +423,19 @@ test.describe("on the computer that serves the game", () => {
     const statuses = page.getByTestId("statuses");
     const dead = statuses.getByRole("button", { name: "Dead" });
     const save = statuses.getByRole("button", { name: "Save" });
+    const foldStatuses = page.getByRole("button", { name: "Status", exact: true });
     const figure = page.locator(".fighter-card-figure");
     await fighter.click();
     await expect(figure.locator("img")).toBeVisible(DRAWN);
     const inHealth = await figure.locator("img").getAttribute("src");
     // One who dies of a wound is shown as they stood before it.
-    await page.getByRole("button", { name: "Status", exact: true }).click();
+    await foldStatuses.click();
     await statuses.getByRole("button", { name: "Cracked skull" }).click();
     await save.click();
+    // In so low a window the figure has no room beside the statuses.
+    await foldStatuses.click();
     await expect(figure.locator("img")).not.toHaveAttribute("src", inHealth ?? "", DRAWN);
+    await foldStatuses.click();
     await dead.click();
     await save.click();
     // The player is taken to the grave, dug for whoever they had picked.
@@ -445,9 +454,12 @@ test.describe("on the computer that serves the game", () => {
     await grave.click();
     await expect(page.locator("[data-fighter-card]")).toHaveAttribute("data-fighter-card", id);
     await expect(page.getByTestId("epitaph")).toHaveText(epitaph);
-    await expect(figure.locator("img")).toHaveAttribute("src", inHealth ?? "", DRAWN);
-    await expect(figure).toHaveCSS("filter", /grayscale\(1\)/);
     // Statuses stay unfolded, as they were left.
+    await expect(dead).toBeVisible();
+    await foldStatuses.click();
+    await expect(figure.locator("img")).toBeVisible(DRAWN);
+    await expect(figure).toHaveCSS("filter", /grayscale\(1\)/);
+    await foldStatuses.click();
     await dead.click();
     await save.click();
     await expect(scene(page).locator(`[data-fighter="${id}"]`)).toBeInViewport(WALKED);
@@ -770,17 +782,11 @@ test("whoever a card is about is turned round by a drag, and is seen from anothe
 test.describe("seen in all its dots, as squares are counted in them", () => {
   test.use({ dotsAPixel: 1 });
 
-  test("the camp, its fighters' pictures and the band among the games are pixel art once that is chosen in the options", async ({ page }) => {
+  test("the camp, its fighters' pictures and the band among the games are pixel art", async ({ page }) => {
     await openCamp(page);
     const picture = page.locator(".fighter-card-figure img");
     const pictureInSquares = async () => inSquaresOf(page, (await picture.getAttribute("src")) ?? "", PIXEL);
     await band(page).first().click();
-    await expectPicturesShown(picture);
-    expect(await pictureInSquares()).toBeLessThan(1);
-
-    await chooseLook(page, `pixel-${PIXEL}`);
-    await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
-    // Whoever was picked still is, their picture taken anew.
     await expectPicturesShown(picture);
     await expect.poll(pictureInSquares, DRAWN).toBe(1);
     await expect(page.locator(".fighter-card .person-stage"), "so is the sheet they stand on").toHaveClass(/piece-in-pixels/);
@@ -794,7 +800,7 @@ test.describe("seen in all its dots, as squares are counted in them", () => {
     const campInSquares = async () => inSquaresOf(page, shownAs(await page.screenshot(BARE_CAMP)), PIXEL);
     await expect.poll(campInSquares, DRAWN).toBe(1);
     await expectToLightUp(page, "missions");
-    // What stands in the camp can be clicked as in 3D, and the missions are read before a board drawn like the rest.
+    // What stands in the camp can be clicked, and the missions are read before a board drawn like the rest.
     await plate(page, "gaping-jaw").click();
     await expect(card(page, "gaping-jaw")).toBeVisible();
     await page.keyboard.press("Escape");
@@ -804,15 +810,6 @@ test.describe("seen in all its dots, as squares are counted in them", () => {
     await expect(board).toHaveAttribute("data-reading", "there", WALKED);
     await expect(board.locator("[data-mission] canvas").first()).toBeVisible();
     expect(await campInSquares()).toBe(1);
-
-    // Changed while the missions are read, the look changes round them: they stay before the player.
-    await chooseLook(page, "3d");
-    await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
-    await expect(board).toHaveAttribute("data-reading", "there", WALKED);
-    await expect(board.locator("[data-mission]").first()).toBeVisible();
-    // Their pictures are prints on smooth parchment again, where pixel art draws its own.
-    await expect(board.locator("[data-mission] canvas")).toHaveCount(0);
-    expect(await campInSquares()).toBeLessThan(1);
   });
 });
 
@@ -831,13 +828,12 @@ const opensWith = (thing: Locator) =>
     );
   });
 
-test.describe("pictures on cards, in pixel art, which are taken live", () => {
+test.describe("pictures on cards, which are taken live", () => {
   test.use({ viewport: SMALL_WINDOW });
 
   // On a machine with a graphics card, that is: hardly anything is drawn, and nobody looks at what is in the pictures.
   test.beforeEach(async ({ page }) => {
     await goAt("quick", page);
-    await openInLook(page, `pixel-${PIXEL}`);
   });
 
   test("are all there in the first frame of a card, as the camp takes them while the player looks about", async ({ page }) => {

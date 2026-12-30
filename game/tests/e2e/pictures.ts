@@ -7,6 +7,11 @@ export async function expectPicturesShown(pictures: Locator): Promise<void> {
   await expect.poll(() => pictures.evaluateAll((all) => all.length > 0 && all.every((picture) => (picture as HTMLImageElement).naturalWidth > 0)), DRAWN).toBe(true);
 }
 
+/** Waits until something is painted on this canvas. */
+export async function expectDrawn(canvas: Locator): Promise<void> {
+  await expect.poll(() => canvas.evaluate((drawn: HTMLCanvasElement) => drawn.width > 0 && drawn.height > 0 && drawn.getContext("2d")!.getImageData(0, 0, drawn.width, drawn.height).data.some((value) => value > 0)), DRAWN).toBe(true);
+}
+
 /** Waits until the page has drawn anew, so that what it says of itself is about what was just done. */
 export async function framesDrawn(page: Page): Promise<void> {
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -78,6 +83,6 @@ export async function inSquaresOf(page: Page, url: string, size: number): Promis
 export const GLOW = 500;
 /** How many pixels of the 3D picture in a view are the red of the glow deep in the gate of Hell. */
 export async function glowOfHell(page: Page, view: Locator, { timeout }: { readonly timeout: number }): Promise<number> {
-  const picture = await view.locator("canvas").screenshot({ style: ".view-overlay { visibility: hidden }", timeout });
+  const picture = await view.locator(".view-canvas").screenshot({ style: ".view-overlay { visibility: hidden }", timeout });
   return countPixels(page, picture, (red, green, blue) => red > 100 && green < red * 0.35 && blue < red * 0.4);
 }

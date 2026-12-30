@@ -1,5 +1,4 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { Pace } from "../../../src/domain/battle/pace";
 import { BabylonFigures } from "../../../src/presentation/battle/babylon/babylonFigures";
 import type { FighterPose } from "../../../src/presentation/battle/crowd/fighterCrowd";
@@ -12,7 +11,7 @@ import { stepByStep } from "../../../src/rules/battle/tactics/stepByStepPlayback
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { battleOf, fighterOf } from "../support/battleFixtures";
 import { asShown } from "../support/battleShown";
-import { DRESSED_FIGHTERS } from "../support/dressedFighters";
+import { DRESSED_FIGHTERS, FIGURES_DRAWN } from "../support/dressedFighters";
 import { repeatUntil } from "../support/repeatUntil";
 import { sceneOfModels } from "../support/sceneOfModels";
 
@@ -85,7 +84,7 @@ function roundsASecond(poses: readonly FighterPose[]): number {
   return rows / (end - start) / (poses.length * FRAME);
 }
 
-describe.each(Object.entries(FIGURE_SETS))("the %s figures", (_look, figures) => {
+describe.each(FIGURES_DRAWN)("the %s figures", (_look, figures) => {
   const bodies = new Map(KINDS.map((kind) => [figures(kind)?.body, kind]));
 
   describe.each(PACES)("at the $id pace", (pace) => {

@@ -1,39 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
-import { GAME_LOOKS } from "../../../src/composition/gameLooks";
+import { DRAWN_FIGURES, GAME_LOOKS } from "../../../src/composition/gameLooks";
 import { looksByMood } from "../../../src/composition/looksByMood";
 import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { shownBoard } from "../support/battleShown";
 import { isServed, readModel } from "../support/publicFiles";
 
-/** The look the game opens in. */
-const OPENS_IN = GAME_LOOKS[0].id;
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
 
 describe("the looks of a battle, in each mood", () => {
-  it("draws every look with the figures made for each, opening in ordinary 3D", () => {
+  it("draws every look of the game with the figures made for it", () => {
     const { bright: looks, grimdark } = looksByMood({ read: readModel, modelUrl: () => null }, openingOnBand(1280, 800));
-    expect(looks.map((look) => look.id)).toEqual([OPENS_IN, "pixel-2"]);
-    for (const look of looks) {
+    expect(looks.map((look) => look.id)).toEqual(GAME_LOOKS.map(({ id }) => id));
+    for (const [index, look] of looks.entries()) {
       expect(look.picture, look.id).toContain(`/${look.id}.webp`);
-      for (const recruitId of KINDS) expect(look.figureOf({ warbandTypeId: "trial-band", recruitId, figure: recruitId, look: null, lastingInjuries: [], fitOf: () => null })).toBe((look.id === OPENS_IN ? FIGURE_SETS.smooth : FIGURE_SETS.pixel)(recruitId));
+      for (const recruitId of KINDS) expect(look.figureOf({ warbandTypeId: "trial-band", recruitId, figure: recruitId, look: null, lastingInjuries: [], fitOf: () => null })).toBe(FIGURE_SETS[GAME_LOOKS[index]!.figures](recruitId));
     }
     // The same looks in both moods, but for the ground and the light.
     expect(grimdark.map(({ id }) => id)).toEqual(looks.map(({ id }) => id));
     const board = shownBoard({ soil: "grass" });
     for (const look of looks) expect(look.boardAs?.(board) ?? board, look.id).toBe(board);
     for (const look of grimdark) expect(look.boardAs?.(board).soil, look.id).not.toBe(board.soil);
-    for (const figures of Object.values(FIGURE_SETS)) {
+    for (const figures of DRAWN_FIGURES.map((set) => FIGURE_SETS[set])) {
       for (const recruitId of KINDS) expect(figures(recruitId)).not.toBeNull();
       expect(figures("nobody")).toBeNull();
     }
   });
 
-  it("draws Hell's scenery in full quality in ordinary 3D and as made for pixel art in pixels, where only what belongs above ground turns grim", () => {
+  it("draws Hell's scenery as made for pixel art, where only what belongs above ground turns grim", () => {
     const { bright, grimdark } = looksByMood({ read: readModel, modelUrl: (collection, id) => `${collection}/${id}` }, openingOnBand(1280, 800));
     const drawnBy = (looks: typeof bright, id: string) => ["pew", "barrel"].map((prop) => looks.find((look) => look.id === id)?.propModel?.(prop));
-    for (const looks of [bright, grimdark]) expect(drawnBy(looks, OPENS_IN)).toEqual(["props/grim-pew", "props/grim-barrel"]);
     expect(drawnBy(grimdark, "pixel-2")).toEqual(["props/pew", "props/grim-barrel"]);
     expect(drawnBy(bright, "pixel-2")).toEqual(["props/pew", "props/barrel"]);
   });

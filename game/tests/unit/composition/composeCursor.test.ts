@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CURSOR_SIZES, USUAL_CURSOR_SIZE } from "../../../src/application/options/cursorSize";
 import { composeCursor, cursorOf } from "../../../src/composition/composeCursor";
 import { composeOptions } from "../../../src/composition/composeOptions";
+import type { DrawnLook } from "../../../src/composition/gameLooks";
 import { GAME_LOOKS } from "../../../src/composition/gameLooks";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
@@ -35,15 +36,16 @@ describe("the cursor of a page", () => {
     await composeCursor(document, options)(WARBANDS[0]!);
     const { painted, inPixels } = await cursorOf(WARBANDS[0]!);
     const expectWorn = (drawing: typeof painted, pixels: number) => expect(worn()).toContain(drawing.at(pixels).plain.image);
-    expectWorn(painted, USUAL_CURSOR_SIZE.pixels);
+    const ofLook = ({ manner }: Pick<DrawnLook, "manner">) => (manner === "pixel art" ? inPixels : painted);
+    expectWorn(ofLook(GAME_LOOKS[0]), USUAL_CURSOR_SIZE.pixels);
     for (const { id, manner } of GAME_LOOKS) {
       options.look.choose(id);
-      expectWorn(manner === "pixel art" ? inPixels : painted, USUAL_CURSOR_SIZE.pixels);
+      expectWorn(ofLook({ manner }), USUAL_CURSOR_SIZE.pixels);
     }
     options.look.choose(GAME_LOOKS[0]!.id);
     for (const { id, pixels } of CURSOR_SIZES) {
       options.cursorSize.choose(id);
-      expectWorn(painted, pixels);
+      expectWorn(ofLook(GAME_LOOKS[0]), pixels);
     }
   });
 });

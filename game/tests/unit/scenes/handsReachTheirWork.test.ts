@@ -1,5 +1,4 @@
 import { describe, expect, it, onTestFinished } from "vitest";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { heldModelOf } from "../../../src/presentation/battle/babylon/heldMeshes";
 import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { CampPose } from "../../../src/presentation/camp/people/campPose";
@@ -8,6 +7,7 @@ import { Vector3 } from "../../../src/presentation/space/vector3";
 import { buildingsAt, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { isAtWork } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
+import { FIGURES_DRAWN } from "../support/dressedFighters";
 import { NearFaces } from "../support/nearFaces";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { PLAYED_WARBANDS } from "../support/warbands";
@@ -69,13 +69,13 @@ const byHand = (share: number) => (moments: readonly Moment[]): boolean => HANDS
 const often = (moments: readonly Moment[], is: (moment: Moment) => boolean): number => moments.filter(is).length / moments.length;
 const isDone = (clip: string, moments: readonly Moment[]): boolean => (TOOLS[clip] ?? byHand(clip === "rummage" ? NOW_AND_THEN : MOSTLY))(moments);
 
-const LOOKS = (["smooth", "pixel"] as const).flatMap((figures) => PLAYED_WARBANDS.map(({ id }) => ({ figures, id })));
+const LOOKS = FIGURES_DRAWN.flatMap(([look, figures]) => PLAYED_WARBANDS.map(({ id }) => ({ look, figures, id })));
 
 // Whoever hammers is watched by blowsLandOnTheAnvil.test.ts.
 describe("whoever works at a thing in the camp", () => {
-  it.each(LOOKS)("has their hands on it, or their tool in it: $id, $figures figures, its buildings at every level", async ({ figures, id: warbandId }) => {
+  it.each(LOOKS)("has their hands on it, or their tool in it: $id, $look figures, its buildings at every level", async ({ figures, id: warbandId }) => {
     const setUp = sceneOfModels(onTestFinished);
-    const { stage, improvements, whereabouts, cast, shown, drawn } = campStageOf(warbandId, setUp, { figures: FIGURE_SETS[figures] });
+    const { stage, improvements, whereabouts, cast, shown, drawn } = campStageOf(warbandId, setUp, { figures });
     const { band: crowd } = stage;
     const seen = new Set<string>();
     const isNew = (place: string): boolean => seen.size < seen.add(place).size;

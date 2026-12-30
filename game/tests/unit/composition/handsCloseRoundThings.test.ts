@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { FigureFiles } from "../../../admin/lootingHell/wardrobe/figureFiles";
 import { campLooks } from "../../../src/composition/campLooks";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import type { HeldMesh } from "../../../src/presentation/battle/babylon/heldMeshes";
@@ -16,18 +16,19 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { atOnce } from "../support/atOnce";
 import type { SkinFace } from "../support/bakedSkin";
 import { cornersShown, facesOf } from "../support/bakedSkin";
+import { DRESSED_FIGURES, FIGURES_DRAWN } from "../support/dressedFighters";
+import { GAME } from "../support/publicFiles";
 import { sceneOfModels } from "../support/sceneOfModels";
 
 /** What is held in both hands by whoever walks about with it. */
 const FOR_BOTH_HANDS = /(arquebus|bow|halberd|spade|two-handed-sword)\.glb$/;
-/** How far round what it holds a hand may be open at most, in degrees: the small hand of full quality lies under a gun's thick stock, and pixel art's reaches round everything. */
-const LOOKS = [{ look: "smooth", open: 200 }, { look: "pixel", open: 120 }] as const;
-/** In full quality a spade ends in the left hand as it is carried, so there is nothing of it to be all round. */
-const ENDS_IN_HAND = { smooth: /spade/, pixel: /^$/ };
-const HOLDERS = LOOKS.flatMap(({ look, open }) =>
-  Object.keys(DRESSED_MODELS.smooth).flatMap((id) => {
-    const weapon = FIGURE_SETS[look](id)?.held.find(({ loaded, model }) => !loaded && FOR_BOTH_HANDS.test(model));
-    return weapon && !ENDS_IN_HAND[look].test(weapon.model) ? [{ look, open, id, weapon }] : [];
+/** How far round what it holds a hand may be open at most, in degrees. */
+const OPEN = 120;
+const HOLDERS = FIGURES_DRAWN.flatMap(([look, figures]) =>
+  DRESSED_FIGURES.flatMap((id) => {
+    const figure = figures(id);
+    const weapon = figure?.held.find(({ loaded, model }) => !loaded && FOR_BOTH_HANDS.test(model));
+    return figure && weapon ? [{ look, id, figure, weapon }] : [];
   })
 );
 const ROWS = [0, 0.25, 0.5, 0.75];
@@ -89,8 +90,7 @@ function openIn(body: BakedBody, hand: readonly SkinFace[], part: HeldPart, held
 }
 
 describe("whoever holds something in both hands", () => {
-  it.each(HOLDERS)("has each of them closed round it as they walk: $id ($look)", async ({ look, open, id, weapon }) => {
-    const figure = FIGURE_SETS[look](id)!;
+  it.each(HOLDERS)("has each of them closed round it as they walk: $id ($look)", async ({ figure, weapon }) => {
     const [body, held] = [await bodyOf(figure, "walk"), heldModelOf(await library.get(weapon.model), () => {})];
     const { start, end } = body.clips.get("walk")!;
     // A bow is in the left hand alone until it is drawn.
@@ -98,22 +98,21 @@ describe("whoever holds something in both hands", () => {
       const hand = handOf(body, figure.show, side);
       for (const share of ROWS) {
         const row = start + Math.round((end - start) * share);
-        expect(openIn(body, hand, weapon, held, row), `${side}, row ${row}`).toBeLessThan(open);
+        expect(openIn(body, hand, weapon, held, row), `${side}, row ${row}`).toBeLessThan(OPEN);
       }
     }
   });
 
-  it.each(HOLDERS.filter(({ weapon }) => isBow(weapon)))("keeps a bow in the left hand however quickly the right one goes for an arrow and draws it: $id ($look)", async ({ look, open, id, weapon }) => {
-    const figure = FIGURE_SETS[look](id)!;
+  it.each(HOLDERS.filter(({ weapon }) => isBow(weapon)))("keeps a bow in the left hand however quickly the right one goes for an arrow and draws it: $id ($look)", async ({ figure, weapon }) => {
     const [body, held] = [await bodyOf(figure, "attack"), heldModelOf(await library.get(weapon.model), () => {})];
     const [hand, { start, end }] = [handOf(body, figure.show, "l"), body.clips.get("attack")!];
-    for (let row = start; row <= end; row += 1) expect(openIn(body, hand, weapon, held, row), `row ${row - start}`).toBeLessThan(open);
+    for (let row = start; row <= end; row += 1) expect(openIn(body, hand, weapon, held, row), `row ${row - start}`).toBeLessThan(OPEN);
   });
 });
 
 describe("whoever digs in the camp, by a move made for hands of a usual size", () => {
-  it.each(LOOKS)("has the middle of both hands on the spade, but for a moment: $look", async ({ look }) => {
-    const figure = campLooks(FIGURE_SETS[look]).lookFor(LOOTING_HELL.warbandTypes[0]!.id).figureOf({ villagerId: "undertaker" })!;
+  it.each(FIGURES_DRAWN)("has the middle of both hands on the spade, but for a moment: %s", async (_look, figures) => {
+    const figure = campLooks(figures).lookFor(LOOTING_HELL.warbandTypes[0]!.id).figureOf({ villagerId: "undertaker" })!;
     const spade = figure.held.find(({ model }) => model.endsWith("/spade.glb"))!;
     const [body, held] = [await bodyOf(figure, "dig", figure.campClips), heldModelOf(await library.get(spade.model), () => {})];
     const { start, end } = body.clips.get("dig")!;
@@ -129,7 +128,7 @@ describe("whoever digs in the camp, by a move made for hands of a usual size", (
   });
 });
 
-describe("a figure of pixel art", () => {
+describe("a figure of pixel art", async () => {
   const reach = async (model: string) => {
     const { transformNodes } = await library.get(model);
     return ["l", "r"].map((side) => {
@@ -138,8 +137,8 @@ describe("a figure of pixel art", () => {
     });
   };
 
-  it.each(Object.keys(DRESSED_MODELS.sculpted))("says how much larger its hands are than in full quality, for which moves are made: %s", async (id) => {
-    const [own, usual] = [await reach(DRESSED_MODELS.sculpted[id]!.body), await reach(DRESSED_MODELS.smooth[id]!.body)];
+  it.each(await new FigureFiles(GAME).figures())("says how much larger its hands are than those of the body it is made on, for which moves are made: $id", async ({ id, outfit }) => {
+    const [own, usual] = [await reach(DRESSED_MODELS.sculpted[id]!.body), await reach(outfit.model.replace(/^\//, ""))];
     for (const [side, { long, grown }] of own.entries()) expect(long / usual[side]!.long).toBeCloseTo(grown ?? 1, 2);
   });
 });

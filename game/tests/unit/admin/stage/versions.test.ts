@@ -41,6 +41,13 @@ describe("the switch between versions", () => {
     expect(picker.current).toBe(pixel);
   });
 
+  it("is there only where more than one is offered", () => {
+    expect(picker.element.hidden).toBe(false);
+    picker.offer((version) => version === pixel);
+    expect(picker.element.hidden).toBe(true);
+    expect(new VersionSwitch(document, [pixel], () => undefined).element.hidden).toBe(true);
+  });
+
   it("leaves the switch of another view as it is", () => {
     const other = new VersionSwitch(document, twoVersions().versions, () => told.push(FULL));
     press(pixel.label);

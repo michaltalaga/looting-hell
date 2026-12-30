@@ -53,8 +53,8 @@ const LOOKS_EVERY = 2;
 const LIT = 0.95;
 /** The mission's sheet grows by a line and shrinks again as the bill on it changes, in pixels. */
 const A_LINE = 21;
-/** Whoever is picked goes straight ahead: no further than this from the line to their place, nor back from where they stood, in metres. */
-const ASTRAY = 0.3;
+/** Whoever is picked goes straight ahead: no further than this from the line to their place, as when somebody broad stands beside it already, nor back from where they stood, in metres. */
+const ASTRAY = 0.5;
 
 /** Whoever looks on never waits longer than this for the next one's fate to be told, in seconds of the field's own time. */
 const LONGEST_PAUSE = 16;

@@ -9,15 +9,15 @@ const READY_TIMEOUT_MS = 120_000;
 /** Fixes the battlefield and who stands where: each draws at its own cost. */
 const SEED = 1;
 
-/** A new band's first mission drawn in this look, as the band comes in. */
-const missionIn = (name: string, look: string): PerfScenario => ({
-  name,
+/** A new band's first mission, as the band comes in. */
+export const mission: PerfScenario = {
+  name: "mission",
   async open(page: Page) {
     await page.goto(`/games?seed=${SEED}&start=ready`);
     await page.getByRole("button", { name: "New game" }).click();
     await page.getByRole("button", { name: "Lead Mad Meg's mob" }).click();
     await page.getByTestId("camp-screen").waitFor();
-    await page.goto(`${page.url()}&look=${look}&seed=${SEED}`);
+    await page.goto(`${page.url()}&seed=${SEED}`);
     await chooseRaid(page);
     // What the band before the gate took to load and draw is none of the battle's cost.
     await page.evaluate(() => window.frameProbe?.forgetLoading());
@@ -25,8 +25,4 @@ const missionIn = (name: string, look: string): PerfScenario => ({
     await skipOpening(page);
     await everybodyReady(page, READY_TIMEOUT_MS);
   },
-});
-
-export const missionInPixels = missionIn("hex-battle-pixel", "pixel-2");
-/** The look a mission opens in. */
-export const missionIn3d = missionIn("mission-3d", "3d");
+};

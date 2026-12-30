@@ -3,20 +3,17 @@ import { previewMuster } from "../../../src/application/queries";
 import { campLooks } from "../../../src/composition/campLooks";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import { looksByMood } from "../../../src/composition/looksByMood";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { injured } from "../../../src/presentation/battle/injuredFigure";
 import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
-import { DRESSED_FIGHTERS } from "../support/dressedFighters";
+import { DRESSED_FIGHTERS, FIGURES_DRAWN } from "../support/dressedFighters";
 import { context, mustered, updateFighter } from "../support/fixtures";
 import { fileAt } from "../support/publicFiles";
 import { modelFile } from "../support/modelFile";
 
 const LASTING = context().ruleset.injuries.filter(({ outcome }) => outcome.kind === "lasting").map(({ id }) => id);
-const LOOKS = [["ordinary 3D", FIGURE_SETS.smooth, DRESSED_MODELS.smooth], ["pixel art", FIGURE_SETS.pixel, DRESSED_MODELS.sculpted]] as const;
 
 /** The meshes a model has, by name. */
 function meshesIn(url: string): ReadonlySet<string> {
@@ -25,10 +22,10 @@ function meshesIn(url: string): ReadonlySet<string> {
 }
 
 describe("the lasting injuries of the rules", () => {
-  it.each(LOOKS)("all show on every dressed figure that fights in %s, by meshes its model has", (_look, figures, models) => {
-    for (const [id, { body }] of Object.entries(models).filter(([kind]) => DRESSED_FIGHTERS.includes(kind))) {
+  it.each(FIGURES_DRAWN)("all show on every dressed figure that fights, by meshes its model has: %s", (_look, figures) => {
+    for (const id of DRESSED_FIGHTERS) {
       const whole = figures(id)!;
-      const meshes = meshesIn(body);
+      const meshes = meshesIn(whole.body);
       for (const injury of LASTING) {
         const hurt = injured(whole, [injury]);
         expect(hurt.show, `${id}, ${injury}`).not.toEqual(whole.show);
@@ -38,14 +35,14 @@ describe("the lasting injuries of the rules", () => {
   });
 
   it("show on nobody whose model has nothing for them, such as hell's creatures", () => {
-    for (const [, figures] of LOOKS) {
+    for (const [, figures] of FIGURES_DRAWN) {
       const hound = figures("hellhound")!;
       expect(injured(hound, LASTING)).toBe(hound);
     }
   });
 
   it("show in every camp, on whoever stands in for a deleted fighter type too", () => {
-    for (const [, figures] of LOOKS) {
+    for (const [, figures] of FIGURES_DRAWN) {
       const looks = campLooks(figures);
       for (const { id, recruits } of LOOTING_HELL.warbandTypes) {
         const look = looks.lookFor(id);
