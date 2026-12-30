@@ -179,6 +179,19 @@ def collar(stand: Stand) -> Sculpted:
     return Sculpted([band, *bolts, *links], [patches(0.035, 0.40, 3, RUST, (RUSTED,)), *holes])
 
 
+def iron_rings(stand: Stand) -> Sculpted:
+    """A ring of iron forged round the neck and two round each forearm, too wide to be ornament."""
+    size, middle = stand.size, stand.at("neck_01", 0, 0.004, -0.010)
+    neck = hoop(middle, (0, 1, 0.30), stand.metres(0.098, 0.102), 0.044 * size, 0.056 * size, "neck_01", IRON)
+    arms = []
+    for side in ("l", "r"):
+        elbow, wrist = stand.between(f"lowerarm_{side}", f"hand_{side}", 0.0), stand.between(f"lowerarm_{side}", f"hand_{side}", 1.0)
+        along = wrist - elbow
+        for part in (0.62, 0.80):
+            arms.append(hoop(elbow + along * part, unit(along), stand.metres(0.060, 0.060), 0.030 * size, 0.050 * size, f"lowerarm_{side}", IRON))
+    return Sculpted([neck, *arms], [patches(0.035, 0.40, 3, RUST, (IRON,))])
+
+
 def nailed_heart(stand: Stand) -> Sculpted:
     """A raw heart hung between the ribs, its veins cut short, a long nail through it."""
     heart = [ball(stand.at("spine_03", 0.040, 0.062, 0.112), stand.metres(0.046, 0.048, 0.036), "spine_03", BLOOD), limb([stand.at("spine_03", 0.044, 0.056, 0.116), stand.at("spine_03", 0.020, -0.002, 0.124)], stand.metres(0.038, 0.014), "spine_03", BLOOD, melt=0.02)]

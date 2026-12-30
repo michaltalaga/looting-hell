@@ -10,7 +10,7 @@ import type { Describe, Scene } from "../../../admin/lootingHell/looks/scenes.ts
 import { wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
 import { BODIES } from "../../../admin/lootingHell/wardrobe/bodies.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
-import { GAME_LOOKS } from "../../../src/composition/gameLooks.ts";
+import { DRAWN_FIGURES, GAME_LOOKS } from "../../../src/composition/gameLooks.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
 import { fileAt } from "../support/publicFiles.ts";
 import { FilesView, MODELS, gamePixels, gameRecords } from "./gameFiles.ts";
@@ -35,25 +35,27 @@ const NOT_SHOWN: Readonly<Record<string, RegExp>> = {
 const modelsOf = (figures: readonly Figure[]) => figures.flatMap(({ model, worn = [], attached = [] }) => [model, ...worn.map((piece) => piece.model), ...attached.map((part) => part.model)]);
 /** All that a scene shows, in every look it is offered in. */
 const allOf = ({ figures, alsoAs = {} }: Scene) => modelsOf([figures, ...Object.values(alsoAs).map((asked) => asked().figures)].flat());
+/** What a scene draws in the looks the game has: a piece sculpted for pixel art alone has no model of its own for another look. */
+const drawnOf = ({ figures, alsoAs = {} }: Scene) => modelsOf(DRAWN_FIGURES.flatMap((set) => alsoAs[set]?.().figures ?? figures));
 const leavesOf = (nodes: readonly MenuNode[]): MenuLeaf[] => nodes.flatMap((node) => (node.kind === "leaf" ? [node] : leavesOf(node.nodes)));
 
-/** Every model that a page the menu leads to shows, in any version, every piece the wardrobe offers, and the foes' figures, whose pages are in no menu until it is settled where foes are composed. */
-async function shownModels(): Promise<Set<string>> {
+/** The models that the pages the menu leads to show, by what is asked of each scene, and those of the foes' figures, whose pages are in no menu until it is settled where foes are composed. */
+async function modelsOnPages(of: (scene: Scene) => readonly string[]): Promise<readonly string[]> {
   const content = lootingHellContent(standardRuleset(), { problems: () => [] }, drawnDesign(), []);
   const records = await gameRecords(content);
   const onPages = leavesOf(menuTree({ content, records, grids: [], isUnsaved: () => false })).flatMap(({ place }) => {
     if (place.kind !== "record") return [];
     const record = records.get(place.collection)?.find((candidate) => candidate["id"] === place.id);
     const scene = record && SCENES[place.collection]?.(record, new FilesView(place.collection, place.id, records), gamePixels());
-    return scene ? allOf(scene) : [];
+    return scene ? of(scene) : [];
   });
-  const foes = (records.get("figures") ?? []).flatMap((figure) => allOf(figureScene(figure, new FilesView("figures", idOf(figure), records), gamePixels())));
-  return new Set([...onPages, ...foes, ...BODIES.flatMap((body) => piecesFor(body).map((piece) => wardrobeModel(body.id, piece)))]);
+  const foes = (records.get("figures") ?? []).flatMap((figure) => of(figureScene(figure, new FilesView("figures", idOf(figure), records), gamePixels())));
+  return [...onPages, ...foes];
 }
 
 describe("the editor's pages", () => {
   it("show every model the game has, but for those named here as left out, so a new one can't be forgotten", async () => {
-    const shown = await shownModels();
+    const shown = new Set([...(await modelsOnPages(allOf)), ...BODIES.flatMap((body) => piecesFor(body).map((piece) => wardrobeModel(body.id, piece)))]);
     const all = readdirSync(MODELS, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".glb")).map((file) => file.replaceAll("\\", "/"));
     expect(all.length).toBeGreaterThan(0);
     expect(all.filter((file) => !shown.has(`/models/${file}`) && !Object.values(NOT_SHOWN).some((pattern) => pattern.test(file)))).toEqual([]);
@@ -66,7 +68,8 @@ describe("the editor's pages", () => {
   });
 
   it("show only models there are", async () => {
-    const shown = await shownModels();
-    expect([...shown].filter((url) => !existsSync(fileAt(url)))).toEqual([]);
+    const drawn = new Set(await modelsOnPages(drawnOf));
+    expect(drawn.size).toBeGreaterThan(0);
+    expect([...drawn].filter((url) => !existsSync(fileAt(url)))).toEqual([]);
   });
 });

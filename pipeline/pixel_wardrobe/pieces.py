@@ -49,6 +49,7 @@ PIECES = {
     "rags": (bones.rags, CLOTH),
     "nailed-heart": (bones.nailed_heart, None),
     "collar-chain": (bones.collar, None),
+    "iron-rings": (bones.iron_rings, None),
     "head-young": (heads.face, None),
     "head-young-scarred": (partial(heads.face, scarred=True), None),
     "head-old": (partial(heads.face, old=True), None),
