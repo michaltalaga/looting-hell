@@ -11,7 +11,7 @@ export const choice = (id: string, more: Partial<MusterChoiceModel> & { readonly
     fighterId: id,
     recruitId: "rioter",
     name: `Fighter ${id}`,
-    figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), leader },
+    figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter" }), leader },
     recovering: false,
     level: "Level 1",
     advances: 0,

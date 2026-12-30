@@ -94,6 +94,7 @@ function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): Recor
       NAME,
       { kind: "number", key: "cost", label: "Cost", min: 0, max: MAX_COST, suggest: (fighterType, content) => suggestedPrice(numbers.pricing, fighterType, content) },
       { kind: "boolean", key: "hireable", label: "Can be hired" },
+      { kind: "boolean", key: "leads", label: "Leads the band", advanced: true },
       statTiles("stats", "Stats", stats),
       CARRIED,
       ABILITIES,

@@ -30,7 +30,7 @@ const LONG = 25;
 const VERY_LONG = 20;
 const HURRIED = 10;
 const CLIPS = ["idle", "walk", "tend", "cling", "go-limp", "get-up", "exult"];
-const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, lastingInjuries: [], scar: null, fell, fate: null, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), over: new TagOver(id, () => ({ tag: pressable({ marks: { fighter: id }, press: () => undefined }) })) });
+const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, lastingInjuries: [], scar: null, fell, fate: null, figure: figureOf(`Fighter ${id}`, { name: "Rioter" }), over: new TagOver(id, () => ({ tag: pressable({ marks: { fighter: id }, press: () => undefined }) })) });
 
 /** The made-up figure, its model's head being the patch that shows once an eye is lost. */
 const onceBlinded: typeof LOOK.figureOf = (fighter) => {

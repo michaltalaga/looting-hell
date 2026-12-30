@@ -98,7 +98,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
       scar: null,
       fell: letter !== ".",
       fate: null,
-      figure: { ...figureOf(`F ${index}`, { name: "Anybody", hireable: true }), leader: index === 0 },
+      figure: { ...figureOf(`F ${index}`, { name: "Anybody" }), leader: index === 0 },
       over: new TagOver(`${index}`, () => ({ tag: pressable({ press: () => undefined }) })),
     }));
     const view = bandAtGate({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read: readModel }, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, { room: nowhere(), sheet: nowhere() });
@@ -161,7 +161,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     const picked = new Set<number>();
     const band = () => Array.from({ length: many }, (_, index) => {
       const recruit = recruits[index % recruits.length]!;
-      const about = { recruitId: recruit.id, checked: picked.has(index), figure: { ...figureOf(`F ${index}`, { name: "Anybody", hireable: true }), leader: index === 0 } };
+      const about = { recruitId: recruit.id, checked: picked.has(index), figure: { ...figureOf(`F ${index}`, { name: "Anybody" }), leader: index === 0 } };
       return index < fit ? choice(`${index} ${recruit.id}`, about) : hurt(`${index} ${recruit.id}`, about);
     });
     const [room, sheet] = [placeAt(() => new DOMRect(24, 84, 1318, 469)), placeAt(() => new DOMRect(18, 12, 316, 270 + (picked.size % 2) * A_LINE))];

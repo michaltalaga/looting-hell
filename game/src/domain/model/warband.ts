@@ -19,8 +19,10 @@ export interface RecruitType extends FighterKind {
   readonly stats: Stats;
   readonly equipment: readonly string[];
   readonly abilities: readonly AbilityGrant[];
-  /** False for the fighters a warband only starts with: those who lead it. */
+  /** False for whoever can't be hired in the camp, as a band only starts with them: its leader, and people there is but one of. */
   readonly hireable: boolean;
+  /** Whether it leads the band. */
+  readonly leads?: boolean;
   /** Its pay; without one, the theme's usual wage. */
   readonly wage?: Wage;
 }
@@ -175,7 +177,7 @@ export function unstashed(warband: Warband, { lootId, amount }: StashedItem): Wa
 
 /** The type of fighter that leads a warband of this type; none for a band without leaders. */
 export function leaderTypeOf(type: WarbandType): RecruitType | undefined {
-  return type.recruits.find((recruit) => !recruit.hireable);
+  return type.recruits.find((recruit) => recruit.leads);
 }
 
 /** The type a fighter counts as in the band: their own, or the leader's whose place they took. */
@@ -185,7 +187,7 @@ export function roleOf(type: WarbandType, fighter: Pick<Fighter, "recruitId" | "
 
 /** Whether a fighter leads the band: from its start, or having taken over since. */
 export function leads(type: WarbandType, fighter: Pick<Fighter, "recruitId" | "leadsAs">): boolean {
-  return roleOf(type, fighter)?.hireable === false;
+  return roleOf(type, fighter)?.leads === true;
 }
 
 export function findRecruit(type: WarbandType, recruitId: string): RecruitType | undefined {

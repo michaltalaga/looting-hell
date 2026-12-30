@@ -53,8 +53,8 @@ export const LATER_STARTS: readonly BandStart[] = [GATE_FIRST, READY_BAND];
 /** Every way a band may set out, the usual one first. */
 export const BAND_STARTS: readonly BandStart[] = [GATE_FIRST, READY_BAND, LEADER_ONLY, EXPERIENCED_BAND];
 
-/** The starting fighters nobody can hire, as they lead; in a band without a leader, the first one. */
+/** The starting fighters who lead the band; in one without a leader, the first of them. */
 function leadersOf(type: WarbandType): WarbandType["startingRoster"] {
-  const leaders = type.startingRoster.filter(({ recruitId }) => findRecruit(type, recruitId)?.hireable === false);
+  const leaders = type.startingRoster.filter(({ recruitId }) => findRecruit(type, recruitId)?.leads);
   return leaders.length > 0 ? leaders : type.startingRoster.slice(0, 1);
 }

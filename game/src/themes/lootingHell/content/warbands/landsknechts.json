@@ -36,6 +36,7 @@
         }
       ],
       "hireable": false,
+      "leads": true,
       "figure": {
         "id": "captain",
         "body": {

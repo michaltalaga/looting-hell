@@ -9,19 +9,19 @@ const PLAIN = { skin: "#d9a882", cloth: "#6b5b48", feet: "#3a2a1e" } as const;
 
 /** A fighter as they stand in their band: in their own type's look, by the role they have there, such as a rioter who took over from its leader. */
 export function figureInBand(name: string, fighter: Pick<Fighter, "recruitId" | "leadsAs">, type: WarbandType): FigureModel {
-  const own = findRecruit(type, fighter.recruitId) ?? { name: fighter.recruitId, hireable: true };
+  const own = findRecruit(type, fighter.recruitId) ?? { name: fighter.recruitId };
   return { ...figureOf(name, own), role: roleOf(type, fighter)?.name ?? own.name, leader: leads(type, fighter) };
 }
 
 /** A fighter of this type, named, as a figure in their type's look. */
-export function figureOf(name: string, recruit: Pick<RecruitType, "name" | "hireable" | "look">): FigureModel {
+export function figureOf(name: string, recruit: Pick<RecruitType, "name" | "leads" | "look">): FigureModel {
   const look: FighterLook | undefined = recruit.look;
   const clothes = look?.clothes ?? {};
   const skirt = clothes["skirt"] ?? null;
   return {
     name,
     role: recruit.name,
-    leader: !recruit.hireable,
+    leader: recruit.leads === true,
     skin: look?.skin ?? PLAIN.skin,
     upper: clothes["shirt"] ?? PLAIN.cloth,
     lower: skirt ?? clothes["trousers"] ?? PLAIN.cloth,

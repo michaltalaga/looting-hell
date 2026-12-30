@@ -112,7 +112,7 @@ export const building = (id: string, level: number, more: Partial<SceneBuilding>
 
 export const fighter = (id: string, more: Partial<SceneFighter> & { readonly leader?: boolean } = {}): SceneFighter => {
   const { leader = false, ...rest } = more;
-  return { id, recruitId: "rioter", lastingInjuries: [], figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), leader }, recovering: false, owed: false, level: "Level 1", advances: 0, wounds: [], ...rest };
+  return { id, recruitId: "rioter", lastingInjuries: [], figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter" }), leader }, recovering: false, owed: false, level: "Level 1", advances: 0, wounds: [], ...rest };
 };
 
 export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" }, client: null, opens: null });

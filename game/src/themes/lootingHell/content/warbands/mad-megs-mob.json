@@ -67,6 +67,7 @@
         }
       ],
       "hireable": false,
+      "leads": true,
       "figure": {
         "id": "matriarch",
         "body": {
