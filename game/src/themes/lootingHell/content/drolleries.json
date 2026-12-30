@@ -11,6 +11,6 @@
     "name": "The tenant",
     "tells": "Somebody lives in the hanging cage by the gate of Hell and won't come out. Click on them to hear why.",
     "chance": 0.15,
-    "lasts": 4
+    "lasts": "for-good"
   }
 ]

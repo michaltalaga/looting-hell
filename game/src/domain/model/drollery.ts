@@ -1,7 +1,7 @@
 /**
  * A drollery: something funny in a grim world, such as a man in a hanging cage who won't come out for the rents. In the
  * margins of old prayer books, drolleries were the small jokes drawn round the most earnest pages, a few to a book. So they
- * are here: each turns up by chance and goes again, never all at once. The game's people know nothing of it: a scene is
+ * are here: each turns up by chance, never all at once, and most go again. The game's people know nothing of it: a scene is
  * right without them, and what is to be seen of one is up to the code that shows it, which only asks whether it is there.
  */
 export interface Drollery {
