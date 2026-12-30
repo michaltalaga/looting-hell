@@ -20,6 +20,7 @@ export function sceneModelOf(model: CampScreenModel, selected: CampTarget | null
     lastBattle: model.lastBattle,
     missions: model.missions,
     gate: model.toMap && { name: model.gateName, leadsTo: model.toMap.label },
+    tally: model.tally,
     drolleries: model.drolleries,
     notices: model.notices,
     finds: model.finds,

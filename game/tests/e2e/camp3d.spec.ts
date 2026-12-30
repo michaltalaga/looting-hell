@@ -1,6 +1,6 @@
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
-import { KIT_LAYOUT, band, card, chooseMission, funds, learnAll, readMission, scene, villagers } from "./campPage.ts";
+import { KIT_CARD_LAYOUT, KIT_LAYOUT, band, card, chooseMission, funds, learnAll, readMission, scene, villagers } from "./campPage.ts";
 import type { Locator, Page } from "@playwright/test";
 import { LEADER_FALLS } from "./dice.ts";
 import { drawingsWhile } from "./drawings.ts";
@@ -525,6 +525,25 @@ test("a band comes home from a battle out of the gate of Hell, also when the pag
   await expect(grave).toBeAttached();
   await expect(grave).not.toBeInViewport();
   expect(await downTheScreen(first)).toBeGreaterThan(setOut + BACK_IN_CAMP);
+});
+
+test("an admin has the missions without a death counted on a coffin lid in the camp, which stands there at once and tells of them at a click", async ({ page }) => {
+  await openInLook(page, `pixel-${PIXEL}`);
+  await signInAs(page);
+  await openCamp(page);
+  const lid = scene(page).getByRole("button", { name: /^Missions without a death/ });
+  await expect(lid).toHaveCount(0);
+  await switchDrollery(page, "Missions without a death");
+  await expect(lid).toHaveCount(1);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+  await lid.click();
+  const told = page.getByRole("article", { name: "Missions without a death" });
+  await expect(told).toContainText("0");
+  await expect(told).toBeInViewport(WHOLE);
+  await page.mouse.move(0, 0);
+  await expect(told).toHaveScreenshot("missions-without-a-death.png", KIT_CARD_LAYOUT);
+  await page.keyboard.press("Escape");
+  await expect(told).toBeHidden();
 });
 
 test("the player goes to the cemetery by dragging the camp sideways or by its sign, and back by the camp's", async ({ page }) => {

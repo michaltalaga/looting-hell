@@ -5,7 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { babylonCamps } from "../../../../src/presentation/camp/babylon/babylonCamp";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import type { CampMoment } from "../../../../src/presentation/camp/campMoments";
-import type { CampScene, CampSceneModel, CampTarget, SheetMaker, SheetsOver } from "../../../../src/presentation/camp/campScene";
+import type { CampScene, CampSceneModel, CampTarget, ChalkMaker, SheetMaker, SheetsOver } from "../../../../src/presentation/camp/campScene";
 import type { FramePace } from "../../../../src/presentation/camp/framePace";
 import { keepsTime, neverJumps } from "../../../../src/presentation/camp/framePace";
 import { HANDING_MOVES, movesOfThrowing } from "../../../../src/presentation/camp/loot/handing";
@@ -52,6 +52,12 @@ const sheets: SheetMaker = (missions) => {
   asked.push(missions.map(({ missionId }) => missionId));
   return drawSheets(missions);
 };
+/** What was chalked on the board that counts missions without a death. */
+let written: string[];
+const chalk: ChalkMaker = (words) => {
+  written.push(words);
+  return Promise.resolve(document.createElement("canvas"));
+};
 let whereabouts: Whereabouts;
 /** Whether the player asked to be spared what moves. */
 let still: boolean;
@@ -79,7 +85,7 @@ const GOES = 400;
 const FUNERAL = { frames: 700, each: 200 } as const;
 /** Faster than anybody walks, in metres a second. */
 const FASTEST = 2.5;
-const makeScene = (look: CampLook = LOOK) => roadCampScene({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read }, drawn: art.camp }), still: () => still, pace: (apart) => pace(apart) })({ look, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
+const makeScene = (look: CampLook = LOOK) => roadCampScene({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read }, drawn: art.camp }), still: () => still, pace: (apart) => pace(apart), chalk })({ look, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
 
 const draw = (frames = FRAMES) => stage.draw(frames, FRAME_TIME);
 const drawn = () => stage.scene;
@@ -156,6 +162,7 @@ beforeEach(() => {
   missing = null;
   gate = Promise.resolve();
   asked = [];
+  written = [];
   drawSheets = SHEETS;
   stage = new NullStage(SIZE.width, SIZE.height);
   whereabouts = new Whereabouts();
@@ -1352,6 +1359,37 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(warned).toHaveBeenCalled();
     expect(page().dataset["state"]).toBe("ready");
     expect(bodies()).toBeGreaterThanOrEqual(CAMP.band.length);
+  });
+
+  describe("its board that counts missions without a death", () => {
+    const COUNTED: CampSceneModel = { ...CAMP, drolleries: ["counted"], tally: { counts: "Without a death", count: 3, best: "" } };
+    const chalked = () => drawn().meshes.filter((mesh) => mesh.name === "tally");
+    const lids = () => reads.filter((url) => url.includes("lid")).length;
+
+    it("stands there with its number only while there is that drollery, and is chalked on anew only when the number changes", async () => {
+      scene.show(CAMP);
+      await draw();
+      expect([lids(), chalked().length, page().querySelector(".tally")]).toEqual([0, 0, null]);
+      scene.show(COUNTED);
+      await draw();
+      expect([lids(), chalked().length]).toEqual([1, 1]);
+      scene.show({ ...COUNTED, selected: { kind: "hire" } });
+      scene.show({ ...COUNTED, tally: { ...COUNTED.tally!, count: 0 } });
+      await draw();
+      expect(written).toEqual(["3", "0"]);
+      expect(chalked()).toHaveLength(1);
+      scene.show(CAMP);
+      await draw();
+      expect([chalked().length, page().querySelector(".tally")]).toEqual([0, null]);
+    });
+
+    it("says its number to whoever points at it, and is picked at a click", async () => {
+      scene.show(COUNTED);
+      await draw();
+      expect(at(".tally").textContent).toContain("3");
+      at(".tally").click();
+      expect(picks).toEqual([{ kind: "tally" }]);
+    });
   });
 
   describe("its mission board", () => {

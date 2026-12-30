@@ -22,7 +22,7 @@ export interface Spot extends Standing {
 export interface Scenery extends Spot {
   readonly model: string;
   /** What a click on it opens; without it, nobody clicks it. */
-  readonly opens?: "missions";
+  readonly opens?: "missions" | "tally";
   /** Who of the villagers is to be found at it. */
   readonly keepers?: readonly Keeper[];
 }
@@ -108,9 +108,12 @@ export interface CemeteryLife {
 export const isScenery = (spot: Scenery | Spot): spot is Scenery => "model" in spot;
 
 /** The board the missions are nailed to, where one stands. */
-export function missionBoardOf({ scenery }: Gathering): Scenery | undefined {
-  return scenery.filter(isScenery).find(({ opens }) => opens === "missions");
-}
+export const missionBoardOf = (gathering: Pick<Gathering, "scenery">): Scenery | undefined => whatOpens("missions", gathering);
+
+/** The board that missions without a death are counted on, where it may stand. */
+export const tallyBoardOf = (gathering: Pick<Gathering, "scenery">): Scenery | undefined => whatOpens("tally", gathering);
+
+const whatOpens = (what: Scenery["opens"], { scenery }: Pick<Gathering, "scenery">): Scenery | undefined => scenery.filter(isScenery).find(({ opens }) => opens === what);
 
 /** A place beside something in the camp where somebody does something. */
 export interface Job extends Beside {

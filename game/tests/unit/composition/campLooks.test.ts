@@ -189,7 +189,7 @@ describe("what each warband's camp is made of", () => {
         expect(DOINGS).toContain(seat.alone);
         expect(Object.keys(groups)).toContain(seat.group);
       }
-      expect(scenery.filter((thing) => "opens" in thing)).toHaveLength(1);
+      expect(scenery.filter((thing) => "opens" in thing && thing.opens === "missions")).toHaveLength(1);
     }
     for (const life of Object.values(CAMP_BUILDINGS)) {
       for (const { doing } of life.keepers) expect(DOINGS).toContain(doing);

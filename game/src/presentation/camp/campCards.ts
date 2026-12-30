@@ -1,9 +1,10 @@
 import type { Emit } from "../../application/view/intent";
+import type { TallyModel } from "../../application/view/tallyModel";
 import type { CampScreenModel, ImprovementCardModel, RosterRowModel, TearDownModel } from "../../application/view/viewModel";
 import { adminTools, forAdmin } from "../ui/parts/adminTools";
 import { levelPips } from "../ui/parts/levelPips";
 import type { PieceOf } from "../ui/piece";
-import { actionButton, box, card, heading, line, paragraph, pressable } from "../ui/pieces";
+import { actionButton, box, card, heading, line, paragraph, pressable, scrap } from "../ui/pieces";
 import type { CampSetting, CampTarget } from "./campScene";
 import { fighterCard } from "./fighterCard";
 import type { Hiring } from "./hiring";
@@ -49,6 +50,8 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
     }
     case "hire":
       return hiring.card(model, setting, emit);
+    case "tally":
+      return model.tally && tallyCard(model.tally);
     case "villager":
     case "missions":
     case "hell":
@@ -84,6 +87,10 @@ function buildingCard(building: ImprovementCardModel, emit: Emit): PieceOf<"part
     paragraph({ name: "muted small" }, upkeepLabel),
     (tearDown ?? action) && box({ name: "card-foot" }, action && actionButton(action, emit, "make"), tearDown && tearDownButton(tearDown, emit)),
   );
+}
+
+function tallyCard({ counts, count, best }: TallyModel): PieceOf<"part"> {
+  return card({ name: "card camp-card on-board tally-card", key: "tally", label: counts }, scrap({}, heading({ name: "heading" }, counts), line({ name: "tally-count" }, String(count)), line({ name: "muted" }, best)));
 }
 
 /** Pulls the building down at a click; pointed at, it says what else goes with it. */

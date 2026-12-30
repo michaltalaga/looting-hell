@@ -1,9 +1,11 @@
+import type { MissionCardModel } from "../../../application/view/missionCardModel";
+import type { SheetStrip } from "../../board/missionBoardView";
 import type { Speech } from "../../speech/speech";
-import type { Piece } from "../../ui/piece";
+import type { Canvas, Piece } from "../../ui/piece";
 import type { View, ViewMaker } from "../../ui/view";
 import type { CampCanvas, CampCanvasMaker } from "../campEngine";
 import type { CampListener } from "../campMoments";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SceneBuilding, SheetMaker } from "../campScene";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SceneBuilding, SheetMaker, ChalkMaker } from "../campScene";
 import { buildingOf } from "../campScene";
 import type { FramePace } from "../framePace";
 import type { CampLook } from "../road/campLook";
@@ -21,7 +23,7 @@ import { Following } from "./following";
 import type { Place } from "./following";
 import { GateVisit } from "./gateVisit";
 import { GoodsTags } from "./goodsTags";
-import { NailedMissions } from "./nailedMissions";
+import { KeptDrawn } from "./keptDrawn";
 import { Overlay } from "./overlay";
 import { Pickables } from "./pickables";
 import { partOf } from "./pictureParts";
@@ -39,6 +41,12 @@ export interface CampDrawnWith {
   readonly pace: FramePace;
 }
 
+/** What the camp is drawn with besides. */
+export interface RoadCampDrawnWith extends CampDrawnWith {
+  /** Writes the number on the board that counts missions without a death. */
+  readonly chalk: ChalkMaker;
+}
+
 const MS = 1000;
 
 /**
@@ -47,7 +55,7 @@ const MS = 1000;
  * right button, and picks whatever stands there by buttons laid over the picture, so the camp also works with a keyboard
  * and a screen reader.
  */
-export function roadCampScene(drawnWith: CampDrawnWith): CampSceneMaker {
+export function roadCampScene(drawnWith: RoadCampDrawnWith): CampSceneMaker {
   return (...asked) => new RoadCampScene(drawnWith, ...asked);
 }
 
@@ -79,7 +87,9 @@ class RoadCampScene implements CampScene {
   private readonly steering: Steering;
   private readonly gateVisit = new GateVisit();
   private readonly following = new Following();
-  private readonly missions: NailedMissions;
+  private readonly missions: KeptDrawn<readonly MissionCardModel[], SheetStrip>;
+  /** How many missions nobody has died on; null where nobody counts them. */
+  private readonly tally: KeptDrawn<number | null, Canvas>;
   private readonly makeStage: (plan: RoadPlan) => CampStage;
   private readonly still: () => boolean;
   private readonly pace: FramePace;
@@ -96,7 +106,7 @@ class RoadCampScene implements CampScene {
   private stale = true;
   private last = performance.now();
 
-  constructor({ seenIn, drawOn, still, pace }: CampDrawnWith, { look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener, room: () => Room) {
+  constructor({ seenIn, drawOn, still, pace, chalk }: RoadCampDrawnWith, { look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener, room: () => Room) {
     this.look = look;
     this.still = still;
     this.pace = pace;
@@ -151,7 +161,9 @@ class RoadCampScene implements CampScene {
         this.stage?.camera.goTo(COMING_IN);
       },
     });
-    this.missions = new NailedMissions(sheets, (strip) => this.stage?.sheets?.nail(strip), () => !this.canvas.isGone);
+    const isWanted = () => !this.canvas.isGone;
+    this.missions = new KeptDrawn({ name: "The missions' sheets", draw: sheets, hang: (strip) => this.stage?.boards.sheets?.nail(strip), isWanted });
+    this.tally = new KeptDrawn({ name: "The number in chalk", draw: async (count) => (count === null ? null : chalk(String(count))), hang: (picture) => this.stage?.boards.tally?.write(picture), isWanted });
     this.board = new BoardVisit({
       view,
       gathering: look.gathering,
@@ -186,7 +198,8 @@ class RoadCampScene implements CampScene {
     if (!this.isLookedAt) this.gateVisit.begin(stage);
     this.graves = stage.bury();
     this.buttons.show(model, stage, this.graves);
-    if (stage.sheets) this.missions.show(this.stageKey, model.missions);
+    if (stage.boards.sheets) this.missions.show(this.stageKey, model.missions);
+    if (stage.boards.tally) this.tally.show(this.stageKey, model.tally?.count ?? null);
     this.pickables.mark();
     if (model.selected === null) stage.onlooker.leave();
     this.following.changed(stage, model.selected, { before, now: this.everybody });
@@ -306,7 +319,7 @@ class RoadCampScene implements CampScene {
   }
 
   private get loading(): boolean {
-    return this.missions.loading || (this.stage?.loading ?? true);
+    return this.missions.loading || this.tally.loading || (this.stage?.loading ?? true);
   }
 
   /** `building`: all of the camp is there, and the player watches something of it go up or come down. */

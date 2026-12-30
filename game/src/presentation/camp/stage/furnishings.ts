@@ -3,7 +3,7 @@ import { thingOf } from "../onFoot/inTheWay";
 import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE } from "../road/cemetery";
 import type { Scenery } from "../road/gathering";
-import { missionBoardOf } from "../road/gathering";
+import { missionBoardOf, tallyBoardOf } from "../road/gathering";
 import type { TallThing } from "../road/headroom";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
@@ -30,8 +30,9 @@ export class Furnishings {
   private readonly sceneryModel: CampLook["sceneryModel"];
   /** By the names it is put down under. */
   private readonly scenery: readonly (readonly [name: string, thing: Scenery])[];
-  /** The name the board of missions is put down under; null where there is none. */
+  /** The names that the board of missions, and the one that missions without a death are counted on, are put down under; null where there is none. */
   readonly board: string | null;
+  readonly tally: string | null;
   readonly notices: Notices;
 
   constructor(models: CampModels, plan: RoadPlan, look: Pick<CampLook, "gathering" | "roadside" | "sceneryModel" | "noticeAt">) {
@@ -41,8 +42,9 @@ export class Furnishings {
     this.sceneryModel = look.sceneryModel;
     this.notices = new Notices(models, plan, look);
     this.scenery = namedScenery(look);
-    const board = missionBoardOf(look.gathering);
-    this.board = this.scenery.find(([, thing]) => thing === board)?.[0] ?? null;
+    const nameOf = (one: Scenery | undefined) => this.scenery.find(([, thing]) => thing === one)?.[0] ?? null;
+    this.board = nameOf(missionBoardOf(look.gathering));
+    this.tally = nameOf(tallyBoardOf(look.gathering));
   }
 
   /** What the face on the gate of Hell covers; nothing until it is drawn. */

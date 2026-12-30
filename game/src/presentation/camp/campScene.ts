@@ -3,10 +3,11 @@ import type { FindModel } from "../../application/view/findModel";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
 import type { NoticeModel } from "../../application/view/noticeModel";
 import type { RelicModel } from "../../application/view/relicModel";
+import type { TallyModel } from "../../application/view/tallyModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
 import type { LaidBoard, SheetStrip } from "../board/missionBoardView";
 import type { Speech } from "../speech/speech";
-import type { Piece, PictureRoom, Turntable } from "../ui/piece";
+import type { Canvas, Piece, PictureRoom, Turntable } from "../ui/piece";
 import type { Place } from "../ui/place";
 import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";
@@ -24,6 +25,7 @@ export type CampTarget =
   | { readonly kind: "hire" }
   | { readonly kind: "notice"; readonly id: string }
   | { readonly kind: "missions" }
+  | { readonly kind: "tally" }
   | { readonly kind: "hell" };
 
 /** A building as the scene shows it: built or not, and how far. */
@@ -70,6 +72,8 @@ export interface CampSceneModel {
   readonly lastBattle: LastBattle;
   /** A sheet for each hangs on the board, where it is seen standing. */
   readonly missions: readonly MissionCardModel[];
+  /** What is chalked on the board that counts missions without a death; null while there is none. */
+  readonly tally: TallyModel | null;
   /** The drolleries to be seen now, by id. */
   readonly drolleries: readonly string[];
   /** What hangs at the gate behind the camp to be read, each where the camp has a place for it. */
@@ -101,6 +105,9 @@ export interface CampSetting {
 
 /** The missions' sheets as a board in a scene shows them, or null where they can't be drawn. */
 export type SheetMaker = (missions: readonly MissionCardModel[]) => Promise<SheetStrip | null>;
+
+/** Chalks these words on a picture of nothing else, for a board that stands in a scene; null where they can't be drawn. */
+export type ChalkMaker = (words: string) => Promise<Canvas | null>;
 
 /** The missions laid over a scene, to be read once the viewer is before the board standing in it. */
 export interface SheetsOver extends Pick<LaidBoard, "follow"> {

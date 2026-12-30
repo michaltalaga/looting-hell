@@ -41,7 +41,6 @@ import { Cemetery } from "./cemetery";
 import { Furnishings } from "./furnishings";
 import { GoodsHome } from "./goodsHome";
 import { HelpersThere } from "./helpersThere";
-import { MissionSheets } from "./missionSheets";
 import { Outlines } from "./outlines";
 import type { PersonsPlace } from "./people";
 import { People } from "./people";
@@ -52,6 +51,7 @@ import { Returns } from "./returns";
 import { Shovels } from "./shovels";
 import { ThingRooms } from "./thingRooms";
 import { ThingsInUse } from "./thingsInUse";
+import { WrittenBoards } from "./writtenBoards";
 
 /** Where everybody is bound, by their ids: where they belong, whether or not they are there yet. */
 export type Bound = ReadonlyMap<string, GroundPoint>;
@@ -80,8 +80,8 @@ export class CampStage implements Curtained {
   readonly models: CampModels;
   readonly sites: BuildingSites;
   readonly band: CampBand;
-  /** The missions' sheets, on the board where the band gathers; null where there is none. */
-  readonly sheets: MissionSheets | null;
+  /** What there is to read where the band gathers. */
+  readonly boards: WrittenBoards;
   /** What the pointer meets here. */
   readonly outlines: Outlines;
   /** What people here say. */
@@ -164,7 +164,7 @@ export class CampStage implements Curtained {
     this.cemetery = new Cemetery(models, plan, look, this.dug, burials);
     this.residents = new Residents({ models, plan, look, whereabouts, bearers: this.bearers, sites: this.sites, cemetery: this.cemetery, stanceOf: (id) => this.people.stanceOf(id) });
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
-    this.sheets = board ? new MissionSheets(engine.things, board, groundUnderfoot(plan, board), restood) : null;
+    this.boards = new WrittenBoards(engine.things, look.gathering, (at) => groundUnderfoot(plan, at), restood);
     this.outlines = new Outlines({ things: engine.things, camera: this.camera, models, sites: this.sites, band: this.band, furnishings: this.furnishings, notices: this.furnishings.notices, cemetery: this.cemetery });
     this.furnishings.putDown(look);
     this.cemetery.putMarkersReady(look.cemeteryLife);

@@ -40,6 +40,8 @@ export class Outlines {
         return furnishings.board === null ? [] : models.outlineOf(furnishings.board);
       case "notice":
         return notices.outlineOf(target.id);
+      case "tally":
+        return furnishings.tally === null ? [] : models.outlineOf(furnishings.tally);
       case "hell":
         return furnishings.face;
       case "fighter":

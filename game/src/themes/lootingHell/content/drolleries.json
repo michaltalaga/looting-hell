@@ -59,5 +59,12 @@
     "name": "The dog steals from the stalls",
     "tells": "Judas, the camp's stray, gets up on his hind legs at a building, or at the band's table, and carries off what he can reach. A click on it at his den tells whose it was.",
     "chance": 0.3
+  },
+  {
+    "id": "missions-without-a-death",
+    "name": "Missions without a death",
+    "tells": "A coffin lid in the camp, with the number of missions in a row that nobody died on in chalk.",
+    "chance": 0.25,
+    "lasts": "for-good"
   }
 ]

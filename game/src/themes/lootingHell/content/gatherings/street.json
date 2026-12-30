@@ -16,6 +16,7 @@
     { "model": "camp/kegs", "x": -9.8, "z": -3.6, "turn": 24 },
     { "model": "camp/whetstone", "x": 7.4, "z": -2.4, "turn": -20 },
     { "model": "camp/mission-board", "x": 7.3, "z": 5.5, "turn": -14, "opens": "missions" },
+    { "model": "camp/tally-board", "x": -2.3, "z": 5.5, "turn": 10, "opens": "tally", "during": "missions-without-a-death" },
     { "model": "props/grim-lamp-post", "x": -3.4, "z": 6.9, "turn": 0 },
     { "model": "props/grim-lamp-post", "x": 10.3, "z": 1.7, "turn": 0 },
     { "model": "props/grim-cart", "x": 11.6, "z": -0.6, "turn": -60 },

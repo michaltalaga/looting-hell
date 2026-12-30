@@ -457,6 +457,16 @@
   gap: 0;
 }
 
+/* As many missions as nobody has died in, as large as the board has it in chalk. */
+.tally-card :is(.tally-count, .muted) {
+  display: block;
+  text-align: center;
+}
+.tally-count {
+  font-size: 4.5rem;
+  line-height: 1;
+}
+
 /* The missions on offer, on the card beside the scene. */
 .mission-board .mission {
   display: flex;
