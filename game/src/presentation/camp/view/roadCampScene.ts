@@ -1,3 +1,4 @@
+import type { Speech } from "../../speech/speech";
 import type { Piece } from "../../ui/piece";
 import type { View, ViewMaker } from "../../ui/view";
 import type { CampCanvas, CampCanvasMaker } from "../campEngine";
@@ -61,6 +62,7 @@ class RoadCampScene implements CampScene {
       return true;
     },
   };
+  readonly speech: Pick<Speech, "say"> = { say: (...talk) => this.stage?.speech.say(...talk) };
   private readonly look: CampLook;
   private readonly view: View;
   private readonly canvas: CampCanvas;
@@ -231,7 +233,8 @@ class RoadCampScene implements CampScene {
   private moveOn(stage: CampStage, seconds: number): void {
     this.board.lead(stage);
     this.steering.goByKeys(seconds);
-    if (stage.update(seconds, this.canvas.aspect, !this.curtain.isClosed)) this.stale = true;
+    const before = stage.speech.spoken;
+    if (stage.update(seconds, this.canvas.aspect, !this.curtain.isClosed) || stage.speech.spoken.length + before.length > 0) this.stale = true;
     const { walkers } = stage;
     this.buttons.goWith(walkers);
     if (walkers.length === 0) return;
@@ -247,6 +250,7 @@ class RoadCampScene implements CampScene {
     this.buttons.hangPlates(stage);
     this.relicButtons.show(stage);
     this.pickables.cover(stage);
+    this.overlay.say(stage.speech.spoken, { headOf: (id) => stage.band.crownOf(id), nameOver: (id) => this.buttons.nameOver(id) });
     const { width, height } = this.view.size;
     this.overlay.arrange(stage.camera.eye, width, height);
   }

@@ -1,7 +1,7 @@
-import type { LaidAt, LaidPiece, Layer } from "../ui/layer";
-import type { Piece } from "../ui/piece";
+import type { LaidAt, LaidPiece, Layer } from "./layer";
+import type { Piece } from "./piece";
 
-/** Something laid over a spot of the board, such as the name of whoever stands there. */
+/** Something laid over a spot of a picture, such as the name of whoever stands there. */
 export interface Tag {
   /** Whose or what it is: it stays the same piece for as long as there is one with this id. */
   readonly id: string;
@@ -11,7 +11,7 @@ export interface Tag {
   readonly piece: () => Piece;
 }
 
-/** Keeps tags over the board, each by its id, while those there are come, move, change and go. */
+/** Keeps tags over a picture, each by its id, while those there are come, move, change and go. */
 export class LaidTags {
   private readonly layer: Pick<Layer, "lay">;
   private there: ReadonlyMap<string, { readonly laid: LaidPiece; readonly shown: string }> = new Map();

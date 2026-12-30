@@ -1,7 +1,11 @@
 import { shareOf } from "../../../domain/shares";
 import type { Eye } from "../../space/eye";
 import { lookOf, seenBy } from "../../space/eye";
+import type { Spot } from "../../space/spot";
 import { Vector3 } from "../../space/vector3";
+import type { Spoken } from "../../speech/speech";
+import type { HeadSeen } from "../../speech/wordsOver";
+import { WordsOver } from "../../speech/wordsOver";
 import type { Covering, LaidAt, LaidPiece, Layer } from "../../ui/layer";
 import type { Piece } from "../../ui/piece";
 
@@ -31,6 +35,17 @@ interface Covered {
   readonly middle: Vector3;
 }
 
+/** Finds those who say something in a view. */
+export interface Speakers {
+  /** Right over somebody's head; null while they aren't drawn. */
+  readonly headOf: (id: string) => Vector3 | null;
+  /** What is laid over them with their name on it, for as long as that is read there: their words stand over it. */
+  readonly nameOver: (id: string) => Piece | null;
+}
+
+/** Nobody says anything. */
+const SILENCE: { readonly spoken: readonly Spoken[]; readonly by: Speakers } = { spoken: [], by: { headOf: () => null, nameOver: () => null } };
+
 /** A figure is this much of its height wide: arms, and what they hold. */
 const WIDE = 0.62;
 /** A button for a figure far off is never smaller than this, in pixels. */
@@ -49,9 +64,12 @@ export class Overlay {
   private readonly layer: Layer;
   private readonly laid = new Map<Piece, Laid>();
   private readonly covered = new Map<Piece, Covered>();
+  private readonly words: WordsOver;
+  private said = SILENCE;
 
   constructor(layer: Layer) {
     this.layer = layer;
+    this.words = new WordsOver(layer);
   }
 
   /** Lights up everything that lights up when it is pointed at, or leaves off. */
@@ -75,6 +93,11 @@ export class Overlay {
     this.covered.set(piece, { piece: before?.piece ?? this.layer.cover(piece), points, lit, middle: Vector3.Middle(points) });
   }
 
+  /** Has this written over the heads of those who say it, wherever they are, and nothing else that was said. */
+  say(spoken: readonly Spoken[], by: Speakers): void {
+    this.said = { spoken, by };
+  }
+
   take(piece: Piece): void {
     this.laid.get(piece)?.piece.take();
     this.covered.get(piece)?.piece.take();
@@ -90,9 +113,11 @@ export class Overlay {
   /** Lays every piece where its thing is now seen, in the size it is seen in. */
   arrange(eye: Eye, width: number, height: number): void {
     const seen = seenBy(lookOf(eye), width, height);
-    for (const { piece, foot, tall, wide, sign } of this.laid.values()) {
+    const sizeSeen = ({ foot, tall, wide }: Laid, at: Spot) => sizeOf(at.y - (seen(foot.add(new Vector3(0, tall, 0)))?.y ?? at.y), wide);
+    for (const each of this.laid.values()) {
+      const { piece, foot, tall, sign } = each;
       const at = seen(foot);
-      piece.put(sign ? hung(sign, at, width, height) : at && { spot: at, order: orderOf(ON_TOP.buttons, foot, eye), ...(tall > 0 && { size: sizeOf(at.y - (seen(foot.add(new Vector3(0, tall, 0)))?.y ?? at.y), wide) }) });
+      piece.put(sign ? hung(sign, at, width, height) : at && { spot: at, order: orderOf(ON_TOP.buttons, foot, eye), ...(tall > 0 && { size: sizeSeen(each, at) }) });
     }
     const allSeen = (points: readonly Vector3[]) => points.flatMap((point) => seen(point) ?? []);
     for (const { piece, points, lit, middle } of this.covered.values()) {
@@ -100,8 +125,18 @@ export class Overlay {
       const isFarOff = at !== null && (at.x < -FAR_OFF * width || at.x > (1 + FAR_OFF) * width);
       piece.over(isFarOff ? [] : allSeen(points), lightAt(Vector3.Distance(middle, eye.at)), orderOf(ON_TOP.coverings, middle, eye), lit && !isFarOff ? allSeen(lit) : undefined);
     }
+    this.words.show(this.said.spoken, (id) => {
+      const { headOf, nameOver } = this.said.by;
+      const [tag, head] = [nameOver(id), headOf(id)];
+      const name = tag && this.laid.get(tag);
+      if (!name) return head && headSeen(seen(head), false);
+      const at = seen(name.foot);
+      return headSeen(at && { x: at.x, y: at.y - sizeSeen(name, at).height }, true);
+    }, { width, height });
   }
 }
+
+const headSeen = (spot: Spot | null, isNamed: boolean): HeadSeen | null => spot && { spot, isNamed };
 
 /** Where a sign hangs at its edge; nowhere while what it points to isn't off that side. */
 function hung(edge: SignSide, at: Vector3 | null, width: number, height: number): LaidAt | null {

@@ -3,19 +3,13 @@ import type { CampScreenModel, ImprovementCardModel, RosterRowModel, TearDownMod
 import { adminTools, forAdmin } from "../ui/parts/adminTools";
 import { levelPips } from "../ui/parts/levelPips";
 import type { PieceOf } from "../ui/piece";
-import { actionButton, box, card, heading, line, paragraph, pressable, scrap } from "../ui/pieces";
-import type { FoldParts } from "./adminFold";
-import type { CampSetting, CampTarget, Prompter } from "./campScene";
+import { actionButton, box, card, heading, line, paragraph, pressable } from "../ui/pieces";
+import type { CampSetting, CampTarget } from "./campScene";
 import { fighterCard } from "./fighterCard";
 import type { Hiring } from "./hiring";
-import { personStage } from "./personStage";
 import type { CardMaker } from "./pictures/cardsAhead";
-import type { PromptFold } from "./promptFold";
 import { relicSheet } from "./relicSheet";
 import type { Sheets } from "./relicSheet";
-import { villagersOf } from "./road/arrangeVillagers";
-import type { CampLook, Villager } from "./road/campLook";
-import type { SmallTalk } from "./smallTalk";
 import type { StatusFold } from "./statusFold";
 import type { FighterTypeEditor } from "./typeEditor";
 
@@ -23,18 +17,14 @@ import type { FighterTypeEditor } from "./typeEditor";
 export interface CardParts {
   /** What a relic's story is written on. */
   readonly sheets: Sheets;
-  readonly smallTalk: SmallTalk;
   readonly hiring: Hiring;
   /** What an admin finds on a fighter's card besides. */
   readonly statuses: StatusFold;
   readonly editor?: FighterTypeEditor | undefined;
-  /** The same on a villager's, and what it asks them through, where that is offered. */
-  readonly prompts: PromptFold;
-  readonly prompter?: Prompter | undefined;
 }
 
-/** The card of what the player picked in the camp, a fighter alive or dead and a villager among it, or null when it has none or is gone. */
-export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting, { sheets, smallTalk, hiring, statuses, editor, prompts, prompter }: CardParts): PieceOf<"part"> | null {
+/** The card of what the player picked in the camp, a fighter alive or dead among it, or null when it has none, as a villager, who only says something, or is gone. */
+export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting, { sheets, hiring, statuses, editor }: CardParts): PieceOf<"part"> | null {
   switch (target.kind) {
     case "building": {
       const building = model.improvements.find((improvement) => improvement.improvementId === target.id);
@@ -48,12 +38,9 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
       const row = [...model.roster, ...model.dead].find((fighter) => fighter.fighterId === target.id);
       return row ? bandCard(row, emit, setting, statuses, editor && (() => editor.open(model.warbandType, row))) : null;
     }
-    case "villager": {
-      const villager = setting.look.villager(target.id);
-      return villager && villagerCard(villager, setting, smallTalk, prompter ? prompts.parts(villager.id, prompter) : null);
-    }
     case "hire":
       return hiring.card(model, setting, emit);
+    case "villager":
     case "missions":
     case "hell":
       return null;
@@ -61,15 +48,12 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
 }
 
 /** Every card with pictures on it that the player may open in the camp as it is now, whoever is there to hire first. An admin's tools take no room on them, so they are left out. */
-export function picturedCards(model: CampScreenModel, look: CampLook, { sheets, smallTalk, hiring }: Pick<CardParts, "sheets" | "smallTalk" | "hiring">): readonly CardMaker[] {
-  const { hires, roster, dead, improvements, drolleries } = model;
-  const standing = improvements.filter(({ level }) => level > 0).map(({ improvementId }) => improvementId);
-  const villagers = villagersOf(look, standing, drolleries).flatMap((id) => look.villager(id) ?? []);
+export function picturedCards(model: CampScreenModel, { sheets, hiring }: Pick<CardParts, "sheets" | "hiring">): readonly CardMaker[] {
+  const { hires, roster, dead, improvements } = model;
   return [
     ...(hires.length > 0 ? [(setting: CampSetting) => hiring.all(model, setting)] : []),
     ...roster.map((row) => (setting: CampSetting) => fighterCard(row, setting, { actions: actionsOf(row, NOTHING) })),
     ...hires.map((hire) => (setting: CampSetting) => hiring.oneOf(hire, setting, NOTHING)),
-    ...villagers.map((villager) => (setting: CampSetting) => villagerCard(villager, setting, smallTalk, null)),
     ...improvements.flatMap(({ relics }) => relics).map((relic) => (setting: CampSetting) => relicSheet(relic, sheets, setting)),
     ...dead.map((row) => (setting: CampSetting) => fighterCard(row, setting, { actions: actionsOf(row, NOTHING) })),
   ];
@@ -107,14 +91,3 @@ function bandCard(row: RosterRowModel, emit: Emit, setting: CampSetting, statuse
 }
 
 const actionsOf = ({ action }: RosterRowModel, emit: Emit): readonly PieceOf<"button">[] => (action ? [actionButton(action, emit, "make")] : []);
-
-function villagerCard(villager: Villager, setting: CampSetting, smallTalk: SmallTalk, prompt: FoldParts | null): PieceOf<"part"> {
-  const { id, name, trade, work } = villager;
-  return card(
-    { name: "card camp-card on-board fighter-card", key: `villager ${id}`, label: name, marks: { "villager-card": id } },
-    prompt && adminRow(prompt.toggle),
-    prompt?.panel,
-    personStage({ name, detail: [`${trade} · ${work}`], numbers: [], likeness: { villagerId: id }, wounded: false }, setting),
-    scrap({}, ...smallTalk.pieces(villager)),
-  );
-}

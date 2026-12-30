@@ -888,6 +888,27 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(Vector3.Distance(camera().position, view)).toBeGreaterThan(0.5);
   });
 
+  it("has whoever says something say it over their head, clear of their name while that hangs there, until it is said", async () => {
+    let isOver = false;
+    const words = () => page().querySelector<HTMLElement>('[data-testid="spoken"]');
+    scene.show({ ...CAMP, selected: { kind: "villager", id: "porter" } });
+    await draw();
+    scene.speech?.say([{ by: "porter", words: "Hot today." }], () => (isOver = true));
+    await draw(2);
+    expect([words()?.dataset["by"], words()?.textContent, words()?.classList.contains("over-name")]).toEqual(["porter", "Hot today.", true]);
+    const button = spotOf(at('[data-villager="porter"]'));
+    expect(spotOf(words()!).x).toBeCloseTo(button.x, 0);
+    expect(spotOf(words()!).y).toBeLessThan(button.y);
+    scene.show(CAMP);
+    await draw(1);
+    expect(words()?.classList.contains("over-name")).toBe(false);
+    expect(spotOf(words()!).y).toBeLessThan(button.y);
+    expect(isOver).toBe(false);
+    await draw(60);
+    expect(words()).toBeNull();
+    expect(isOver).toBe(true);
+  });
+
   it("goes to a villager who does what they are asked to right where they stand", async () => {
     scene.show({ ...CAMP, selected: { kind: "villager", id: "priest" } });
     await draw(10);

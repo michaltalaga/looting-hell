@@ -4,7 +4,7 @@ import { line } from "../ui/pieces";
 import { Place } from "../ui/place";
 import type { BoardStage, Placed } from "./boardStage";
 import type { Picture } from "./clearPart";
-import { LaidTags } from "./laidTags";
+import { LaidTags } from "../ui/laidTags";
 import type { SignPlace } from "./signPlace";
 import { signPlace } from "./signPlace";
 import { TAG_ORDER } from "./tagOrder";

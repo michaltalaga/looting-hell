@@ -1,3 +1,4 @@
+import { Speech } from "../../speech/speech";
 import type { CampEngine, CampPlace, Ringed } from "../campEngine";
 import { campPlaceOf } from "../campEngine";
 import type { CampListener } from "../campMoments";
@@ -86,6 +87,8 @@ export class CampStage implements Curtained {
   readonly sheets: MissionSheets | null;
   /** What the pointer meets here. */
   readonly outlines: Outlines;
+  /** What people here say. */
+  readonly speech = new Speech();
   private readonly engine: CampEngine;
   private readonly look: CampLook;
   private readonly whereabouts: Whereabouts;
@@ -261,6 +264,7 @@ export class CampStage implements Curtained {
   /** Moves everything on by so many seconds; says whether the viewer moved. `seen`: whether the player sees it, as building waits for that. */
   update(seconds: number, aspect: number, seen: boolean): boolean {
     if (seen) this.returns.areSeen();
+    this.speech.pass(seen ? seconds : 0);
     const moved = this.camera.update(seconds, aspect);
     this.sites.update(seen ? seconds : 0);
     this.onlooker.update(seconds);

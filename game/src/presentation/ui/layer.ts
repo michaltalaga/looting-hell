@@ -7,6 +7,8 @@ export interface LaidAt {
   readonly spot: Spot;
   /** How large it is, where that goes by what it is laid over; as large as what is on it otherwise. */
   readonly size?: { readonly width: number; readonly height: number };
+  /** The size of the picture, for what is to be whole in it: at an edge it is moved aside as far as that takes. */
+  readonly within?: { readonly width: number; readonly height: number };
   /** The edge of the picture that it hangs at. */
   readonly edge?: "left" | "right";
   /** Of two that lie on one another, the one with the larger number is on top. */

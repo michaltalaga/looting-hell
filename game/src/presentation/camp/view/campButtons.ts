@@ -89,6 +89,12 @@ export class CampButtons {
     }
   }
 
+  /** Somebody's button for as long as their name shows on it. */
+  nameOver(id: string): PieceOf<"live"> | null {
+    const name = this.nameOf(id);
+    return this.pickables.isNamed(name) ? this.pickables.buttonOf(name) : null;
+  }
+
   /** Hangs the buildings' plates over their tops, once those are known. */
   hangPlates({ plan, sites }: CampStage): void {
     for (const plot of plan.plots) {

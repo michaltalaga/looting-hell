@@ -241,24 +241,51 @@ test("the gate of Hell lights up under the mouse, by its face alone, and a click
   await expect(plate(page, "gaping-jaw")).toBeVisible();
 });
 
-test("a click on a villager has them talk, and on again", async ({ page }) => {
+/** What somebody said, as the page showed it: by whom, whether the whole of it was in the window, and whether it stood over them and clear of their name. */
+interface WordsSeen {
+  readonly by: string;
+  readonly words: string;
+  readonly isWhole: boolean;
+  readonly isOverThem: boolean;
+}
+
+/** Writes down whatever is said from now on, each line as it looked once it was there, as it is gone in some seconds. */
+async function noteWords(page: Page): Promise<() => Promise<readonly WordsSeen[]>> {
+  const noted = await page.evaluateHandle(() => {
+    const seen = new Map<Element, WordsSeen>();
+    const look = () => {
+      for (const said of document.querySelectorAll<HTMLElement>("[data-testid=spoken]")) {
+        const [by, words, line] = [said.dataset["by"] ?? "", said.textContent, said.querySelector(".spoken-words")?.getBoundingClientRect()];
+        const [them, name] = [document.querySelector(`[data-covers="villager ${by}"]`), document.querySelector(`[data-villager="${by}"] .plate`)].map((element) => element?.getBoundingClientRect());
+        if (!line || !them || !name || line.width === 0) continue;
+        const isWhole = line.left >= 0 && line.top >= 0 && line.right <= innerWidth && line.bottom <= innerHeight;
+        seen.set(said, { by, words, isWhole, isOverThem: line.left < them.right && line.right > them.left && line.bottom <= Math.min(them.top + them.height / 4, name.top) });
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+    return seen;
+  });
+  return () => noted.evaluate((seen) => [...seen.values()]);
+}
+
+test("a click on a villager has them say something over their head, and something else at the next", async ({ page }) => {
   await nobodyWalksOff(page);
   await openCamp(page);
   const porter = villager(page, "porter");
+  const said = await noteWords(page);
   await porter.click();
-  await expect(porter).toHaveAttribute("aria-pressed", "true");
   await expect(porter.locator(".plate-trade")).toHaveText("Porter");
-  const talk = page.locator("[data-villager-card='porter']");
-  await expectPicturesShown(talk.locator("img"));
-  await expect(talk).toHaveScreenshot("villager.png", { ...KIT_LAYOUT, ...DRAWN });
-  const saying = talk.getByRole("status");
-  const first = await saying.textContent();
-  expect(first).not.toBe("");
-  await talk.getByRole("button", { name: "Talk on" }).click();
-  await expect(saying).not.toHaveText(first ?? "");
-  await page.mouse.click(BARE.x, BARE.y);
-  await expect(talk).toHaveCount(0);
+  await expect.poll(async () => (await said()).length, DRAWN).toBe(1);
+  // Nothing else is opened by it, and once they have said it they are let go by themselves.
+  await expect(page.locator(".camp-card")).toHaveCount(0);
+  await expect(page.getByTestId("spoken")).toHaveCount(0, DRAWN);
   await expect(porter).toHaveAttribute("aria-pressed", "false");
+  await porter.click();
+  await expect.poll(async () => (await said()).length, DRAWN).toBe(2);
+  const [first, second] = await said();
+  expect(second?.words).not.toBe(first?.words);
+  for (const { by, isWhole, isOverThem } of [first!, second!]) expect({ by, isWhole, isOverThem }).toEqual({ by: "porter", isWhole: true, isOverThem: true });
 });
 
 /** Writes down in every frame from now on how far the last of these people is seen from the bonesetter's tent: so many times its width, wherever they are looked at from. */
@@ -280,19 +307,18 @@ async function watchFromTent(page: Page, who = "[data-fighter]"): Promise<() => 
   return () => watching.jsonValue();
 }
 
-test("for an admin of the site a villager goes and does at a click on their card what else they do in the camp, and the player goes along", async ({ page }) => {
+test("for an admin of the site a villager goes and does at a click what else they do in the camp, and the player goes along", async ({ page }) => {
   await nobodyWalksOff(page);
   await signInAs(page);
   await openCamp(page);
   const porter = villager(page, "porter");
   const tools = await expectOverLayout(page.locator("body"));
   await porter.click();
-  const talk = page.locator("[data-villager-card='porter']");
-  await expect(talk).toBeVisible();
+  await expect(porter).toHaveAttribute("aria-pressed", "true");
   expect(await expectOverLayout(page.locator("body")), "and what the porter can be asked for").toBe(tools + 1);
-  await talk.getByRole("button", { name: "Animations" }).click();
+  await page.getByRole("button", { name: "Animations" }).click();
   const prompts = page.getByTestId("animations");
-  await expectToFit(page, "the card of a villager with the animations open");
+  await expectToFit(page, "the camp with a villager's animations open");
   await expect(prompts).toHaveScreenshot("animations.png", { ...KIT_LAYOUT, ...DRAWN });
   const seen = await watchFromTent(page, '[data-covers="villager porter"]');
   const now = async () => (await seen()).at(-1) ?? Number.NaN;
@@ -317,18 +343,12 @@ test.describe("on the computer that serves the game", () => {
     await expect(tenant).toHaveCount(1);
     // They never walk in, as a cage has no way up, so they are at rest from the first.
     await atRest(tenant);
+    const said = await noteWords(page);
     await tenant.click();
     await expect(tenant.locator(".plate-trade")).toHaveText("Tenant");
-    const talk = page.locator("[data-villager-card='tenant']");
-    await expectPicturesShown(talk.locator("img"));
-    const saying = talk.getByRole("status");
-    const first = await saying.textContent();
-    expect(first).not.toBe("");
-    await talk.getByRole("button", { name: "Talk on" }).click();
-    await expect(saying).not.toHaveText(first ?? "");
-    await expectToFit(page, "the card of the tenant");
-    await page.mouse.click(BARE.x, BARE.y);
-    await expect(talk).toHaveCount(0);
+    // From inside the cage, over his head as with everybody.
+    await expect.poll(said, DRAWN).toMatchObject([{ by: "tenant", isWhole: true, isOverThem: true }]);
+    await expect(page.getByTestId("spoken")).toHaveCount(0, DRAWN);
     await switchDrollery(page, "The tenant");
     await expect(tenant).toHaveCount(0);
   });

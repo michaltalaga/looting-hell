@@ -1,9 +1,7 @@
-import { homeForWarband } from "../domain/model/home";
 import type { Theme } from "../domain/model/theme";
 import type { WarbandType } from "../domain/model/warband";
 import type { PictureTaker } from "../presentation/camp/keptPictures";
 import { fighterPictureName, relicPictureName, weaponPictureName } from "../presentation/camp/pictureNames";
-import { villagersOf } from "../presentation/camp/road/arrangeVillagers";
 import type { CampFigure, CampLook, CampLooks, Likeness } from "../presentation/camp/road/campLook";
 
 /** A picture the camp's cards may show: what it is made from, and how to have it taken. */
@@ -16,13 +14,11 @@ export interface CampPicture {
   readonly take: (taker: PictureTaker) => Promise<string | null>;
 }
 
-/** Every picture that any warband's camp may show, each once: whoever lives there, and its fighter types, whole and wounded, and with each lasting injury that shows on them; each weapon there is, and each relic they may bring home. Several injuries at once are too many to make ahead, so they are taken live. */
+/** Every picture that any warband's camp may show, each once: its fighter types, whole and wounded, and with each lasting injury that shows on them; each weapon there is, and each relic they may bring home. Several injuries at once are too many to make ahead, so they are taken live. */
 export function everyCampPicture(theme: Theme, looks: CampLooks): readonly CampPicture[] {
-  const drolleries = (theme.drolleries ?? []).map(({ id }) => id);
   const pictures = theme.warbandTypes.flatMap((warband) => {
     const look = looks.lookFor(warband.id);
-    const buildings = homeForWarband(theme.home, warband.id).improvements.map(({ id }) => id);
-    return [...fightersOf(warband, look), ...villagersOf(look, buildings, drolleries).flatMap((villagerId) => villagerIn(look, villagerId)), ...theme.equipment.flatMap(({ id }) => weaponIn(look, id)), ...theme.loot.flatMap(({ id, kind }) => (kind === "item" ? relicIn(look, id) : []))];
+    return [...fightersOf(warband, look), ...theme.equipment.flatMap(({ id }) => weaponIn(look, id)), ...theme.loot.flatMap(({ id, kind }) => (kind === "item" ? relicIn(look, id) : []))];
   });
   return [...new Map(pictures.map((picture) => [picture.name, picture])).values()];
 }
@@ -33,11 +29,6 @@ function fightersOf({ recruits }: WarbandType, look: CampLook): readonly CampPic
     if (!figure) return [];
     return [[], ...Object.keys(figure.marks ?? {}).map((injury) => [injury])].flatMap((lastingInjuries) => [false, true].flatMap((wounded) => pictureOf(look, figure, { recruitId, lastingInjuries }, wounded)));
   });
-}
-
-function villagerIn(look: CampLook, villagerId: string): readonly CampPicture[] {
-  const figure = look.figureOf({ villagerId });
-  return figure ? pictureOf(look, figure, { villagerId }, false) : [];
 }
 
 function relicIn(look: CampLook, lootId: string): readonly CampPicture[] {

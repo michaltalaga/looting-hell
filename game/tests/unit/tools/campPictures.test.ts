@@ -85,7 +85,8 @@ describe("the camp's pictures made ahead", () => {
     const take = (name: string) => pictures.find((picture) => picture.name === name)?.take(taker);
     expect(await take("trial/dressed/smooth/hag")).toBe("hag false");
     expect(await take("trial/dressed/smooth/rioter-wounded")).toBe("rioter true");
-    expect(await take("trial/dressed/smooth/undertaker")).toBe("undertaker false");
+    // The camp has no card of somebody who isn't of the band, so there is no picture of them.
+    expect(take("trial/dressed/smooth/undertaker")).toBeUndefined();
     expect(await take("camp/toe-reliquary")).toBe("toe-of-st-servatius");
     expect(await take("wardrobe/held/ladle")).toBe("ladle");
   });

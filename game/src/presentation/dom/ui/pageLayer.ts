@@ -5,6 +5,14 @@ import { coverSpots } from "../coverings";
 import { el } from "../elements";
 import { drawnOnPage } from "./pageSurface";
 
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** How far from the picture's edge something stays that is to be whole in it, in pixels. */
+const OFF_EDGE = 8;
+
 /** What lies over a picture on a page: each piece an element of its own, moved with what it belongs to (`view.css`, `coverings.css`). */
 export class PageLayer implements Layer {
   readonly element: HTMLElement;
@@ -17,7 +25,18 @@ export class PageLayer implements Layer {
 
   lay(piece: Piece): LaidPiece {
     const { element, show, take } = on(this.element, piece);
-    return { put: (at) => put(element, at), show, take };
+    let size: Size | null = null;
+    return {
+      put(at) {
+        put(element, at);
+        if (at?.within) moveInto(element, at.spot, size ??= { width: element.offsetWidth, height: element.offsetHeight }, at.within);
+      },
+      show(now) {
+        show(now);
+        size = null;
+      },
+      take,
+    };
   }
 
   cover(piece: Piece): Covering {
@@ -59,8 +78,17 @@ function put(element: HTMLElement, at: LaidAt | null): void {
     style.width = inPixels(size.width);
     style.height = inPixels(size.height);
   }
-  style.transform = edge ? `translateY(${inPixels(y)})` : `translate(${inPixels(x)}, ${inPixels(y)}) translate(-50%, -100%)`;
+  style.transform = edge ? `translateY(${inPixels(y)})` : standingOn({ x, y });
   style.zIndex = String(order);
+}
+
+/** Has the middle of its foot on this spot. */
+const standingOn = ({ x, y }: Spot): string => `translate(${inPixels(x)}, ${inPixels(y)}) translate(-50%, -100%)`;
+
+/** Moves something of this size that stands on a spot aside, no further than it takes to have all of it in the picture. */
+function moveInto(element: HTMLElement, { x, y }: Spot, { width, height }: Size, picture: Size): void {
+  const [aside, down] = [width / 2 + OFF_EDGE, height + OFF_EDGE];
+  element.style.transform = standingOn({ x: Math.max(aside, Math.min(picture.width - aside, x)), y: Math.max(down, y) });
 }
 
 const inPixels = (length: number): string => `${length.toFixed(1)}px`;

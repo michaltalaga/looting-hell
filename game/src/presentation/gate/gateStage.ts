@@ -15,6 +15,7 @@ import { Overlay } from "../camp/view/overlay";
 import type { CampDrawnWith } from "../camp/view/roadCampScene";
 import type { Box } from "../space/spot";
 import type { Vector3 } from "../space/vector3";
+import { Speech } from "../speech/speech";
 import type { Piece } from "../ui/piece";
 import type { Place } from "../ui/place";
 import type { View } from "../ui/view";
@@ -44,6 +45,8 @@ export interface GatePlay {
   cast(seconds: number): readonly CastMember[];
   /** Lays what is read and clicked over the picture. */
   layTags(overlay: Overlay): void;
+  /** What of that has somebody's name over their head just now, for what they say to stand clear of it. */
+  nameOver?(id: string): Piece | null;
   /** The view has another size, or its first one. */
   resized(): void;
   /** All of it can be seen, for the first time. */
@@ -67,6 +70,8 @@ export class GateStage {
   readonly viewer: FieldCamera;
   readonly band: CampBand;
   readonly models: CampModels;
+  /** What people there say. */
+  readonly speech = new Speech();
   /** Whether everything goes from place to place at once. */
   readonly still: boolean;
   private readonly ground = gateGround();
@@ -161,6 +166,7 @@ export class GateStage {
     this.curtain.draw({ loading: this.models.loading || this.band.loading || play.things?.loading === true, isReady: () => this.engine.isReady(), draw: () => this.engine.draw(this.band.poses) }, passed);
     if (this.curtain.isClosed) return;
     play.layTags(this.overlay);
+    this.overlay.say(this.speech.spoken, { headOf: (id) => this.band.crownOf(id), nameOver: (id) => play.nameOver?.(id) ?? null });
     const { width, height } = this.view.size;
     this.overlay.arrange(this.viewer.eye, width, height);
     if (this.isReady) return;
@@ -173,6 +179,7 @@ export class GateStage {
     this.band.show(play.cast(seconds));
     this.band.update(seconds, this.curtain.isClosed);
     play.moved?.(seconds);
+    this.speech.pass(this.curtain.isClosed ? 0 : seconds);
     this.engine.update(seconds);
     this.viewer.update(seconds, this.canvas.aspect, this.still || this.curtain.isClosed);
   }

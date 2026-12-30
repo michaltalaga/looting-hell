@@ -24,8 +24,8 @@ import { HEAP_REACH } from "../heaped";
 import type { LineUp } from "../lineUp";
 import { lineUp } from "../lineUp";
 import type { BeforeBand } from "../pictured";
-import { beforeBand, everybodyPictured, lootPictured, TAKES } from "../pictured";
-import { isDown, MOVES } from "../troupe/acts";
+import { beforeBand, everybodyPictured, lootPictured } from "../pictured";
+import { MOVES } from "../troupe/acts";
 import type { Thrown } from "../troupe/bringing";
 import type { Deal } from "../troupe/dealing";
 import type { Loads } from "../troupe/loads";
@@ -43,6 +43,7 @@ import { FieldLight } from "./fieldLight";
 import { CLIENT, FiguresSeen } from "./figuresSeen";
 import { LevelShafts } from "./levelShafts";
 import { LootSeen, TURNS_INTO_GOLD } from "./lootSeen";
+import { TagsOver } from "./tagsOver";
 
 /** Where the lamp over the fallen hangs, in metres: over their middle. */
 const LIGHT = { x: 0, z: FIRST_ROW - 3, high: 11 } as const;
@@ -74,6 +75,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
   private readonly figures: FiguresSeen;
   private readonly place: PlaceAfterBattle;
   private readonly stage: GateStage;
+  private readonly tags: TagsOver;
   private readonly loot: LootSeen;
   private readonly souls: DepartingSouls;
   private readonly light: FieldLight;
@@ -104,6 +106,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
     });
     this.onOpen = open;
     this.stage = new GateStage(drawing, { look, lamp: LIGHT, name: "after-battle-view", waiting: "Counting heads…" });
+    this.tags = new TagsOver(this.stage, fought, haul.client);
     this.rooms = roomsOf(this.stage.band, (id) => this.figures.of(id));
     this.loot = new LootSeen(this.stage.engine.loose, this.stage.band, look, haul);
     this.souls = new DepartingSouls(this.stage.engine);
@@ -224,13 +227,13 @@ class BandAtGate implements AfterBattleView, GatePlay {
   }
 
   layTags(overlay: Overlay): void {
-    for (const { id, over } of this.fought) {
-      this.layTag(overlay, id, over.tag);
-      if (this.stances.has(id)) overlay.cover(over.covering, this.stage.band.roomOf(id));
-    }
-    if (this.haul.client) this.layTag(overlay, CLIENT, this.haul.client.tag);
+    this.tags.lay(overlay, this.stances);
     if (this.before.chest) overlay.lay(this.haul.sum, this.stage.footOf(this.line.chest).add(new Vector3(0, SUM_HIGH, 0)), 0);
     this.loot.layTags(overlay, this.clock.now);
+  }
+
+  nameOver(id: string): Piece | null {
+    return this.tags.nameOver(id);
   }
 
   /** Everybody finds their place for the picture's shape; once they are seen, they keep it. */
@@ -277,13 +280,6 @@ class BandAtGate implements AfterBattleView, GatePlay {
     const middle = this.stage.footOf(at);
     this.stage.viewer.lookAtGround(middle, across);
     this.light.over(() => middle, "loot");
-  }
-
-  private layTag(overlay: Overlay, id: string, tag: Piece): void {
-    const stance = this.stances.get(id);
-    if (!stance) return;
-    const { tall, wide } = isDown(stance.pose) ? TAKES.lying : TAKES.standing;
-    overlay.lay(tag, this.stage.footOf(stance), tall, wide);
   }
 
   private layOut(): void {

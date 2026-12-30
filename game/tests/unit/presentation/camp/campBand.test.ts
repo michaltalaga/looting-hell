@@ -291,6 +291,21 @@ describe("whoever works at a grave with a spade", () => {
     expect(thrown.up).toBeGreaterThan(inEarth.up + 0.3);
   });
 
+  it("has what they say right over their head, where it stays while they bend and straighten up", async () => {
+    const heads: number[] = [];
+    const crowns: Vector3[] = [];
+    for (const at of [0, 0.26, 0.64]) {
+      await bladeAt("dig", at);
+      heads.push(band.jointOf("d", "head")!.y);
+      crowns.push(band.crownOf("d")!);
+    }
+    expect(Math.max(...heads) - Math.min(...heads)).toBeGreaterThan(0.05);
+    for (const crown of crowns) expect(Vector3.Distance(crown, crowns[0]!)).toBeCloseTo(0);
+    expect(crowns[0]!.y - heads[0]!).toBeGreaterThan(0.2);
+    expect(crowns[0]!.y - heads[0]!).toBeLessThan(0.5);
+    expect(band.crownOf("nobody")).toBeNull();
+  });
+
   it("has a spade whose blade can be told from its handle, and one with empty hands has nothing", async () => {
     await bladeAt("shovel", 0.26);
     const hand = band.jointOf("d", "socket_hand_r")!;

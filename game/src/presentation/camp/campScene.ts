@@ -3,6 +3,7 @@ import type { MissionCardModel } from "../../application/view/missionCardModel";
 import type { RelicModel } from "../../application/view/relicModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
 import type { LaidBoard, SheetStrip } from "../board/missionBoardView";
+import type { Speech } from "../speech/speech";
 import type { Piece, PictureRoom, Turntable } from "../ui/piece";
 import type { Place } from "../ui/place";
 import type { CampListener } from "./campMoments";
@@ -138,6 +139,8 @@ export interface CampScene {
   readonly board?: StandingBoard;
   /** Where villagers are seen about their work. */
   readonly prompter?: Prompter;
+  /** Has people who are seen there say something, written over their heads. */
+  readonly speech?: Pick<Speech, "say">;
   dispose(): void;
 }
 

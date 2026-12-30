@@ -827,10 +827,10 @@ test.describe("dressed figures", () => {
     await expect(hat).toHaveText("HatHood");
     await hat.locator(".chosen-head").click();
     await choose(hat, "Hat", "Kettle hat");
-    await page.getByLabel("What they do").fill("Digs");
+    await page.getByLabel("Trade").fill("Gravedigger");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(unsaved(page)).toHaveText("All saved");
-    expect(await savedContent("villagers/undertaker.json")).toMatchObject({ trade: "Undertaker", work: "Digs", figure: { head: { hat: "hat-kettle" }, hands: { right: "spade" } } });
+    expect(await savedContent("villagers/undertaker.json")).toMatchObject({ trade: "Gravedigger", figure: { head: { hat: "hat-kettle" }, hands: { right: "spade" } } });
   });
 
   test("a fighter type is dressed in pixel art too, where its model is made again to show it as it is now", async ({ page }) => {

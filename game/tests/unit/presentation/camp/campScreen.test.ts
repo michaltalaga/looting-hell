@@ -9,6 +9,7 @@ import type { BoardScreenModel, CampScreenModel, ImprovementCardModel, TearDownM
 import { PLAIN_VIEWS } from "../../../../src/composition/plainViews";
 import { picturedCards } from "../../../../src/presentation/camp/campCards";
 import type { CampListener, CampMoment } from "../../../../src/presentation/camp/campMoments";
+import type { Line } from "../../../../src/presentation/speech/speech";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
 import type { CampScreenParts } from "../../../../src/presentation/camp/campScreen";
 import { CampScreen } from "../../../../src/presentation/camp/campScreen";
@@ -17,7 +18,6 @@ import { COMING_IN } from "../../../../src/presentation/camp/road/campView";
 import type { SeenBandMemory } from "../../../../src/presentation/camp/road/seenBand";
 import { NOTHING_SEEN } from "../../../../src/presentation/camp/road/seenBand";
 import type { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
-import { SmallTalk } from "../../../../src/presentation/camp/smallTalk";
 import { OnPage } from "../../../../src/presentation/dom/ui/kinds/drawing";
 import { PageSurface } from "../../../../src/presentation/dom/ui/pageSurface";
 import { card as cardPiece, drawing } from "../../../../src/presentation/ui/pieces";
@@ -50,6 +50,15 @@ class RecordingScene implements CampScene {
   /** What its villagers were asked to do; the smith alone does anything, and is free to until `isBusy`. */
   readonly prompts: string[] = [];
   isBusy = false;
+  /** What was said there, and what says that the last of it is over. */
+  readonly said: Line[] = [];
+  fallSilent: () => void = () => undefined;
+  readonly speech = {
+    say: (lines: readonly Line[], over: () => void = () => undefined) => {
+      this.said.push(...lines);
+      this.fallSilent = over;
+    },
+  };
   readonly prompter: Prompter = {
     thingsToDo: (id) => (id === "smith" ? ["forge", "stir"] : []),
     ask: (id, what) => {
@@ -378,8 +387,8 @@ describe("the camp screen", () => {
     });
 
     it("is among the cards whose pictures are had ready ahead", () => {
-      const parts = { sheets: { page: () => cardPiece({}) }, smallTalk: new SmallTalk(() => undefined), hiring: new Hiring(() => undefined) };
-      const sheetsAmong = (state: typeof campaign) => picturedCards(keeping(state), LOOK, parts).map((make) => make({ look: LOOK, pictures: PICTURES }).marks?.["relic-sheet"]).filter(Boolean);
+      const parts = { sheets: { page: () => cardPiece({}) }, hiring: new Hiring(() => undefined) };
+      const sheetsAmong = (state: typeof campaign) => picturedCards(keeping(state), parts).map((make) => make({ look: LOOK, pictures: PICTURES }).marks?.["relic-sheet"]).filter(Boolean);
       expect(sheetsAmong(pious)).toEqual([TOE.id]);
       expect(sheetsAmong(campaign)).toEqual([]);
     });
@@ -447,57 +456,81 @@ describe("the camp screen", () => {
     });
   });
 
-  it("has a villager who is picked say something, something else each time, and tell no more of the game than that", async () => {
-    open();
-    await settle();
-    const said = () => card()?.querySelector(".saying")?.textContent;
-    const goOn = () => card()?.querySelector<HTMLButtonElement>("button")?.click();
-    sceneNow().pick({ kind: "villager", id: "smith" });
-    expect(card()?.getAttribute("data-villager-card")).toBe("smith");
-    expect(card()?.textContent).toContain("Work of a smith");
-    const first = said();
-    screen.show(model, (intent) => intents.push(intent));
-    expect(said()).toBe(first);
-    goOn();
-    expect(said()).not.toBe(first);
-    sceneNow().pick(null);
-    sceneNow().pick({ kind: "villager", id: "smith" });
-    expect(said()).toBe(first);
-    expect(intents).toEqual([]);
-    // Nobody by that name lives here.
-    sceneNow().pick({ kind: "villager", id: "stranger" });
-    expect(card()).toBeNull();
-  });
+  describe("a villager who is picked", () => {
+    const SMITH = { kind: "villager", id: "smith" } as const;
+    const words = () => sceneNow().said.map(({ by, words }) => `${by}: ${words}`);
+    const inHand = () => sceneNow().shown.at(-1)?.selected ?? null;
+    const button = (label: string) => [...element.querySelectorAll<HTMLButtonElement>("button")].find(({ textContent }) => textContent === label);
 
-  it("has a villager do what they do at a click on their card for whoever may, and says when they can't", async () => {
-    const button = (label: string) => [...element.querySelectorAll<HTMLButtonElement>(".camp-card button")].find(({ textContent }) => textContent === label);
-    const answer = () => element.querySelector(".debug-words")?.textContent;
-    open({ opensOn: { kind: "villager", id: "smith" } });
-    screen.show({ ...model, promptsVillagers: true }, (intent) => intents.push(intent));
-    await settle();
-    expect(element.querySelector(".camp-card .admin-fold")).toBeNull();
-    button("Animations")?.click();
-    expect(element.querySelector(".camp-card .admin-fold")).not.toBeNull();
-    const before = answer();
-    button("Stir")?.click();
-    const goes = answer();
-    button("Everything in turn")?.click();
-    expect(sceneNow().prompts).toEqual(["smith stir", "smith everything"]);
-    sceneNow().isBusy = true;
-    button("Beat hot iron")?.click();
-    expect(new Set([before, goes, answer()]).size).toBe(3);
-    // Nothing is offered for somebody who can't be asked for anything.
-    sceneNow().pick({ kind: "villager", id: "porter" });
-    expect(card()?.getAttribute("data-villager-card")).toBe("porter");
-    expect(card()?.querySelector(".admin-tool")).toBeNull();
-    expect(intents).toEqual([]);
-  });
+    it("says something, something else each time, and is let go once it is said", async () => {
+      open();
+      await settle();
+      sceneNow().pick(SMITH);
+      expect(words()).toEqual(["smith: Hot today."]);
+      expect(inHand()).toEqual(SMITH);
+      expect(card()).toBeNull();
+      expect(element.querySelector(".admin-tool")).toBeNull();
+      // Whatever else changes in the camp has nobody say it again, nor leaves them off.
+      screen.show(model, (intent) => intents.push(intent));
+      expect(words()).toHaveLength(1);
+      expect(inHand()).toEqual(SMITH);
+      sceneNow().pick(SMITH);
+      expect(words()).toEqual(["smith: Hot today.", "smith: Hotter tomorrow."]);
+      sceneNow().fallSilent();
+      expect(inHand()).toBeNull();
+      expect(intents).toEqual([]);
+    });
 
-  it("offers a player nothing of that", async () => {
-    open({ opensOn: { kind: "villager", id: "smith" } });
-    await settle();
-    expect(card()).not.toBeNull();
-    expect(card()?.querySelector(".admin-tool")).toBeNull();
+    it("leaves what else was picked meanwhile alone as they fall silent, and says nothing where nobody by that name lives", async () => {
+      open();
+      await settle();
+      sceneNow().pick(SMITH);
+      sceneNow().pick(LEADER);
+      sceneNow().fallSilent();
+      expect(card()).not.toBeNull();
+      sceneNow().pick({ kind: "villager", id: "stranger" });
+      expect(inHand()).toBeNull();
+      expect(words()).toHaveLength(1);
+    });
+
+    it("is let go as the game's look changes, as what they said is gone with the old picture", async () => {
+      open();
+      await settle();
+      sceneNow().pick(SMITH);
+      screen.redress();
+      screen.show(model, (intent) => intents.push(intent));
+      await settle();
+      expect(made.camp).toHaveLength(2);
+      expect(inHand()).toBeNull();
+    });
+
+    it("does what they do at a click for whoever may ask, stays while they are asked, and says when they can't", async () => {
+      const answer = () => element.querySelector(".debug-words")?.textContent;
+      open();
+      screen.show({ ...model, promptsVillagers: true }, (intent) => intents.push(intent));
+      await settle();
+      sceneNow().pick(SMITH);
+      sceneNow().fallSilent();
+      expect(inHand()).toEqual(SMITH);
+      expect(element.querySelector(".admin-fold")).toBeNull();
+      button("Animations")?.click();
+      expect(element.querySelector(".admin-fold")).not.toBeNull();
+      const before = answer();
+      button("Stir")?.click();
+      const goes = answer();
+      button("Everything in turn")?.click();
+      expect(sceneNow().prompts).toEqual(["smith stir", "smith everything"]);
+      expect(words()).toHaveLength(1);
+      sceneNow().isBusy = true;
+      button("Beat hot iron")?.click();
+      expect(new Set([before, goes, answer()]).size).toBe(3);
+      // Nothing is offered for somebody who can't be asked for anything.
+      sceneNow().pick({ kind: "villager", id: "porter" });
+      expect(element.querySelector(".villager-tools")).toBeNull();
+      sceneNow().fallSilent();
+      expect(inHand()).toBeNull();
+      expect(intents).toEqual([]);
+    });
   });
 
   it("closes the card on a click beside everything in the camp, with a click's sound only where there is one to close", async () => {
@@ -644,14 +677,14 @@ describe("the camp screen", () => {
       await settle();
     });
 
-    it("begins once the camp stands open, with everybody there is to hire, and goes on to the band and the villagers", async () => {
+    it("begins once the camp stands open, with everybody there is to hire, and goes on to the band", async () => {
       expect(element.dataset["cards"]).toBeUndefined();
       expect(foreseen()).toEqual([]);
       sceneNow().hear({ type: "opened" });
       await expect.poll(() => element.dataset["cards"]).toBe("ready");
       const hires = model.hires.map(({ fighter }) => fighter.recruitId);
       expect(foreseen().slice(0, hires.length)).toEqual(hires);
-      expect(foreseen()).toEqual(expect.arrayContaining([...model.roster.map(({ recruitId }) => recruitId), "priest", "undertaker"]));
+      expect(foreseen()).toEqual(expect.arrayContaining(model.roster.map(({ recruitId }) => recruitId)));
       expect(card()).toBeNull();
     });
 

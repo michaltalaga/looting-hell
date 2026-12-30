@@ -75,6 +75,11 @@ export class Pickables {
     return this.all.get(name)?.over.tag ?? null;
   }
 
+  /** Whether the name of somebody who can be picked shows over them now. */
+  isNamed(name: string): boolean {
+    return name === this.pointedName || this.all.get(name)?.isPicked === true;
+  }
+
   /** The button of something that can be picked, the same one each time; where it stands and what is on it may change. */
   put(name: string, as: PickedAs): PieceOf<"live"> {
     const before = this.all.get(name);

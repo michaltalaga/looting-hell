@@ -14,7 +14,7 @@ import { POSES, poseShown } from "../road/poses";
 import { BandMoves } from "./bandMoves";
 import { BodiesHeld } from "./bodiesHeld";
 import type { CampPose } from "./campPose";
-import { cornersRound, jointAt, lineThrough, spotUnder } from "./campPose";
+import { cornersRound, crownAt, jointAt, lineThrough, spotUnder } from "./campPose";
 import type { CastMember } from "./cast";
 import { onTheGround } from "./cast";
 import { LaidDown } from "./laidDown";
@@ -106,6 +106,13 @@ export class CampBand {
   /** Where a joint of somebody is now, by its bone's name; null while they aren't drawn. */
   jointOf(id: string, bone: string): Vector3 | null {
     return this.ofDrawn(id, (pose) => jointAt(pose, bone));
+  }
+
+  /** Right over somebody's head, hat and all, as they hold it when they begin what they do now, so that it goes where they go and doesn't nod with them; null while they aren't drawn. */
+  crownOf(id: string): Vector3 | null {
+    const member = this.cast.find((each) => each.id === id);
+    const move = member && this.moveOf(member.figure, member.pose.clip);
+    return move ? this.ofDrawn(id, ({ placement }) => crownAt({ body: move.body, row: move.rows.start, placement })) : null;
   }
 
   /** The end of the longest thing somebody holds that is further from their hand, such as a spade's blade; null while they aren't drawn, and for whoever holds nothing. */

@@ -7,6 +7,8 @@ import { Vector3 } from "../../space/vector3";
 const FLOATS_PER_PLACE = 3;
 /** How far a body reaches past its joints, in metres: its flesh, clothes and hair. */
 const FLESH = 0.16;
+/** How far over the joint that a head turns on there is nothing left of it, hat and all, in metres. */
+const CROWN = 0.34;
 /** How far over the ground the spot of shadow under a fighter lies, and how far past the body it reaches in all on either way, in metres. */
 const SHADOW = { lift: 0.05, past: 0.5 } as const;
 
@@ -43,6 +45,15 @@ export function lineThrough({ body, row, placement }: Placed): readonly [Vector3
 export function cornersRound({ body, row, placement }: Placed): readonly Vector3[] {
   const [across, up, along] = reachOf(body, row).map(({ middle, long }) => [middle - long / 2 - FLESH, middle + long / 2 + FLESH] as const) as [Ends, Ends, Ends];
   return across.flatMap((x) => up.flatMap((y) => along.map((z) => spotIn(new Vector3(x, y, z), placement))));
+}
+
+/** Right over a body's head, hat and all; over the highest of it where nothing of it is called a head. */
+export function crownAt(placed: Placed): Vector3 {
+  const head = jointAt(placed, "head");
+  if (head) return head.add(new Vector3(0, CROWN, 0));
+  const corners = cornersRound(placed);
+  const { x, z } = Vector3.Middle(corners);
+  return new Vector3(x, Math.max(...corners.map(({ y }) => y)), z);
 }
 
 /** Lays a spot of shadow this wide under a body: as it is under somebody standing, drawn out along somebody lying. */

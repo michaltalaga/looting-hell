@@ -18,7 +18,7 @@ import type { Picture } from "./clearPart";
 import { clearPart } from "./clearPart";
 import type { FrameRateReading } from "./frameRate";
 import { FrameRateMeter } from "./frameRate";
-import { LaidTags } from "./laidTags";
+import { LaidTags } from "../ui/laidTags";
 import { LitFighter } from "./litFighter";
 import type { BoxInput } from "./pickBox";
 import { PickBox } from "./pickBox";

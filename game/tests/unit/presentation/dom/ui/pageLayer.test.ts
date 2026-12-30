@@ -35,6 +35,28 @@ describe("what lies over a picture on a page", () => {
     expect(find(".sign")?.style.transform).toBe("translateY(90px)");
   });
 
+  it("is moved aside at an edge, no further than it takes to have all of it in the picture, by its size as it is now", () => {
+    const words = layer.lay(box({ name: "words" }));
+    let wide = 200;
+    Object.defineProperties(find(".words")!, { offsetWidth: { get: () => wide }, offsetHeight: { get: () => 50 } });
+    const within = { width: 800, height: 600 };
+    /** Where the middle of its foot is put. */
+    const put = (x: number, y: number) => {
+      words.put({ spot: { x, y }, order: 1, within });
+      return [...find(".words")!.style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
+    };
+    expect(put(400, 300)).toEqual([400, 300]);
+    const [left = 0, top = 0] = put(5, 5);
+    expect(left - 100).toBeGreaterThan(0);
+    expect(left - 100).toBeLessThan(20);
+    expect(top - 50).toBeGreaterThan(0);
+    expect(top - 50).toBeLessThan(20);
+    expect(put(795, 300)).toEqual([800 - left, 300]);
+    wide = 100;
+    words.show(box({ name: "words" }));
+    expect(put(795, 300)[0]).toBe(800 - left + 50);
+  });
+
   it("covers a thing in its own outline, under all that is laid, with the light it is given, and nothing while the thing can't be seen", () => {
     layer.lay(box({ name: "tag" })).put(AT);
     const covering = layer.cover(box({ name: "covering" }));

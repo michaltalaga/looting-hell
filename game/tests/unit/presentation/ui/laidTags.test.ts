@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LaidTags } from "../../../../src/presentation/battle/laidTags";
+import { LaidTags } from "../../../../src/presentation/ui/laidTags";
 import type { LaidAt, LaidPiece } from "../../../../src/presentation/ui/layer";
 import type { Piece } from "../../../../src/presentation/ui/piece";
 import { box } from "../../../../src/presentation/ui/pieces";
@@ -43,7 +43,7 @@ beforeEach(() => {
   });
 });
 
-describe("tags over a board", () => {
+describe("tags over a picture", () => {
   it("move with what they are over and stay the same piece, which is made anew only as what it shows changes", () => {
     tags.show([tagOf("a", 1)]);
     const moved = tagOf("a", 2);

@@ -2,7 +2,6 @@
   "id": "day-labourer",
   "name": "Joris Peeters",
   "trade": "Day labourer",
-  "work": "Does whatever work there is today",
   "lendsAHand": true,
   "sayings": [
     "Yesterday I carried stones up the hill. Today I carry them down. The pay is the same.",

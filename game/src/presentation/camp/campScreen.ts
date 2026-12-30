@@ -14,7 +14,7 @@ import { campCard, picturedCards } from "./campCards";
 import "./camp.css";
 import type { CampListener } from "./campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter } from "./campScene";
-import { behind } from "./campScene";
+import { behind, isSameTarget } from "./campScene";
 import type { CampStyles, StandIns } from "./campStyles";
 import { cardSlot } from "./cardSlot";
 import { Hiring } from "./hiring";
@@ -22,6 +22,7 @@ import { pictureOfRelic } from "./pictured";
 import { CardsAhead } from "./pictures/cardsAhead";
 import type { Leisure } from "./pictures/leisure";
 import { PromptFold } from "./promptFold";
+import type { Villager } from "./road/campLook";
 import type { Room } from "./road/missionBoard";
 import type { SeenBandMemory } from "./road/seenBand";
 import { NOTHING_SEEN } from "./road/seenBand";
@@ -30,6 +31,7 @@ import { SmallTalk } from "./smallTalk";
 import { StatusFold } from "./statusFold";
 import type { SteeringHint } from "./steeringHint";
 import type { FighterTypeEditor } from "./typeEditor";
+import { villagerTools } from "./villagerTools";
 
 /** What the camp screen is drawn with. */
 export interface CampScreenParts {
@@ -85,6 +87,8 @@ export class CampScreen {
   private selected: CampTarget | null = null;
   /** The card of what is picked. */
   private card: PieceOf<"part"> | null = null;
+  /** What an admin has for a villager who is picked. */
+  private tools: PieceOf<"part"> | null = null;
   /** This warband's camp, once made. */
   private scene: CampScene | null = null;
   /** Whether all of it is there to be looked at. */
@@ -96,7 +100,7 @@ export class CampScreen {
   private warband: string | null = null;
   /** Where in this warband's camp the player is, whatever it is drawn in. */
   private whereabouts: Whereabouts;
-  private readonly smallTalk = new SmallTalk(() => this.draw());
+  private readonly smallTalk = new SmallTalk();
   private readonly statuses = new StatusFold(() => this.draw());
   private readonly prompts = new PromptFold(() => this.draw());
   private readonly hiring = new Hiring((focus) => {
@@ -181,6 +185,8 @@ export class CampScreen {
     this.reading.loseBoard();
     this.scene?.dispose();
     this.scene = null;
+    // What a villager was saying is gone with it.
+    if (this.selected?.kind === "villager") this.selected = null;
     this.making = null;
   }
 
@@ -246,7 +252,7 @@ export class CampScreen {
   private haveCardsReady(): void {
     if (!this.model || !this.isOpen) return;
     const setting = this.parts.styles.settingFor(this.model.warbandType);
-    this.ahead.haveReady(setting, picturedCards(this.model, setting.look, { sheets: this.missions, smallTalk: this.smallTalk, hiring: this.hiring }));
+    this.ahead.haveReady(setting, picturedCards(this.model, { sheets: this.missions, hiring: this.hiring }));
   }
 
   /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open, or leaves the missions. */
@@ -265,10 +271,26 @@ export class CampScreen {
   }
 
   private select(target: CampTarget | null): void {
-    if (target?.kind === "villager") this.smallTalk.comeUpTo(target.id);
     this.hiring.leave();
     this.selected = target;
     this.draw();
+    this.hearVillager();
+  }
+
+  /** Whoever of the villagers is picked has something new to say each time. They are let go once it is said, unless an admin may ask them for more. */
+  private hearVillager(): void {
+    const { villager, selected } = this;
+    const words = villager && this.smallTalk.next(villager);
+    if (!words) return;
+    this.scene?.speech?.say([{ by: villager.id, words }], () => {
+      if (isSameTarget(this.selected, selected) && !this.tools) this.select(null);
+    });
+  }
+
+  /** The villager who is picked. */
+  private get villager(): Villager | null {
+    const { selected, model } = this;
+    return selected?.kind === "villager" && model ? this.parts.styles.settingFor(model.warbandType).look.villager(selected.id) : null;
   }
 
   private stepBack(): void {
@@ -280,15 +302,18 @@ export class CampScreen {
   private draw(): void {
     const { model } = this;
     if (!model) return;
+    const { villager } = this;
+    const prompter = model.promptsVillagers ? this.scene?.prompter : undefined;
     this.card = this.selected && this.cardOf(this.selected, model);
-    if (!this.card && !this.reading.isOpen) this.selected = null;
+    this.tools = villager && prompter ? villagerTools(villager.id, this.prompts, prompter) : null;
+    if (!this.card && !villager && !this.reading.isOpen) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
     this.changes.tell();
   }
 
   private cardOf(selected: CampTarget, model: CampScreenModel): PieceOf<"part"> | null {
-    const { missions: sheets, smallTalk, hiring, statuses, prompts, typeEditor: editor } = this;
-    return campCard(selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { sheets, smallTalk, hiring, statuses, editor, prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined });
+    const { missions: sheets, hiring, statuses, typeEditor: editor } = this;
+    return campCard(selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { sheets, hiring, statuses, editor });
   }
 
   private now(): PieceOf<"part"> {
@@ -296,7 +321,7 @@ export class CampScreen {
     const screen = section(
       { name: `screen camp${reading.isOpen ? " reading" : ""}${map.isOpen ? " mapped" : ""}`, label: model?.homeName, marks: { testid: "camp-screen", ...(this.ahead.areReady && { cards: "ready" }) } },
       box({ name: "camp-stage" }, this.scene?.piece ?? paragraph({ name: "camp-loading muted" }, "Setting up camp…")),
-      box({ name: "camp-hud" }, model && this.leading(model), this.card && cardSlot(this.card, () => this.putAway(), this.cardPlace)),
+      box({ name: "camp-hud" }, model && this.leading(model), this.card && cardSlot(this.card, () => this.putAway(), this.cardPlace), this.tools),
       reading.piece,
       map.piece,
     );

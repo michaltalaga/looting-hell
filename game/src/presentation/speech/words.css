@@ -1,0 +1,42 @@
+/* What somebody in a scene says, over their head with no box round it: light letters with a dark edge, so that they read over anything. */
+.view-overlay > .spoken {
+  /* As large as the letters of a name's plate, which it keeps clear of. */
+  font-size: clamp(0.7rem, 0.55rem + 0.5cqw, 1rem);
+  padding-bottom: 0.3em;
+  pointer-events: none;
+}
+.view-overlay > .spoken.over-name {
+  padding-bottom: calc(2.3em + 8px);
+}
+.spoken-words {
+  --edge: #140d0b;
+  display: block;
+  width: max-content;
+  max-width: min(17em, 90cqw);
+  color: #f4e6c6;
+  font-weight: 600;
+  font-size: 1.5em;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  /* A line break in the words is one that is meant. */
+  white-space: pre-line;
+  text-shadow: 0.06em 0.06em 0 var(--edge), -0.06em 0.06em 0 var(--edge), 0.06em -0.06em 0 var(--edge), -0.06em -0.06em 0 var(--edge), 0 0 0.35em var(--edge), 0 0 0.7em rgb(0 0 0 / 0.8);
+  transition: opacity 0.25s;
+  animation: speak-up 0.25s ease-out;
+}
+.spoken.ending > .spoken-words {
+  opacity: 0;
+}
+@keyframes speak-up {
+  from {
+    opacity: 0;
+    translate: 0 0.3em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spoken-words {
+    transition: none;
+    animation: none;
+  }
+}
