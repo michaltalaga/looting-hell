@@ -32,7 +32,7 @@ const AT_ONCE = Math.max(Math.min(CORES, CORES_IN_CI), Math.floor(CORES / 2));
  * Specs that draw 3D scenes on the CPU: a battle, what comes before and after it, the camp, the editor's battlefields. They load the machine
  * more than others do, so they run after those, and fewer at a time.
  */
-const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/freeMovement.spec.ts", "**/camp3d.spec.ts", "**/afterBattle3d.spec.ts", "**/muster3d.spec.ts", "**/admin/battlefield.spec.ts", "**/admin/fromTheGame.spec.ts"];
+const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/freeMovement.spec.ts", "**/openingFight.spec.ts", "**/camp3d.spec.ts", "**/afterBattle3d.spec.ts", "**/muster3d.spec.ts", "**/admin/battlefield.spec.ts", "**/admin/fromTheGame.spec.ts"];
 /**
  * How many of them run at once. One alone leaves much of a machine like CI's idle, as a page waits for its last frame before
  * it draws the next. But beside two others each took 2.2 times as long there, and ran out of time on a slow machine

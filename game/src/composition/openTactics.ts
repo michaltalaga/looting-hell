@@ -98,7 +98,10 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
     random,
     intruders: { side: { id: PLAYER_SIDE, name: roster.warbandName, warbandTypeId: roster.warbandTypeId }, fighters: armed(roster.fighters, theme.equipment) },
     guards: { side: { id: RIVAL_SIDE, name: enemy.name, warbandTypeId: enemy.kindsId }, fighters: enemy.fighters },
-    plunder: allPlunder(new PlunderedHouses(battlefield.props, theme.loot), ...(encounter?.hoard ? [new GuardedHoard(encounter.hoard, theme.loot)] : [])),
+    plunder: allPlunder(
+      ...(encounter?.emptyHouses ? [] : [new PlunderedHouses(battlefield.props, theme.loot)]),
+      ...(encounter?.hoard ? [new GuardedHoard(encounter.hoard, theme.loot)] : []),
+    ),
     ...(encounter?.objective ? { objective: encounter.objective } : {}),
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
@@ -130,7 +133,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
 }
 
 /** The mission's own battlefields; any, where it names none that the theme has, but those made for one fight alone. */
-function terrainsFor(encounter: BattleEncounter | undefined, terrains: readonly TerrainType[]): readonly TerrainType[] {
+export function terrainsFor(encounter: BattleEncounter | undefined, terrains: readonly TerrainType[]): readonly TerrainType[] {
   const own = terrains.filter((terrain) => encounter?.terrains.includes(terrain.id));
   return own.length > 0 ? own : terrains.filter(({ fixed }) => !fixed);
 }

@@ -170,6 +170,8 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return `Needs the ${lootName(context, refusal.lootId)}.`;
     case "noPlaceForRelic":
       return `Build the ${improvementName(context, refusal.improvementId)} first: a relic needs a place to lie.`;
+    case "noHomeYet":
+      return `There is no ${context.theme.skin.homeShortName.toLowerCase()} yet: win this fight first.`;
     case "nobodyFit":
       return "Nobody is fit to fight.";
     case "wrongPhase":

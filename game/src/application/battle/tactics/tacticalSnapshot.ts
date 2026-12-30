@@ -46,8 +46,16 @@ export interface TacticalSnapshot {
   /** What money is called; gold unless told otherwise. */
   readonly currency?: string;
   /** What the button that leaves the field says once the battle is over; counting the losses, which comes next in a campaign, unless told otherwise. */
-  readonly leaveLabel?: string;
+  readonly leaveLabels?: LeaveLabels;
 }
+
+/** What the button that leaves the field says: once the player has won, and once they have lost. */
+export interface LeaveLabels {
+  readonly won: string;
+  readonly lost: string;
+}
+
+export const COUNT_LOSSES = "Count the losses";
 
 export const enemiesInSight = ({ state, sideId, seen }: TacticalSnapshot): readonly BattleFighter[] => state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && isStanding(fighter) && seen.has(fighter.id));
 

@@ -20,8 +20,14 @@ export interface GamesState {
   /** Unknown until the site answers. */
   readonly signedIn: boolean | null;
   readonly notice: string | null;
-  /** How the player has their next band start; null until they choose. */
+  /** How the player has their next band start. */
   readonly startId: string | null;
+}
+
+/** The ways a new band may start, and whether they are an admin's to choose from. */
+export interface OfferedStarts {
+  readonly starts: readonly BandStart[];
+  readonly forAdmin: boolean;
 }
 
 export const GAMES_ARRIVAL: GamesState = { stage: "loading", games: [], confirming: null, busy: false, signedIn: null, notice: null, startId: null };
@@ -29,26 +35,26 @@ export const GAMES_ARRIVAL: GamesState = { stage: "loading", games: [], confirmi
 export const GUEST_NOTE = "You're playing as a guest: this browser keeps your games only while it keeps its cookie. Sign in to keep them for good.";
 export const UNREACHABLE = "Your games couldn't be reached. Check your connection and try again.";
 
-/** The start the player chose, or the usual one. */
-export function chosenStart(state: GamesState, starts: readonly BandStart[]): BandStart {
+/** The start chosen, or the first where that one isn't offered. */
+export function chosenStart(state: GamesState, { starts }: OfferedStarts): BandStart {
   const start = starts.find(({ id }) => id === state.startId) ?? starts[0];
   if (!start) throw new Error("A band needs a way to start");
   return start;
 }
 
-export function gamesViewModel(state: GamesState, context: CampaignContext, starts: readonly BandStart[]): GamesViewModel {
-  return { screen: screenModel(state, context, starts), busy: state.busy, notice: state.notice };
+export function gamesViewModel(state: GamesState, context: CampaignContext, offered: OfferedStarts): GamesViewModel {
+  return { screen: screenModel(state, context, offered), busy: state.busy, notice: state.notice };
 }
 
-function screenModel(state: GamesState, context: CampaignContext, starts: readonly BandStart[]): GamesScreenModel {
+function screenModel(state: GamesState, context: CampaignContext, offered: OfferedStarts): GamesScreenModel {
   switch (state.stage) {
     case "loading":
       return { kind: "loading" };
     case "failed":
       return { kind: "failed", message: UNREACHABLE };
     case "choose": {
-      const start = chosenStart(state, starts);
-      return { kind: "choose", warbands: context.theme.warbandTypes.map((type) => warbandChoice(type, start, context)), starts: startsModel(start, starts) };
+      const start = chosenStart(state, offered);
+      return { kind: "choose", warbands: context.theme.warbandTypes.map((type) => warbandChoice(type, start, context)), starts: startsModel(start, offered) };
     }
     case "list":
       return { kind: "list", games: state.games.map((game) => savedGameCard(game, state, context)), noGames: context.theme.skin.noGames, guestNote: state.signedIn === false ? GUEST_NOTE : null };
@@ -56,8 +62,8 @@ function screenModel(state: GamesState, context: CampaignContext, starts: readon
 }
 
 /** The starts side by side; with one alone there is nothing to choose. */
-function startsModel(chosen: BandStart, starts: readonly BandStart[]): StartsModel | null {
-  return starts.length < 2 ? null : { choices: starts.map(({ id, name }) => ({ id, name, chosen: id === chosen.id })), note: chosen.note };
+function startsModel(chosen: BandStart, { starts, forAdmin }: OfferedStarts): StartsModel | null {
+  return starts.length < 2 ? null : { choices: starts.map(({ id, name }) => ({ id, name, chosen: id === chosen.id })), note: chosen.note, forAdmin };
 }
 
 function savedGameCard(game: SavedGame, state: GamesState, context: CampaignContext): SavedGameCardModel {

@@ -3,8 +3,7 @@ import { expectOverLayout } from "./adminTools.ts";
 import { band, building, chooseMission, funds, hellMap, learnAll, missions } from "./campPage.ts";
 import { SECOND_PLAYER } from "./fakeSignInProvider.ts";
 import { expect, test } from "./fixtures.ts";
-import { SEED } from "./dice.ts";
-import { OWN_COMPUTER, startGame } from "./newGame.ts";
+import { GAMES_FROM_CAMP, OWN_COMPUTER, startGame } from "./newGame.ts";
 import { signInAs } from "./signInPage.ts";
 
 // A battle's own tools are checked where a battle is fought, in `tactics.spec.ts`, and a villager's where there is one, in `camp3d.spec.ts`. Where things stand needs no 3D.
@@ -29,7 +28,7 @@ const NOTHING = Object.fromEntries(Object.keys(ALL_OF_IT).map((screen) => [scree
 /** Goes through the screens of a game, and counts on each what only an admin is given: marked as such, and moving nothing. */
 async function givenOnEachScreen(page: Page): Promise<Readonly<Record<keyof typeof ALL_OF_IT, number>>> {
   const given = () => expectOverLayout(page.locator("body"));
-  await page.goto(`/games?seed=${SEED}`);
+  await page.goto(GAMES_FROM_CAMP);
   // The site has answered by then who plays: what an admin is given comes with that.
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "New game" }).click();

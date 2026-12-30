@@ -7,7 +7,7 @@ import type { BandStart } from "../../domain/rules/bandStart";
 import type { CampaignContext } from "../campaignContext";
 import { createCampaign } from "../newCampaign";
 import type { GamesIntent, GamesView } from "../view/gamesView";
-import type { GamesStage, GamesState } from "./gamesModel";
+import type { GamesStage, GamesState, OfferedStarts } from "./gamesModel";
 import { chosenStart, GAMES_ARRIVAL, gamesViewModel } from "./gamesModel";
 
 export interface GamesDependencies {
@@ -20,8 +20,10 @@ export interface GamesDependencies {
   readonly context: CampaignContext;
   /** How every new band starts, unless the player may choose otherwise and does. */
   readonly usualStart: BandStart;
-  /** Resolves to the ways this player may have a new band start, the usual one first; they choose where there is more than one. */
-  readonly starts: () => Promise<readonly BandStart[]>;
+  /** The ways to choose from once the player has a game already. */
+  readonly laterStarts: readonly BandStart[];
+  /** Resolves to the ways to choose from that an admin has at any time; to none for anybody else. */
+  readonly adminStarts: () => Promise<readonly BandStart[]>;
 }
 
 export const NOT_CREATED = "The new game couldn't be saved. Try again.";
@@ -30,20 +32,20 @@ export const NOT_DELETED = "The game couldn't be deleted. Try again.";
 /** Connects the games screen to the player's saved games: lists them, opens one, deletes one, or starts a new one with the warband chosen. */
 export class GamesController {
   private readonly deps: GamesDependencies;
-  private state: GamesState = GAMES_ARRIVAL;
-  private starts: readonly BandStart[];
+  private state: GamesState;
+  private adminStarts: readonly BandStart[] = [];
 
   constructor(deps: GamesDependencies) {
     this.deps = deps;
-    this.starts = [deps.usualStart];
+    this.state = { ...GAMES_ARRIVAL, startId: deps.usualStart.id };
   }
 
   start(): Unsubscribe {
     const stop = this.deps.view.onIntent((intent) => void this.handle(intent));
     this.render();
     void this.deps.account.signedIn().then((signedIn) => this.update({ signedIn }));
-    void this.deps.starts().then((starts) => {
-      this.starts = starts;
+    void this.deps.adminStarts().then((starts) => {
+      this.adminStarts = starts;
       this.render();
     });
     void this.load();
@@ -97,7 +99,7 @@ export class GamesController {
   private async create(warbandTypeId: string): Promise<void> {
     this.update({ busy: true });
     try {
-      const gameId = await this.deps.library.create(createCampaign(this.deps.context, warbandTypeId, chosenStart(this.state, this.starts)));
+      const gameId = await this.deps.library.create(createCampaign(this.deps.context, warbandTypeId, chosenStart(this.state, this.offered)));
       this.deps.navigator.open("camp", { game: gameId });
     } catch {
       this.update({ busy: false, notice: NOT_CREATED });
@@ -114,12 +116,18 @@ export class GamesController {
     }
   }
 
+  /** The ways this player may have a new band start as things are now. */
+  private get offered(): OfferedStarts {
+    if (this.adminStarts.length > 0) return { starts: this.adminStarts, forAdmin: true };
+    return { starts: this.state.games.length > 0 ? this.deps.laterStarts : [this.deps.usualStart], forAdmin: false };
+  }
+
   private update(change: Partial<GamesState>): void {
     this.state = { ...this.state, ...change };
     this.render();
   }
 
   private render(): void {
-    this.deps.view.render(gamesViewModel(this.state, this.deps.context, this.starts));
+    this.deps.view.render(gamesViewModel(this.state, this.deps.context, this.offered));
   }
 }

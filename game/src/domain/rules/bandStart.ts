@@ -7,6 +7,8 @@ export interface BandStart {
   readonly name: string;
   /** What it means, in a line. */
   readonly note: string;
+  /** Whether it has to fight for the place of its camp first: the theme's opening fight, with all of them. Otherwise it is in camp from the beginning. */
+  readonly fightsFirst: boolean;
   /** Those of the type's starting fighters who set out. */
   roster(type: WarbandType): readonly StartingFighter[];
   /** The gold on top of what a band of this type starts with. */

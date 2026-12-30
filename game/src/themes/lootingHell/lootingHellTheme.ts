@@ -17,6 +17,7 @@ import foes from "./content/foes.json";
 import hell from "./content/hell.json";
 import loot from "./content/loot.json";
 import missions from "./content/missions.json";
+import opening from "./content/opening.json";
 
 /** The first theme: mortal warbands raiding Hell for loot. */
 export const LOOTING_HELL: Theme = {
@@ -37,9 +38,11 @@ export const LOOTING_HELL: Theme = {
     noMissions: "Nobody asks for anything now. There is still all of Hell to loot, behind the gate.",
     musterHeading: "Who goes down?",
     setOutLabel: "Through the gate",
+    firstCampLabel: "Pitch camp",
   },
   home: HELLMOUTH_CAMP,
   missions: missions as readonly MissionDefinition[],
+  opening: opening as MissionDefinition,
   hell: hell as readonly HellLevel[],
   clients: [...VILLAGERS.values()],
   foes,

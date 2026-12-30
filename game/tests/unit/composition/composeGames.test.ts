@@ -39,6 +39,16 @@ describe("games screen's composition root", () => {
     }
   });
 
+  it("starts a band with the fight for the gate of Hell, unless the page's address says otherwise", async () => {
+    for (const [start, phase] of [[null, "muster"], ["nonsense", "muster"], ["ready", "camp"]] as const) {
+      const services = { ...host(), start };
+      const games = composeGames(services);
+      games.start();
+      await games.handle({ type: "pick", warbandTypeId: "mad-megs-mob" });
+      await expect.poll(() => [...services.library.games.values()].map(({ phase: at }) => at), { message: String(start) }).toEqual([phase]);
+    }
+  });
+
   it("offers the looting Hell warbands by default, and another theme's when given", async () => {
     for (const [services, theme] of [[host(), LOOTING_HELL], [host(DIVINE), DIVINE]] as const) {
       const games = composeGames(services);

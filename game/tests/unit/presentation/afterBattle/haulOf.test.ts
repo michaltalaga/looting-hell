@@ -8,7 +8,7 @@ import { box } from "../../../../src/presentation/ui/pieces";
 
 const line = (lootId: string, funds: number, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds, amount: `+${funds}`, ...more });
 const CLIENT: ClientModel = { villagerId: "fence", name: "Lambrecht", trade: "Fence", waits: "Waits", verdict: "Pays", isServed: true, takes: null };
-const haul = (loot: readonly LootLineModel[], client: ClientModel | null = null) => haulOf({ loot, client, total: { label: "", funds: 0, currency: "gold" } }, box({}), client && new ClientTag(client));
+const haul = (loot: readonly LootLineModel[], client: ClientModel | null = null) => haulOf({ loot, client, total: { label: "", funds: 0, currency: "gold", ifNothing: "" } }, box({}), client && new ClientTag(client));
 
 describe("what a battle brought, as it is shown", () => {
   it("is every thing by itself, each with its own price and its share of all of its kind", () => {

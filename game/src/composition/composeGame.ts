@@ -54,6 +54,8 @@ export interface HostServices {
   readonly battles?: BattleReportSource;
   /** Missions fought turn by turn, which need a screen of their own; defaults to the quick battle. */
   readonly boardBattles?: (lent: LentToBattles) => BattleReportSource;
+  /** Told that the player is out of any battle, as the game opens and as each is over. */
+  readonly onBetweenFights?: () => void;
   /** Told what broke a battle down; the player is only told what to do. */
   readonly onBattleFailure?: (error: unknown) => void;
   /** Whether an admin plays, who is given all of `adminOptions.ts`. Defaults to no. */
@@ -103,6 +105,7 @@ export function composeGame(host: HostServices): Game {
     view: host.view,
     battles,
     boardBattles: host.boardBattles?.({ injuries: endsBattles ? context.ruleset.injuries : null, goesBack, fighterInBattle: (fighterId) => fighterInBattle(fighterId, session.state, context) }) ?? battles,
+    ...(host.onBetweenFights ? { onBetweenFights: host.onBetweenFights } : {}),
     ...(host.onBattleFailure ? { onBattleFailure: host.onBattleFailure } : {}),
     dice: host.random,
     steps: () => host.store.steps(),

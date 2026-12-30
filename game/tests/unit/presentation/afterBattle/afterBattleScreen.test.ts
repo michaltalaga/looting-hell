@@ -47,7 +47,7 @@ const MODEL: AftermathScreenModel = {
   standing: [veteran("d"), veteran("e", learnt([{ label: "Level 2", gain: "+1 Toughness" }]))],
   loot: [line("coin", 60, 60), line("toe", 90)],
   client: null,
-  total: { label: "Gained", funds: 170, currency: "gold" },
+  total: { label: "Gained", funds: 170, currency: "gold", ifNothing: "Nothing was carried off" },
   upkeepNote: "",
   details: { open: { label: "Details", intent: { type: "showDetails" }, enabled: true, reason: null }, close: { label: "Close", intent: { type: "closeDetails" }, enabled: true, reason: null }, isOpen: false },
   statistics: { label: "Statistics", intent: { type: "showStatistics", of: "last" }, enabled: true, reason: null },

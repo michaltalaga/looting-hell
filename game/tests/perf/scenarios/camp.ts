@@ -12,7 +12,7 @@ const campIn = (name: string, look: string): PerfScenario => ({
   async open(page: Page) {
     // The camp takes the pictures of its cards ahead whenever it is idle, so how much of that falls into the frames measured is up to the machine: here it never is.
     await page.addInitScript(() => (window.requestIdleCallback = () => 0));
-    await page.goto("/games?seed=1");
+    await page.goto("/games?seed=1&start=ready");
     await page.evaluate(([setting, chosen]) => window.localStorage.setItem(setting, chosen), [LOOK_SETTING, look] as const);
     await page.getByRole("button", { name: "New game" }).click();
     await page.getByRole("button", { name: "Lead Mad Meg's mob" }).click();

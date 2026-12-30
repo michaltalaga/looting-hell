@@ -66,7 +66,7 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
         ...watching,
       ],
       ...(prize && lies ? { prize: { ...prize, at: lies, wayOut, sideId: first, carrierId: null } } : {}),
-      ...(objective?.type === "kill" && watching.some(({ id }) => id === objective.fighterId) ? { quarry: { sideId: first, fighterId: objective.fighterId, name: objective.name } } : {}),
+      ...(objective?.type === "kill" && watching.some(({ id }) => id === objective.fighterId) ? { quarry: { sideId: first, fighterId: objective.fighterId, name: objective.name, ...(objective.thenOthers ? { thenOthers: objective.thenOthers } : {}) } } : {}),
       ...(finds.length > 0 ? { plunder: { sideId: first, wayOut, finds } } : {}),
       clock: 0,
       winner: null,

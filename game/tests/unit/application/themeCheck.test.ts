@@ -14,6 +14,8 @@ import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 
 const ruleset = standardRuleset();
 const effects = new EffectRegistry(STANDARD_EFFECT_HANDLERS);
+/** The game with nothing but what it offers, as there is a fight before any of that. */
+const { opening: _before, ...OFFERS_ALONE } = LOOTING_HELL;
 const check = (theme: Theme) => themeProblems(theme, ruleset, effects);
 
 describe("theme check", () => {
@@ -24,7 +26,7 @@ describe("theme check", () => {
   it("lists every broken reference", () => {
     const [rioter] = MAD_MEGS_MOB.recruits.filter((r) => r.id === "rioter");
     const broken: Theme = {
-      ...LOOTING_HELL,
+      ...OFFERS_ALONE,
       hell: [],
       warbandTypes: [
         {
@@ -88,7 +90,7 @@ describe("theme check", () => {
     const [imp] = LOOTING_HELL.foes;
     const shared = { cost: 1, upkeep: 0, summary: "", effects: [] };
     const broken: Theme = {
-      ...LOOTING_HELL,
+      ...OFFERS_ALONE,
       hell: [],
       warbandTypes: [{
         ...MAD_MEGS_MOB,
@@ -152,6 +154,12 @@ describe("theme check", () => {
       "mission unasked: nobody has it done, so nobody would pay for it",
       'mission stranger: unknown client "stranger"',
     ]);
+  });
+
+  it("finds an opening fight with more guards than its battlefield has posts, but not that it pays nothing and nobody asked for it", () => {
+    const { opening } = LOOTING_HELL;
+    const crowded: MissionDefinition = { ...opening!, guards: { ...opening!.guards, groups: [...opening!.guards.groups, { foe: "imp", count: 20 }] } };
+    expect(check({ ...LOOTING_HELL, opening: crowded })).toEqual([expect.stringContaining(`mission ${crowded.id}: has 24 guards`)]);
   });
 
   it("finds missions for a relic that are about something else, or pay for it too", () => {

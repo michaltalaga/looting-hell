@@ -13,7 +13,7 @@ import { newFighter } from "./fighterFactory";
 const ID_RADIX = 36;
 const ID_RANGE = 1_000_000_000;
 
-/** A fresh campaign: the warband type's fighters, funds and buildings (the theme's funds where it names none), as the start chosen has them. */
+/** A fresh campaign: the warband type's fighters, funds and buildings (the theme's funds where it names none), as the start chosen has them, at home or right before its opening fight. */
 export function createCampaign(context: CampaignContext, warbandTypeId: string, start: BandStart): CampaignState {
   const type = warbandTypeOf(context, warbandTypeId);
   const empty: Warband = {
@@ -31,16 +31,17 @@ export function createCampaign(context: CampaignContext, warbandTypeId: string, 
     return joinedBy(current, newFighter(current, recruit, starter.name, context.ruleset.advancement));
   }, empty);
   const funds = fundsToStart(context, type, start);
+  const opening = start.fightsFirst ? context.missions.opening : null;
   const home: HomeState = { levels: Object.fromEntries((type.startingBuildings ?? []).map((building) => [building.id, building.level])) };
   const campaign: CampaignState = {
     themeId: context.theme.id,
     warband,
     funds,
     home,
-    phase: "camp",
+    phase: opening ? "muster" : "camp",
     ledger: openLedger(funds),
-    musterSelection: [],
-    missionId: null,
+    musterSelection: opening ? warband.fighters.map(({ id }) => id) : [],
+    missionId: opening?.id ?? null,
     lastAftermath: null,
     battlesSinceUpkeep: 0,
   };

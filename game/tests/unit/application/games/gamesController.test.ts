@@ -3,9 +3,10 @@ import type { CampaignContext } from "../../../../src/application/campaignContex
 import { GamesController } from "../../../../src/application/games/gamesController";
 import { GUEST_NOTE, UNREACHABLE } from "../../../../src/application/games/gamesModel";
 import { campaignTime } from "../../../../src/application/presenters/words";
+import { openingFight } from "../../../../src/application/queries";
 import type { GamesIntent, GamesScreenModel, GamesView, GamesViewModel } from "../../../../src/application/view/gamesView";
 import type { BandStart } from "../../../../src/domain/rules/bandStart";
-import { BAND_STARTS, LEADER_ONLY, READY_BAND } from "../../../../src/rules/starts/bandStarts";
+import { BAND_STARTS, GATE_FIRST, LATER_STARTS, LEADER_ONLY, READY_BAND } from "../../../../src/rules/starts/bandStarts";
 import { DIVINE } from "../../../../src/themes/divine/divineTheme";
 import { context, newCampaign, RecordingNavigator, run, withFunds } from "../../support/fixtures";
 import { MemoryGameLibrary } from "../../support/memoryGameLibrary";
@@ -39,18 +40,18 @@ class FakeView implements GamesView {
 }
 
 const NO_HEAD_START = { begin: () => undefined };
-/** What a player who isn't an admin is offered: nothing to choose from. */
-const USUAL_START = { usualStart: READY_BAND, starts: () => Promise.resolve([READY_BAND]) };
+/** What a player who isn't an admin is offered. */
+const USUAL_START = { usualStart: GATE_FIRST, laterStarts: LATER_STARTS, adminStarts: () => Promise.resolve([]) };
 
 /** Waits for the promises a started controller set off (the list of games, who is signed in) to settle. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-async function started(options: { signedIn?: boolean; library?: MemoryGameLibrary; ctx?: CampaignContext; starts?: () => Promise<readonly BandStart[]> } = {}) {
+async function started(options: { signedIn?: boolean; library?: MemoryGameLibrary; ctx?: CampaignContext; adminStarts?: () => Promise<readonly BandStart[]>; usualStart?: BandStart } = {}) {
   const view = new FakeView();
   const library = options.library ?? new MemoryGameLibrary();
   const navigator = new RecordingNavigator();
   const ctx = options.ctx ?? context();
-  const controller = new GamesController({ view, library, navigator, account: { signedIn: () => Promise.resolve(options.signedIn ?? true) }, context: ctx, headStart: NO_HEAD_START, ...USUAL_START, ...(options.starts ? { starts: options.starts } : {}) });
+  const controller = new GamesController({ view, library, navigator, account: { signedIn: () => Promise.resolve(options.signedIn ?? true) }, context: ctx, headStart: NO_HEAD_START, ...USUAL_START, ...(options.usualStart ? { usualStart: options.usualStart } : {}), ...(options.adminStarts ? { adminStarts: options.adminStarts } : {}) });
   const stop = controller.start();
   await settle();
   return { view, library, navigator, controller, stop, ctx };
@@ -147,11 +148,12 @@ describe("games screen", () => {
     expect(view.last.busy).toBe(true);
   });
 
-  it("lets the player choose how the band starts where there is a choice, shows who then goes, and starts the game so", async () => {
-    const { controller, view, library } = await started({ starts: () => Promise.resolve(BAND_STARTS) });
+  it("lets an admin choose how the band starts, shows who then goes, and starts the game so", async () => {
+    const { controller, view, library } = await started({ adminStarts: () => Promise.resolve(BAND_STARTS) });
     await controller.handle({ type: "newGame" });
     const usual = view.screen("choose");
-    expect(usual.starts?.choices.filter((choice) => choice.chosen).map((choice) => choice.id)).toEqual([READY_BAND.id]);
+    expect(usual.starts?.choices.filter((choice) => choice.chosen).map((choice) => choice.id)).toEqual([GATE_FIRST.id]);
+    expect(usual.starts?.forAdmin).toBe(true);
     await controller.handle({ type: "chooseStart", startId: LEADER_ONLY.id });
     const { starts, warbands: [band] } = view.screen("choose");
     expect(starts?.choices.filter((choice) => choice.chosen).map((choice) => choice.id)).toEqual([LEADER_ONLY.id]);
@@ -164,7 +166,7 @@ describe("games screen", () => {
 
   it("shows the warbands before it is known what may be chosen, and offers the choice once it is", async () => {
     let answer = (_starts: readonly BandStart[]) => {};
-    const { controller, view } = await started({ starts: () => new Promise((resolve) => (answer = resolve)) });
+    const { controller, view } = await started({ adminStarts: () => new Promise((resolve) => (answer = resolve)) });
     await controller.handle({ type: "newGame" });
     const { starts, warbands } = view.screen("choose");
     expect(starts).toBeNull();
@@ -174,10 +176,34 @@ describe("games screen", () => {
     expect(view.screen("choose").warbands).toEqual(warbands);
   });
 
-  it("asks nothing about the start where there is only one", async () => {
-    const { controller, view } = await started();
+  it("asks nothing about the start of the first game, which begins with the fight for the gate", async () => {
+    const { controller, view, library, ctx } = await started();
     await controller.handle({ type: "newGame" });
     expect(view.screen("choose").starts).toBeNull();
+    await controller.handle({ type: "pick", warbandTypeId: ctx.theme.warbandTypes[0]?.id ?? "" });
+    expect([...library.games.values()].map((game) => openingFight(ctx, game))).toEqual([ctx.theme.opening]);
+  });
+
+  it("offers a player who has a game already to go straight to camp, and starts the next one so", async () => {
+    const library = new MemoryGameLibrary();
+    const ctx = context();
+    await library.create(newCampaign(ctx));
+    const { controller, view } = await started({ library, ctx });
+    await controller.handle({ type: "newGame" });
+    const { starts } = view.screen("choose");
+    expect(starts?.forAdmin).toBe(false);
+    expect(starts?.choices.map(({ id, chosen }) => [id, chosen])).toEqual([[GATE_FIRST.id, true], [READY_BAND.id, false]]);
+    await controller.handle({ type: "chooseStart", startId: READY_BAND.id });
+    await controller.handle({ type: "pick", warbandTypeId: ctx.theme.warbandTypes[0]?.id ?? "" });
+    expect([...library.games.values()].map(({ phase }) => phase)).toEqual(["camp", "camp"]);
+  });
+
+  it("starts bands otherwise where that is the usual way, though it is offered to nobody", async () => {
+    const { controller, view, library, ctx } = await started({ usualStart: LEADER_ONLY });
+    await controller.handle({ type: "newGame" });
+    expect(view.screen("choose").starts).toBeNull();
+    await controller.handle({ type: "pick", warbandTypeId: ctx.theme.warbandTypes[0]?.id ?? "" });
+    expect([...library.games.values()].map((game) => game.warband.fighters.length)).toEqual([1]);
   });
 
   it("goes back from the warbands to the list, and from the list to the title screen", async () => {

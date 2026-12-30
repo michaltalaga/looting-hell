@@ -59,7 +59,7 @@ export class Takings {
     const { loot, total } = this.brought;
     if (loot.some(({ isTakenHome }) => !isTakenHome)) return null;
     if (total.funds > 0) return this.sum;
-    return loot.length > 0 ? null : paragraph({ name: "after-battle-hint heading", marks: { testid: "takings" } }, "Nothing was carried off");
+    return loot.length > 0 ? null : paragraph({ name: "after-battle-hint heading", marks: { testid: "takings" } }, total.ifNothing);
   }
 
   private counted(): PieceOf<"part"> {

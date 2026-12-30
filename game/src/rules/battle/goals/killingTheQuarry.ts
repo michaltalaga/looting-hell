@@ -11,7 +11,7 @@ export const killingTheQuarry: Goal = {
     const hunted = quarryOf(battle, sideId);
     return hunted ? `kill ${hunted.quarry.name}` : null;
   },
-  victory: ({ battle }, sideId) => (isQuarryDown(battle, sideId) && lastSideStanding(battle) !== sideId ? `${battle.quarry?.name} is dead, and the others may keep the field.` : null),
+  victory: ({ battle }, sideId) => (isQuarryDown(battle, sideId) && lastSideStanding(battle) !== sideId ? `${battle.quarry?.name} is dead, and ${battle.quarry?.thenOthers ?? "the others may keep the field"}.` : null),
   signs: ({ battle }, sideId, seen) => {
     const hunted = quarryOf(battle, sideId);
     return hunted && seen.has(hunted.fighter.id) ? [{ id: hunted.fighter.id, at: hunted.fighter.at, name: hunted.quarry.name, fighterId: hunted.fighter.id }] : [];

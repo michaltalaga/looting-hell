@@ -40,4 +40,5 @@ composeGames({
   admin: adminAccess(window.location, fetchFromSite),
   headStart: new FetchedAhead(campFiles, fetchQuietly),
   random: pageRandom(),
+  start: new URLSearchParams(window.location.search).get("start"),
 }).start();

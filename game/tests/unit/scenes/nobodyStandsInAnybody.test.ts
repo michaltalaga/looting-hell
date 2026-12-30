@@ -112,7 +112,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     const brought = {
       loot: loot.map((line) => ({ ...line, by: line.by && named(line.by) })),
       client: waiting && { ...waiting, takes: waiting.takes && { ...waiting.takes, broughtBy: named(waiting.takes.broughtBy) } },
-      total: { label: "", funds: 0, currency: "gold" },
+      total: { label: "", funds: 0, currency: "gold", ifNothing: "" },
     };
     const haul = haulOf(brought, box({}), brought.client && new ClientTag(brought.client));
     const view = bandAtGate({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read: readModel }, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: nowhere(), sheet: nowhere() });

@@ -90,8 +90,8 @@ export class GamesScreen implements GamesView {
         return [
           heading("Choose your warband"),
           inLine(screen.warbands.map((warband) => this.warband(warband))),
-          ways({ left: [this.button("other", "Back", { type: "back" })], right: [] }),
-          screen.starts && this.starts(screen.starts),
+          ways({ left: [this.button("other", "Back", { type: "back" })], right: screen.starts && !screen.starts.forAdmin ? this.starts(screen.starts).toReversed() : [] }),
+          screen.starts?.forAdmin && adminTools("band-starts", ...this.starts(screen.starts).map((one, at) => (at === 0 ? forAdmin(one) : one))),
         ];
     }
   }
@@ -110,10 +110,10 @@ export class GamesScreen implements GamesView {
     );
   }
 
-  /** How the band sets out, and what that means: an admin's choice. */
-  private starts({ choices, note }: StartsModel): PieceOf<"part"> {
+  /** How the band sets out, to choose from, and what that means. */
+  private starts({ choices, note }: StartsModel): readonly PieceOf<"part">[] {
     const chosen = choices.find((choice) => choice.chosen)?.id ?? "";
-    return adminTools("band-starts", forAdmin(box({}, optionSwitch("How the band starts", choices, chosen, (startId) => this.emit({ type: "chooseStart", startId })))), paragraph({}, note));
+    return [box({ name: "start-choice" }, optionSwitch("How the band starts", choices, chosen, (startId) => this.emit({ type: "chooseStart", startId }))), paragraph({ name: "start-note small" }, note)];
   }
 
   private warband({ warbandTypeId, name, tagline, fundsLabel, rosterLabel, abilities, chooseLabel }: WarbandChoiceModel): PieceOf<"part"> {

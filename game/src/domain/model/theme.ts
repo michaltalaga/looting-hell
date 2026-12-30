@@ -4,6 +4,7 @@ import type { ClientDefinition } from "./client";
 import type { EquipmentDefinition } from "./equipment";
 import type { FoeType } from "./foe";
 import type { HellLevel } from "./hell";
+import { raidsOf } from "./hell";
 import type { HomeDefinition } from "./home";
 import type { PartDefinition } from "./look";
 import type { LootDefinition } from "./loot";
@@ -27,6 +28,8 @@ export interface ThemeSkin {
   readonly musterHeading: string;
   /** What the button says that takes the fighters picked into the mission's battle. */
   readonly setOutLabel: string;
+  /** What the button says that leads to the band's first camp, once the fight a campaign opens with is won. */
+  readonly firstCampLabel: string;
 }
 
 /**
@@ -47,6 +50,8 @@ export interface Theme {
   readonly home: HomeDefinition;
   /** The special missions on offer between fights. */
   readonly missions: readonly MissionDefinition[];
+  /** The fight a campaign may open with, before the band has any home, and never offered again; none: every campaign opens at home. */
+  readonly opening?: MissionDefinition;
   /** The levels of hell where a band goes looting of its own accord, from the gate down; none: there is no such place. */
   readonly hell?: readonly HellLevel[];
   /** Whoever may have a mission done. */
@@ -65,4 +70,9 @@ export interface Theme {
   readonly battlefield?: BattlefieldContent;
   /** The parts its fighters' looks hold, wear and carry. */
   readonly parts?: readonly PartDefinition[];
+}
+
+/** Every mission a theme has, by whatever way a band gets to it: those on offer, the raids into hell and the one a campaign may open with. */
+export function everyMissionOf({ missions, hell = [], opening }: Pick<Theme, "missions" | "hell" | "opening">): readonly MissionDefinition[] {
+  return [...missions, ...raidsOf(hell), ...(opening ? [opening] : [])];
 }

@@ -22,8 +22,6 @@ describe("what an admin is given", () => {
   it("has something of everything there is, of which a player has nothing", () => {
     const offered = (isAdmin: boolean) => Object.entries(adminOptions(isAdmin)).filter(([, given]) => (Array.isArray(given) ? given.length > 0 : given)).map(([option]) => option);
     expect(offered(true)).toEqual(Object.keys(adminOptions(true)));
-    // Every band has to start somehow.
-    expect(offered(false)).toEqual(["starts"]);
-    expect(adminOptions(false).starts).toHaveLength(1);
+    expect(offered(false)).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { battleHistory } from "../battleHistory";
 import type { OrdersAhead } from "../ordersAhead";
 import { turnTold } from "../pointsTold";
 import { tacticalModel } from "../tacticalModel";
+import type { LeaveLabels } from "../tacticalSnapshot";
 import type { TacticalSession } from "../tacticalSession";
 import type { Chosen } from "./chosen";
 import type { Pause } from "./pause";
@@ -25,7 +26,7 @@ export interface ScreenDeps {
   /** What the battle is called, such as the mission it is; a name for any battle unless told otherwise. */
   readonly title?: string;
   /** What the button that leaves the field says; counting the losses, which comes next in a campaign, unless told otherwise. */
-  readonly leaveLabel?: string;
+  readonly leaveLabels?: LeaveLabels;
   /** What money is called; gold unless told otherwise. */
   readonly currency?: string;
   /** Whether the player may go back to earlier moments of the battle; not unless told so. */
@@ -67,7 +68,7 @@ export class PlayersScreen {
   }
 
   draw(): void {
-    const { session, sideId, kinds, view, endByHand, goesBack, title, leaveLabel, currency } = this.deps;
+    const { session, sideId, kinds, view, endByHand, goesBack, title, leaveLabels, currency } = this.deps;
     const { sight, chosen, orders, pause, told: { notice, news, heardBy } } = this.by;
     const { state, busy, context } = session;
     this.isOutOfDate = false;
@@ -97,7 +98,7 @@ export class PlayersScreen {
       endByHand: endByHand?.model(state, sideId) ?? null,
       history: goesBack ? battleHistory(session.steps, sideId) : null,
       ...(title ? { title } : {}),
-      ...(leaveLabel ? { leaveLabel } : {}),
+      ...(leaveLabels ? { leaveLabels } : {}),
       ...(currency ? { currency } : {}),
     }));
   }
