@@ -5,8 +5,8 @@ import { Vector3 } from "../../space/vector3";
 import type { StandingBody } from "./standing";
 import { ARMS } from "./standing";
 
-/** How high on whoever has it its middle is, as a share of how tall they are. */
-const MIDDLE = 0.68;
+/** How high on whoever has it its middle is, as a share of how high their shoulders are. */
+const MIDDLE = 0.95;
 /** How far a weapon leans to a side, in degrees: one longer than `long`, in metres, hardly, or it would sweep along the walls. */
 const LEANS = { short: 38, long: 14 } as const;
 const LONG = 1.1;
@@ -37,9 +37,9 @@ export function slungOn(body: StandingBody, corners: readonly Vector3[], beside:
   const box = boxOf(placed);
   const middle = wayIn(Vector3.Center(min, max), turn);
   const wide = Math.min(size.x, size.z) === size.z ? size.x : size.z;
-  const at = { x: -middle.x, y: body.height * MIDDLE - middle.y };
+  const at = { x: -middle.x, y: body.shoulders * MIDDLE - middle.y };
   const isUnder = (spot: Vector3) => {
-    const [x, y] = [spot.x, spot.y - body.height * MIDDLE];
+    const [x, y] = [spot.x, spot.y - body.shoulders * MIDDLE];
     return Math.abs(x * across.x + y * across.y) <= wide / 2 + BESIDE && Math.abs(x * along.x + y * along.y) <= size.y / 2;
   };
   const back = [...body.flesh(ARMS), ...beside].filter(isUnder).reduce((furthest, { z }) => Math.min(furthest, z), 0);

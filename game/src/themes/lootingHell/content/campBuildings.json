@@ -19,7 +19,7 @@
         "round": [
           { "x": -0.26, "out": 2.23, "turn": 80, "doing": "saw", "levels": [1] },
           { "x": -0.94, "out": 1.95, "turn": 90, "doing": "saw", "levels": [2] },
-          { "x": 2.56, "out": 1.11, "turn": -138, "doing": "hang-up", "levels": [1] },
+          { "x": 2.85, "out": 0.76, "turn": -132, "doing": "hang-up", "levels": [1] },
           { "x": 2.35, "out": 2.64, "turn": -175, "doing": "hang-up", "levels": [2] },
           { "x": -1.35, "out": 2.15, "turn": 175, "doing": "rummage", "levels": [1] },
           { "x": -1.48, "out": 2.41, "turn": 195, "doing": "rummage", "levels": [2] }
@@ -77,11 +77,11 @@
         "round": [
           { "x": -3.41, "out": 2.4, "turn": 100, "doing": "look-over", "levels": [1] },
           { "x": -3.87, "out": 2.69, "turn": 80, "doing": "look-over", "levels": [2] },
-          { "x": -4.9, "out": 2.08, "turn": 95, "doing": "look-over", "levels": [3] },
+          { "x": -4.9, "out": 2.22, "turn": 77, "doing": "look-over", "levels": [3] },
           { "x": -1.6, "out": 4.0, "turn": 25, "doing": "count" },
           { "x": 2.45, "out": 2.15, "turn": -175, "doing": "knock", "levels": [1] },
           { "x": 2.65, "out": 2.39, "turn": 167, "doing": "knock", "levels": [2] },
-          { "x": 3.4, "out": 1.53, "turn": 180, "doing": "count", "levels": [3] }
+          { "x": 3.4, "out": 1.67, "turn": 180, "doing": "count", "levels": [3] }
         ]
       }
     ],
@@ -102,9 +102,9 @@
     "keepers": [
       {
         "villager": "smith",
-        "x": 0.6,
-        "out": 0.47,
-        "turn": 10,
+        "x": 0.43,
+        "out": 0.52,
+        "turn": 25,
         "doing": "forge",
         "levels": [1],
         "round": [
@@ -166,7 +166,7 @@
         "round": [
           { "x": -0.45, "out": -0.42, "turn": 0, "doing": "count" },
           { "x": -0.5, "out": 2.2, "turn": 0, "doing": "talk" },
-          { "x": -1.16, "out": 1.5, "turn": 185, "doing": "rummage" }
+          { "x": -1.2, "out": 1.55, "turn": 177, "doing": "rummage" }
         ]
       },
       {
@@ -203,7 +203,7 @@
         "turn": -20,
         "doing": "nod",
         "round": [
-          { "x": 1.64, "out": 1.22, "turn": 168, "doing": "rummage", "levels": [1] },
+          { "x": 1.62, "out": 1.3, "turn": 176, "doing": "rummage", "levels": [1] },
           { "x": -1.0, "out": 1.9, "turn": 165, "doing": "pray", "levels": [1] },
           { "x": 0.0, "out": 1.22, "turn": 180, "doing": "hang-up", "levels": [2] },
           { "x": -1.45, "out": 2.3, "turn": 170, "doing": "pray", "levels": [2] }

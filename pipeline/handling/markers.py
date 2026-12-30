@@ -13,7 +13,7 @@ ON_THE_SHOULDER = 0.30
 """How far over the ground the place is that a cross goes by in the hand (its own grip), once it stands, in metres."""
 AT_ITS_EDGES = 0.35
 """How far from a stone's middle the hands hold its edges, in metres."""
-STONE, BOARD = 0.66, 0.94
+STONE, BOARD = 0.72, 0.94
 """How far over its foot they hold a stone, and a board: that is taller, and is held higher up so that its top stays under the chin, in metres."""
 UPRIGHT = {"along": (0, 1, 0), "up": (0, 0, -1)}
 """Its front looks ahead: whoever sets it up stands behind it."""
@@ -40,7 +40,7 @@ SPADE_LEFT = (
     upright(1.60, IN_THE_EARTH, 0, 0.0, **LETS_GO),
 )
 
-SHOULDERED = Moment(0, grip=(-0.24, -0.01, 0.36), along=(-0.10, 0.30, -0.95), up=(1, 0, 0), left=0.20, left_on=0, chest=(0, 4, 0), head=(8, 0, -10))
+SHOULDERED = Moment(0, grip=(-0.29, -0.01, 0.36), along=(-0.10, 0.30, -0.95), up=(1, 0, 0), left=0.20, left_on=0, chest=(0, 4, 0), head=(8, 0, -14))
 """Lying on the right shoulder, held before it by one hand, its arms up and down beside the head."""
 HANDS = {"slide": 0.46, "left": 0.72}
 """How far up a cross the hands are as it is set up: one right under its arms, one at its top."""
@@ -59,12 +59,12 @@ CROSS_SET = (
     Moment(1.05, grip=(-0.04, -0.14, 0.50), **UPRIGHT, **HANDS, hips=(0, -0.05, -0.06), chest=(0, 4, 0), head=(0, -4, 0), **WIDE),
     planted(1.75, 0.17, 26, 0.10),
     planted(1.95, 0.18, 22, 0.08),
-    planted(2.20, 0.10, 34, 0.16),
-    planted(2.45, 0.10, 28, 0.11),
-    planted(2.72, 0.05, 36, 0.19),
-    planted(2.95, 0.05, 32, 0.13),
-    planted(3.25, 0.00, 36, 0.22),
-    planted(3.55, 0.00, 30, 0.17),
+    planted(2.20, 0.10, 29, 0.16),
+    planted(2.45, 0.10, 25, 0.11),
+    planted(2.72, 0.05, 29, 0.19),
+    planted(2.95, 0.05, 27, 0.13),
+    planted(3.25, 0.00, 29, 0.22),
+    planted(3.55, 0.00, 26, 0.17),
     replace(planted(4.20, 0.00, 0, 0.0), **LETS_GO, **{name: (0, 0, 0) for name in ("hips", "left_foot", "right_foot")}, feet_turn=(0, 0)),
 )
 

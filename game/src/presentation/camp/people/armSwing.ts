@@ -7,8 +7,8 @@ import type { Move } from "./laidOver";
 
 const ARMS: Readonly<Record<keyof ArmSwing, Limb>> = { left: { from: "clavicle_l", on: "spine_03" }, right: { from: "clavicle_r", on: "spine_03" } };
 const HANDS = [SOCKETS.leftHand, SOCKETS.rightHand] as const;
-/** Hands that stay as far from each other as this, in metres, all through a walk hold one thing between them. */
-const TOGETHER = 0.08;
+/** Hands whose way from one to the other changes by less than this, in metres, all through a walk hold one thing between them. How far apart they are doesn't tell: arms that swing in turn are as far from each other at every moment, where thick clothes hold them out. */
+const TOGETHER = 0.2;
 /** Where a matrix has its place among its numbers, and how many it has. */
 const PLACE = [12, 13, 14] as const;
 const FLOATS = 16;
@@ -20,11 +20,11 @@ function areHandsBound({ body, rows }: Move): boolean {
   const known = bound.get(rows);
   if (known !== undefined) return known;
   const [left, right] = HANDS.map((hand) => body.sockets.get(hand));
-  const apart = !left || !right ? [] : Array.from({ length: rows.end - rows.start + 1 }, (_, row) => Math.hypot(...PLACE.map((axis) => {
+  const ways = !left || !right ? [] : Array.from({ length: rows.end - rows.start + 1 }, (_, row) => PLACE.map((axis) => {
     const at = (rows.start + row) * FLOATS + axis;
     return (left[at] as number) - (right[at] as number);
-  })));
-  const are = Math.max(...apart) - Math.min(...apart) < TOGETHER;
+  }));
+  const are = ways.every((way) => Math.hypot(...way.map((far, axis) => far - (ways[0]![axis] as number))) < TOGETHER);
   bound.set(rows, are);
   return are;
 }

@@ -30,12 +30,12 @@ export function burdenOn(body: StandingBody, thing: HeldModel, how: keyof typeof
   if (!bone) return null;
   const harness = HARNESSES[how];
   const size = boxOf(thing.corners);
-  const [x, y] = [-(size.min.x + size.max.x) / 2, body.height * harness.underside - size.min.y];
+  const [x, y] = [-(size.min.x + size.max.x) / 2, body.shoulders * harness.underside - size.min.y];
   const isBeforeIt = (spot: Vector3) => Math.abs(spot.x) <= (size.max.x - size.min.x) / 2 && spot.y >= y + size.min.y && spot.y <= y + size.max.y;
   const back = [...body.flesh(ARMS), ...beside].filter(isBeforeIt).reduce((out, { z }) => Math.min(out, z), 0);
   const place = FRONT_BEHIND.multiply(Matrix.Translation(x, y, back + harness.pressedIn + size.min.z));
   const box = boxOf(thing.corners.map((corner) => spotIn(corner, place)));
-  const { flesh, thing: held, ways } = harness.strap({ height: body.height, flesh: body.flesh(ARMS_AND_HEAD), faces: facesOf(thing, place), box });
+  const { flesh, thing: held, ways } = harness.strap({ shoulders: body.shoulders, flesh: body.flesh(ARMS_AND_HEAD), faces: facesOf(thing, place), box });
   return { fit: place.multiply(Matrix.Invert(bone)), straps: strapsRound(flesh, held, ways, Matrix.Invert(place)) };
 }
 

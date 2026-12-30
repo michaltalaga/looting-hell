@@ -24,6 +24,8 @@ OVER_ITS_FOOT, BEHIND_ITS_MIDDLE = 0.05, 0.06
 """How high over the foot of a relic on its cushion the hands are, and how far behind its middle, in metres."""
 JUTS, BACK, FREE = 0.15, 0.10, 0.035
 """How far out of the window it still juts as it is set down on the edge, and how far back along its sides the hands go then, and up from under it, to push it in, in metres; the game goes by the same."""
+STEPS_NEARER = 0.1
+"""How much nearer to a window a step brings whoever reaches into it, in metres: any further, and the front of a wide skirt is in the wall under it."""
 
 LIFTED, LAID = 2.3, 1.9
 """How long it takes to take up what lies on the ground before the feet, and to lay it down on something low, in seconds; when it is off the one and on the other the game goes by (`liftingBack.ts`)."""
@@ -47,7 +49,7 @@ def moves(body: Body) -> dict[str, Move]:
     def at_window(at: float, high: float, ahead: float, lean: float, stepped: float, lifted: float = 0, wide: float = 1) -> Moment:
         """The hands so high over the ground and so far ahead, by a back that leans so far, farther where arms are short, and the front foot a share of a step nearer."""
         bent = lean / reach**2
-        body_leans = {"hips": (0, -0.05 * stepped, 0.05 * bent / 20 + 0.14 * stepped), "hips_turn": (0, bent * 0.4, 0), "chest": (0, bent * 0.75, 0), "head": (0, -bent * 0.45, 0), "left_foot": (0, lifted, 0.14 * stepped)}
+        body_leans = {"hips": (0, -0.05 * stepped, 0.05 * bent / 20 + STEPS_NEARER * stepped), "hips_turn": (0, bent * 0.4, 0), "chest": (0, bent * 0.75, 0), "head": (0, -bent * 0.45, 0), "left_foot": (0, lifted, STEPS_NEARER * stepped)}
         return in_palms(edges(at, (0, high, ahead), 0, wide=BETWEEN_HANDS / 2 * wide, from_ground=1, **body_leans))
 
     def set_in(floor: float, away: float) -> tuple[Moment, ...]:
