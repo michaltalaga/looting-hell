@@ -166,6 +166,23 @@ describe("a battlefield's preview", () => {
     expect(looks.full.boards).toHaveLength(before + 1);
   });
 
+  it("changes with a thing that stands on it every time", () => {
+    const fixed = { waysLead: 30, landmarks: [{ prop: "gate", at: { x: 18, z: 33 }, turn: 180 }], patches: [], watches: [[]] };
+    const giveGate = (width: number) => {
+      view.records.set("props", [propOf("gate", { width })] as unknown as JsonObject[]);
+      view.records.set("terrains", [{ ...TERRAINS.schema.blank([], "Field"), id: "field", fixed }]);
+      view.changed();
+      vi.advanceTimersByTime(AFTER_EDITS);
+      frame();
+      return shownIn("full");
+    };
+    const before = giveGate(2);
+    expect(propsOn(before, "gate").map(({ at }) => at)).toEqual([{ x: 18, z: 33 }]);
+    const after = giveGate(6);
+    expect(after).not.toBe(before);
+    expect(after.obstacles[0]!.footprint.width).toBe(6);
+  });
+
   it("changes with what a line on it begins with, and with that thing itself", () => {
     const giveProps = (lineStart: string | null, width: number) => {
       view.records.set("props", [{ ...propOf("wall", { width: 2 }), lineStart }, propOf("gate", { width })] as unknown as JsonObject[]);

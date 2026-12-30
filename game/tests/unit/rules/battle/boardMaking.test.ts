@@ -41,11 +41,11 @@ const groundFloors = (board: Board) => board.floors.filter(({ at }) => levelOf(a
 const houseIn = (board: Board) => ({ footprint }: Obstacle) => groundFloors(board).findIndex((floor) => overlaps(floor, footprint));
 
 /** Every piece stays on the board, off the deployment and other clear ground, and clear of every other piece: the parts of a house, all over its floor, touch each other alone. */
-function expectTidy(board: Board, clear: readonly Area[] = []): void {
+function expectTidy(board: Board, clear: readonly Area[] = [], setUpOn: readonly Area[] = board.deployment): void {
   const ofHouse = houseIn(board);
   for (const [index, obstacle] of board.obstacles.entries()) {
     expect(inside(obstacle.footprint, board)).toBe(true);
-    for (const kept of [...board.deployment, ...clear]) expect(overlaps(obstacle.footprint, footprintOver(kept))).toBe(false);
+    for (const kept of [...setUpOn, ...clear]) expect(overlaps(obstacle.footprint, footprintOver(kept))).toBe(false);
     for (const other of board.obstacles.slice(index + 1)) if (ofHouse(obstacle) < 0 || ofHouse(obstacle) !== ofHouse(other)) expect(overlaps(obstacle.footprint, other.footprint)).toBe(false);
   }
   const houses = groundFloors(board);
@@ -95,8 +95,11 @@ describe("the board generator", () => {
   it.each(BATTLEFIELD.terrains.map((terrain) => [terrain.name, terrain] as const))("lays out %s tidily, within each prop's count", (_name, terrain) => {
     for (const seed of [1, 2, 3]) {
       const board = generator.generate(terrain, BATTLEFIELD.props, new SeededRandom(seed));
-      expectTidy(board, LAYOUTS[terrain.layout as keyof typeof LAYOUTS].plan(terrain.size).clear);
-      expect(board.pieces).toHaveLength(board.obstacles.filter((obstacle) => houseIn(board)(obstacle) < 0).length + groundFloors(board).length);
+      // Where guards have posts of their own, nobody sets up on the far side, and what always stands there may fill it, as a gate does.
+      expectTidy(board, LAYOUTS[terrain.layout as keyof typeof LAYOUTS].plan(terrain.size).clear, terrain.fixed ? board.deployment.slice(0, 1) : board.deployment);
+      // Whatever stands on several feet, as a gate does, is in the way at each of them.
+      const furtherFeet = board.pieces.reduce((sum, { propId }) => sum + (BATTLEFIELD.props.find(({ id }) => id === propId)?.feet?.length ?? 1) - 1, 0);
+      expect(board.pieces.length + furtherFeet).toBe(board.obstacles.filter((obstacle) => houseIn(board)(obstacle) < 0).length + groundFloors(board).length);
       for (const rule of terrain.props) expect(board.pieces.filter((piece) => piece.propId === rule.prop).length).toBeLessThanOrEqual(rule.count.max);
       expect(board.pieces.length).toBeGreaterThan(0);
     }
@@ -329,6 +332,11 @@ describe("ways across a board", () => {
 describe("the battlefield check", () => {
   it("finds nothing wrong with the game's own battlefields", () => {
     expect(battlefieldProblems(BATTLEFIELD, new Set(Object.keys(LAYOUTS)), new Set(Object.keys(PLACEMENTS)))).toEqual([]);
+  });
+
+  it("finds what is broken of what is fixed: things that always stand there, props of patches, and no way to set the guards out", () => {
+    const fixed = { waysLead: 20, landmarks: [{ prop: "ghost", at: { x: 5, z: 5 }, turn: 0 }], patches: [{ name: "left", area: { x0: 0, z0: 5, x1: 5, z1: 10 }, props: [{ prop: "ghost", count: { min: 1, max: 1 }, place: "spiral" }] }], watches: [] };
+    expect(battlefieldProblems({ props: [], terrains: [terrainOf({ fixed })] }, new Set(["open"]), new Set(["scatter"]))).toHaveLength(4);
   });
 
   it("finds each broken reference and impossible count", () => {

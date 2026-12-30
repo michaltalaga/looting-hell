@@ -1,0 +1,22 @@
+{
+  "id": "leant-door",
+  "name": "Door of Hell, propped up as cover",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_door_leant",
+  "size": {
+    "width": 6.0,
+    "depth": 2.6,
+    "height": 2.9
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "footing": {
+    "width": 5.9,
+    "depth": 1.8,
+    "right": 0,
+    "front": 0.2
+  },
+  "glow": null,
+  "hasFront": false
+}
