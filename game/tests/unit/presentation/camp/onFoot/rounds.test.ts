@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
+import type { Room } from "../../../../../src/presentation/battle/room/room";
 import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
 import { Rounds } from "../../../../../src/presentation/camp/onFoot/rounds";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
@@ -19,12 +20,13 @@ const stop = (x: number, z: number, doing: Stop["doing"] = "stand"): Stop => ({ 
 const goesRound = (id: string, x: number, places = 3): Placement => ({ id, ...stop(x, 0), round: Array.from({ length: places - 1 }, (_, index) => stop(x, (index + 1) * 4, "talk")) });
 
 /** Some people in a camp who go round their places, as they are when it opens. */
-function camp(people: readonly Placement[], { at = new Map<string, number>(), chance = 0, isKept = (_id: string): boolean => false, isBandExpected = (): boolean => false } = {}) {
+function camp(people: readonly Placement[], { at = new Map<string, number>(), chance = 0, isKept = (_id: string): boolean => false, isBandExpected = (): boolean => false, standsForNow = (): readonly Room[] => [] } = {}) {
   const goings = new Goings({
     walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, way, { rounds, heading: radians(turn), past })],
     hasReady: () => true,
     rooms: () => SLIM,
-    things: () => [],
+    things: standsForNow,
+    standsForNow,
   });
   const rounds = new Rounds(goings, at, chance, isKept, isBandExpected);
   const settle = (now: readonly Placement[], comesIn: typeof COMES_IN | null = COMES_IN) => goings.settle(rounds.settle({ fighters: [], villagers: now, beds: [] }), comesIn);
@@ -87,6 +89,18 @@ describe("going round the places somebody has to see to", () => {
     expect(pass(3 * LONG, "a").flat()).toEqual([]);
     expect(placeOf("a")).toBe(0);
     expect(pass(LONG).flat()).toContain("a");
+  });
+
+  it("passes over a place where something stands for now, and stays where they are while it stands in all the others, until it is gone", () => {
+    const standsAt = (z: number): Room => roundRoom(0.4, 1).map((slice) => ({ ...slice, from: { x: -0.6, z }, to: { x: -0.6, z: z + 1 } }));
+    let stands: readonly Room[] = [standsAt(4)];
+    const { visits, pass, placeOf } = camp([goesRound("a", 0)], { standsForNow: () => stands });
+    expect(visits("a", 4 * LONG).slice(0, 4)).toEqual([0, 2, 0, 2]);
+    while (placeOf("a") !== 0) pass(1);
+    stands = [standsAt(4), standsAt(8)];
+    expect(pass(3 * LONG).flat()).toEqual([]);
+    stands = [];
+    expect(visits("a", 3 * LONG)).toEqual(expect.arrayContaining([1, 2]));
   });
 
   it("leaves it for whatever they are called to, and goes back to the place they were at", () => {
