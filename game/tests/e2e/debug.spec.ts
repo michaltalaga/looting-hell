@@ -119,6 +119,8 @@ test("an admin adds gold in debug mode on any screen, and finds it saved", async
   await debug(page).getByRole("button", { name: "Debug" }).click();
   const tray = debug(page).getByRole("group", { name: "Debug" });
   await expect(tray).toBeVisible();
+  // On a slow machine the camp behind it comes later.
+  await expect(page.getByTestId("camp-scene").locator("[data-fighter]").first()).toBeVisible();
   await expect(page).toHaveScreenshot("debug-open.png", { ...TRAY_LAYOUT, fullPage: true });
 
   await tray.getByRole("button", { name: "+100 gold" }).click();
