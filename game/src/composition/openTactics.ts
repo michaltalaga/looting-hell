@@ -31,6 +31,7 @@ import { allPlunder } from "../rules/battle/tactics/allPlunder";
 import { AlternatingTurns } from "../rules/battle/tactics/alternatingTurns";
 import { GUARDED_GROUND } from "../rules/battle/tactics/guardedGround";
 import { GuardedHoard } from "../rules/battle/tactics/guardedHoard";
+import { keptPosts } from "../rules/battle/tactics/keptPosts";
 import { USUAL_PACE } from "../rules/battle/tactics/paces";
 import { PlunderedHouses } from "../rules/battle/tactics/plunderedHouses";
 import { stepByStep } from "../rules/battle/tactics/stepByStepPlayback";
@@ -92,7 +93,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
   const state = setUpTactics({
     board,
     space,
-    plan: GUARDED_GROUND,
+    plan: terrain.fixed ? keptPosts(terrain.fixed.watches, GUARDED_GROUND) : GUARDED_GROUND,
     tactics,
     random,
     intruders: { side: { id: PLAYER_SIDE, name: roster.warbandName, warbandTypeId: roster.warbandTypeId }, fighters: armed(roster.fighters, theme.equipment) },
@@ -128,10 +129,10 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
   };
 }
 
-/** The mission's own battlefields; any, where it names none that the theme has. */
+/** The mission's own battlefields; any, where it names none that the theme has, but those made for one fight alone. */
 function terrainsFor(encounter: BattleEncounter | undefined, terrains: readonly TerrainType[]): readonly TerrainType[] {
   const own = terrains.filter((terrain) => encounter?.terrains.includes(terrain.id));
-  return own.length > 0 ? own : terrains;
+  return own.length > 0 ? own : terrains.filter(({ fixed }) => !fixed);
 }
 
 /** Who stands against the roster: whoever the first of the kinds of enemy has there. */

@@ -10,7 +10,7 @@ const made = new WeakMap<BoardPicture, BoardPicture>();
 
 /** An ordinary battlefield made grim: dead grass and bloody mud at dusk, everything on it where it was. */
 export function grimBoard(board: BoardPicture): BoardPicture {
-  const grim = made.get(board) ?? { ...board, soil: CURSED[board.soil] ?? board.soil, mood: DUSK };
+  const grim = made.get(board) ?? { ...board, soil: CURSED[board.soil] ?? board.soil, mood: { ...DUSK, ...(board.mood.around ? { around: board.mood.around } : {}) } };
   made.set(board, grim);
   return grim;
 }

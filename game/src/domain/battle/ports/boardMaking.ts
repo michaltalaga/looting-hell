@@ -53,6 +53,8 @@ export interface PutWays {
 export interface PlacementSite {
   readonly width: number;
   readonly depth: number;
+  /** The ground that spots are thrown for on: all of the board, or the patch of it that the rule is for. */
+  readonly ground: Area;
   readonly prop: PropDefinition;
   /** What a line of the rule's pieces begins with, or null when it begins as it goes on. */
   readonly lineStart: PropDefinition | null;

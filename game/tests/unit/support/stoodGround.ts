@@ -72,3 +72,9 @@ export async function stoodBy(library: ModelLibrary, { id, size, liquids, house 
   }
   return house ? outline : filled(outline, size);
 }
+
+/** Places from this far on one side of a middle to as far on the other, near enough to each other to miss nothing of a model. */
+export function evenly(reach: number): readonly number[] {
+  const steps = Math.ceil((2 * reach) / (CELL / 2));
+  return Array.from({ length: steps + 1 }, (_, step) => (step / steps) * 2 * reach - reach);
+}

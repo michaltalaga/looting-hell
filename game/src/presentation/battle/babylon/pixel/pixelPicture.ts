@@ -81,6 +81,7 @@ uniform sampler2D shadows;
 uniform float time;
 uniform vec2 drift;
 uniform float underground;
+uniform float night;
 const vec4 DARK = vec4(${UNDERGROUND.map((share) => share.toFixed(3)).join(", ")}, 1.0);
 ${OKLAB_GLSL}
 ${ART_GLSL}
@@ -140,6 +141,8 @@ export interface PictureMoment {
   readonly drift: { readonly x: number; readonly y: number };
   /** Whether it is of a cellar, with nothing but the dark round it. */
   readonly isUnderground: boolean;
+  /** Whether what lies round it is the night on earth, and no hell. */
+  readonly isNightAround: boolean;
 }
 
 /** The targets a picture of one size is drawn through. */
@@ -164,7 +167,7 @@ export class PixelPicture {
   private readonly renderer: EffectRenderer;
   private readonly passes: Record<"vote" | "finish" | "show", EffectWrapper>;
   private targets: Targets | null = null;
-  private moment: PictureMoment = { time: 0, drift: { x: 0, y: 0 }, isUnderground: false };
+  private moment: PictureMoment = { time: 0, drift: { x: 0, y: 0 }, isUnderground: false, isNightAround: false };
   private seen: AbstractMesh[] = [];
   private casters: AbstractMesh[] = [];
 
@@ -188,12 +191,13 @@ export class PixelPicture {
         effect.setDepthStencilTexture("depths", points);
         effect.setInt("across", across);
       }),
-      finish: pass("pixel finish", finishBefore(beyond), ["time", "drift", "underground"], ["art", "shadows"], (effect, { art, shadows }) => {
+      finish: pass("pixel finish", finishBefore(beyond), ["time", "drift", "underground", "night"], ["art", "shadows"], (effect, { art, shadows }) => {
         effect.setTexture("art", art);
         effect.setTexture("shadows", shadows);
         effect.setFloat("time", this.moment.time);
         effect.setFloat2("drift", this.moment.drift.x, this.moment.drift.y);
         effect.setFloat("underground", this.moment.isUnderground ? 1 : 0);
+        effect.setFloat("night", this.moment.isNightAround ? 1 : 0);
       }),
       show: pass("pixel show", SHOW, ["pixel"], ["picture"], (effect, { picture, size }) => {
         effect.setTexture("picture", picture);

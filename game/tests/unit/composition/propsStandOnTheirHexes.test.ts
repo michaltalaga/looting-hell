@@ -13,7 +13,7 @@ import { HexSeating } from "../../../src/rules/battle/hexSeating";
 import { BATTLEFIELD } from "../../../src/themes/lootingHell/battlefield";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Stood } from "../support/stoodGround";
-import { CELL, floorIn, stoodBy } from "../support/stoodGround";
+import { CELL, evenly, floorIn, stoodBy } from "../support/stoodGround";
 
 /** The room a fighter takes in the middle of a hex, as far out as this in metres. */
 const FIGHTER = 0.4;
@@ -76,7 +76,8 @@ function wrongs(prop: PropDefinition, stood: Stood, turn: number, level: Level =
 }
 
 describe("what blocks fighters", () => {
-  const blocking = BATTLEFIELD.props.filter(({ id, blocksMovement, house }) => blocksMovement && !isGrimId(id) && !house?.outline);
+  // What stands on several feet is only ever where fighters go anywhere (`propsOnFeet.test.ts`).
+  const blocking = BATTLEFIELD.props.filter(({ id, blocksMovement, feet, house }) => blocksMovement && !feet && !isGrimId(id) && !house?.outline);
   const modelled = blocking.flatMap((prop) => [prop, ...BATTLEFIELD.props.filter(({ id }) => id === grimId(prop.id))].map(({ id }) => [id, prop] as const));
 
   it.each(modelled)("closes the hexes its model stands on, and those alone (else give the prop a `footing`): %s", async (id, prop) => {
@@ -142,9 +143,3 @@ describe("a house fighters go into", () => {
     expect(found).toEqual([]);
   });
 });
-
-/** Places from this far on one side of a middle to as far on the other, near enough to each other to miss nothing. */
-function evenly(reach: number): readonly number[] {
-  const steps = Math.ceil((2 * reach) / (CELL / 2));
-  return Array.from({ length: steps + 1 }, (_, step) => (step / steps) * 2 * reach - reach);
-}

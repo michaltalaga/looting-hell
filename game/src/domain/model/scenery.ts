@@ -81,6 +81,15 @@ export interface Mood {
   readonly sky: string;
   readonly fog: string;
   readonly darkness: number;
+  /** What lies round the board: the smoke and fires of hell, unless it is a place on earth, by night. */
+  readonly around?: "hell" | "night";
+}
+
+/** Where a battlefield is first looked at from, before the battle begins: at which spot of its ground, turned which way (in degrees clockwise seen from above: 0 is to the far side), and how many metres high the picture is there. */
+export interface FirstSight {
+  readonly at: { readonly x: number; readonly z: number };
+  readonly turn: number;
+  readonly metresHigh: number;
 }
 
 /** What the ground of a battlefield mostly is. */

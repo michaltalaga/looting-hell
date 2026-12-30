@@ -32,4 +32,4 @@ export { LOOTING_HELL_SOUNDS as SOUNDS } from "../themes/lootingHell/sounds";
 
 /** The bands and places of its trial battle. */
 export { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
-export { FREE_ONLY, TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
+export { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";

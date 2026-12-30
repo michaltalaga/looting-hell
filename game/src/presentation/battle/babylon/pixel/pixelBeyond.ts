@@ -2,13 +2,13 @@ import { Color3 } from "@babylonjs/core";
 import { glslColour } from "../glsl";
 import { NOISE_GLSL } from "./pixelShaders";
 
-/** What the picture shows where nothing stands: GLSL that may use the picture's time and drift. */
+/** What the picture shows where nothing stands: GLSL that may use the picture's time and drift, and whether it is of a place on earth, by `night`. */
 export interface PixelBeyond {
   /** Defines `vec4 beyond(ivec2 p, bool slab)`: the colour of an art pixel with nothing in it, and how opaque it is; `slab`: it lies along the board's edge. */
   readonly colourGlsl: string;
 }
 
-/** Hell: slow smoke lit from far below, in five flat colours, its bands broken into a checker, and an ember rising in it here and there, never over the board: embers belong to a fire. */
+/** Hell: slow smoke lit from far below, in five flat colours, its bands broken into a checker, and an ember rising in it here and there, never over the board: embers belong to a fire. On earth the same smoke is fog by night, with no fire under it. */
 export const HELL_BEYOND: PixelBeyond = {
   colourGlsl: `
 ${NOISE_GLSL}
@@ -22,15 +22,16 @@ bool ember(ivec2 p) {
 }
 vec4 beyond(ivec2 p, bool slab) {
   if (slab) return vec4(0.05, 0.02, 0.03, 1.0);
-  if (ember(p + ivec2(floor(drift)))) return vec4(1.0, 0.58, 0.16, 1.0);
+  bool onEarth = night > 0.5;
+  if (!onEarth && ember(p + ivec2(floor(drift)))) return vec4(1.0, 0.58, 0.16, 1.0);
   vec2 at = (vec2(p) + drift) / 34.0;
   float glow = noise(at * vec2(0.6, 1.0) + vec2(0.0, -time * 0.10)) * 0.62 + noise(at * vec2(1.7, 2.6) + vec2(3.0, -time * 0.22)) * 0.38;
   glow += (float((p.x + p.y) & 1) - 0.5) * 0.045;
-  if (glow > 0.74) return vec4(0.52, 0.16, 0.06, 1.0);
-  if (glow > 0.63) return vec4(0.33, 0.08, 0.05, 1.0);
-  if (glow > 0.50) return vec4(0.20, 0.05, 0.05, 1.0);
-  if (glow > 0.36) return vec4(0.12, 0.035, 0.045, 1.0);
-  return vec4(0.075, 0.025, 0.035, 1.0);
+  if (glow > 0.74) return onEarth ? vec4(0.185, 0.175, 0.205, 1.0) : vec4(0.52, 0.16, 0.06, 1.0);
+  if (glow > 0.63) return onEarth ? vec4(0.145, 0.135, 0.165, 1.0) : vec4(0.33, 0.08, 0.05, 1.0);
+  if (glow > 0.50) return onEarth ? vec4(0.11, 0.10, 0.13, 1.0) : vec4(0.20, 0.05, 0.05, 1.0);
+  if (glow > 0.36) return onEarth ? vec4(0.08, 0.072, 0.098, 1.0) : vec4(0.12, 0.035, 0.045, 1.0);
+  return onEarth ? vec4(0.055, 0.05, 0.07, 1.0) : vec4(0.075, 0.025, 0.035, 1.0);
 }`,
 };
 

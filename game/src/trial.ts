@@ -9,8 +9,8 @@ import { composeOptions } from "./composition/composeOptions";
 import { battleSplashes, composeSound, hearBattle } from "./composition/composeSound";
 import { bandSizeFrom, composeTrial, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialPlaces } from "./composition/composeTrial";
 import type { Mood } from "./composition/looksByMood";
-import { MOVEMENT_CHOICE } from "./composition/movements";
-import { movementFrom, movementsAt } from "./composition/trialMovement";
+import { MOVEMENT_CHOICE, movementOn, movementsOn } from "./composition/movements";
+import { THEME } from "./composition/theme";
 import { fetchFromSite, openPage, pageRandom } from "./page";
 import { FLAT } from "./presentation/battle/babylon/pixel/pixelLens";
 import { addressWith } from "./presentation/battle/tactics/addressWith";
@@ -33,7 +33,8 @@ const root = openPage();
 const { search } = window.location;
 const settings = browserSettings(window);
 const place = placeFrom(search);
-const movement = movementFrom(search, place.id);
+const field = { props: THEME.battlefield?.props ?? [], terrains: [place] };
+const movement = movementOn(field, new URLSearchParams(search).get(MOVEMENT_CHOICE));
 const [looks, isAdmin] = await Promise.all([battleLooks(siteFiles, siteMoves, { lens: FLAT, tilesOf: TILES_FOR[movement] }), adminAccess(window.location, fetchFromSite).isAdmin()]);
 const mood = moodFrom(search, settings.read(TRIAL_MOOD_SETTING));
 const look = startingChoice(looks[mood], new URLSearchParams(search).get("look"), settings.read(TRIAL_LOOK_SETTING));
@@ -61,7 +62,7 @@ trial.battle.start();
 /** Shows the battle in this mood, and the choices with it: the other places' pictures are in the same one. */
 function showIn(mood: Mood): void {
   const addressAsking = (choice: string) => (id: string) => addressWith(window.location.search, choice, id);
-  const movements = movementsAt(place.id);
+  const movements = movementsOn(field);
   screen.offerLooks(looks[mood], (id) => {
     markPage(document.documentElement, id);
     settings.write(TRIAL_LOOK_SETTING, id);
