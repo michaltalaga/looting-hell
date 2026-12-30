@@ -802,7 +802,7 @@ describe("the turn-based battle's words", () => {
       { code: "notActing", fighterId: "a" },
       { code: "alreadyBegun", fighterId: "a" },
       { code: "tooFar" },
-      { code: "tooFewPoints" },
+      { code: "tooFewPoints", needs: 3 },
       { code: "nothingLeft" },
     ];
     const sentences = refusals.map(describeTacticalRefusal);

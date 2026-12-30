@@ -1,0 +1,45 @@
+/* Action points, a row of its own under whatever is said before them. */
+.points-meter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-weight: 600;
+}
+/* The painted one says nothing any smaller; the one in pixel art is as large as its pixels. */
+.points-meter .sign-icon {
+  width: 22px;
+  height: 22px;
+  margin-block: -3px;
+}
+:root[data-game-look^="pixel"] .points-meter .sign-icon {
+  width: 16px;
+  height: 16px;
+  margin-block: 0;
+}
+.points-meter .num {
+  margin-right: 3px;
+}
+.point-pip {
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: currentColor;
+}
+.point-pip.gone {
+  background: none;
+  opacity: 0.6;
+}
+/* What a click would take: red as whatever is lost, and it breathes, so that it isn't taken for a third kind of point. */
+.point-pip.spent-next {
+  border-color: #7d1a0c;
+  background: #d8442a;
+  animation: points-to-go 0.9s ease-in-out infinite alternate;
+}
+@keyframes points-to-go {
+  to {
+    opacity: 0.35;
+  }
+}

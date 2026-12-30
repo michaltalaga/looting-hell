@@ -46,6 +46,22 @@ describe("the picture of a battle", () => {
     expect(shown!.details).toContain(aim!.odds.weapon.name);
     expect(shows.pointAt(null).fighter).toBeNull();
   });
+
+  it("has the action points of whoever acts, and how many of them a click where the player points would take", () => {
+    const { battle, shown: { battle: shows } } = openedBattle({ roster: unbeatableBand() });
+    expect(shows.picture.turn).toBeNull();
+    playOn(battle, () => battle.highlights.aims.length === 0);
+    const [aim] = battle.highlights.aims;
+    const { left, whole, fighterId } = shows.picture.turn!;
+    expect(battle.shown.fighters.find(({ id }) => id === fighterId)?.sideId).toBe("south");
+    expect(left).toBeLessThanOrEqual(whole);
+    expect(shows.pointAt({ type: "pointAtFighter", fighterId: aim!.fighterId })).toMatchObject({ spends: aim!.points, refused: null });
+    const spot = battle.highlights.walks.at(-1)!;
+    const going = shows.pointAt({ type: "pointAtCell", at: spot });
+    expect(going.spends).toBe(going.highlights.way!.points);
+    expect(going.spends).toBeGreaterThan(0);
+    expect(shows.pointAt(null).spends).toBe(0);
+  });
 });
 
 describe("what happens in a battle, as whatever shows it is told", () => {

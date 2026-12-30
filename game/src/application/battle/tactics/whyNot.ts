@@ -1,4 +1,5 @@
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
+import { pointsTold } from "./pointsTold";
 
 /** Why what the player ordered ahead is called off: something happened that they couldn't have reckoned with. */
 export type CalledOff = "sighted" | "joined" | "struck" | "fallen" | "hindered";
@@ -56,7 +57,7 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
     case "tooFar":
       return "That is out of reach.";
     case "tooFewPoints":
-      return "They have too few action points left for that.";
+      return `That takes ${pointsTold(refusal.needs)}, and they have fewer left.`;
     case "nothingLeft":
       return "That fighter can do nothing more this turn.";
     case "unknownSide":

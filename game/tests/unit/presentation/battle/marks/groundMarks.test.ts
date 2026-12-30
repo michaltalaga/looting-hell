@@ -8,7 +8,7 @@ import { GROUND_IN_VIEW } from "../../../../../src/presentation/battle/storeysIn
 const HERE = { x: 5, z: 5 };
 const THERE = { x: 8, z: 5 };
 const BEYOND = { x: 12, z: 5 };
-const going = (beyond: readonly { x: number; z: number }[] = []) => ({ to: THERE, route: [THERE], beyond, cost: "1 point" });
+const going = (beyond: readonly { x: number; z: number }[] = []) => ({ to: THERE, route: [THERE], beyond, points: 1, cost: "1 point", leaves: null });
 
 /** The names of what is marked. */
 const marked = (lit: Partial<BoardHighlights>) => GROUND_MARKS.filter(({ of, shape }) => shape(of({ ...NOTHING_LIT, ...lit }), GROUND_IN_VIEW, { ...NOTHING_LIT, ...lit }).indices.length > 0).map(({ name }) => name);
@@ -16,8 +16,9 @@ const marked = (lit: Partial<BoardHighlights>) => GROUND_MARKS.filter(({ of, sha
 describe("what is marked on ground without cells", () => {
   it("is nothing while nothing is lit", () => expect(marked({})).toEqual([]));
 
-  it("is where the one acting can get to", () => {
+  it("is where the one acting can get to, and of that where they could still attack from", () => {
     expect(marked({ walks: [HERE] })).toEqual(["walks"]);
+    expect(marked({ walks: [HERE, THERE], ready: [HERE] })).toEqual(["walks", "ready"]);
   });
 
   it("is how far the weapons reach that strike by hand, and those that shoot, each inside a line of its own", () => {

@@ -1,8 +1,14 @@
+import type { BattleFighter } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import { doorsOf } from "../../../domain/battle/doors";
 import { inBothHands, knownFinds, lyingFinds } from "../../../domain/battle/plunder";
+import { cheapest, isToBeHad, mainArmsOf } from "../../../domain/battle/strikes";
+import type { Activation, TacticalState } from "../../../domain/battle/tacticalState";
 import { fightersOf } from "../../../domain/battle/tacticalState";
+import { turnLeft } from "../../../domain/battle/turnLeft";
 import { capitalised } from "../../presenters/words";
+import { lengthTold } from "./lengths";
+import { attackWith, pointsTold } from "./pointsTold";
 import type { TacticalSnapshot } from "./tacticalSnapshot";
 import { enemiesInSight, hasTheField } from "./tacticalSnapshot";
 
@@ -21,9 +27,20 @@ export function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   if (snapshot.goesAlongside && (!outlook.activation || ordered?.size)) return "The enemy has nobody left to act this round: send your fighters one after the other, without waiting for them to arrive.";
   if (!outlook.activation) return "Choose one of your fighters who hasn't acted to act. Tab goes to the next one.";
   const acting = findBattleFighter(outlook.battle, outlook.activation.fighterId);
-  if (acting && inBothHands(outlook.battle, acting)) return `Click the blue ground to walk there. ${acting.name} can't strike with both hands full.`;
-  if (snapshot.context.space.isSeamless) return "Click the blue ground to walk there, or a red-marked enemy to strike: both take action points. The yellow line is how far your weapons reach.";
+  if (acting && inBothHands(outlook.battle, acting)) return `Click the ground to walk there. ${acting.name} can't strike with both hands full.`;
+  if (acting && snapshot.context.space.isSeamless) return pointsHint(outlook, acting, outlook.activation, snapshot.context);
   return "Click the blue ground to walk there, or a red-marked enemy to strike: both take action points.";
+}
+
+/** What walking and attacking take of whoever acts, and what the lines on the ground say of it. */
+function pointsHint(state: TacticalState, acting: BattleFighter, activation: Activation, context: TacticalSnapshot["context"]): string {
+  const { tactics, space } = context;
+  const { points, steps } = tactics.means(acting, state.battle);
+  const arms = mainArmsOf(state, acting, context);
+  const [attack, costs] = [attackWith(arms), pointsTold(cheapest(arms, context))];
+  const walking = `Click the ground to walk: a point takes them ${lengthTold(steps / points, space)}.`;
+  if (!arms.some((weapon) => isToBeHad(weapon, turnLeft(state.battle, acting, activation, context).effort, context))) return `${walking} They have too few left to ${attack}, which takes ${costs}.`;
+  return `${walking} Click an enemy marked red to ${attack}: ${costs}. Inside the blue line they can still ${attack} after the walk. The yellow line is how far they ${attack} from there.`;
 }
 
 /** In a fight, while the player can only order ahead. */

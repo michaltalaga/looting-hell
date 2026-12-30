@@ -223,6 +223,8 @@ test.describe("one against one, in a small window", () => {
   test.use({ viewport: SMALL_WINDOW });
 
   test("with nobody of the enemy left, the field is the player's to walk about on until they press the button that finishes the mission", async ({ page }) => {
+    // Two duels in three are won, and one takes a slow machine two minutes: there is time for four.
+    test.setTimeout(2 * TEST_IN_3D_MS);
     const battle = page.getByTestId("hex-battle");
     const finish = page.getByRole("button", { name: "Finish the mission" });
     let dice = DUEL_WON;

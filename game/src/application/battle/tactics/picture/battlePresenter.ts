@@ -8,7 +8,7 @@ import type { AimShown, BattleCast, BattleMoment, BattleToShow, PointedAt } from
 import type { BoardIntent, TacticalIntent } from "../../../view/battle/tacticalIntent";
 import type { Aim } from "../fighterMoves";
 import type { TacticalBattle } from "../tacticalBattle";
-import { pointsTold } from "../pointsTold";
+import { pointsTold, whyNotTold } from "../pointsTold";
 import { momentOf } from "./battleMoments";
 import { boardShown } from "./boardShown";
 import { FightersShown } from "./fightersShown";
@@ -48,6 +48,7 @@ export class BattlePresenter implements BattleToShow {
       things: thingsLying(shown),
       signs,
       picked: battle.pickedNow,
+      turn: battle.turn,
       lookedAt: selection,
       followed,
       active,
@@ -69,8 +70,9 @@ export class BattlePresenter implements BattleToShow {
   pointAt(considered: BoardIntent | null): PointedAt {
     const { battle } = this;
     battle.considers(considered);
-    const { highlights, pointedFighter, pointedFind, isAtThing } = battle;
-    return { highlights, aims: highlights.aims.map(aimShown), fighter: pointedFighter && this.asShown(pointedFighter), findId: pointedFind, isThing: isAtThing };
+    const { highlights, pointedFighter, pointedFind, isAtThing, whyNot } = battle;
+    const spends = pointedFighter ? highlights.aims.find(({ fighterId }) => fighterId === pointedFighter.id)?.points : highlights.way?.points;
+    return { highlights, aims: highlights.aims.map(aimShown), fighter: pointedFighter && this.asShown(pointedFighter), spends: spends ?? 0, refused: whyNot && whyNotTold(whyNot), findId: pointedFind, isThing: isAtThing };
   }
 
   lookOverGround(looking: boolean): void {

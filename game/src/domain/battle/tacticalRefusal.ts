@@ -26,7 +26,7 @@ export type TacticalRefusal =
   /** Whoever acts has done something in their turn, so it can't be taken back. */
   | { readonly code: "alreadyBegun"; readonly fighterId: string }
   | { readonly code: "tooFar" }
-  /** Whoever acts has fewer action points left than the blow takes. */
-  | { readonly code: "tooFewPoints" }
+  /** Whoever acts has fewer action points left than the cheapest blow that would do, which takes so many. */
+  | { readonly code: "tooFewPoints"; readonly needs: number }
   /** Whoever acts has done all that a turn allows. */
   | { readonly code: "nothingLeft" };

@@ -108,7 +108,12 @@ for (const look of ["3d", "pixel-2"]) {
 
     const whole = await toldOfActing(page);
     expect(whole).toMatch(POINTS_LEFT);
+    const points = page.locator(OWN_TAG).getByTestId("points-left");
+    await expect(points).toHaveAttribute("aria-label", whole);
     const spot = await pointWhereToGo(page);
+    // What the click would take is marked over their head and said at the mouse, with whether they could still strike.
+    await expect(points).not.toHaveAttribute("data-spends", "0");
+    await expect(page.getByTestId("way-leaves")).toHaveText(/strike/);
     await expectReachShown(page, spot);
     await page.mouse.click(spot.x, spot.y);
     await expect.poll(() => toldOfActing(page), ENEMY_TURN).not.toBe(whole);
@@ -118,6 +123,7 @@ for (const look of ["3d", "pixel-2"]) {
     if (left) {
       expect(left).toMatch(POINTS_LEFT);
       expect(Number.parseFloat(left)).toBeLessThan(Number.parseFloat(whole));
+      await expect(points).toHaveAttribute("aria-label", left);
       await page.getByRole("button", { name: "End activation" }).click();
     }
 

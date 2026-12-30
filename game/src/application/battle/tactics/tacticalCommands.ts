@@ -15,7 +15,7 @@ import type { TacticalFact, Way } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { Activation, Deed, DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
 import { isInFight } from "../../../domain/battle/tacticalState";
-import { bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
+import { bestStrike, whyNoBlow } from "../../../domain/battle/strikes";
 import { takesUp } from "../../../domain/battle/thingsLying";
 import { turnLeft } from "../../../domain/battle/turnLeft";
 import { walksOf } from "../../../domain/battle/walks";
@@ -220,12 +220,6 @@ function strike(state: TacticalState, command: Extract<TacticalCommand, { type: 
   if (!plan) return refused(whyNoBlow(state, fighter, target, context));
   const { weapon, points } = plan.first;
   return underWay(striking(fighter, target, weapon, state, context.playback), state, { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: weapon.id, points });
-}
-
-/** Why there is no blow to be had at this enemy. */
-function whyNoBlow(state: TacticalState, fighter: BattleFighter, target: BattleFighter, context: TacticalContext): TacticalRefusal {
-  if (inBothHands(state.battle, fighter)) return { code: "handsFull", fighterId: fighter.id };
-  return { code: weaponsReaching(state, fighter, target, context).length > 0 ? "tooFewPoints" : "tooFar" };
 }
 
 /** The side's fighter acting is done for this round. */

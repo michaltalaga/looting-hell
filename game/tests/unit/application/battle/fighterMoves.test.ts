@@ -5,19 +5,21 @@ import type { Board } from "../../../../src/domain/battle/board";
 import { METRES_A_STEP, metresBetween } from "../../../../src/domain/battle/point";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalKnowledge } from "../../../../src/domain/battle/ports/tacticalRules";
+import type { Deed } from "../../../../src/domain/battle/tacticalState";
+import type { Weapon } from "../../../../src/domain/battle/weapon";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { FreeSpace } from "../../../../src/rules/battle/free/freeSpace";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { boardOf, fighterOf, obstacleOn, struckFor, tacticalContext, tacticalOf } from "../../support/battleFixtures";
+import { boardOf, fighterOf, obstacleOn, struckFor, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
 
 const HERE: Point = { x: 5, z: 10 };
 /** As far as an average fighter's whole turn takes them, in metres. */
 const FAR = 4 * METRES_A_STEP;
 const fighter = fighterOf("a", "south", { at: HERE });
 
-function movesOn(board: Board, others: readonly BattleFighter[] = [], isFree = true): { readonly moves: FighterMoves; readonly knowledge: TacticalKnowledge } {
+function movesOn(board: Board, others: readonly BattleFighter[] = [], isFree = true, { arms = [], did = [] }: { arms?: readonly Weapon[]; did?: readonly Deed[] } = {}): { readonly moves: FighterMoves; readonly knowledge: TacticalKnowledge } {
   const knowledge = { ...tacticalContext(new SeededRandom(1), board), space: isFree ? new FreeSpace(board) : new HexSpace(board), edges: [] };
-  return { moves: new FighterMoves(tacticalOf([fighter, ...others]), fighter, { fighterId: fighter.id, did: [] }, knowledge), knowledge };
+  return { moves: new FighterMoves(tacticalOf([fighter, ...others], { arms: { a: arms } }), fighter, { fighterId: fighter.id, did }, knowledge), knowledge };
 }
 
 describe("what a fighter can be told to do where nobody sees any cells", () => {
@@ -66,8 +68,8 @@ describe("what a fighter can be told to do where nobody sees any cells", () => {
   it("is to strike from where a way would have them stop, unless they would have no strike left by then", () => {
     const { moves, knowledge } = movesOn(boardOf());
     const going = moves.goingTo({ x: 6.4, z: 10.6 })!;
-    expect(moves.strikingAfter(null)?.at).toEqual(HERE);
-    expect(moves.strikingAfter(going)?.at).toEqual(going.to);
+    expect(moves.strikingAfter(null)?.fighter.at).toEqual(HERE);
+    expect(moves.strikingAfter(going)?.fighter.at).toEqual(going.to);
     // One action point left is too few for any blow.
     expect(moves.strikingAfter(moves.goingTo({ x: 7.6, z: 11.3 }))).toBeNull();
     const done = new FighterMoves(tacticalOf([fighter]), fighter, { fighterId: fighter.id, did: [struckFor(4)] }, knowledge);
@@ -83,6 +85,33 @@ describe("what a fighter can be told to do where nobody sees any cells", () => {
     // Two blows with the four there are, or a step and what that leaves room for.
     expect(points["beside"]).toBe(moves.aims.find(({ fighterId }) => fighterId === "beside")?.odds.points);
     expect(points["near"]).toBeGreaterThan(points["beside"]!);
+  });
+
+  it("tells the ground from where they could still attack apart from where they only get to, by what they are here for", () => {
+    const [knife, bow] = [weaponOf("knife", { points: 1 }), { ...weaponOf("bow", { reach: 7, points: 3 }), shoots: "arrow" } as const];
+    const { moves } = movesOn(boardOf(), [], true, { arms: [knife, bow] });
+    const [near, far] = [moves.goingTo({ x: 5, z: 9 })!, moves.goingTo({ x: 5, z: 7.5 })!];
+    expect([near.points, far.points]).toEqual([1, 3]);
+    expect([moves.ready.includes(near.to), moves.ready.includes(far.to), moves.walks.includes(far.to)]).toEqual([true, false, true]);
+    expect([near.leaves, far.leaves]).toEqual(["can still shoot", "can't shoot after that"]);
+    // The line round what a weapon reaches is that of those there is enough left for: a knife still, no bow.
+    expect(moves.strikingAfter(near)?.arms).toEqual([knife, bow]);
+    expect(moves.strikingAfter(far)?.arms).toEqual([knife]);
+  });
+
+  it("says nothing of attacks once there are none left to lose", () => {
+    const { moves } = movesOn(boardOf(), [], true, { did: [struckFor(3)] });
+    expect(moves.walks.length).toBeGreaterThan(0);
+    expect(moves.ready).toEqual([]);
+    expect(moves.goingTo({ x: 5, z: 9 })?.leaves).toBeNull();
+  });
+
+  it("tells why an enemy isn't to be had: too far off, or too dear for what is left", () => {
+    const [beside, far] = [fighterOf("beside", "north", { at: { x: 5, z: 11.1 } }), fighterOf("far", "north", { at: { x: 16, z: 10 } })];
+    const { moves } = movesOn(boardOf(), [beside, far], true, { arms: [weaponOf("mallet", { points: 4 }), weaponOf("cleaver", { points: 3 })], did: [struckFor(2)] });
+    expect(moves.aims).toEqual([]);
+    expect(moves.whyNot(far)).toEqual({ code: "tooFar" });
+    expect(moves.whyNot(beside)).toEqual({ code: "tooFewPoints", needs: 3 });
   });
 
   it("is nothing of the kind on hexes, where a cell is picked first", () => {

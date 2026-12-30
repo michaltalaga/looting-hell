@@ -2,8 +2,8 @@ import type { BattleFighter } from "./battleState";
 import type { Point } from "./point";
 import { metresAcross } from "./point";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
-import { armsOf, weaponsReaching } from "./strikes";
 import type { TacticalState } from "./tacticalState";
+import type { Weapon } from "./weapon";
 
 /** The ground that somebody's weapons reach from where they stand: whoever stands on it, they can strike. What lies on it and can be struck or shot across, such as a barrel, is a part of it too, though nobody can stand there. */
 export interface GroundInReach {
@@ -25,15 +25,15 @@ export interface Circle {
   readonly metres: number;
 }
 
-/** The ground that this one's weapons reach from where they stand, cell by cell by the very question the rules ask of an enemy there. */
-export function groundInReach(state: TacticalState, fighter: BattleFighter, knowledge: Pick<TacticalKnowledge, "space" | "tactics">): GroundInReach {
+/** The ground that these weapons of a fighter reach from where they stand, cell by cell by the very question the rules ask of an enemy there. */
+export function groundInReach(state: TacticalState, fighter: BattleFighter, arms: readonly Weapon[], knowledge: Pick<TacticalKnowledge, "space" | "tactics">): GroundInReach {
   const { space, tactics } = knowledge;
   const strike: Point[] = [];
   const shoot: Point[] = [];
-  const furthest = Math.max(...armsOf(state, fighter, knowledge).map((weapon) => tactics.range(weapon)));
+  const furthest = Math.max(...arms.map((weapon) => tactics.range(weapon)));
   const across = space.closed.filter((cell) => space.distance(fighter.at, cell) <= furthest);
   for (const cell of [...space.within(fighter.at, furthest), ...across]) {
-    const weapons = weaponsReaching(state, fighter, { ...fighter, at: cell }, knowledge);
+    const weapons = tactics.reaching(arms, { battle: state.battle, attacker: fighter, defender: { ...fighter, at: cell }, space });
     if (weapons.some(({ shoots }) => !shoots)) strike.push(cell);
     if (weapons.some(({ shoots }) => shoots)) shoot.push(cell);
   }

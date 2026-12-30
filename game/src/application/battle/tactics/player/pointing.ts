@@ -6,6 +6,7 @@ import type { Point } from "../../../../domain/battle/point";
 import { lyingPrize } from "../../../../domain/battle/prize";
 import { armsOf } from "../../../../domain/battle/strikes";
 import type { TacticalCommand } from "../../../../domain/battle/tacticalCommand";
+import type { TacticalRefusal } from "../../../../domain/battle/tacticalRefusal";
 import type { Attack, PointedCell, WayShown } from "../../../view/battle/boardHighlights";
 import type { BoardIntent } from "../../../view/battle/tacticalIntent";
 import type { Aim } from "../fighterMoves";
@@ -92,6 +93,13 @@ export class Pointing {
     if (pointing.type !== "pointAtCell") return null;
     if (isWalking) return this.sends(fighterIds, pointing.at);
     return acting && this.walks(acting.id, pointing.at);
+  }
+
+  /** Why the one acting can't strike the enemy the player points at; null where they can, or no enemy is there. */
+  get whyNot(): TacticalRefusal | null {
+    const { fighter: enemy, orders: { moves } } = this;
+    if (!enemy || !moves || enemy.sideId === this.sideId || moves.aims.some(({ fighterId }) => fighterId === enemy.id)) return null;
+    return moves.whyNot(enemy);
   }
 
   /** The way the one acting would go for a click where the player points: to there, or to where they can strike whoever stands there. */

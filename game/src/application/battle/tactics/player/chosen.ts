@@ -2,7 +2,9 @@ import type { BattleFighter, BattleFighterId, SideId } from "../../../../domain/
 import { findBattleFighter, isStanding } from "../../../../domain/battle/battleState";
 import type { Point } from "../../../../domain/battle/point";
 import { fightersOf } from "../../../../domain/battle/tacticalState";
+import type { TurnShown } from "../../../view/battle/battlePicture";
 import type { OrdersAhead } from "../ordersAhead";
+import { turnOf } from "../pointsTold";
 import type { TacticalSession } from "../tacticalSession";
 
 /** Whom the player commands now: those they have picked while their band walks about freely, and in a fight the one acting, or ordered next. */
@@ -29,6 +31,12 @@ export class Chosen {
   /** Whom the player gives orders to in a fight: the one acting, or whoever is to act next, as they are to stand by then; nobody while that isn't chosen. */
   get acting(): BattleFighter | null {
     return this.session.state.phase === "fighting" ? this.orders.acting : null;
+  }
+
+  /** The action points they have left by then; null while there is nobody. */
+  get turn(): TurnShown | null {
+    const { acting, orders: { outlook } } = this;
+    return acting && outlook.activation ? turnOf(outlook.battle, acting, outlook.activation, this.session.context) : null;
   }
 
   /** Those of whom nothing more is asked now: they have acted this round, and got where they were going, or the player sends others about. */

@@ -34,8 +34,12 @@ export interface WayShown {
   readonly to: Point;
   readonly route: readonly Point[];
   readonly beyond: readonly Point[];
-  /** What it costs to go there, such as "2 points". */
+  /** How many action points it takes to go there. */
+  readonly points: number;
+  /** The same as it is said, such as "2 points". */
   readonly cost: string;
+  /** Whether they could still attack from there, such as "can still shoot"; null for whoever can't attack at all, as with both hands full. */
+  readonly leaves: string | null;
 }
 
 /** How somebody is attacked: struck by hand, or shot at. */
@@ -57,6 +61,8 @@ export interface BoardHighlights extends GroundCells {
   readonly watched: WatchedCells;
   /** Where the one acting may walk. */
   readonly walks: readonly Point[];
+  /** Those of these spots from where they could still attack: with a weapon that shoots, where they have one. */
+  readonly ready: readonly Point[];
   /** On ground without cells one can see, how far the weapons reach of the one acting, from where a click where the player points would have them stop; or of those picked, while they walk about freely and the player looks the ground over or points at an enemy. */
   readonly reach: ReachedCells;
   /** Where the enemies stand whom it may strike, or whom somebody is to strike once their turn comes. */
@@ -81,4 +87,4 @@ export const UNWATCHED: WatchedCells = { seen: [], heard: [] };
 export const NOT_REACHED: ReachedCells = { strike: { cells: [], circles: [] }, shoot: { cells: [], circles: [] } };
 
 /** Nothing lit at all, nor the grid's lines shown. */
-export const NOTHING_LIT: BoardHighlights = { ...NO_GROUND, hasLines: false, watched: UNWATCHED, walks: [], reach: NOT_REACHED, targets: [], way: null, acting: null, wayOut: [], pointed: null };
+export const NOTHING_LIT: BoardHighlights = { ...NO_GROUND, hasLines: false, watched: UNWATCHED, walks: [], ready: [], reach: NOT_REACHED, targets: [], way: null, acting: null, wayOut: [], pointed: null };

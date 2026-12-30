@@ -74,7 +74,7 @@ export class PlayersScreen {
     this.drawnBusy = busy;
     this.drawnAbout = this.about;
     const outlook = state.phase === "fighting" ? orders.outlook : state;
-    const { acting } = chosen;
+    const { turn } = chosen;
     const goesAlongside = context.turns.goesAlongside(state);
     view.show(tacticalModel({
       state,
@@ -89,7 +89,7 @@ export class PlayersScreen {
       lostSight: sight.lostAt.length > 0,
       busy: busy && !goesAlongside,
       goesAlongside,
-      turnLeft: acting && outlook.activation ? turnTold(outlook.battle, acting, outlook.activation, context) : "",
+      turnLeft: turn ? turnTold(turn) : "",
       kinds,
       notice,
       news,

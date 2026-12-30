@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { attackByClick, chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, headUnder, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach, toldOfActing } from "./battlePage.ts";
+import { attackByClick, chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, headUnder, isYourTurn, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach, toldOfActing } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
@@ -127,7 +127,7 @@ test("the muster leads into the mission: the band walks up freely until it is no
   await expect(acting).toHaveClass(/standing-acting/);
   await sendTo(page, acting, await whereToWalk(page, nameTagOf(page, name)));
   // The walk plays out; then the fighter has either action points left, or none and their activation ended by itself.
-  const walkedOn = async () => (await page.getByTestId("turn").textContent()) === "Your turn" || ((await acting.getAttribute("class")) ?? "").includes("standing-spent");
+  const walkedOn = async () => (await isYourTurn(page)) || ((await acting.getAttribute("class")) ?? "").includes("standing-spent");
   await expect.poll(walkedOn, ENEMY_TURN).toBe(true);
   // An activation ends by itself only as they get there, so a fighter still acting once the walk has played out acts until told to stop.
   if (((await acting.getAttribute("class")) ?? "").includes("standing-acting")) await page.getByRole("button", { name: "End activation" }).click();

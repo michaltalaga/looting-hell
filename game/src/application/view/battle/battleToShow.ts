@@ -21,6 +21,10 @@ export interface PointedAt {
   readonly aims: readonly AimShown[];
   /** Whoever in sight stands there, friend or enemy. */
   readonly fighter: FighterShown | null;
+  /** How many action points a click there takes of whoever acts; none where it takes none. */
+  readonly spends: number;
+  /** Why the enemy there can't be attacked by whoever acts, such as "Out of reach"; null for one who can, and for anybody else. */
+  readonly refused: string | null;
   /** What lies there to be taken, by the id of its sign. */
   readonly findId: string | null;
   /** Whether it is a thing the player's fighters can do something with, such as a door. */

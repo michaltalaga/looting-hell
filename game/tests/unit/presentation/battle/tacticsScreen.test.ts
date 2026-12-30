@@ -787,6 +787,30 @@ describe("the battle's screen", () => {
     expect(told).not.toHaveBeenCalled();
   });
 
+  it("shows whoever acts their action points over their own head, those a click would take told apart, what the way to the mouse costs and leaves, and over an enemy they can't attack why", () => {
+    begin(tactics.battle);
+    const { battle } = tactics;
+    const [first, enemy] = ["south", "north"].map((side) => battle.shown.fighters.find(({ sideId }) => sideId === side)) as [BattleFighter, BattleFighter];
+    (root.querySelector(`.tactics-chip[data-fighter="${first.id}"]`) as HTMLButtonElement).click();
+    const pointAt = (spot: CanvasSpot) => {
+      mouse("pointermove", spot.x, spot.y);
+      screen.frame(0.016);
+    };
+    screen.frame(0.016);
+    const meter = () => root.querySelector(`[data-testid="fighter-tag"][data-fighter="${first.id}"] [data-testid="points-left"]`) as HTMLElement;
+    const { left, whole } = battle.turn!;
+    expect(meter().getAttribute("aria-label")).toBe(`${left} of ${whole} action points`);
+    expect(meter().dataset["spends"]).toBe("0");
+    pointAt(onScreen(battle.highlights.walks.at(-1)!));
+    const way = battle.highlights.way!;
+    expect(meter().dataset["spends"]).toBe(String(way.points));
+    expect(text("way-leaves")).toBe(way.leaves);
+    expect(battle.highlights.aims).toEqual([]);
+    pointAt(chestOf(enemy));
+    expect(root.querySelector(`[data-testid="fighter-tag"][data-fighter="${enemy.id}"] [data-testid="why-not"]`)?.textContent).toMatch(/\w/u);
+    expect(meter().dataset["spends"]).toBe("0");
+  });
+
   it("changes how the battle is drawn from the bar while it goes on, and remembers the look chosen", async () => {
     const remembered: string[] = [];
     screen.offerLooks(LOOKS, (id) => remembered.push(id));

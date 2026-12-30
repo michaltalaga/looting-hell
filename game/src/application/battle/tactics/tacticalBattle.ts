@@ -4,10 +4,11 @@ import type { Point } from "../../../domain/battle/point";
 import type { TacticalController } from "../../../domain/battle/ports/tacticalController";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalFact, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { FighterKind } from "../../../domain/model/fighterKind";
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
-import type { BoardSign } from "../../view/battle/battlePicture";
+import type { BoardSign, TurnShown } from "../../view/battle/battlePicture";
 import type { BoardIntent, TacticalIntent } from "../../view/battle/tacticalIntent";
 import { ComputersTurns } from "./computersTurns";
 import { findSigns, goalSigns } from "./goalSign";
@@ -103,6 +104,11 @@ export class TacticalBattle {
     return this.chosen.picked;
   }
 
+  /** The action points left to whoever the player gives orders to in a fight; null while there is nobody. */
+  get turn(): TurnShown | null {
+    return this.chosen.turn;
+  }
+
   /** The fighters to look at now. */
   get selection(): ReadonlySet<BattleFighterId> {
     return this.attention.selection;
@@ -165,6 +171,11 @@ export class TacticalBattle {
   /** Whoever in sight the player points at without clicking, friend or enemy. */
   get pointedFighter(): BattleFighter | null {
     return this.pointing.fighter;
+  }
+
+  /** Why whoever acts can't strike the enemy the player points at; null where they can, or no enemy is there. */
+  get whyNot(): TacticalRefusal | null {
+    return this.pointing.whyNot;
   }
 
   /** What kind of fighter one on the board is, which says how it looks; null for a kind nobody knows. */

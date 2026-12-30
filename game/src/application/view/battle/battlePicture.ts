@@ -109,6 +109,13 @@ export interface FieldPicture {
 /** A board with nobody on it. */
 export const emptyField = (board: BoardPicture): FieldPicture => ({ board, openDoors: [], clock: 0, fighters: [], fallen: [], things: [], active: new Set(), atRest: new Set(), bound: [], lastSeen: [] });
 
+/** The action points of whoever the player gives orders to in a fight: what is left of them, and how many a whole turn has. */
+export interface TurnShown {
+  readonly fighterId: string;
+  readonly left: number;
+  readonly whole: number;
+}
+
 /** A battle at one moment, as the player may see it: its field, and what is said over it and asked of the player there. */
 export interface BattlePicture extends FieldPicture {
   readonly phase: BattlePhase;
@@ -117,6 +124,8 @@ export interface BattlePicture extends FieldPicture {
   readonly signs: readonly BoardSign[];
   /** Those the player's orders go to while they walk about freely. */
   readonly picked: ReadonlySet<string>;
+  /** The turn of whoever the player gives orders to in a fight; null while there is nobody. */
+  readonly turn: TurnShown | null;
   /** Those to look at now. */
   readonly lookedAt: ReadonlySet<string>;
   /** Those whose floor of a house is to be seen. */

@@ -6,6 +6,7 @@ import { Pointing } from "../../../../src/application/battle/tactics/player/poin
 import { Sight } from "../../../../src/application/battle/tactics/player/sight";
 import { WeaponReach } from "../../../../src/application/battle/tactics/player/weaponReach";
 import { NOT_REACHED } from "../../../../src/application/view/battle/boardHighlights";
+import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Board } from "../../../../src/domain/battle/board";
 import type { Find } from "../../../../src/domain/battle/plunder";
 import type { Point } from "../../../../src/domain/battle/point";
@@ -36,8 +37,9 @@ const furthest = (cells: readonly Point[], from = HERE) => Math.max(...cells.map
 function reachOn(board: Board, arms: Readonly<Record<string, readonly Weapon[]>>) {
   const knowledge = { ...tacticalContext(new SeededRandom(1), board), space: new FreeSpace(board) };
   const [a, b] = [fighterOf("a", "south", { at: HERE }), fighterOf("b", "south", { at: ELSEWHERE })];
+  const holding = (fighter: BattleFighter) => ({ fighter, arms: arms[fighter.id] ?? [] });
   const stateWith = (more: Partial<TacticalState["battle"]> = {}) => tacticalOf([a, b], { arms, battle: battleOf([a, b], { board, ...more }) });
-  return { reach: new WeaponReach(), a, b, stateWith, knowledge };
+  return { reach: new WeaponReach(), a: holding(a), b: holding(b), stateWith, knowledge };
 }
 
 describe("the ground that weapons reach", () => {
@@ -74,7 +76,7 @@ describe("the ground that weapons reach", () => {
     expect([reaches(both.strike.cells, { x: 10, z: 7.2 }), reaches(both.strike.cells, { x: 4, z: 13.8 })]).toEqual([true, true]);
     expect(new Set(both.strike.cells).size).toBe(both.strike.cells.length);
     expect(reach.of([a, b], stateWith(), knowledge)).toBe(both);
-    expect(reach.of([a, { ...b, at: { x: 6, z: 15 } }], stateWith(), knowledge)).not.toBe(both);
+    expect(reach.of([a, { ...b, fighter: { ...b.fighter, at: { x: 6, z: 15 } } }], stateWith(), knowledge)).not.toBe(both);
     const again = reach.of([a, b], stateWith(), knowledge);
     expect(reach.of([a, b], stateWith({ openDoors: ["door"] }), knowledge)).not.toBe(again);
   });

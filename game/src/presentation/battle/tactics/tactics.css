@@ -146,6 +146,11 @@
   margin-left: 6px;
   color: var(--gold);
 }
+/* Why an enemy the player points at can't be attacked. */
+.tag-refused {
+  margin-left: 6px;
+  opacity: 0.8;
+}
 /* How much of the foot the button in the corner takes, and two of them, as where there is something to put down. */
 .tactics {
   --corner-buttons: 290px;

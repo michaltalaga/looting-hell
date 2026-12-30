@@ -1,6 +1,6 @@
 import type { BattleFighter, SideId } from "../../../../domain/battle/battleState";
 import { findBattleFighter } from "../../../../domain/battle/battleState";
-import { bestStrike } from "../../../../domain/battle/strikes";
+import { armsOf, bestStrike } from "../../../../domain/battle/strikes";
 import { fightersOf } from "../../../../domain/battle/tacticalState";
 import { freeEffort } from "../../../../domain/battle/turnLeft";
 import type { GroundCells, ReachedCells } from "../../../view/battle/boardHighlights";
@@ -79,7 +79,7 @@ export class Highlights {
   private get reach(): ReachedCells {
     const { state, context } = this.session;
     if (!context.space.isSeamless) return NOT_REACHED;
-    if (state.phase === "walking") return this.isLookedOver || this.pointing.command?.type === "attack" ? this.weapons.of(this.pickedAndStill, state, context) : NOT_REACHED;
+    if (state.phase === "walking") return this.isLookedOver || this.pointing.command?.type === "attack" ? this.weapons.of(this.pickedAndStill.map((fighter) => ({ fighter, arms: armsOf(state, fighter, context) })), state, context) : NOT_REACHED;
     const striking = state.phase === "fighting" ? this.orders.moves?.strikingAfter(this.pointing.way) : null;
     return striking ? this.weapons.of([striking], this.orders.outlook, context) : NOT_REACHED;
   }
@@ -89,8 +89,8 @@ export class Highlights {
     if (this.session.state.phase !== "fighting") return {};
     const { moves } = this.orders;
     if (!moves) return { acting: this.orders.actingNow?.at ?? null };
-    const { acting, walks, targets, aims } = moves;
-    return { acting, walks, targets, aims, way: this.pointing.way };
+    const { acting, walks, ready, targets, aims } = moves;
+    return { acting, walks, ready, targets, aims, way: this.pointing.way };
   }
 
   private get ground(): GroundCells {

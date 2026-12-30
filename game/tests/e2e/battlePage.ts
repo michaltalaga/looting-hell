@@ -97,6 +97,9 @@ export const expectToAim = (page: Page, attack: "strike" | "shoot") =>
       return getComputedStyle(board).cursor === cursor;
     }, `--cursor-${attack}`), DRAWN).toBe(true);
 
+/** Whether it is the player's turn now. A battle that ends just then says nothing of turns any more, so this never waits for it to. */
+export const isYourTurn = async (page: Page): Promise<boolean> => (await page.getByTestId("turn").allTextContents()).includes("Your turn");
+
 /** What the one acting still has for this round, as their portrait says it, such as "4 of 6 action points"; nothing once nobody is acting. */
 export const toldOfActing = async (page: Page): Promise<string> => (await chips(page, "acting").locator(".chip-doing").allTextContents()).join();
 
@@ -113,7 +116,7 @@ export async function attackByClick(page: Page, { x, y }: { readonly x: number; 
   await Promise.all([isTold, page.mouse.click(x, y)]);
   await expect.poll(async () => {
     const left = await toldOfActing(page);
-    return left === "" || (left !== before && (await page.getByTestId("turn").textContent()) === "Your turn");
+    return left === "" || (left !== before && (await isYourTurn(page)));
   }, ENEMY_TURN).toBe(true);
 }
 
