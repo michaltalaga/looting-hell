@@ -149,7 +149,8 @@ Single player and PvE for now. Numbers are placeholders on a scale of hundreds (
 - **Unpaid wages are owed**, to each fighter by name. Nobody deserts yet (what debt leads to is open), but while anything is owed the band can't hire or build.
 - **A building can be torn down** (Michal, 25 December 2026), at any time, debts or not: all its levels go at once and what is left of it sells for a share of what they cost (`salvagePercent` in `economy.json`, half for now). Its button on the card says what it brings, and what else is lost with it when pointed at. Fighters a torn down tavern housed all stay, but nobody can be hired until there is room again.
 - **Bands are asymmetric**: each has its own buildings beside shared ones, its own missions, starting gold and wages.
-- **Level-ups** are rolled for now, offered as two branches so the player can choose between them later.
+- **Three levels, not ten** (Michal, 30 December 2026: no RPG where one develops a character in fifty ways), so each is a step one notices. What it brings is rolled for now, one of two things, so that the player can choose between them later.
+- **When fighters' numbers change, saved games follow by themselves** as they are opened: experience, injuries and gold stay, the level is worked out anew from the experience, and what the old numbers had grown by goes. So changing them needs no tool for editing saves.
 
 ## 5. A campaign's events, and going back (Michal, 24 December 2026)
 

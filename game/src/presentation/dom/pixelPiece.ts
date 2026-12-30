@@ -50,7 +50,8 @@ export function sheetInPixels(element: HTMLElement, { makeCanvas, loadImage }: P
   };
   const drawAgain = () => void draw().catch((error: unknown) => console.warn("A sheet couldn't be drawn in pixels", error));
   const sizes = new ResizeObserver(drawAgain);
-  sizes.observe(element);
+  // Its whole box, as a sheet also changes size by the room round its words alone.
+  sizes.observe(element, { box: "border-box" });
   const leaveLook = listenForMark(element.ownerDocument.documentElement, () => {
     // Its style says what it wears only while nothing is drawn in place of that.
     worn = undefined;

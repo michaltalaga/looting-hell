@@ -5,7 +5,7 @@
 .fighter-card {
   /* In a high window the figure stands larger. */
   --stage-high: clamp(260px, 100cqh - 480px - var(--to-do, 0px), 400px);
-  --between-numbers: clamp(4px, (100cqh - 762px) / 12, 14px);
+  --between-numbers: clamp(4px, (100cqh - 762px - var(--to-do, 0px)) / 12, 14px);
 }
 .fighter-card-figure {
   display: grid;
@@ -46,20 +46,30 @@
 }
 /* Room for a wounded leader to be healed, whose card is the longest. */
 .fighter-card:has(.fighter-actions) {
-  --to-do: 44px;
+  --to-do: 66px;
 }
 /* One of the dead is shown standing, as they were in good health, without the colours of the living. */
 .fighter-card.is-dead .fighter-card-figure {
   filter: grayscale(1) brightness(0.75);
 }
 /* In a low window everything stands a little closer, so that the longest card needs no scroll beside a battle. */
-@container (max-height: 790px) {
+@container (max-height: 880px) {
   .fighter-card.with-facts {
-    --stage-high: clamp(218px, 100cqh - 385px - var(--to-do, 0px), 302px);
-    --between-numbers: clamp(1px, (100cqh - 610px - var(--to-do, 0px)) / 10, 8px);
+    --stage-high: clamp(196px, 100cqh - 402px - var(--to-do, 0px), 302px);
+    --between-numbers: clamp(1px, (100cqh - 590px - var(--to-do, 0px)) / 8, 12px);
   }
   .fighter-card.with-facts:has(.fighter-actions) {
     --to-do: 79px;
+  }
+  /* Seven numbers under each other would be higher than the figure beside them. */
+  .fighter-card.with-facts .in-a-column .stat-row {
+    display: grid;
+    grid-template-rows: repeat(4, auto);
+    grid-auto-flow: column;
+    column-gap: 10px;
+  }
+  .fighter-card.with-facts .fighter-card-figure {
+    left: 124px;
   }
   .fighter-card.with-facts .card-top {
     flex-flow: row wrap;

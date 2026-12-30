@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { CampaignContext } from "../../../src/application/campaignContext";
 import { dangerOf, MOST_DANGER } from "../../../src/application/danger";
 import { addFunds, debugModel, STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
 import { IMPROVEMENT_TOOLS } from "../../../src/application/debug/improvementTools";
@@ -18,6 +19,7 @@ import { raidsOf } from "../../../src/domain/model/hell";
 import type { HellLevel } from "../../../src/domain/model/hell";
 import type { LootDefinition } from "../../../src/domain/model/loot";
 import type { Refusal } from "../../../src/domain/model/refusal";
+import type { Stats } from "../../../src/domain/model/stats";
 import { billTotal } from "../../../src/domain/rules/ruleset";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -138,7 +140,7 @@ describe("camp screen", () => {
     expect(namesOf(rows.find(({ name }) => name === "Old Trui")?.facts?.weapons)).toEqual(["Ladle"]);
   });
 
-  it("tells of each weapon what it does, but for what is seldom decided by, and nothing of what they wear", () => {
+  it("tells of each weapon what it does, but for what is seldom decided by, and counts no armour among them", () => {
     const { weapons } = campModel(camp, ctx).roster[0]!.facts!;
     expect(namesOf(weapons)).toEqual(["Frying pan", "Cleaver"]);
     const { points, damage, mostDamage } = LOOTING_HELL.equipment.find(({ id }) => id === "cleaver")!.weapon!;
@@ -153,6 +155,15 @@ describe("camp screen", () => {
     expect(bow?.stats.map(({ id }) => id)).toEqual(["points", "damage", "range"]);
     expect(bow?.stats.at(-1)?.text).toMatch(/^\d+ m$/u);
     expect(facts?.stats.every(({ about }) => about)).toBe(true);
+  });
+
+  it("tell what the armour somebody wears does, beside what they can do, and nothing where it does nothing of a kind", () => {
+    const themeWith = (armour: Stats): CampaignContext => ({ ...ctx, theme: { ...ctx.theme, equipment: [...ctx.theme.equipment, { id: "lid", name: "Pot lid", armour }] } });
+    const wearing = (armour: Stats) => campModel({ ...camp, warband: { ...camp.warband, fighters: camp.warband.fighters.map((fighter) => ({ ...fighter, equipment: ["lid"] })) } }, themeWith(armour)).roster[0]!.facts!;
+    const [heavy, light] = [wearing({ armour: 7, burden: 2 }), wearing({ armour: 7, burden: 0 })].map(({ abilities }) => abilities.find(({ name }) => name === "Pot lid")!.rule) as [string, string];
+    expect(heavy).toMatch(/^7 .*, 2 /u);
+    expect(heavy.startsWith(light.slice(0, -1))).toBe(true);
+    expect(wearing({ armour: 7, burden: 2 }).weapons).toEqual([]);
   });
 
   it("says who went to the last battle, and which that was, once the band is home from it", () => {

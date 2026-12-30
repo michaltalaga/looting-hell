@@ -36,3 +36,18 @@
   gap: 3px;
   padding: 0;
 }
+/* Where there is hardly any room, as above the buttons of a laptop's window, two weapons that tell no range share a line. */
+@container (max-height: 600px) {
+  .weapon-slots:not(:has(.stat-row > :nth-child(3), > :only-child)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 4px;
+  }
+  .weapon-slots:not(:has(.stat-row > :nth-child(3), > :only-child)) .weapon-slot {
+    grid-template-columns: 34px minmax(0, 1fr);
+    column-gap: 6px;
+    padding-inline: 12px 10px;
+  }
+  .weapon-slots:not(:has(.stat-row > :nth-child(3), > :only-child)) .stat-row {
+    grid-template-columns: 2fr 3fr;
+  }
+}

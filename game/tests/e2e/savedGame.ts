@@ -10,15 +10,18 @@ interface Changes {
   readonly relics?: readonly string[];
   /** Buildings, by the level they are at. */
   readonly built?: Readonly<Record<string, number>>;
+  /** What everybody in the band has learnt so far, too little for a level. */
+  readonly experience?: number;
 }
 
 /** Has the game that is open saved with these changes and opens it again in the camp. */
 async function changeSave(page: Page, changes: Changes): Promise<void> {
-  const isSaved = await page.evaluate(async ({ missionsDone, relics, built }) => {
+  const isSaved = await page.evaluate(async ({ missionsDone, relics, built, experience }) => {
     const game = `/api/games/${new URLSearchParams(window.location.search).get("game")}`;
-    const { state } = (await (await fetch(game)).json()) as { state: { campaign: { warband: object; home: { levels: object } } } };
+    const { state } = (await (await fetch(game)).json()) as { state: { campaign: { warband: { fighters: readonly object[] }; home: { levels: object } } } };
     const { warband, home } = state.campaign;
-    const campaign = { ...state.campaign, phase: "camp", warband: { ...warband, ...(missionsDone ? { missionsDone } : {}), ...(relics ? { stash: relics.map((lootId) => ({ lootId, amount: 1 })) } : {}) }, home: { ...home, levels: { ...home.levels, ...built } } };
+    const fighters = warband.fighters.map((fighter) => ({ ...fighter, ...(experience === undefined ? {} : { experience }) }));
+    const campaign = { ...state.campaign, phase: "camp", warband: { ...warband, fighters, ...(missionsDone ? { missionsDone } : {}), ...(relics ? { stash: relics.map((lootId) => ({ lootId, amount: 1 })) } : {}) }, home: { ...home, levels: { ...home.levels, ...built } } };
     return (await fetch(game, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ summary: {}, state: { ...state, campaign }, steps: [] }) })).ok;
   }, changes);
   expect(isSaved).toBe(true);
@@ -34,3 +37,6 @@ export const hasRelics = (page: Page, relics: readonly string[]) => changeSave(p
 
 /** The band has a place for the relics it carries out of hell, without which no mission for one can be taken. */
 export const hasReliquary = (page: Page) => changeSave(page, { built: { reliquary: 1 } });
+
+/** Everybody in the band has this much experience, less than a level takes. */
+export const hasLearnt = (page: Page, experience: number) => changeSave(page, { experience });

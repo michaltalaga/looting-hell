@@ -30,9 +30,9 @@ const SMALL_BOARD = { x: 290, y: 70, width: 670, height: 380 };
 const PATCH = { x: 300, y: 96, width: 480, height: 360 };
 /** Turns the player takes at most until the sides have met and drawn blood. */
 const MOST_TURNS = 40;
-/** What is shown beside whoever a blow is struck at: how many wounds, or that it missed. */
-const WOUNDED = /^[1-9]\d* wounds?$/;
-const STRUCK_AT = /^([1-9]\d* wounds?|Miss)$/;
+/** What is shown beside whoever a blow is struck at: how much damage it did, or that it missed. */
+const WOUNDED = /^[1-9]\d* damage$/;
+const STRUCK_AT = /^([1-9]\d* damage|Miss)$/;
 /** How the line under the band tells of enemies the player sees. */
 const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
 /** For a look at what is so already. */
@@ -126,7 +126,7 @@ test("the muster leads into the mission: the band walks up freely until it is no
   const acting = page.locator(`.tactics-chip[data-fighter="${name}"]`);
   await expect(acting).toHaveClass(/standing-acting/);
   await sendTo(page, acting, await whereToWalk(page, nameTagOf(page, name)));
-  // The walk plays out; then the fighter has either steps left, or none and their activation ended by itself.
+  // The walk plays out; then the fighter has either action points left, or none and their activation ended by itself.
   const walkedOn = async () => (await page.getByTestId("turn").textContent()) === "Your turn" || ((await acting.getAttribute("class")) ?? "").includes("standing-spent");
   await expect.poll(walkedOn, ENEMY_TURN).toBe(true);
   // An activation ends by itself only as they get there, so a fighter still acting once the walk has played out acts until told to stop.
@@ -159,7 +159,7 @@ test("the details of a fighter open over the board, as on their card in camp, an
   await expect(weapons.getByRole("listitem")).toHaveText([/Damage/, /Damage/]);
   for (const name of ["Frying pan", "Cleaver"]) await expect(weapons.getByRole("listitem", { name })).toBeVisible();
   await expect(weapons.locator("img")).toHaveCount(2, DRAWN);
-  await expect(card("Mother Geertruy")).not.toContainText("Breastplate");
+  await expect(card("Mother Geertruy")).toContainText("Breastplate");
   await expect(card("Mother Geertruy")).toContainText("HP");
   await expect(card("Mother Geertruy")).toContainText("Battle cry");
   await expect(card("Mother Geertruy").locator(".fighter-card-figure img")).toBeVisible(DRAWN);
@@ -368,7 +368,7 @@ test.describe("in a small window, which is drawn faster", () => {
         await expect(second.chip).toHaveClass(/standing-acting/);
         await endActivation.click();
         await expect(second.chip).toHaveClass(/standing-ordered/);
-        // Their portrait alone, as whether the first one has steps left goes by the way they took.
+        // Their portrait alone, as whether the first one has action points left goes by the way they took.
         await expect(second.chip).toHaveScreenshot("ordered-ahead.png", FIGHT_LAYOUT_ONLY);
         // All of it is taken back, that the first one's turn ends there too.
         await page.keyboard.press("Escape");

@@ -45,7 +45,7 @@
   right: calc(var(--round, 0px) + 40px);
 }
 /* In a low window everything stands a little closer, so that the longest card needs no scroll beside a battle. */
-@container (max-height: 790px) {
+@container (max-height: 880px) {
   .kit-note .in-kit .card.on-board {
     --scrap-gap: 7px;
     --scrap-room: 10px;

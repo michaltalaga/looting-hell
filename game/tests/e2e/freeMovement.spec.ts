@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { chips, chooseNext, ENEMY_TURN, meetTheEnemy, skipOpening, strikeInReach } from "./battlePage.ts";
+import { chips, chooseNext, ENEMY_TURN, meetTheEnemy, skipOpening, strikeInReach, toldOfActing } from "./battlePage.ts";
 import { DUEL_WON } from "./dice.ts";
 import { expect, test } from "./fixtures.ts";
 import { moveVeryFast } from "./optionsTray.ts";
@@ -29,8 +29,8 @@ const OFF_THE_BOARD = { x: 200, y: 20 };
 const A_FEW_STEPS = [110, 150, 190];
 /** The tag over the player's own fighter. */
 const OWN_TAG = "[data-testid=fighter-tag]:not([data-fighter^=rival])";
-/** How far whoever acts may still go, as is told of them. */
-const METRES_LEFT = /^\d+(\.\d)? m left$/;
+/** The action points whoever acts has left, as is told of them. */
+const POINTS_LEFT = /^\d+ of \d+ action points$/;
 /** Turns the player takes at most until the enemy is within reach. */
 const MOST_TURNS = 8;
 /** A battlefield with a round house right before the band, how the ground is dragged to have it in the middle of that window, and where its roof is then. */
@@ -40,9 +40,6 @@ test.describe.configure({ timeout: TEST_IN_3D_MS });
 test.use({ viewport: SMALL_WINDOW });
 
 const movements = (page: Page) => page.getByRole("navigation", { name: "How fighters move" });
-
-/** What is told of whoever acts, such as "3.6 m left"; nothing while nobody does. */
-const toldOfActing = async (page: Page) => (await chips(page, "acting").locator(".chip-doing").allTextContents()).join();
 
 const isBlue = (red: number, _green: number, blue: number) => blue > BLUE && blue > red + BLUER;
 const isNearlyWhite = (red: number, green: number, blue: number) => Math.min(red, green, blue) > NEARLY_WHITE;
@@ -109,7 +106,7 @@ for (const look of ["3d", "pixel-2"]) {
     await chooseNext(page);
 
     const whole = await toldOfActing(page);
-    expect(whole).toMatch(METRES_LEFT);
+    expect(whole).toMatch(POINTS_LEFT);
     const spot = await pointWhereToGo(page);
     await expectReachShown(page, spot);
     await page.mouse.click(spot.x, spot.y);
@@ -118,7 +115,7 @@ for (const look of ["3d", "pixel-2"]) {
     // Whoever has gone all they could, as on a long way round something, is done by that.
     const left = await toldOfActing(page);
     if (left) {
-      expect(left).toMatch(METRES_LEFT);
+      expect(left).toMatch(POINTS_LEFT);
       expect(Number.parseFloat(left)).toBeLessThan(Number.parseFloat(whole));
       await page.getByRole("button", { name: "End activation" }).click();
     }

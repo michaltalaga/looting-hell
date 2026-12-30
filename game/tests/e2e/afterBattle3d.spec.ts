@@ -6,6 +6,7 @@ import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
+import { hasLearnt } from "./savedGame.ts";
 
 // Everybody in 3D before the gate of Hell once a battle is over: fates learnt, the loot put into the chest. Drawn on the CPU, so it runs with the other heavy 3D specs.
 // With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
@@ -17,6 +18,8 @@ const WINDOW = { width: 960, height: 640 };
 const SMALL_WINDOW = { width: 480, height: 320 };
 /** The least that is promised for plundering the sunken farm, in gold. */
 const PROMISED_FOR_THE_FARM = 150;
+/** What a band has learnt that is one battle short of its second level. */
+const NEARLY_A_LEVEL = 5;
 /** Somebody who sits up is at least this many times as tall as lying. */
 const SAT_UP = 1.5;
 
@@ -44,6 +47,7 @@ const noteFaintestLevel = (screen: Locator) =>
 
 test("after a battle the fallen lie before the gate, a click on one shows whether they get up, the gold goes into the chest, and who rises a level is told of it plainly", async ({ page }) => {
   await startGame(page);
+  await hasLearnt(page, NEARLY_A_LEVEL);
   await chooseMission(page, "Plunder the sunken farm");
   await page.getByRole("button", { name: "Quick battle" }).click();
   const screen = page.getByTestId("after-battle");

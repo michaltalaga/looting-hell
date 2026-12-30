@@ -97,17 +97,24 @@ export const expectToAim = (page: Page, attack: "strike" | "shoot") =>
       return getComputedStyle(board).cursor === cursor;
     }, `--cursor-${attack}`), DRAWN).toBe(true);
 
+/** What the one acting still has for this round, as their portrait says it, such as "4 of 6 action points"; nothing once nobody is acting. */
+export const toldOfActing = async (page: Page): Promise<string> => (await chips(page, "acting").locator(".chip-doing").allTextContents()).join();
+
 /**
  * Has the one acting attack whoever's head is at this spot by a click, by hand or by a shot, and waits until the line of news has told of it in these
- * words, once the blow has landed, and they are done for this round. The page itself looks for the words at every frame: an enemy may strike
- * three seconds later, and the line then tells of that instead, all that a slow machine's looks from outside may find.
+ * words, once the blow has landed, and they may go on with fewer action points or are done for this round. The page itself looks for the words at every
+ * frame: an enemy may strike three seconds later, and the line then tells of that instead, all that a slow machine's looks from outside may find.
  */
 export async function attackByClick(page: Page, { x, y }: { readonly x: number; readonly y: number }, attack: "strike" | "shoot", told: string): Promise<void> {
   await page.mouse.move(x, y);
   await expectToAim(page, attack);
+  const before = await toldOfActing(page);
   const isTold = page.waitForFunction((words) => document.querySelector('[data-testid="news-line"]')?.textContent?.includes(words), told, { polling: "raf", ...ENEMY_TURN });
   await Promise.all([isTold, page.mouse.click(x, y)]);
-  await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
+  await expect.poll(async () => {
+    const left = await toldOfActing(page);
+    return left === "" || (left !== before && (await page.getByTestId("turn").textContent()) === "Your turn");
+  }, ENEMY_TURN).toBe(true);
 }
 
 /** Has the view go to an enemy, by their portrait, as they may stand under a button or beyond the window's edge, and says where their head is then. */
@@ -116,14 +123,19 @@ async function headOfEnemy(page: Page, id: string): Promise<{ readonly x: number
   return headUnder(await atRest(page.locator(`[data-testid="fighter-tag"][data-fighter="${id}"]`)));
 }
 
-/** Has the one acting, of this name, strike an enemy in reach by a click on them, and waits until the blow has landed; says whether there was any. */
+/** Has the one acting, of this name, strike enemies in reach by clicks on them for as long as they have the action points, and end their turn then; says whether there was any. */
 export async function strikeInReach(page: Page, name: string): Promise<boolean> {
   const odds = page.getByTestId("hit-chance");
-  if ((await odds.count()) === 0) return false;
-  await expect(odds.first()).toHaveText(/^\d+%$/);
-  const id = (await page.getByTestId("fighter-tag").filter({ has: odds }).first().getAttribute("data-fighter")) ?? "";
-  await attackByClick(page, await headOfEnemy(page, id), "strike", `${name} strikes`);
-  return true;
+  let isStruck = false;
+  while ((await odds.count()) > 0) {
+    await expect(odds.first()).toHaveText(/^\d+%$/);
+    const id = (await page.getByTestId("fighter-tag").filter({ has: odds }).first().getAttribute("data-fighter")) ?? "";
+    await attackByClick(page, await headOfEnemy(page, id), "strike", `${name} strikes`);
+    isStruck = true;
+    await framesDrawn(page);
+  }
+  if (isStruck && (await toldOfActing(page))) await page.getByRole("button", { name: "End activation" }).click();
+  return isStruck;
 }
 
 /** Waits until the view has got where it was going. */

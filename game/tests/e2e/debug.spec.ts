@@ -33,7 +33,7 @@ test.describe("on the computer that serves the game", () => {
 
     await status("Cracked skull").click();
     await status("Lost an eye").click();
-    await expect(statuses).toContainText("−1 Toughness for good");
+    await expect(statuses).toContainText("−1 Shoot for good");
     await status("Cracked skull").click();
     await status("Cracked skull").click();
     await expect(statuses).toContainText("Taken to a sickbed");

@@ -1281,6 +1281,8 @@ table.comparison td {
 }
 
 table.comparison thead th {
+  vertical-align: bottom;
+  white-space: normal;
   position: sticky;
   top: -18px;
   background: var(--ground);
@@ -1297,21 +1299,34 @@ table.comparison td.owner {
 
 table.comparison td:has(> span.muted) {
   white-space: normal;
-  min-width: 170px;
+  min-width: 150px;
 }
 
 table.comparison input.num {
-  width: 58px;
+  appearance: textfield;
+  width: 42px;
+  padding-inline: 4px;
+}
+
+/* Room for its arrows would cut off a number of three figures. */
+table.comparison input.num::-webkit-inner-spin-button {
+  appearance: none;
 }
 
 table.comparison input[type="text"] {
-  width: 150px;
+  width: 130px;
+  padding-inline: 4px;
 }
 
 /* Values read as a table until one is pointed at or typed in */
 table.comparison :is(input:not([type="checkbox"]), select):not(:hover, :focus) {
   background-color: transparent;
   border-color: transparent;
+}
+
+/* A stat of two words takes two lines, not a wider column. */
+table.comparison button.sort {
+  text-align: left;
 }
 
 button.sort {

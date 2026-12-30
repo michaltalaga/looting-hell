@@ -169,9 +169,14 @@
   bottom: calc(100% + 6px);
   left: max(-14px, calc(50% + var(--beside-sheet) * 1px));
   display: none;
-  width: 224px;
+  width: 248px;
   line-height: 1.2;
   text-align: left;
+}
+.muster-tip .stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 4px 12px;
 }
 .muster-tip .tip-words {
   display: grid;

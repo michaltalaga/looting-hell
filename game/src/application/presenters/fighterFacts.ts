@@ -10,11 +10,12 @@ type Boosts = Partial<Pick<DraftFighter, "statChanges">>;
 /** What somebody brings into a battle, what they carry included; what the home adds only for one drafted for it. */
 export function fighterFacts(fighter: Pick<Fighter, "stats" | "equipment" | "abilities"> & Boosts, context: CampaignContext): FighterFactsModel {
   const carried = fighter.equipment.map((id) => context.theme.equipment.find((item) => item.id === id) ?? { id, name: equipmentName(context, id) });
+  const worn = carried.flatMap(({ name, armour }) => (armour ? [{ name, rule: whatItDoes(context.ruleset.armourStats, armour) }] : []));
   const lent = carried.flatMap(({ abilities = [] }) => abilities);
   return {
     weapons: carried.flatMap(({ id: equipmentId, name, weapon }) => (weapon ? [{ equipmentId, name, stats: numbers(context.ruleset.weaponStats, weapon) }] : [])),
     stats: statsOf(fighter, context),
-    abilities: abilitiesOf(context, [...fighter.abilities, ...lent]),
+    abilities: [...worn, ...abilitiesOf(context, [...fighter.abilities, ...lent])],
   };
 }
 
@@ -28,6 +29,11 @@ function numbers(told: readonly StatDefinition[], stats: Stats, changes: DraftFi
   return told
     .filter(({ id, aside, usual }) => !aside && (usual === undefined || stats[id] !== usual))
     .map((definition) => ({ id: definition.id, label: definition.label, ...(definition.about ? { about: definition.about } : {}), text: valueTold(definition, stats), boosted: changes.some((change) => change.statId === definition.id) }));
+}
+
+/** Gear's numbers in a sentence, such as "4 off all damage, 1 off Fight when struck at.", those left out that it has nothing of. */
+function whatItDoes(told: readonly StatDefinition[], stats: Stats): string {
+  return `${numbers(told.filter(({ id }) => stats[id]), stats).map(({ text, about, label }) => `${text} ${about ?? label}`).join(", ")}.`;
 }
 
 /** A number as it is written, such as "2 m", or one that goes from this to that, such as "9–15". */

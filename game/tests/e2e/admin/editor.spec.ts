@@ -161,23 +161,23 @@ test("edits are discarded, and brought back, from beside Save; an edit put right
 test("a stat changed in the table is saved to the warband's file, and stays after a reload", async ({ page }) => {
   const captainsToughness = (await recruit("landsknechts", "captain"))?.stats["toughness"];
   await page.goto("/");
-  await page.getByLabel("Toughness of Matriarch").fill("5");
+  await page.getByLabel("Toughness of Matriarch").fill("7");
   await expect(unsaved(page)).toHaveText("1 unsaved change");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  expect((await recruit("mad-megs-mob", "leader"))?.stats["toughness"]).toBe(5);
+  expect((await recruit("mad-megs-mob", "leader"))?.stats["toughness"]).toBe(7);
   expect((await recruit("landsknechts", "captain"))?.stats["toughness"]).toBe(captainsToughness);
   await page.reload();
-  await expect(page.getByLabel("Toughness of Matriarch")).toHaveValue("5");
+  await expect(page.getByLabel("Toughness of Matriarch")).toHaveValue("7");
 });
 
 test("sorting by a stat puts the highest first, and a second click the lowest", async ({ page }) => {
   await page.goto("/");
   const rows = page.locator("tbody tr");
-  await page.getByRole("button", { name: "Size" }).click();
+  await page.getByRole("button", { name: "Shoot" }).click();
+  await expect(rows.first()).toHaveAttribute("data-row", "mad-megs-mob/archer");
+  await page.getByRole("button", { name: "Shoot ▼" }).click();
   await expect(rows.first()).toHaveAttribute("data-row", "mad-megs-mob/brute");
-  await page.getByRole("button", { name: "Size ▼" }).click();
-  await expect(rows.first().getByLabel(/^Size of/)).toHaveValue("2");
 });
 
 test("a new fighter type, with its gear, is added to a warband and saved", async ({ page }) => {
@@ -234,11 +234,11 @@ test("a warband's page lists its fighter types, a line each, which opens into it
 test("a fighter type shows its stats big, each weapon with its numbers, its other gear, and how often an ability can be used", async ({ page }) => {
   await page.goto("/#record/warbands/landsknechts");
   const drummer = await openFighter(page, "drummer");
-  await expect(drummer.locator("[data-group=stats] .stat-tile")).toHaveCount(4);
+  await expect(drummer.locator("[data-group=stats] .stat-tile")).toHaveCount(7);
   await expect(drummer.getByLabel("Move", { exact: true })).toHaveValue(String((await recruit("landsknechts", "drummer"))?.stats["move"]));
   const knife = drummer.locator(".ref-card[data-ref=knife]");
-  await expect(knife.locator(".stat-tile .label")).toHaveText(["Range", "Attacks", "Strength", "Damage", "Critical", "Noise"]);
-  await expect(knife.locator(".stat-tile .value")).toHaveText(["1", "3", "3", "1", "3", "14"]);
+  await expect(knife.locator(".stat-tile .label")).toHaveText(["Action points", "Damage", "Most damage", "Range", "Noise"]);
+  await expect(knife.locator(".stat-tile .value")).toHaveText(["2", "6", "9", "1.2", "17"]);
   await expect(knife.locator(".chip-note")).toHaveText("right hand");
   await expect(drummer.locator(".chip", { hasText: "Drum" })).toBeVisible();
   await expect(drummer.locator("[data-group=figure] > summary")).toHaveText("Looks");
@@ -253,17 +253,17 @@ test("a weapon's numbers are changed on its own page, opened from a fighter's ca
   await page.goto("/#record/warbands/mad-megs-mob");
   await (await openFighter(page, "hag")).locator(".ref-card[data-ref=ladle]").getByRole("link", { name: "Ladle" }).click();
   await expect(page.getByRole("heading", { name: "Ladle", level: 2 })).toBeVisible();
-  await page.getByLabel("Strength").fill("4");
+  await page.getByLabel("Damage", { exact: true }).fill("4");
   await (await openMenu(page, "Items", "Gear")).getByRole("button", { name: "Breastplate" }).click();
   await expect(page.getByLabel("Range")).toBeHidden();
   await page.getByLabel("Weapon").check();
   await page.getByLabel("Looks like").selectOption({ label: "Mallet" });
-  await page.getByLabel("Attacks").fill("2");
+  await page.getByLabel("Action points").fill("2");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
   const equipment = (await savedContent("equipment.json")) as readonly { readonly id: string; readonly weapon?: Readonly<Record<string, number>> }[];
-  expect(equipment.find((item) => item.id === "ladle")?.weapon).toMatchObject({ strength: 4 });
-  expect(equipment.find((item) => item.id === "breastplate")?.weapon).toEqual({ range: 1, attacks: 2, strength: 1, damage: 1, critical: 1, noise: 1 });
+  expect(equipment.find((item) => item.id === "ladle")?.weapon).toMatchObject({ damage: 4 });
+  expect(equipment.find((item) => item.id === "breastplate")?.weapon).toEqual({ points: 2, damage: 1, mostDamage: 1, range: 1.2, noise: 1 });
 });
 
 test("an ability is given a cooldown, and a fighter carrying it shows how often it can be used", async ({ page }) => {
@@ -307,7 +307,7 @@ test("a new weapon is added among the weapons, renamed, and saved to the equipme
   await page.getByLabel("Looks like").selectOption({ label: "Halberd" });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  expect(await savedContent("equipment.json")).toContainEqual({ id: "spike", name: "Pike", weapon: { range: 1, attacks: 1, strength: 1, damage: 1, critical: 1, noise: 1 }, held: "halberd", abilities: [{ id: "pike-wall" }] });
+  expect(await savedContent("equipment.json")).toContainEqual({ id: "spike", name: "Pike", weapon: { points: 1, damage: 1, mostDamage: 1, range: 1.2, noise: 1 }, held: "halberd", abilities: [{ id: "pike-wall" }] });
 });
 
 test.describe("a warband's whole band", () => {

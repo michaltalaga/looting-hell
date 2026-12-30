@@ -37,8 +37,8 @@ export const isShot = (weapon: Stats): boolean => (weapon[RANGE.id] ?? 0) > LONG
 export const WEAPON_STATS: readonly StatDefinition[] = [WEAPON_POINTS, DAMAGE, MOST_DAMAGE, RANGE, NOISE];
 
 /** What armour takes off the damage of every blow and shot. */
-export const ARMOUR: StatDefinition = { id: "armour", label: "Armour", min: 0, max: 30 };
+export const ARMOUR: StatDefinition = { id: "armour", label: "Armour", about: "off all damage", min: 0, max: 30 };
 /** How much it is in the way of whoever wears it as they ward off blows, taken off their Fight. */
-export const BURDEN: StatDefinition = { id: "burden", label: "Burden", min: 0, max: 5 };
+export const BURDEN: StatDefinition = { id: "burden", label: "Burden", about: "off Fight when struck at", min: 0, max: 5 };
 
 export const ARMOUR_STATS: readonly StatDefinition[] = [ARMOUR, BURDEN];

@@ -30,12 +30,12 @@ interface Shown {
 }
 
 const BLOWS: readonly Shown[] = [
-  { wounds: 6, after: 0.3 },
-  { wounds: 9, critical: true, after: 0.6 },
-  { wounds: 12, fells: true, fromRight: true, after: 1.5 },
-  { wounds: 5, spills: BONE, after: 0.6 },
+  { wounds: 9, after: 0.3 },
+  { wounds: 18, critical: true, after: 0.6 },
+  { wounds: 24, fells: true, fromRight: true, after: 1.5 },
+  { wounds: 12, spills: BONE, after: 0.6 },
   { wounds: 0, after: 0.6 },
-  { wounds: 3, after: 1.85 },
+  { wounds: 6, after: 1.85 },
 ];
 
 /** Lays them all out on the page, once their font is there. */

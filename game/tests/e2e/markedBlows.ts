@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-/** What was shown beside somebody as a blow landed on them: who it was, and what it said, such as "4 wounds" or "Miss". */
+/** What was shown beside somebody as a blow landed on them: who it was, and what it said, such as "4 damage" or "Miss". */
 export interface MarkedBlow {
   readonly fighterId: string;
   readonly says: string;

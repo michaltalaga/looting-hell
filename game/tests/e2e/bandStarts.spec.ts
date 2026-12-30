@@ -28,12 +28,12 @@ test("a band starts with its leader alone, and gold to recruit the rest", async 
   await expect(funds(page)).toHaveText("790");
 });
 
-test("a band starts experienced, every fighter a few levels up", async ({ page }) => {
+test("a band starts experienced, every fighter a level or two up", async ({ page }) => {
   await chooseStart(page, "Experienced band");
   await leadWarband(page, "Landsknecht company");
   const fighters = band(page);
   await expect(fighters).toHaveCount(6);
-  await expect(fighters.filter({ hasText: /Level [3-5]/ })).toHaveCount(6);
+  await expect(fighters.filter({ hasText: /Level [23]/ })).toHaveCount(6);
   await expect(funds(page)).toHaveText("600");
 });
 
