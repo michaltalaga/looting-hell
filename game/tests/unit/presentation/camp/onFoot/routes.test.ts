@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { linesApart } from "../../../../../src/presentation/battle/room/lines";
-import { APART } from "../../../../../src/presentation/camp/onFoot/carrying";
+import { APART } from "../../../../../src/presentation/camp/onFoot/stretcher";
 import type { Gone, Route } from "../../../../../src/presentation/camp/onFoot/carrying";
 import { bedRoom } from "../../../../../src/presentation/camp/onFoot/inTheWay";
 import { inTheWayOf } from "../../../../../src/presentation/camp/onFoot/rooms";

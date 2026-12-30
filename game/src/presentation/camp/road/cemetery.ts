@@ -49,6 +49,8 @@ const YARD = { right: -19.6, front: -9.6, wide: 5, deep: 6, most: 3 } as const;
  * round with a halberd. The ground before the first row stays free: it is the way from the gate.
  */
 const ROWS = { columns: 5, rows: 4, across: 2, along: 2.95, fromBack: 2.5 } as const;
+/** Whoever is carried to a grave comes up beside it, so far to its right, in metres, and is then taken over it. */
+export const BESIDE_GRAVE = 0.9;
 /** No two graves are dug quite alike: each is off its place by up to this much, in metres and degrees. */
 const UNEVEN = { off: 0.04, turn: 1.5 } as const;
 /** What marks a grave stands at its head, this far behind its middle, in metres (`HEAD` in `pipeline/camp/cemetery.py`). */

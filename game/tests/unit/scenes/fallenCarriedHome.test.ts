@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
-import type { Litter } from "../../../src/presentation/camp/onFoot/carrying";
+import type { Litter } from "../../../src/presentation/camp/onFoot/stretcher";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { wayOf } from "../../../src/presentation/camp/road/ground";

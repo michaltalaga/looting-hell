@@ -9,7 +9,7 @@ import { Readied } from "../../figures/readied";
 import { STANDING, STANDING_RATES } from "../../figures/standing";
 import { STEPS_RATE } from "../../figures/stride";
 import { MARKERS_WALKS } from "../onFoot/bearing";
-import { BEARERS_WALKS } from "../onFoot/carrying";
+import { BEARERS_WALKS } from "../onFoot/carrying/moves";
 import type { CampFigure } from "../road/campLook";
 import { OWN_CLIPS, POSES } from "../road/poses";
 import type { Move } from "./laidOver";

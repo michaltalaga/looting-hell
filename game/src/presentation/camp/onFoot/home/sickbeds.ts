@@ -3,6 +3,7 @@ import type { RoadPlan } from "../../road/roadPlan";
 import type { Goings } from "../goings";
 import { wayToBed } from "../routes";
 import { isSamePlace } from "../samePlace";
+import { ON_THE_GROUND } from "../settingDown/onTheGround";
 import type { Comers, Homecomer } from "./comers";
 import type { PlaceKind, RestingPlace } from "./restingPlace";
 import type { StretcherWays } from "./stretcherWays";
@@ -49,11 +50,13 @@ export class Sickbeds implements PlaceKind {
     return {
       kind: this,
       isForTheDead: false,
+      setDown: ON_THE_GROUND,
       wayThere: (around, before, from) => wayToBed(plan, bed, around, before > 0 ? before - 1 : null, from),
       isReady: true,
       hasCome: () => {},
       isSetDown: () => goings.giveBack(id, true),
       attend: () => true,
+      isLeft: () => {},
       isTheirs: true,
       isDone: true,
       showsStretcher: true,

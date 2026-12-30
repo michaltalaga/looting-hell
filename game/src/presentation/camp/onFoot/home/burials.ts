@@ -12,10 +12,15 @@ import { Gravedigging } from "../gravedigging";
 import type { MarkerPaths } from "../gravestones";
 import type { Left } from "../performer";
 import { wayToGrave } from "../routes";
+import { BY_ROPES } from "../settingDown/byRopes";
+import type { SettingDown } from "../settingDown/settingDown";
+import { TIPPED } from "../settingDown/tipped";
 import type { Comers, Homecomer } from "./comers";
 import { isHome } from "./comers";
 import type { PlaceKind, RestingPlace } from "./restingPlace";
 import type { Brought } from "./trips";
+import type { HasDrollery } from "./whatGoesWrong";
+import { DROLLERIES } from "./whatGoesWrong";
 
 /** Somebody brought to their grave, by its number, which is then marked. */
 export interface ToGrave extends Brought {
@@ -37,10 +42,11 @@ interface Needs {
   readonly comers: Pick<Comers, "all" | "isBusy">;
   readonly helpers: () => BurialHelpers;
   readonly markers: MarkerPaths;
+  readonly hasDrollery: HasDrollery;
 }
 
-/** Where the priest stands beside a grave to bless it, and how long that takes, in seconds. */
-const BLESSING = { at: { x: 1.0, out: -0.1, turn: -90 }, takes: 6.6 } as const;
+/** Where the priest stands beside a grave to bless it, but no nearer to the middle of a stretcher held there than so many metres, and how long that takes, in seconds. */
+const BLESSING = { at: { x: 1.0, out: -0.1, turn: -90 }, clear: 0.74, takes: 6.6 } as const;
 
 /** The graves that the dead are brought to: one is dug for each while they are on their way, the priest blesses them, and it is filled in and marked. What is done with a spade is `Gravedigging`. */
 export class Burials implements PlaceKind {
@@ -58,18 +64,23 @@ export class Burials implements PlaceKind {
   placeOf(brought: Brought): RestingPlace | null {
     if (!isToGrave(brought)) return null;
     const { grave } = brought;
-    const { digging, needs: { plan } } = this;
+    const { digging, needs: { plan, hasDrollery } } = this;
+    const setDown = () => (hasDrollery(DROLLERIES.tippedIn) ? TIPPED : BY_ROPES);
     return {
       kind: this,
       isForTheDead: true,
       keepsStretcher: false,
-      wayThere: (around, before, from) => wayToGrave(plan, graveOf(grave), around, Math.max(0, before - 1), from),
+      get setDown() {
+        return setDown();
+      },
+      wayThere: (around, before, from) => wayToGrave(plan, graveOf(grave), around, Math.max(0, before - 1), from, setDown()),
       get isReady() {
         return digging.isReady(grave);
       },
-      hasCome: () => this.callPriest(grave),
+      hasCome: () => this.callPriest(grave, setDown()),
       isSetDown: () => {},
       attend: (seconds) => this.bless(grave, seconds),
+      isLeft: () => this.dismissPriest(),
       get isTheirs() {
         return digging.isFilled(grave);
       },
@@ -153,22 +164,21 @@ export class Burials implements PlaceKind {
     return this.burials.some((burial) => burial.grave === grave);
   }
 
-  private callPriest(grave: number): void {
+  /** The priest stands clear of the stretcher as it is held by the grave. */
+  private callPriest(grave: number, { beside, over }: SettingDown): void {
     const { priest } = this.needs.helpers();
-    if (priest !== null) this.needs.goings.send(priest, { ...besideOf(graveOf(grave), BLESSING.at), doing: "bless" });
+    const at = { ...BLESSING.at, x: Math.max(BLESSING.at.x, beside - over + BLESSING.clear) };
+    if (priest !== null) this.needs.goings.send(priest, { ...besideOf(graveOf(grave), at), doing: "bless" });
   }
 
   /** The priest blesses the dead once there; says whether that is over. */
   private bless(grave: number, seconds: number): boolean {
     const { priest } = this.needs.helpers();
-    if (priest !== null) {
-      if (!this.needs.goings.isInPlace(priest)) return false;
-      const since = (this.blessed.get(grave) ?? 0) + seconds;
-      this.blessed.set(grave, since);
-      if (since < BLESSING.takes) return false;
-    }
-    this.dismissPriest();
-    return true;
+    const before = this.blessed.get(grave) ?? 0;
+    if (priest === null || before >= BLESSING.takes) return true;
+    if (!this.needs.goings.isInPlace(priest)) return false;
+    this.blessed.set(grave, before + seconds);
+    return before + seconds >= BLESSING.takes;
   }
 
   /** The priest goes back to where they belong, unless they carry somebody themselves: then they go where that takes them. */

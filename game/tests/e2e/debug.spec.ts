@@ -212,3 +212,29 @@ test("an admin has how the dead really died written on their cards, and has it g
   await switchDrollery(page, "Epitaphs");
   await expect(epitaph).toHaveCount(0);
 });
+
+test("an admin has something funny there for good, until switched off, and is told what there is to see of it", async ({ page }) => {
+  await signInAs(page);
+  await startGame(page);
+  await debug(page).getByRole("button", { name: "Debug" }).click();
+  const tray = debug(page).getByRole("group", { name: "Debug" });
+  const funny = tray.getByRole("group", { name: "Funny things" });
+  const tipped = funny.getByRole("button", { name: "Tipped into the grave" });
+  const lit = funny.getByRole("button", { pressed: true });
+  const save = tray.getByRole("button", { name: "Save" });
+  await expect(lit).toHaveCount(0);
+  await tipped.click();
+  await expect(tray).toContainText("tip them in");
+  await expectToFit(page, "something funny chosen by an admin");
+  const saved = page.waitForResponse(isSave);
+  await save.click();
+  await expect(save).toBeDisabled();
+  await saved;
+
+  await page.reload();
+  await debug(page).getByRole("button", { name: "Debug" }).click();
+  await expect(lit).toHaveText(["Tipped into the grave"]);
+  await tipped.click();
+  await save.click();
+  await expect(lit).toHaveCount(0);
+});

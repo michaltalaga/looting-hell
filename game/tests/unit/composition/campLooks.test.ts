@@ -7,7 +7,10 @@ import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { partOf } from "../../../src/presentation/battle/babylon/babylonThings";
 import { COMPONENTS } from "../../../src/presentation/camp/components/components";
-import { liesIn, movesOf } from "../../../src/presentation/camp/onFoot/carrying";
+import { movesOf } from "../../../src/presentation/camp/onFoot/carrying/moves";
+import { fallsOff } from "../../../src/presentation/camp/onFoot/mishaps/fallsOff";
+import { TIPPED } from "../../../src/presentation/camp/onFoot/settingDown/tipped";
+import { liesIn } from "../../../src/presentation/camp/onFoot/stretcher";
 import { piecesOf } from "../../../src/presentation/camp/raising/pieces";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
@@ -55,13 +58,13 @@ describe("what each warband's camp is made of", () => {
   });
 
   it("has every move that somebody carried home needs, of them and of whoever carries them and sees to them there, for every kind of body", () => {
-    const moves = [...liesIn(true), ...liesIn(false), ...movesOf("front").all, ...movesOf("rear").all, POSES.bless.clip, POSES.shovel.clip, POSES.dig.clip];
+    const moves = [...liesIn(true), ...liesIn(false), ...(["front", "rear"] as const).flatMap((bearer) => [...movesOf(bearer).all, ...TIPPED.movesOf(bearer), ...fallsOff(() => []).movesOf(bearer)]), POSES.bless.clip, POSES.shovel.clip, POSES.dig.clip];
     const figures = warbands.flatMap(({ warband, look, buildings }) => [...warband.recruits.map(({ id }) => look.figureOf({ recruitId: id })), ...villagersOf(look, buildings.map(({ id }) => id), DROLLERIES).map((id) => look.figureOf({ villagerId: id }))]);
-    const files = new Set(figures.flatMap((figure) => figure?.campClips ?? []));
-    expect(files.size).toBeGreaterThan(1);
-    for (const file of files) {
-      const has = clipsOf(`/${file}`);
-      expect(moves.filter((move) => !has.includes(move)), file).toEqual([]);
+    expect(new Set(figures.map((figure) => figure?.campClips)).size).toBeGreaterThan(1);
+    for (const figure of figures) {
+      // Standing and walking with empty hands they play as they do in a battle, from their own model.
+      const has = [figure?.body, figure?.campClips].flatMap((file) => (file ? clipsOf(`/${file}`) : []));
+      expect(moves.filter((move) => !has.includes(move)), figure?.body).toEqual([]);
     }
   });
 

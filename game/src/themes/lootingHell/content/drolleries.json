@@ -12,5 +12,17 @@
     "tells": "Somebody lives in the hanging cage by the gate of Hell and won't come out. Click on them to hear why.",
     "chance": 0.15,
     "lasts": "for-good"
+  },
+  {
+    "id": "falls-off-the-stretcher",
+    "name": "Falls off the stretcher",
+    "tells": "As the dead are carried home, both bearers of the last one stare at something beside the road, and the dead slide off. They walk on, find out, walk back backwards and lift them on again.",
+    "chance": 0.2
+  },
+  {
+    "id": "tipped-into-the-grave",
+    "name": "Tipped into the grave",
+    "tells": "The dead aren't let down on ropes: their bearers face each other over the grave, tip them in and throw the stretcher after them.",
+    "chance": 0.3
   }
 ]

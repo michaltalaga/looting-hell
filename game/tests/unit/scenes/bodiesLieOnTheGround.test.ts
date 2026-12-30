@@ -6,7 +6,7 @@ import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBo
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { FALLS } from "../../../src/presentation/battle/crowd/falls";
 import { injuryMeshes } from "../../../src/presentation/battle/injuredFigure";
-import { LIES } from "../../../src/presentation/camp/onFoot/carrying";
+import { LIES } from "../../../src/presentation/camp/onFoot/stretcher";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { atOnce } from "../support/atOnce";

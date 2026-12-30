@@ -7,6 +7,8 @@ import type { Beside } from "../road/ground";
 export interface ComponentKinds {
   /** Something worth a look: whoever comes by so near, in metres, may turn their head to it. */
   readonly distracts: { readonly from: number };
+  /** Two with somebody on a stretcher, who can't help looking at what distracts: whom they carry, and whether more of those are brought after them. */
+  readonly distractible: { readonly carries: "the dead" | "the wounded"; readonly isFollowed: boolean };
 }
 
 export type ComponentName = keyof ComponentKinds;
@@ -23,4 +25,4 @@ export type Component<Name extends ComponentName> = ComponentKinds[Name] & Place
 export type Components = { readonly [Name in ComponentName]?: Component<Name> | readonly Component<Name>[] };
 
 /** Every component there is: the content may name no other. */
-export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true };
+export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true };

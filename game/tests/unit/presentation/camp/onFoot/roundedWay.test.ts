@@ -34,5 +34,7 @@ describe("a way with bends for corners", () => {
     expect(new RoundedWay(CORNERS.slice(0, 2), 2).nearest({ x: 3, z: 9.95 })).toBeLessThan(0.2);
     const way = new RoundedWay(CORNERS, 2);
     expect(apart(way.at(way.nearest({ x: 1, z: 0 })), { x: 1, z: 0 })).toBeLessThan(0.5);
+    // Between two corners too, where the way has nothing but a straight line.
+    expect(way.nearest({ x: 4, z: 6 })).toBeCloseTo(4);
   });
 });

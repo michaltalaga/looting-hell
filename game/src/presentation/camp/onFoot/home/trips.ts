@@ -1,5 +1,5 @@
-import type { Bearers } from "../carrying";
 import { LIE_IN_SIGHT } from "../routes";
+import type { Bearers } from "../stretcher";
 
 /** Somebody who fell in battle and is brought home. Where to is said by the kind of place they are bound for (`restingPlace.ts`), whose own word for them holds more. */
 export interface Brought {

@@ -118,6 +118,8 @@ export class CampStage implements Curtained {
   /** The villager the player is talking to. */
   private spokenTo: string | null = null;
   private isPeopled = false;
+  /** The drolleries to be seen now, by id. */
+  private drolleries: readonly string[] = [];
   /** Whether what stands still has changed since it was last looked at. */
   private stale = true;
   /** What the viewer goes over, not through. */
@@ -198,6 +200,7 @@ export class CampStage implements Curtained {
   settle(model: CampSceneModel, isLookedAt: boolean): Bound {
     const { look, whereabouts, goings, returns } = this;
     this.furnishings.settle(model.drolleries);
+    this.drolleries = model.drolleries;
     this.relics.settle(model.buildings);
     const lively = this.buildings.lively(model.buildings);
     const band = whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, whereabouts.band);
@@ -327,7 +330,7 @@ export class CampStage implements Curtained {
   private stand(): void {
     const { cast } = this.people;
     const { stretcher, rope } = this.look.models;
-    this.band.show(cast, this.homecoming.litters.map((litter) => ({ ...litter, model: stretcher, rope, height: groundUnderfoot(this.plan, litter.at) })));
+    this.band.show(cast, this.homecoming.litters.map((litter) => ({ ...litter, model: stretcher, rope, height: groundUnderfoot(this.plan, litter.at), ...(litter.tips?.rider.from && { fallenHeight: groundUnderfoot(this.plan, litter.tips.rider.from) }) })));
     this.inUse.put(this.goings.bedsOut.filter((bed) => !this.sickbeds.isBed(bed)), cast);
   }
 
@@ -354,7 +357,7 @@ export class CampStage implements Curtained {
   }
 
   private pathsHere(): CampPaths {
-    const { plan, look, band, figures } = this;
+    const { plan, look, band, figures, bearers } = this;
     const stream = theStream();
     return new CampPaths({
       plan,
@@ -364,6 +367,8 @@ export class CampStage implements Curtained {
       things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names]),
       fences: () => [...stream, ...this.cemetery.inTheWay],
       onLoft: (ladder) => this.buildings.onLoft(ladder),
+      hasDrollery: (id) => this.drolleries.includes(id),
+      bearers,
     });
   }
 }

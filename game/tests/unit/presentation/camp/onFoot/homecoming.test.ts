@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
+import type { Bearer } from "../../../../../src/presentation/camp/components/bearers";
+import { CampBearers } from "../../../../../src/presentation/camp/components/bearers";
 import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
 import type { BroughtHome, Helpers } from "../../../../../src/presentation/camp/onFoot/home/broughtHome";
 import { broughtHome } from "../../../../../src/presentation/camp/onFoot/home/broughtHome";
 import type { ToGrave } from "../../../../../src/presentation/camp/onFoot/home/burials";
 import type { ToBed } from "../../../../../src/presentation/camp/onFoot/home/sickbeds";
 import { handsFor } from "../../../../../src/presentation/camp/onFoot/home/trips";
+import { DROLLERIES } from "../../../../../src/presentation/camp/onFoot/home/whatGoesWrong";
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
 import { LIE_IN_SIGHT, startOf, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
 import { isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
@@ -17,7 +20,7 @@ import type { Doing } from "../../../../../src/presentation/camp/road/gathering"
 import { isCovered, OPEN } from "../../../../../src/presentation/camp/road/graveWork";
 import { POSES } from "../../../../../src/presentation/camp/road/poses";
 import { layRoad } from "../../../../../src/presentation/camp/road/roadPlan";
-import { glideAlong } from "../../../../../src/presentation/figures/footwork";
+import { glides, glidesOn } from "../../../support/glides";
 import { STOCK } from "../campFixtures";
 
 const LOOK = 0.1;
@@ -32,6 +35,8 @@ const BED = { x: -6, z: 2, turn: 0 };
 const SLIM = roundRoom(0.25, 1.8);
 const PLAN = layRoad([]);
 const COMES_IN = { x: 0, z: -8 };
+/** What everybody who comes by can't help staring at, on this side of the bridge. */
+const TENT: Bearer = { id: "tent", components: { distracts: { from: 12 } }, standing: () => ({ x: -13, z: 5, turn: 0 }) };
 
 const at = (id: string, x: number, doing: Doing = "stand"): Placement => ({ id, doing, x, z: -2, turn: 0 });
 const HURT: Placement = { ...at("hurt", 0, "lie"), ...BED };
@@ -52,12 +57,15 @@ let areGathering: boolean;
 let inTheWay: readonly Obstacle[];
 /** How often it was asked what is in the way, to work out one. */
 let asked: number;
+/** The drolleries there are, by id. */
+let drolleries: readonly string[];
+let bearers: CampBearers;
 
 beforeEach(() => {
-  [isReady, canWalk, areGathering, inTheWay, asked] = [true, true, false, [], 0];
+  [isReady, canWalk, areGathering, inTheWay, asked, drolleries, bearers] = [true, true, false, [], 0, [], new CampBearers()];
   helpers = { priest: null, gravedigger: null, carer: null };
   goings = new Goings({
-    walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
+    walker: glides,
     hasReady: () => true,
     rooms: () => SLIM,
     things: () => home.rooms,
@@ -67,13 +75,15 @@ beforeEach(() => {
     goings,
     hasReady: () => isReady,
     isAnybodyToCome: () => areGathering || goings.isAnybodyToCome,
-    stepsOf: () => (canWalk ? { stride: 1.4, settles: 0.2 } : null),
+    stepsOf: () => (canWalk ? { stride: 1.4, settles: 0.2, goes: glidesOn } : null),
     inTheWayOf: () => {
       asked += 1;
       return inTheWay;
     },
     helpers: () => helpers,
     markers: { stock: STOCK, hasReady: () => isReady, roomLeft: () => roundRoom(0.1, 1) },
+    hasDrollery: (id) => drolleries.includes(id),
+    bearers,
   }));
   goings.settle({ fighters: [...THE_BAND, HURT], villagers: [], beds: [BED] }, null);
 });
@@ -470,5 +480,90 @@ describe("a funeral", () => {
     until(() => !isIn("digger", own!));
     home.end();
     expect(isIn("digger", own!)).toBe(true);
+  });
+});
+
+describe("somebody falling off the stretcher on the way", () => {
+  /** Where somebody lies on the ground beside the road, and where the bearers are at every look, from when they fall until they are taken up again. */
+  const lostOf = (looks: readonly ReadonlyMap<string, Stance | null>[], id: string) => looks.filter((look) => look.get(id)?.pose.raised === 0);
+
+  beforeEach(() => {
+    drolleries = [DROLLERIES.fallsOff];
+    bearers.settle([TENT]);
+  });
+
+  it("goes unnoticed for a way, and then they come back, take them up again and bury them as they would have", () => {
+    home.bring([toGrave(0)], { inHell: HANDS, inCamp: [], areReady: true });
+    const looks = until(isOver);
+    const lost = lostOf(looks, "dead0");
+    expect(lost.length * LOOK).toBeGreaterThan(5);
+    expect(jumps(whole(lost, "dead0"))).toBe(0);
+    const away = lost.map((look) => apart(look.get("a")!, look.get("dead0")!));
+    expect(Math.max(...away)).toBeGreaterThan(5);
+    expect(away.at(-1)).toBeLessThan(2);
+    for (const id of ["a", "b"]) expect(jumps(whole(looks, id))).toBeLessThan(JUMP);
+    expect(apart(whole(looks, "dead0").at(-1)!, graveOf(0))).toBeLessThan(0.4);
+  });
+
+  it("happens to the last of the dead alone, never to the wounded, and nobody is sent after them before it is over", () => {
+    home.bring([toGrave(1), toGrave(0)], { inHell: HANDS, inCamp: [], areReady: true });
+    const looks = until(isOver);
+    expect([lostOf(looks, "dead1").length, lostOf(looks, "dead0").length > 0]).toEqual([0, true]);
+    home.bring([toBed], { inHell: HANDS, inCamp: [], areReady: true });
+    const onTheWay = until(isOver).filter((look) => look.get("hurt"));
+    expect(lostOf(onTheWay, "hurt")).toEqual([]);
+  });
+
+  it("never happens where nothing distracts those who carry them", () => {
+    bearers.settle([]);
+    home.bring([toGrave(0)], { inHell: HANDS, inCamp: [], areReady: true });
+    expect(lostOf(until(isOver), "dead0")).toEqual([]);
+  });
+
+  it("happens by all there is to stare at, not always the same, and only to those who go near enough to it", () => {
+    const lostBy = (id: string) => {
+      home.bring([{ ...toGrave(0), id }], { inHell: HANDS, inCamp: [], areReady: true });
+      until(() => stanceOf(id)?.pose.raised === 0);
+      const { x, z } = stanceOf(id)!;
+      home.end();
+      return x < -4 ? "tent" : z > 3 ? "heap" : "elsewhere";
+    };
+    const heap: Bearer = { id: "heap", components: { distracts: { from: 8 } }, standing: () => ({ x: 3.9, z: 2.4, turn: 0 }) };
+    const farOff: Bearer = { id: "farOff", components: { distracts: { from: 3 } }, standing: () => ({ x: 10, z: -8, turn: 0 }) };
+    bearers.settle([TENT, heap, farOff]);
+    expect(new Set(["one", "two", "three", "four", "five", "six"].map(lostBy))).toEqual(new Set(["tent", "heap"]));
+  });
+
+  it("has whoever comes by go round them", () => {
+    home.bring([toGrave(0)], { inHell: HANDS, inCamp: [], areReady: true });
+    until(() => stanceOf("dead0")?.pose.raised === 0);
+    const lies = stanceOf("dead0")!;
+    const beside = (far: number) => ({ x: lies.x, z: lies.z + far, turn: 0 });
+    goings.settle({ fighters: [...THE_BAND.slice(0, -1), { ...at("digger", 0), ...beside(3) }, HURT], villagers: [], beds: [BED] }, null);
+    goings.send("digger", { ...beside(-3), doing: "stand" });
+    const near = until(() => goings.isInPlace("digger")).map((look) => apart(look.get("digger")!, lies));
+    expect(Math.min(...near)).toBeGreaterThan(0.45);
+  });
+});
+
+describe("the dead being tipped into their grave", () => {
+  it("happens to all of them after their blessing, while the drollery is there, in place of the ropes", () => {
+    drolleries = [DROLLERIES.tippedIn];
+    helpers = { priest: "priest", gravedigger: "digger", carer: null };
+    home.bring([toGrave(1), toGrave(0)], { inHell: HANDS, inCamp: [], areReady: true });
+    for (const grave of [1, 0]) {
+      until(() => stanceOf("priest")!.pose.clip === "bless" && goings.isInPlace("priest"));
+      const { front } = litterOf(`dead${grave}`);
+      expect([litterOf(`dead${grave}`).held, stanceOf(front!)!.pose.clip]).toEqual([1, "bear-facing"]);
+      // Clear of the stretcher beside the grave, and of the next grave.
+      const toTheRight = stanceOf("priest")!.x - litterOf(`dead${grave}`).at.x;
+      expect(toTheRight).toBeGreaterThan(0.7);
+      expect(toTheRight).toBeLessThan(0.9);
+      expect(until(() => stanceOf(front!)!.pose.clip === "bear-facing-tip").length * LOOK).toBeGreaterThan(5);
+      until(() => filledOf(grave) > 0);
+      expect(litterOf(`dead${grave}`)).toMatchObject({ held: 0, roped: 0, tips: { rider: { loose: 1 } } });
+      expect(apart(stanceOf(`dead${grave}`)!, graveOf(grave))).toBeLessThan(0.4);
+    }
+    until(isOver);
   });
 });

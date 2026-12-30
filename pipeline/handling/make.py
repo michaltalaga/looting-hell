@@ -1,5 +1,5 @@
 """Adds to a build's library of moves those it lacks: a run at the pace of a battle, more ways to fall dead, and those for what it holds: weapons for both hands, and blows of one.
-Adds to the camp's clips of that build what is done after a battle, at a grave, at an anvil, with crossed arms, on a ladder, and by whoever carries somebody or what marks a grave.
+Adds to the camp's clips of that build what is done after a battle, at a grave, at an anvil, with crossed arms, on a ladder, and by whoever carries somebody, tips them into their grave or loses them on the way, or carries what marks a grave.
 
 Usage: python make.py [--build <build>] [--to <folder>]
 
@@ -30,6 +30,8 @@ import one_hand
 import peel
 import pole
 import smithy
+import spilling
+import tipping
 from body import HIPS, SOCKETS, Body
 from glb import Glb, GlbWriter
 from jog import JOG, jogged
@@ -42,7 +44,7 @@ CAMP = REPOSITORY / "game" / "public" / "models" / "camp"
 ARMS_FULL = REPOSITORY / "game" / "public" / "models" / "moves"
 """Where the moves are of whoever carries something in both arms through a battle, for a fighter to be lent once there is such a thing."""
 MOVES = one_hand.MOVES | gun.MOVES | bow.MOVES | crossbow.MOVES | pole.MOVES | greatsword.MOVES
-CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | markers.MOVES | smithy.MOVES | chores.MOVES
+CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | tipping.MOVES | spilling.MOVES | markers.MOVES | smithy.MOVES | chores.MOVES
 FOLD_ARMS = "fold-arms"
 RIGHT_FINGERS = tuple(f"_0{joint}_r" for joint in (1, 2, 3))
 FAR = 0.02

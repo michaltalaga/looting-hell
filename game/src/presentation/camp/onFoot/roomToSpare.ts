@@ -1,4 +1,4 @@
-import { distanceTo } from "../../battle/room/lines";
+import { apart, distanceTo } from "../../battle/room/lines";
 import type { Line } from "../../battle/room/lines";
 import type { GroundPoint } from "../road/ground";
 
@@ -64,8 +64,13 @@ export class RoomToSpare {
     return here * (1 - along) + beyond * along;
   }
 
+  /** Whether others take all of its room, from one end to the other: both ends alone may be in something else, such as those who carry a stretcher between them. */
   private covers({ from, to, clear }: Obstacle): boolean {
-    return [from, to].every((end) => this.has(end) && this.in(this.squareOf(end)) <= SLIGHTLY - clear);
+    const steps = Math.ceil(apart(from, to) / SQUARE);
+    return Array.from({ length: steps + 1 }, (_, step) => step / Math.max(1, steps)).every((share) => {
+      const place = { x: from.x + (to.x - from.x) * share, z: from.z + (to.z - from.z) * share };
+      return this.has(place) && this.in(this.squareOf(place)) <= SLIGHTLY - clear;
+    });
   }
 
   private has({ x, z }: GroundPoint): boolean {

@@ -4,6 +4,7 @@ import type { GroundPoint, Standing } from "../road/ground";
 import { besideOf, turnedBetween } from "../road/ground";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
+import type { Goes } from "./carrying/deed";
 import type { Act, Stance } from "./performer";
 import type { Gait } from "./rooms";
 import { placed, STROLL } from "./rooms";
@@ -21,6 +22,9 @@ export const standing = ({ x, z, turn }: Standing, pose: Pose = POSES.stand): St
 
 /** Stands, or stays in any other pose, for so long. */
 export const stays = (stance: Stance, lasts: number): Act => ({ lasts, at: () => stance });
+
+/** Goes through a move from its beginning to its end where somebody stands, with empty hands, in so many seconds. */
+export const plays = (at: Standing, clip: string, lasts: number): Act => ({ lasts, at: (seconds) => standing(at, { clip, holds: false, raised: 0, at: Math.min(1, seconds / lasts) }) });
 
 /** Walks where these footings say. */
 export function walks(footings: readonly Footing[], { stands, walk }: Gait = STROLL): Act {
@@ -50,6 +54,9 @@ export function backwards(walker: Walker, id: string, from: Standing, far: numbe
 
 /** Steps up to a place right before somebody. */
 export const stepsUp = (walker: Walker, id: string, from: Standing, to: Standing, gait: Gait): readonly Footing[] => firstOf(walker(id, from, [to], { gait, turn: to.turn, past: [] }));
+
+/** How somebody goes past some places to the last of them. */
+export const goesOf = (walker: Walker, id: string): Goes => (from, way, turn, gait) => walks(firstOf(walker(id, from, way, { gait, turn, past: [] })), gait);
 
 /** The likeliest of the ways to step somewhere. */
 function firstOf(steps: ReturnType<Walker>): readonly Footing[] {

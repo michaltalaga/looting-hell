@@ -20,7 +20,7 @@ import { onTheGround } from "./cast";
 import { LaidDown } from "./laidDown";
 import type { Move } from "./laidOver";
 import type { LitterShown } from "./litter";
-import { litterPlace, ON_LITTER, ropesOf } from "./litter";
+import { litterPlace, riderPlace, ropesOf } from "./litter";
 import { MIRRORED } from "./onTheWay";
 import { roomTaken } from "./roomTaken";
 import { ThingsInHand } from "./thingsInHand";
@@ -154,7 +154,7 @@ export class CampBand {
     for (const litter of this.litters) {
       const place = this.drawLitter(litter);
       const rider = this.cast.find(({ id }) => id === litter.carries);
-      if (rider) drawn(rider, place ? ON_LITTER.multiply(place) : onTheGround(rider));
+      if (rider) drawn(rider, place ? riderPlace(litter, place, (id, bone) => this.jointOf(id, bone)) : onTheGround(rider));
     }
     this.engine.finish();
   }

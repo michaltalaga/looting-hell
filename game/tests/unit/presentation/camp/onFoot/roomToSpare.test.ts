@@ -40,4 +40,10 @@ describe("how much room there is to spare round what stands about", () => {
     const inside: Obstacle = { from: { x: 0, z: 0.1 }, to: { x: 0, z: 0.1 }, clear: 0.2 };
     expect(new RoomToSpare([{ x: 0, z: 4 }], [WALL, inside]).at(0, 0.8)).toBeCloseTo(new RoomToSpare([{ x: 0, z: 4 }], [WALL]).at(0, 0.8));
   });
+
+  it("is none between two things for what lies from one to the other, its ends in both", () => {
+    const [front, rear] = [2, 0].map((z) => ({ from: { x: 0, z }, to: { x: 0, z }, clear: 0.6 })) as [Obstacle, Obstacle];
+    const stretcher: Obstacle = { from: rear.from, to: front.to, clear: 0.5 };
+    expect(new RoomToSpare([], [front, rear, stretcher]).at(0, 1)).toBeLessThan(-0.4);
+  });
 });

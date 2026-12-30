@@ -1,6 +1,7 @@
 import { it, onTestFinished } from "vitest";
 import { fractionOf } from "../../../src/presentation/battle/fraction";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
+import { DROLLERIES } from "../../../src/presentation/camp/onFoot/home/whatGoesWrong";
 import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
@@ -21,7 +22,7 @@ const BAND = { first: 8, most: 16, least: 4, hurt: 3 } as const;
 /** How likely each of them is healed when some are. */
 const HEALED = 0.6;
 const HAPPENS = ["hire", "hurt", "heal", "die", "build", "hurt", "heal"] as const;
-/** What happens in a camp, and when, comes of its number alone. More of them, and for longer, are worth a try after a change to how people go about: `CAMPS=11,12,13 CAMP_SECONDS=260`. */
+/** What happens in a camp, and when, comes of its number alone; in every other one, whatever may go wrong with a funeral does. More of them, and for longer, are worth a try after a change to how people go about: `CAMPS=11,12,13 CAMP_SECONDS=260`. */
 const CAMPS = (process.env["CAMPS"] ?? "4,7").split(",").map(Number);
 const SECONDS = Number(process.env["CAMP_SECONDS"] ?? 80);
 
@@ -48,11 +49,13 @@ class Troubled {
   private readonly built = new Set<string>();
   private readonly recruits: readonly { readonly id: string }[];
   private readonly buildings: readonly { readonly id: string }[];
+  private readonly drolleries: readonly string[];
   private readonly random: () => number;
 
-  constructor(recruits: Troubled["recruits"], buildings: Troubled["buildings"], random: () => number) {
+  constructor(recruits: Troubled["recruits"], buildings: Troubled["buildings"], drolleries: readonly string[], random: () => number) {
     this.recruits = recruits;
     this.buildings = buildings;
+    this.drolleries = drolleries;
     this.random = random;
     for (let count = 0; count < BAND.first; count += 1) this.hire();
   }
@@ -64,7 +67,7 @@ class Troubled {
   get model(): CampSceneModel {
     const band = this.everybody.filter(({ id }) => !this.died.includes(id));
     const dead = this.died.map((id) => this.everybody.find((one) => one.id === id)!);
-    return quietCamp({ buildings: this.buildings.map(({ id }) => building(id, this.built.has(id) ? 1 : 0)), band, dead });
+    return quietCamp({ buildings: this.buildings.map(({ id }) => building(id, this.built.has(id) ? 1 : 0)), band, dead, drolleries: this.drolleries });
   }
 
   /** Something happens. The leader stays as they are. */
@@ -94,7 +97,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
   const models = sceneOfModels(onTestFinished);
   const { stage, plan, look, improvements, cast, litters, things, drawn } = campStageOf(warbandId, models, { still: () => false, seen: {}, chance: fractionOf(`camp ${number}`) });
   const random = drawnBy(number);
-  const camp = new Troubled(recruits, improvements, random);
+  const camp = new Troubled(recruits, improvements, number % 2 === 1 ? Object.values(DROLLERIES) : [], random);
   const watch = new CampWatch({ stage, things }, plan, look, new DrawnBand(models.library));
   // A building going up flies about in pieces.
   const takeIn = () => watch.takeIn(camp.everybody.flatMap((each) => look.figureOf(each) ?? []).concat(cast().map(({ figure }) => figure)), (name) => ["building", "grave"].some((left) => name.startsWith(left)));

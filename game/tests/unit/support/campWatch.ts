@@ -3,7 +3,8 @@ import { expect } from "vitest";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import type { Borne } from "../../../src/presentation/camp/onFoot/bearing";
 import { borneAs } from "../../../src/presentation/camp/onFoot/bearing";
-import type { Litter } from "../../../src/presentation/camp/onFoot/carrying";
+import { TAKES_UP } from "../../../src/presentation/camp/onFoot/mishaps/liftingBack";
+import type { Litter } from "../../../src/presentation/camp/onFoot/stretcher";
 import { BED_MOVES, isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
 import type { CastMember } from "../../../src/presentation/camp/people/cast";
 import type { CampFigure, CampLook } from "../../../src/presentation/camp/road/campLook";
@@ -32,6 +33,9 @@ const RISING: ReadonlySet<string> = new Set(BED_MOVES);
 /** The bridge's deck is trodden on, and the edge of a grave's mound: only what stands higher over the ground there than this is in anybody's way, in metres. */
 const SOLES = 0.12;
 const TRODDEN_ON = ["bridge", ...MARKERS.map((marker) => `cemetery ${marker}`)];
+
+/** Whoever has fallen off a stretcher lies on the ground (`Spilled.loose`): those who carried them may tread on them no more than anybody else, and touch them only as they take them up. */
+const FALLEN_OFF = 1;
 
 /** Whoever is in the cemetery, or this near to its gate, in metres, is watched whatever they do. */
 const BY_THE_GATE = 4;
@@ -77,9 +81,10 @@ export class CampWatch {
     this.things = this.stage.models.names.filter((name) => !isLeftOut(name)).map((name) => ({ name, body: this.solidThing(name, things.get(name) ?? []) }));
   }
 
-  /** Looks at these now, and at whoever is near them; those who carry somebody touch them. */
+  /** Looks at these now, and at whoever is near them; those who carry somebody touch them, but not once they have lost them, until they take them up again. */
   look(when: string, cast: readonly CastMember[], of: Iterable<string>, litters: readonly Litter[] = []): void {
-    const together = litters.map(({ front, rear, carries }) => [front, rear, carries]);
+    const areTakingUp = (front: string) => cast.some((one) => one.id === front && clipOf(one) === TAKES_UP.clip);
+    const together = litters.map(({ front, rear, carries, tips }) => [front, rear, ...(tips?.rider.loose === FALLEN_OFF && !areTakingUp(front) ? [] : [carries])]);
     const movers = new Set([...of].filter((id) => !litters.some(({ carries }) => carries === id)));
     this.slides.look(when, this.stage.band, cast);
     for (const one of cast) this.workplaces.see(one, clipOf(one));

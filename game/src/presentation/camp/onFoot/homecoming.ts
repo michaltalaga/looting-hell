@@ -1,17 +1,18 @@
 import type { Room } from "../../battle/room/room";
-import type { Bearers, Litter, Steps } from "./carrying";
-import { Carrying, liesIn, movesOf } from "./carrying";
+import { Carrying } from "./carrying";
 import type { Goings } from "./goings";
 import type { Comers, Homecomer } from "./home/comers";
 import { isAtWork, isHome, isWithBearers } from "./home/comers";
 import type { PlaceKind, RestingPlace } from "./home/restingPlace";
-import { RightOfWay, roomsOfStands } from "./home/rightOfWay";
+import { RightOfWay, roomsBy } from "./home/rightOfWay";
 import type { StretcherWays } from "./home/stretcherWays";
 import { carriedOf } from "./home/stretcherWays";
 import type { Brought, Hands } from "./home/trips";
 import { BEARERS, tripsOf } from "./home/trips";
 import { bedRoom } from "./inTheWay";
 import type { Stance } from "./performer";
+import type { Bearer, Bearers, Litter, Steps } from "./stretcher";
+import { liesIn } from "./stretcher";
 
 /** What carrying somebody home needs of the camp and of the other pieces of it. */
 interface Needs {
@@ -21,7 +22,7 @@ interface Needs {
   /** Every kind of place somebody may be brought to. */
   readonly places: readonly PlaceKind[];
   /** How somebody walks with the moves of a bearer; null while they haven't all of them at hand, and for one who has no such moves. */
-  stepsOf(id: string, bearer: keyof Bearers<unknown>): Steps | null;
+  stepsOf(id: string, bearer: Bearer): Steps | null;
   /** Whether somebody has all of these moves at hand; those they lack are made ready. */
   hasReady(id: string, moves: readonly string[]): boolean;
   /** Whether anybody has still to come home on their own feet, whom nobody sees yet: the stretchers let them all by first. */
@@ -138,7 +139,7 @@ export class Homecoming {
   private roomsOf(comer: Homecomer): readonly Room[] {
     const waits = this.needs.ways.waitingOf(comer);
     if (waits) return [bedRoom(waits.litter.at)];
-    return comer.carrying && isWithBearers(comer) ? roomsOfStands(comer.carrying) : [];
+    return comer.carrying && isWithBearers(comer) ? roomsBy(comer.carrying) : [];
   }
 
   /** Whether anything is still going on. */
@@ -185,7 +186,7 @@ export class Homecoming {
     const { goings, ways } = this.needs;
     const start = ways.startFor(comer);
     // All are asked for at once, so that nobody waits for one after another.
-    const isReady = [this.needs.hasReady(brought.id, liesIn(place.isForTheDead)), ...BEARERS.map((bearer) => this.needs.hasReady(bearers[bearer], movesOf(bearer).all))].every(Boolean);
+    const isReady = [this.needs.hasReady(brought.id, liesIn(place.isForTheDead)), ...BEARERS.map((bearer) => this.needs.hasReady(bearers[bearer], ways.movesFor(comer, bearer)))].every(Boolean);
     if (lies !== null && !isSentFor) {
       for (const bearer of BEARERS) goings.send(bearers[bearer], { ...start[bearer], doing: "stand" });
       return { ...comer, isSentFor: true };
@@ -207,13 +208,12 @@ export class Homecoming {
     const { place, carrying } = comer;
     if (!carrying) return comer;
     this.rightOfWay.lookOut(comer, carrying, index);
-    const [was, wasDown] = [carrying.isThere, carrying.isDown];
+    const [stayed, wasAtIt, wasDown] = [carrying.isWhereItStays, carrying.isAtIt, carrying.isDown];
+    if (carrying.isHolding && place.attend(seconds)) carrying.letSetDown();
     carrying.pass(seconds);
-    if (carrying.isThere && !was) {
-      // They stand there for a while now: whoever was to come by later, as if they were gone by then, goes round them.
-      this.rightOfWay.clearTheWay(carrying);
-      place.hasCome();
-    }
+    // They stand there for a while now: whoever was to come by later, as if they were gone by then, goes round them.
+    if (carrying.isAtIt && !wasAtIt) this.rightOfWay.clearTheWay(carrying);
+    if (carrying.isWhereItStays && !stayed) place.hasCome();
     if (carrying.isDown && !wasDown) place.isSetDown();
     return carrying.isOver ? this.attended({ ...comer, doing: "attended" }, 0) : comer;
   }
@@ -221,6 +221,7 @@ export class Homecoming {
   /** The bearers stand by for as long as they are to, and go back to where they belong. */
   private attended(comer: Homecomer, seconds: number): Homecomer {
     if (!comer.place.attend(seconds)) return comer;
+    comer.place.isLeft();
     this.letGo(comer.bearers);
     return { ...comer, doing: comer.place.isDone ? "over" : "left" };
   }

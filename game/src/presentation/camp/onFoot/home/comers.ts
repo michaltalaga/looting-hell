@@ -1,4 +1,5 @@
-import type { Bearers, Carrying } from "../carrying";
+import type { Carrying } from "../carrying";
+import type { Bearers } from "../stretcher";
 import type { RestingPlace } from "./restingPlace";
 import type { Brought } from "./trips";
 
@@ -29,23 +30,29 @@ export const isHome = ({ place, doing }: Homecomer): boolean => doing === "over"
 /** Those who are brought home, in the order they go down the road. */
 export class Comers {
   private comers: readonly Homecomer[] = [];
+  private readonly changed: (comers: readonly Homecomer[]) => void;
+
+  /** `changed`: is told of all of them whenever anything about them is another. */
+  constructor(changed: (comers: readonly Homecomer[]) => void = () => undefined) {
+    this.changed = changed;
+  }
 
   get all(): readonly Homecomer[] {
     return this.comers;
   }
 
   add(...comers: readonly Homecomer[]): void {
-    this.comers = [...this.comers, ...comers];
+    this.become([...this.comers, ...comers]);
   }
 
   /** Has the one at this place in the order be as is said here. */
   replace(index: number, comer: Homecomer): void {
-    if (this.comers[index] !== comer) this.comers = this.comers.with(index, comer);
+    if (this.comers[index] !== comer) this.become(this.comers.with(index, comer));
   }
 
   /** Only these are brought home from now on. */
   keepOnly(isKept: (comer: Homecomer) => boolean): void {
-    if (!this.comers.every(isKept)) this.comers = this.comers.filter(isKept);
+    if (!this.comers.every(isKept)) this.become(this.comers.filter(isKept));
   }
 
   before(index: number): readonly Homecomer[] {
@@ -60,5 +67,10 @@ export class Comers {
   /** Whether somebody carries now, or is about to. */
   isBusy(id: string): boolean {
     return this.comers.some((comer) => isAtWork(comer) && isBearer(comer, id));
+  }
+
+  private become(comers: readonly Homecomer[]): void {
+    this.comers = comers;
+    this.changed(comers);
   }
 }

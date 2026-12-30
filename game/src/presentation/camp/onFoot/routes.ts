@@ -1,21 +1,28 @@
 import { apart, linesApart } from "../../battle/room/lines";
 import { roundRoom } from "../../battle/room/room";
-import { CEMETERY_GATE } from "../road/cemetery";
+import { BESIDE_GRAVE, CEMETERY_GATE } from "../road/cemetery";
 import type { GroundPoint, Standing } from "../road/ground";
 import { besideOf, wayOf } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
 import { BRIDGE, GATE_FOOT } from "../road/roadPlan";
-import type { Bearers, Gone, Route } from "./carrying";
-import { APART, FROM_ITS_MIDDLE, LIES } from "./carrying";
+import type { Gone, Route } from "./carrying";
 import type { Kept } from "./going/goer";
 import { RoundedWay } from "./roundedWay";
+import { BY_ROPES } from "./settingDown/byRopes";
+import { ON_THE_GROUND } from "./settingDown/onTheGround";
+import type { SettingDown } from "./settingDown/settingDown";
+import type { Bearers } from "./stretcher";
+import { APART, FROM_ITS_MIDDLE, LIES } from "./stretcher";
 import type { Obstacle } from "./wayRound";
 import { distanceTo, waysRound } from "./wayRound";
 
 // Where those who come home from a battle go through the camp. A stretcher can't turn on the spot nor squeeze through, so its ways are wide, with bends for corners, and straight at their end.
 
-/** The room the two with a stretcher take to either side of the line they go by, with a hand to spare. */
-export const BY_STRETCHER = roundRoom(0.47, 1.8);
+/** The room the two with a stretcher take to either side of the line they go by, with a hand to spare, in metres. */
+const TO_EITHER_SIDE = 0.47;
+export const BY_STRETCHER = roundRoom(TO_EITHER_SIDE, 1.8);
+/** While it stands somewhere, it is no higher between the two than whoever lies on it, so that a hand may reach over them. */
+export const BETWEEN_BEARERS = roundRoom(TO_EITHER_SIDE, 1);
 /** Two with a stretcher keep further from everything than somebody who walks alone, as round a bend it cuts the corner: by the first of these that has it touch nothing, in metres. */
 const WIDER = [0.2, 0.35, 0.5, 0.65, 0.8] as const;
 /** For more room they go so much further at most, in metres. */
@@ -31,8 +38,6 @@ const STRAIGHT_ON = 1.2;
 const BEND = { cemetery: 2.1, bed: 1.8 } as const;
 /** Before the cemetery's gate they may have to wait: the one in front this far out from its middle, both to the side of it that its open door leaves free, in metres. */
 const AT_THE_GATE = { x: -0.3, out: 3.4, turn: 0 } as const;
-/** They come up to a grave beside it, this far to its right, and then step aside over it, in metres. */
-export const BESIDE_GRAVE = 0.9;
 /** How much of the way to a bed is straight before the one behind has come to their place, in metres. */
 const STRAIGHT_TO_BED = 1.9;
 /** So far before that they wait until those before them have left the beds, in metres. */
@@ -101,11 +106,11 @@ export function fetchedFrom(plan: RoadPlan, nth: number): Start {
 }
 
 /** From the gate of Hell through that of the cemetery and up to a grave, head first. They wait before the cemetery's gate, behind so many others. */
-export function wayToGrave(plan: RoadPlan, grave: GroundPoint, inTheWay: readonly Obstacle[], others: number, { start = startOf(plan), gone }: From = {}): Route {
+export function wayToGrave(plan: RoadPlan, grave: GroundPoint, inTheWay: readonly Obstacle[], others: number, { start = startOf(plan), gone }: From = {}, setDown: SettingDown = BY_ROPES): Route {
   const gate = besideOf(CEMETERY_GATE, AT_THE_GATE);
   const lane = grave.x + BESIDE_GRAVE;
   const way = roomiest(downToTheCamp(plan, start), gate, inTheWay, [{ x: lane, z: gate.z }, { x: lane, z: grave.z + FROM_ITS_MIDDLE.front }], BEND.cemetery, gone);
-  return { way, from: APART, waitsAt: waitingIn(way, plan, way.nearest(gate), others), aside: BESIDE_GRAVE, buries: true, takesUp: start.isOnGround };
+  return { way, from: APART, waitsAt: waitingIn(way, plan, way.nearest(gate), others), aside: BESIDE_GRAVE - setDown.beside, setDown, takesUp: start.isOnGround };
 }
 
 /** From the gate of Hell to where somebody's bed would be, head first from its foot. Whoever has others brought to their beds before them waits for that, behind so many others; null for whoever needn't wait. */
@@ -114,7 +119,7 @@ export function wayToBed(plan: RoadPlan, bed: Standing, inTheWay: readonly Obsta
   const alongIt = (far: number): GroundPoint => ({ x: bed.x + feet.x * far, z: bed.z + feet.z * far });
   const foot = alongIt(FROM_ITS_MIDDLE.rear + STRAIGHT_TO_BED - LIES.aside);
   const way = roomiest(downToTheCamp(plan, start), foot, inTheWay, [alongIt(-FROM_ITS_MIDDLE.front - LIES.aside)], BEND.bed, gone);
-  return { way, from: APART, waitsAt: others === null ? null : waitingIn(way, plan, way.nearest(foot) - BEFORE_BEDS, others), aside: 0, buries: false, takesUp: start.isOnGround };
+  return { way, from: APART, waitsAt: others === null ? null : waitingIn(way, plan, way.nearest(foot) - BEFORE_BEDS, others), aside: 0, setDown: ON_THE_GROUND, takesUp: start.isOnGround };
 }
 
 /** How far along their way somebody waits who has so many `others` waiting before them, the first of whom waits as far as this: one behind the other, and none on the bridge, as it is the only way over the stream and there is no room beside a stretcher for everybody. */

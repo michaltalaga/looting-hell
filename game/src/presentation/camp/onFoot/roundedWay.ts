@@ -1,3 +1,4 @@
+import { within } from "../../../domain/shares";
 import type { GroundPoint, Standing } from "../road/ground";
 import { turnToward } from "../road/ground";
 import { apart } from "./wayRound";
@@ -47,8 +48,12 @@ export class RoundedWay {
 
   /** How far along it comes nearest to a place. */
   nearest(place: GroundPoint): number {
-    const nearest = this.points.reduce((best, point, index) => (apart(point, place) < apart(this.points[best] ?? point, place) ? index : best), 0);
-    return this.far[nearest] ?? 0;
+    const passes = this.points.slice(1).map((to, index) => {
+      const share = shareNearest(this.points[index] ?? to, to, place);
+      const along = (this.far[index] ?? 0) + share * ((this.far[index + 1] ?? 0) - (this.far[index] ?? 0));
+      return { along, by: apart(this.placeAt(along), place) };
+    });
+    return passes.reduce((best, pass) => (pass.by < best.by ? pass : best), { along: 0, by: Infinity }).along;
   }
 
   /** Which of the points is the first that lies further along. */
@@ -98,6 +103,12 @@ function arc(before: GroundPoint, corner: GroundPoint, after: GroundPoint, radiu
     const [x, z] = [from.x - middle.x, from.z - middle.z];
     return { x: middle.x + x * Math.cos(by) - z * Math.sin(by), z: middle.z + x * Math.sin(by) + z * Math.cos(by) };
   });
+}
+
+/** How far on the straight line from one place to another it comes nearest to a third, as a share of it. */
+function shareNearest(from: GroundPoint, to: GroundPoint, place: GroundPoint): number {
+  const [x, z] = [to.x - from.x, to.z - from.z];
+  return within(((place.x - from.x) * x + (place.z - from.z) * z) / (x * x + z * z || 1));
 }
 
 /** The way from one place to another, one metre long. */

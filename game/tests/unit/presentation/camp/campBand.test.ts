@@ -6,7 +6,8 @@ import { BabylonFigures } from "../../../../src/presentation/battle/babylon/baby
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { RecordingDesk } from "../../../../src/presentation/battle/babylon/moves/recordingDesk";
 import { BEARINGS, borneAs } from "../../../../src/presentation/camp/onFoot/bearing";
-import { FROM_ITS_MIDDLE, movesOf } from "../../../../src/presentation/camp/onFoot/carrying";
+import { movesOf } from "../../../../src/presentation/camp/onFoot/carrying/moves";
+import { FROM_ITS_MIDDLE } from "../../../../src/presentation/camp/onFoot/stretcher";
 import { WALKS } from "../../../../src/presentation/camp/onFoot/rooms";
 import { roomsOf } from "../../../../src/presentation/camp/people/bandRooms";
 import { CampBand } from "../../../../src/presentation/camp/people/campBand";

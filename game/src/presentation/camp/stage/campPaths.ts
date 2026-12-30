@@ -1,10 +1,12 @@
 import type { Room } from "../../battle/room/room";
+import type { CampBearers } from "../components/bearers";
 import type { Goings, Paths } from "../onFoot/goings";
 import type { Helpers, HomecomingPaths } from "../onFoot/home/broughtHome";
 import type { Burials } from "../onFoot/home/burials";
 import type { WalkHomePaths } from "../onFoot/home/walkHome";
 import type { Homecoming } from "../onFoot/homecoming";
 import { BY_STRETCHER } from "../onFoot/routes";
+import { goesOf } from "../onFoot/walking";
 import type { Obstacle } from "../onFoot/wayRound";
 import { roomsOf } from "../people/bandRooms";
 import { bearersSteps, walkerOf } from "../people/bandWalker";
@@ -25,6 +27,10 @@ interface Camp {
   /** Where nobody walks whatever they are like. */
   readonly fences: () => readonly Obstacle[];
   readonly onLoft: (ladder: Ladder) => readonly Room[];
+  /** Whether there is anything of a drollery here now, by its id. */
+  readonly hasDrollery: (id: string) => boolean;
+  /** Who and what has components here. */
+  readonly bearers: CampBearers;
 }
 
 /** What ways through this camp have to reckon with: how those who go there walk and how much room they take, as measured on their figures, and what stands there, as measured on the models. */
@@ -59,7 +65,8 @@ export class CampPaths {
 
   /** For whoever is brought home, and those who see to them there. */
   withStretchers(goings: Goings, helpers: Helpers, isAnybodyGathering: () => boolean): HomecomingPaths {
-    const { plan, look, band, figures, things } = this.camp;
+    const { plan, look, band, figures, things, hasDrollery, bearers } = this.camp;
+    const walker = walkerOf(band, (id) => figures.of(id));
     return {
       plan,
       goings,
@@ -67,7 +74,8 @@ export class CampPaths {
       hasReady: (id, moves) => this.hasReady(id, moves, false),
       stepsOf: (id, bearer) => {
         const figure = figures.of(id);
-        return figure ? bearersSteps(band, figure, bearer) : null;
+        const strides = figure && bearersSteps(band, figure, bearer);
+        return strides && { ...strides, goes: goesOf(walker, id) };
       },
       isAnybodyToCome: () => isAnybodyGathering() || goings.isAnybodyToCome,
       // Those before them with a stretcher will have gone on by then.
@@ -81,6 +89,8 @@ export class CampPaths {
         },
       },
       helpers: () => helpers,
+      hasDrollery,
+      bearers,
     };
   }
 

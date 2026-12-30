@@ -7,11 +7,12 @@ import { StretcherWays } from "../../../../../../src/presentation/camp/onFoot/ho
 import type { Brought } from "../../../../../../src/presentation/camp/onFoot/home/trips";
 import { Homecoming } from "../../../../../../src/presentation/camp/onFoot/homecoming";
 import { wayToBed } from "../../../../../../src/presentation/camp/onFoot/routes";
+import { ON_THE_GROUND } from "../../../../../../src/presentation/camp/onFoot/settingDown/onTheGround";
 import { apart } from "../../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Placement } from "../../../../../../src/presentation/camp/road/arrangeBand";
 import type { Standing } from "../../../../../../src/presentation/camp/road/ground";
 import { layRoad } from "../../../../../../src/presentation/camp/road/roadPlan";
-import { glideAlong } from "../../../../../../src/presentation/figures/footwork";
+import { glides, glidesOn } from "../../../../support/glides";
 
 const LOOK = 0.1;
 const LONG = 240;
@@ -45,6 +46,7 @@ class BeforeAltar implements PlaceKind {
       kind: this,
       isForTheDead: true,
       isReady: true,
+      setDown: ON_THE_GROUND,
       showsStretcher: true,
       keepsStretcher: false,
       wayThere: (around, before, from) => wayToBed(PLAN, spot, around, before > 0 ? before - 1 : null, from),
@@ -54,6 +56,7 @@ class BeforeAltar implements PlaceKind {
         this.prayers.set(id, (this.prayers.get(id) ?? 0) + seconds);
         return this.prayers.get(id)! >= BeforeAltar.PRAYED;
       },
+      isLeft: () => void this.told.push(`${id} is left`),
       get isTheirs() {
         return leftFor() > 0;
       },
@@ -82,13 +85,13 @@ class BeforeAltar implements PlaceKind {
 
 function campWith(altar: BeforeAltar) {
   const goings: Goings = new Goings({
-    walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
+    walker: glides,
     hasReady: () => true,
     rooms: () => roundRoom(0.25, 1.8),
     things: () => home.rooms,
   });
   const comers = new Comers();
-  const home: Homecoming = new Homecoming({ goings, comers, ways: new StretcherWays(PLAN, comers, () => []), places: [altar], hasReady: () => true, isAnybodyToCome: () => false, stepsOf: () => ({ stride: 1.4, settles: 0.2 }) });
+  const home: Homecoming = new Homecoming({ goings, comers, ways: new StretcherWays(PLAN, comers, () => []), places: [altar], hasReady: () => true, isAnybodyToCome: () => false, stepsOf: () => ({ stride: 1.4, settles: 0.2, goes: glidesOn }) });
   goings.settle({ fighters: ["a", "b", "c", "d", "saint", "sinner"].map((id, index) => at(id, 2 + index)), villagers: [], beds: [] }, null);
   const until = (isSo: () => boolean) => {
     let took = 0;

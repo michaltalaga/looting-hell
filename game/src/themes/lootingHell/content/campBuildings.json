@@ -1,6 +1,7 @@
 {
   "bonesetters-tent": {
     "models": 2,
+    "components": { "distracts": { "from": 9, "beside": { "x": -0.6, "out": 2.2, "turn": 0 } } },
     "keepers": [
       {
         "villager": "bonesetter",

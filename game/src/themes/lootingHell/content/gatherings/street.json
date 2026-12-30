@@ -3,7 +3,7 @@
   "name": "In the street",
   "scenery": [
     { "model": "camp/plunder", "x": 3.9, "z": 2.4, "turn": -14 },
-    { "model": "camp/long-table", "x": -4.6, "z": 1.0, "turn": 8 },
+    { "model": "camp/long-table", "x": -4.6, "z": 1.0, "turn": 8, "components": { "distracts": { "from": 6 } } },
     { "model": "camp/bench", "x": -4.72, "z": 1.85, "turn": 8 },
     { "model": "camp/bench", "x": -4.48, "z": 0.15, "turn": 8 },
     { "model": "camp/dice-barrel", "x": 0.6, "z": -4.0, "turn": 10 },

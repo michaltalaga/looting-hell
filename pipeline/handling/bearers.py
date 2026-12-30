@@ -1,17 +1,17 @@
-"""How two carry somebody on a stretcher: one before it, hands on its poles beside and a little behind them, one after it, hands a little ahead. Both face the way they go."""
+"""How two carry somebody on a stretcher: one before it, hands on its poles beside and a little behind them, one after it, hands a little ahead. Both face the way they go, but for the one before it once they have set it down and turned round to it."""
 from dataclasses import dataclass, replace
 
 import numpy as np
 
-from motion import Moment, Move, Way
+from motion import Moment, Move, Way, mirrored
 
 APART = 0.26
 """How far either pole is from the middle of the stretcher, in metres."""
 STANDING_HIGH = 0.30
 """How high the poles are once the stretcher stands on its feet, in metres."""
-STEP = 0.45
+STEP = 0.30
 """How far one round of stepping aside gets them, in metres."""
-SECONDS_ASIDE = 1.1
+SECONDS_ASIDE = 0.8
 LIFTED = 0.06
 """How high a foot is lifted on a step aside, in metres."""
 
@@ -84,4 +84,9 @@ def moves(name: str, bearer: Bearer) -> dict[str, Move]:
     }
 
 
-MOVES = moves("bear-front", FRONT) | moves("bear-rear", REAR)
+def facing(move: Move) -> Move:
+    """What the one behind does, done by the one at the other end who faces them: the other way round, as whatever is on the one's left is on the other's right."""
+    return replace(move, moments=tuple(mirrored(moment) for moment in move.moments))
+
+
+MOVES = moves("bear-front", FRONT) | moves("bear-rear", REAR) | {name: facing(move) for name, move in moves("bear-facing", REAR).items() if not name.endswith("-walk")}

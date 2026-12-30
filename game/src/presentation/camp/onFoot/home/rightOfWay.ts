@@ -1,9 +1,10 @@
 import type { Room } from "../../../battle/room/room";
-import type { Carrying } from "../carrying";
-import { APART } from "../carrying";
+import type { Carrying, Stands } from "../carrying";
 import type { Goings } from "../goings";
+import { bedRoom } from "../inTheWay";
 import type { Start } from "../routes";
-import { BEHIND, BY_STRETCHER } from "../routes";
+import { BEHIND, BETWEEN_BEARERS, BY_STRETCHER } from "../routes";
+import { APART } from "../stretcher";
 import type { Takes, Track } from "../takingTurns";
 import { LOOKS, takesAlong, willMeet } from "../takingTurns";
 import type { Comers, Homecomer } from "./comers";
@@ -49,7 +50,7 @@ export class RightOfWay {
     return this.isNext(index, start) && this.isFree([start.front, start.rear].map((at) => Array.from({ length: LOOKS_AHEAD }, () => at)), index);
   }
 
-  /** Those with a stretcher go on from where they wait once it is their turn and the way is free, and stop for whoever crosses it. */
+  /** Those with a stretcher go on from where they wait once it is their turn and the way is free, and stop for whoever crosses it, unless something of theirs is in the air. */
   lookOut(comer: Homecomer, carrying: Carrying, index: number): void {
     if (!this.isLookingOut) return;
     if (carrying.isHeldUp && this.isLetIn(comer, index) && this.mayGoOn(comer, carrying, index, Infinity, "letThrough")) {
@@ -59,24 +60,24 @@ export class RightOfWay {
     if (carrying.isYielding) {
       const isTheirTurn = carrying.gone > 0 || this.isNext(index, this.ways.startFor(comer));
       if (!carrying.isStopped || !isTheirTurn || !this.mayGoOn(comer, carrying, index, LOOKS_AHEAD + GOES_ON, "goOn")) return;
-    } else if (carrying.isThere || this.isFree(carrying.ahead(LOOKS_AHEAD, "goOn"), index)) return;
+    } else if (carrying.isAtIt || carrying.isInTheAir || this.isFree(carrying.ahead(LOOKS_AHEAD, "goOn"), index)) return;
     carrying.giveWay(!carrying.isYielding);
     this.clearTheWay(carrying);
   }
 
   /** Whoever sets off from now on waits for this stretcher to go by; one that stands for somebody is gone round instead, also by those already on their way. */
   clearTheWay(carrying: Carrying): void {
-    for (const room of roomsOfStands(carrying)) this.goings.standsInTheWay(room);
+    for (const room of roomsBy(carrying)) this.goings.standsInTheWay(room);
     this.goings.giveWayTo(`stretcher of ${carrying.carried.id}`, carrying.isYielding ? [] : carrying.ahead(), BY_STRETCHER);
   }
 
-  /** Whether it is somebody's turn to go down the road: everybody who walks home is out of the gate of Hell and past where they start, and those who go before them are far enough ahead of there. */
+  /** Whether it is somebody's turn to go down the road: everybody who walks home is out of the gate of Hell and past where they start, and those who go before them are far enough ahead of there, with nothing yet to go wrong for which they would come back. */
   private isNext(index: number, { front }: Start): boolean {
     if (this.isAnybodyToCome() || this.goings.walkers.some(({ z }) => z > front.z)) return false;
     return this.comers.before(index).every(({ bearers, carrying, doing }) => {
       if (!carrying || doing !== "carried") return doing !== "waits";
       const last = carrying.stanceOf(bearers.rear);
-      return carrying.gone > 0 && last !== null && last.z < front.z - (BEHIND - APART);
+      return carrying.gone > 0 && last !== null && last.z < front.z - (BEHIND - APART) && !carrying.isToGoWrong;
     });
   }
 
@@ -104,5 +105,11 @@ export class RightOfWay {
   }
 }
 
-/** The room of a stretcher wherever it stands for a while, or is going to, with its bearers; none while it goes by. */
-export const roomsOfStands = ({ stands }: Carrying): readonly Room[] => stands.map((stand) => BY_STRETCHER.map((slice) => ({ ...slice, ...stand })));
+/** The room of a stretcher wherever it stands for a while, or is going to, with its bearers, and of whoever is lost on the way, as if they lay in a bed there; none of a stretcher that goes by. */
+export const roomsBy = ({ stands, loses }: Carrying): readonly Room[] => [...stands.map(roomStanding), ...(loses ? [bedRoom(loses)] : [])];
+
+/** A bearer at either end, and what lies between them. */
+function roomStanding({ from, to }: Stands): Room {
+  const bearers = [from, to].flatMap((at) => BY_STRETCHER.map((slice) => ({ ...slice, from: at, to: at })));
+  return [...bearers, ...BETWEEN_BEARERS.map((slice) => ({ ...slice, from, to }))];
+}

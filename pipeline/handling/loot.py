@@ -1,4 +1,4 @@
-"""How whoever carries something large out of a battle goes about it, a painting or a chest: both arms round it, walking, hurrying and struck, and throwing it onto the heap in the end, or, with a relic, setting it in its window at home. Such things are all as wide as `BETWEEN_HANDS` says (`pipeline/scenery/finds.py`), whoever carries them."""
+"""How whoever carries something large out of a battle goes about it, a painting or a chest: both arms round it, walking, hurrying and struck, and throwing it onto the heap in the end, or, with a relic, setting it in its window at home, or, between two, somebody who fell, whom they take up from the ground and lay down on a stretcher. Such things are all as wide as `BETWEEN_HANDS` says (`pipeline/scenery/finds.py`), whoever carries them."""
 from dataclasses import replace
 from typing import Any
 
@@ -23,6 +23,13 @@ OVER_ITS_FOOT, BEHIND_ITS_MIDDLE = 0.05, 0.06
 """How high over the foot of a relic on its cushion the hands are, and how far behind its middle, in metres."""
 JUTS, BACK, FREE = 0.15, 0.10, 0.035
 """How far out of the window it still juts as it is set down on the edge, and how far back along its sides the hands go then, and up from under it, to push it in, in metres; the game goes by the same."""
+
+LIFTED, LAID = 2.3, 1.9
+"""How long it takes to take up what lies on the ground before the feet, and to lay it down on something low, in seconds; when it is off the one and on the other the game goes by (`liftingBack.ts`)."""
+GROUND = {"high": 0.05, "ahead": 0.50}
+"""Where the hands are under what lies on the ground, how high and how far ahead, in metres."""
+LOW = {"high": 0.31, "ahead": 0.60}
+"""The same as they lay it down: the cloth of a stretcher that stands on its feet, and its middle."""
 
 
 def in_palms(moment: Moment) -> Moment:
@@ -59,6 +66,11 @@ def moves(body: Body) -> dict[str, Move]:
             replace(at_window(3.30, high + 0.04, 0.50, 4, 0.5, 0.06), **LETS_GO),
             replace(held(3.7), **LETS_GO),
         )
+
+    def stooped(at: float, high: float, ahead: float, down: float, lean: float, wide: float = 1) -> Moment:
+        """The hands so low over the ground and so far ahead, by hips that go down so far and a back that leans so far, one foot ahead of the other."""
+        body_leans = {"hips": (0, -down, 0), "hips_turn": (0, lean * 0.55, 0), "chest": (0, lean * 0.45, 0), "head": (0, 10, 0), "left_foot": (0.05, 0, 0.10), "right_foot": (-0.05, 0, -0.10), "feet_turn": (14, -14)}
+        return in_palms(edges(at, (0, high, ahead), 0, wide=BETWEEN_HANDS / 2 * wide, from_ground=1, **body_leans))
 
     def held(at: float, down: float = 0.0, ahead: float = 0.0, **posture: Any) -> Moment:
         return in_palms(edges(at, (0, HANG - down, BEFORE + ahead), 0, wide=wide, **posture))
@@ -104,10 +116,45 @@ def moves(body: Body) -> dict[str, Move]:
             keeps_head=0.4,
             **how,
         ),
+        "carry-lift": Move(
+            (
+                replace(held(0), **LETS_GO),
+                stooped(0.75, 0.22, GROUND["ahead"] - 0.12, 0.50, 56),
+                stooped(1.0, GROUND["high"], GROUND["ahead"], 0.55, 74),
+                stooped(1.2, GROUND["high"], GROUND["ahead"], 0.55, 74),
+                stooped(1.65, 0.52, 0.46, 0.32, 32),
+                replace(carried, at=2.1),
+                replace(carried, at=LIFTED),
+            ),
+            "idle",
+            seconds=LIFTED,
+            still=True,
+            follows=0,
+            loops=False,
+            keeps_head=0.4,
+            **how,
+        ),
+        "carry-lay": Move(
+            (
+                carried,
+                stooped(0.5, 0.62, 0.52, 0.22, 36),
+                stooped(0.9, LOW["high"], LOW["ahead"], 0.42, 62),
+                stooped(1.05, LOW["high"], LOW["ahead"], 0.42, 62),
+                stooped(1.35, LOW["high"] + 0.06, 0.28, 0.34, 46, wide=1.05),
+                replace(held(LAID), **LETS_GO),
+            ),
+            "idle",
+            seconds=LAID,
+            still=True,
+            follows=0,
+            loops=False,
+            keeps_head=0.4,
+            **how,
+        ),
         **{f"set-in-{name}": Move(set_in(*window), "idle", seconds=3.7, still=True, follows=0, loops=False, keeps_head=0.4, **how) for name, window in WINDOWS.items()},
     }
 
 
 IN_BATTLE = ("carry", "carry-walk", "carry-run", "carry-hit")
-AFTERWARDS = ("carry", "carry-walk", "carry-throw", "set-in-low", "set-in-high")
+AFTERWARDS = ("carry", "carry-walk", "carry-throw", "carry-lift", "carry-lay", "set-in-low", "set-in-high")
 """Which of them are played where, as each file of moves holds only what is played there."""

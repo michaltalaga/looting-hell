@@ -3,7 +3,7 @@ them is worked out, both hands staying on the weapon, on top of one of the libra
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 
 import numpy as np
 from scipy.interpolate import PchipInterpolator
@@ -73,6 +73,28 @@ class Moment:
     right_foot: Way = (0.0, 0.0, 0.0)
     feet_turn: tuple[float, float] = (0.0, 0.0)
     """How far each foot turns out to the figure's left, the left one first, in degrees."""
+
+
+def mirrored(moment: Moment) -> Moment:
+    """The same done to the other side, by the other hand and foot; for a move of hands that hold nothing, or a pole each."""
+    other = lambda way: (-way[0], way[1], way[2])
+    turned = lambda way: (-way[0], way[1], -way[2])
+    return replace(
+        moment,
+        grip=other(moment.left_at),
+        along=other(moment.left_along),
+        right_on=moment.left_on,
+        left_on=moment.right_on,
+        left_at=other(moment.grip),
+        left_along=other(moment.along),
+        hips=other(moment.hips),
+        hips_turn=turned(moment.hips_turn),
+        chest=turned(moment.chest),
+        head=turned(moment.head),
+        left_foot=other(moment.right_foot),
+        right_foot=other(moment.left_foot),
+        feet_turn=(-moment.feet_turn[1], -moment.feet_turn[0]),
+    )
 
 
 @dataclass(frozen=True)

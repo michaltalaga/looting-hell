@@ -1,8 +1,8 @@
 import { glideAlong, walksAlong } from "../../figures/footwork";
 import { feetOf, Strides } from "../../figures/stride";
-import type { Bearers, Steps } from "../onFoot/carrying";
-import { movesOf } from "../onFoot/carrying";
+import { movesOf } from "../onFoot/carrying/moves";
 import { ownGait } from "../onFoot/ownWalk";
+import type { Bearer, Stride } from "../onFoot/stretcher";
 import type { Walker } from "../onFoot/walking";
 import type { CampFigure } from "../road/campLook";
 import { turnOf } from "../road/thing";
@@ -20,7 +20,7 @@ export const walkerOf = (band: CampBand, figureOf: (id: string) => CampFigure | 
 const strides = new Strides();
 
 /** How somebody with this figure walks as one of two with a stretcher, once they have all the moves for it at hand; null until then, and for a figure that has none. */
-export function bearersSteps(band: CampBand, figure: CampFigure, bearer: keyof Bearers<unknown>): Steps | null {
+export function bearersSteps(band: CampBand, figure: CampFigure, bearer: Bearer): Stride | null {
   const { standing, walking, all } = movesOf(bearer);
   if (!band.hasReady(figure, all)) return null;
   const [stands, walks] = [band.moveOf(figure, standing), band.moveOf(figure, walking)];
