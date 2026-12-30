@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { attackByClick, chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, headUnder, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach } from "./battlePage.ts";
+import { attackByClick, chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, headUnder, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach, toldOfActing } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
@@ -442,13 +442,14 @@ test.describe("in a small window, which is drawn faster", () => {
 
       // The band stands still until the enemy comes to them, then strikes back, until a blow of either side has wounded and
       // its blood has been seen: the view goes along with whoever acts, so it may leave the first blood behind.
-      let [strikes, wounded, blood] = [0, false, clean];
+      let [name, strikes, wounded, blood] = ["", 0, false, clean];
       const look = async () => {
         wounded ||= (await markedBlows(page)).some(({ says }) => WOUNDED.test(says));
         if (wounded && blood <= clean) blood = await bloodOnGround(page);
       };
       for (let turn = 0; turn < MOST_TURNS && !(strikes > 0 && blood > clean); turn += 1) {
-        const name = await chooseNext(page);
+        // Whoever has struck and has action points left goes on.
+        if (!(await toldOfActing(page))) name = await chooseNext(page);
         const before = (await markedBlows(page)).length;
         const isStruck = await strikeInReach(page, name);
         await look();

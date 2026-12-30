@@ -123,19 +123,23 @@ async function headOfEnemy(page: Page, id: string): Promise<{ readonly x: number
   return headUnder(await atRest(page.locator(`[data-testid="fighter-tag"][data-fighter="${id}"]`)));
 }
 
-/** Has the one acting, of this name, strike enemies in reach by clicks on them for as long as they have the action points, and end their turn then; says whether there was any. */
+/** Has the one acting, of this name, strike an enemy in reach by a click on them, and waits until the blow has landed; says whether there was any. They may have the action points for another then. */
 export async function strikeInReach(page: Page, name: string): Promise<boolean> {
   const odds = page.getByTestId("hit-chance");
-  let isStruck = false;
-  while ((await odds.count()) > 0) {
-    await expect(odds.first()).toHaveText(/^\d+%$/);
-    const id = (await page.getByTestId("fighter-tag").filter({ has: odds }).first().getAttribute("data-fighter")) ?? "";
-    await attackByClick(page, await headOfEnemy(page, id), "strike", `${name} strikes`);
-    isStruck = true;
-    await framesDrawn(page);
-  }
-  if (isStruck && (await toldOfActing(page))) await page.getByRole("button", { name: "End activation" }).click();
-  return isStruck;
+  if ((await odds.count()) === 0) return false;
+  await expect(odds.first()).toHaveText(/^\d+%$/);
+  const id = (await page.getByTestId("fighter-tag").filter({ has: odds }).first().getAttribute("data-fighter")) ?? "";
+  await attackByClick(page, await headOfEnemy(page, id), "strike", `${name} strikes`);
+  // What else they may strike shows a frame later.
+  await framesDrawn(page);
+  return true;
+}
+
+/** Has the next of the player's fighters strike for as long as an enemy is in reach and their action points last, and ends their turn then. */
+export async function strikeAllTurn(page: Page): Promise<void> {
+  const name = await chooseNext(page);
+  while (await strikeInReach(page, name));
+  if (await toldOfActing(page)) await page.getByRole("button", { name: "End activation" }).click();
 }
 
 /** Waits until the view has got where it was going. */

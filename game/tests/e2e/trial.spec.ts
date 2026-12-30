@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { atRest, type Box } from "./atRest.ts";
-import { boardCursor, chips, chooseNext, ENEMY_TURN, expectToAim, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeInReach } from "./battlePage.ts";
+import { boardCursor, chips, ENEMY_TURN, expectToAim, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeAllTurn } from "./battlePage.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
 import { DUEL_WON } from "./dice.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
@@ -201,22 +201,32 @@ test("the trial battle opens in ordinary 3D with its frame rate shown, is fought
   await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
 });
 
+/** One against one, until either has fallen: says whether the player's fighter won. Who falls upon whom, and where, is up to the machine's speed, and so is whose the dice are. */
+async function winsTheDuel(page: Page, finish: Locator, dice: number): Promise<boolean> {
+  await openTrial(page, "&fighters=1", `seed=${dice}`);
+  await moveVeryFast(page);
+  await expect(finish).toHaveCount(0);
+  const lost = page.getByRole("dialog", { name: "Defeat" });
+  // While a blow is on its way it is nobody's turn, and it may be the last one.
+  const next = page.getByTestId("turn").filter({ hasText: "Your turn" }).or(finish).or(lost);
+  await meetTheEnemy(page);
+  for (let turn = 0; turn < MOST_TURNS; turn += 1) {
+    await expect(next).toBeVisible(ENEMY_TURN);
+    if (await finish.isVisible()) return true;
+    if (await lost.isVisible()) return false;
+    await strikeAllTurn(page);
+  }
+  throw new Error("The duel never ends.");
+}
+
 test.describe("one against one, in a small window", () => {
   test.use({ viewport: SMALL_WINDOW });
 
   test("with nobody of the enemy left, the field is the player's to walk about on until they press the button that finishes the mission", async ({ page }) => {
-    const battle = await openTrial(page, "&fighters=1", `seed=${DUEL_WON}`);
-    await moveVeryFast(page);
+    const battle = page.getByTestId("hex-battle");
     const finish = page.getByRole("button", { name: "Finish the mission" });
-    await expect(finish).toHaveCount(0);
-    await meetTheEnemy(page);
-    // While a blow is on its way it is nobody's turn, and it may be the last one.
-    const next = page.getByTestId("turn").filter({ hasText: "Your turn" }).or(finish);
-    for (let turn = 0; turn < MOST_TURNS; turn += 1) {
-      await expect(next).toBeVisible(ENEMY_TURN);
-      if (await finish.isVisible()) break;
-      if (!(await strikeInReach(page, await chooseNext(page)))) await page.getByRole("button", { name: "End activation" }).click();
-    }
+    let dice = DUEL_WON;
+    while (!(await winsTheDuel(page, finish, dice))) dice += 1;
     await expect(battle).toHaveAttribute("data-phase", "walking");
     await expect(page.getByTestId("round")).toHaveText("The field is yours");
     for (const name of ["Retreat", "Pause", "End activation"]) await expect(page.getByRole("button", { name })).toHaveCount(0);

@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 import { chips, chooseNext, ENEMY_TURN, meetTheEnemy, skipOpening, strikeInReach, toldOfActing } from "./battlePage.ts";
-import { DUEL_WON } from "./dice.ts";
 import { expect, test } from "./fixtures.ts";
 import { moveVeryFast } from "./optionsTray.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
@@ -33,6 +32,8 @@ const OWN_TAG = "[data-testid=fighter-tag]:not([data-fighter^=rival])";
 const POINTS_LEFT = /^\d+ of \d+ action points$/;
 /** Turns the player takes at most until the enemy is within reach. */
 const MOST_TURNS = 8;
+/** A battlefield on which the two meet in the open, where no wall hides a line on the ground. */
+const IN_THE_OPEN = "seed=35";
 /** A battlefield with a round house right before the band, how the ground is dragged to have it in the middle of that window, and where its roof is then. */
 const ROUND_HOUSE = { seed: "seed=3", from: { x: 340, y: 270 }, to: { x: 340, y: 440 }, roof: { x: 650, y: 170 } };
 
@@ -91,7 +92,7 @@ test("fighters move freely, or on hexes where that is chosen from the page, but 
 
 for (const look of ["3d", "pixel-2"]) {
   test(`whoever acts has all the ground they can get to outlined, the way to the mouse drawn and what their weapons reach from there, is let go of by Escape, goes anywhere on it, and comes up to whom they strike by themselves (${look})`, async ({ page }) => {
-    await page.goto(`/trial?seed=${DUEL_WON}&fighters=1&mood=bright&look=${look}`);
+    await page.goto(`/trial?${IN_THE_OPEN}&fighters=1&mood=bright&look=${look}`);
     await skipOpening(page);
     await moveVeryFast(page);
     await meetTheEnemy(page);
