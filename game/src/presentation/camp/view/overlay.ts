@@ -32,6 +32,8 @@ interface Covered {
   readonly points: readonly Vector3[];
   /** Those of what alone lights up of it; null for all of it. */
   readonly lit: readonly Vector3[] | null;
+  /** What covers the thing that this one is a part of; null for none. */
+  readonly whole: Piece | null;
   readonly middle: Vector3;
 }
 
@@ -58,6 +60,8 @@ const FAR_OFF = 1;
 const LIT = { far: 12, near: 5, least: 0.25 } as const;
 /** Of two things of a kind the nearer one is on top: from this, their distance from the viewer is taken, in metres. A sign at the picture's edge lies over every button. */
 const ON_TOP = { signs: 1500, buttons: 1000, coverings: 500 } as const;
+/** So many layers to a metre, or two who stand close, one behind the other, would share one and the one behind might get the clicks meant for the one before. */
+const LAYERS = 100;
 
 /** Keeps pieces over what they stand for, and what covers a whole thing over it, as the viewer moves, the nearer ones on top. */
 export class Overlay {
@@ -86,11 +90,11 @@ export class Overlay {
     this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot, tall: 0, wide: WIDE, sign });
   }
 
-  /** Has a piece cover all of a thing in the picture, under everything that is laid. `lit`: the points of what alone lights up of it, where that isn't all. */
-  cover(piece: Piece, points: readonly Vector3[], lit: readonly Vector3[] | null = null): void {
+  /** Has a piece cover all of a thing in the picture, under everything that is laid. `lit`: the points of what alone lights up of it, where that isn't all. `whole`: what covers the thing that this one is a part of, which it always lies over. */
+  cover(piece: Piece, points: readonly Vector3[], lit: readonly Vector3[] | null = null, whole: Piece | null = null): void {
     const before = this.covered.get(piece);
-    if (before?.points === points && before.lit === lit) return;
-    this.covered.set(piece, { piece: before?.piece ?? this.layer.cover(piece), points, lit, middle: Vector3.Middle(points) });
+    if (before?.points === points && before.lit === lit && before.whole === whole) return;
+    this.covered.set(piece, { piece: before?.piece ?? this.layer.cover(piece), points, lit, whole, middle: Vector3.Middle(points) });
   }
 
   /** Has this written over the heads of those who say it, wherever they are, and nothing else that was said. */
@@ -120,10 +124,10 @@ export class Overlay {
       piece.put(sign ? hung(sign, at, width, height) : at && { spot: at, order: orderOf(ON_TOP.buttons, foot, eye), ...(tall > 0 && { size: sizeSeen(each, at) }) });
     }
     const allSeen = (points: readonly Vector3[]) => points.flatMap((point) => seen(point) ?? []);
-    for (const { piece, points, lit, middle } of this.covered.values()) {
+    for (const { piece, points, lit, whole, middle } of this.covered.values()) {
       const at = seen(middle);
       const isFarOff = at !== null && (at.x < -FAR_OFF * width || at.x > (1 + FAR_OFF) * width);
-      piece.over(isFarOff ? [] : allSeen(points), lightAt(Vector3.Distance(middle, eye.at)), orderOf(ON_TOP.coverings, middle, eye), lit && !isFarOff ? allSeen(lit) : undefined);
+      piece.over(isFarOff ? [] : allSeen(points), lightAt(Vector3.Distance(middle, eye.at)), this.orderOfCover(middle, whole, eye), lit && !isFarOff ? allSeen(lit) : undefined);
     }
     this.words.show(this.said.spoken, (id) => {
       const { headOf, nameOver } = this.said.by;
@@ -134,6 +138,13 @@ export class Overlay {
       return headSeen(at && { x: at.x, y: at.y - sizeSeen(name, at).height }, true);
     }, { width, height });
   }
+
+  /** The nearer one on top, but a part always over its whole, whichever of their middles is nearer. */
+  private orderOfCover(middle: Vector3, whole: Piece | null, eye: Eye): number {
+    const under = whole && this.covered.get(whole);
+    const order = orderOf(ON_TOP.coverings, middle, eye);
+    return under ? Math.max(order, orderOf(ON_TOP.coverings, under.middle, eye) + 1) : order;
+  }
 }
 
 const headSeen = (spot: Spot | null, isNamed: boolean): HeadSeen | null => spot && { spot, isNamed };
@@ -141,7 +152,7 @@ const headSeen = (spot: Spot | null, isNamed: boolean): HeadSeen | null => spot 
 /** Where a sign hangs at its edge; nowhere while what it points to isn't off that side. */
 function hung(edge: SignSide, at: Vector3 | null, width: number, height: number): LaidAt | null {
   const isBeyond = at !== null && (edge === "left" ? at.x < 0 : at.x > width);
-  return isBeyond ? { spot: { x: 0, y: SIGNS_DOWN * height }, edge, order: ON_TOP.signs } : null;
+  return isBeyond ? { spot: { x: 0, y: SIGNS_DOWN * height }, edge, order: ON_TOP.signs * LAYERS } : null;
 }
 
 const sizeOf = (high: number, wide: number) => ({ width: Math.max(SMALLEST.width, high * wide), height: Math.max(SMALLEST.height, high) });
@@ -153,5 +164,5 @@ function lightAt(away: number): number {
 
 /** Of two things of a kind the nearer one is on top. */
 function orderOf(onTop: number, at: Vector3, eye: Eye): number {
-  return Math.round(onTop - Vector3.Distance(at, eye.at));
+  return Math.round((onTop - Vector3.Distance(at, eye.at)) * LAYERS);
 }

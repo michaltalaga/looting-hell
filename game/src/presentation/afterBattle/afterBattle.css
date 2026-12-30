@@ -323,7 +323,7 @@
   background: rgb(12 8 6 / 0.92);
 }
 [data-phase="learning"] :is(.name-tag, .fate-tag):has(.risen) {
-  z-index: 1500 !important;
+  z-index: 150000 !important;
 }
 .risen .growth-learnt {
   display: none;

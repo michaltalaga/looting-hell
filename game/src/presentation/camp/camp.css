@@ -89,7 +89,7 @@
   color: var(--lit);
 }
 .view-overlay > :not(.coverings):is(.selected, .pointed, :hover, :focus-visible) {
-  z-index: 2000 !important;
+  z-index: 200000 !important;
 }
 /* What covers a thing that is picked by a click takes the pointer within the thing's own outline. */
 .view-overlay .covering[data-covers] {
