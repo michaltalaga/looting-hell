@@ -82,7 +82,7 @@ export class People {
   }
 
   /** How somebody is now; the dead are only seen while they are carried. */
-  private stanceOf(id: string): Stance | null {
+  stanceOf(id: string): Stance | null {
     const stance = this.goings.stanceOf(id) ?? this.homecoming.stanceOf(id);
     const [digs, left] = [this.burials.digs(id), this.burials.leftBy(id)];
     return stance && { ...stance, ...(digs && { pose: { ...stance.pose, ...digs } }), ...(left && { left }) };

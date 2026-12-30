@@ -6,6 +6,7 @@ import { campLooks } from "../../../src/composition/campLooks";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { partOf } from "../../../src/presentation/battle/babylon/babylonThings";
+import { COMPONENTS } from "../../../src/presentation/camp/components/components";
 import { liesIn, movesOf } from "../../../src/presentation/camp/onFoot/carrying";
 import { piecesOf } from "../../../src/presentation/camp/raising/pieces";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
@@ -17,7 +18,7 @@ import { besideOf } from "../../../src/presentation/camp/road/ground";
 import { PLANKS } from "../../../src/presentation/camp/road/missionBoard";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
-import { allScenery } from "../../../src/presentation/camp/road/sceneryNow";
+import { allScenery, namedSpots } from "../../../src/presentation/camp/road/sceneryNow";
 import { CAMP_BUILDINGS, GATHERINGS } from "../../../src/themes/lootingHell/camp";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
@@ -194,6 +195,12 @@ describe("what each warband's camp is made of", () => {
         for (const recruit of post.suits) expect(recruits).toContain(recruit);
       }
     }
+  });
+
+  it.each(warbands)("gives nobody and nothing in $warband.id's camp a component that there is none of", ({ look, buildings }) => {
+    const { graves } = look.cemeteryLife;
+    const borne = [...namedSpots(look).map(([, { components }]) => components), ...buildings.map(({ id }) => look.lifeAt(id).components), ...[...VILLAGERS.keys()].map((id) => look.villager(id)?.components), graves];
+    for (const name of borne.flatMap((components) => Object.keys(components ?? {}))) expect(Object.keys(COMPONENTS)).toContain(name);
   });
 
   it.each(warbands)("leaves nobody and nothing standing between $warband.id's mission board and whoever reads it", ({ look: { gathering } }) => {

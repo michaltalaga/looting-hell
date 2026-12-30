@@ -3,6 +3,8 @@ import { campPlaceOf } from "../campEngine";
 import type { CampListener } from "../campMoments";
 import { buildingOf } from "../campScene";
 import type { CampSceneModel, CampTarget, SceneBuilding } from "../campScene";
+import { CampBearers } from "../components/bearers";
+import { thingsWithComponents, villagersWithComponents } from "../components/bearersInCamp";
 import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
 import type { BroughtHome } from "../onFoot/home/broughtHome";
@@ -91,6 +93,8 @@ export class CampStage implements Curtained {
   private readonly still: () => boolean;
   /** Takes the viewer up to a building or the missions' board, and back. */
   readonly onlooker: Onlooker;
+  /** Who and what has components here, for the systems that look for them. */
+  readonly bearers = new CampBearers();
   private readonly furnishings: Furnishings;
   private readonly buildings: Buildings;
   readonly relics: Relics;
@@ -194,7 +198,9 @@ export class CampStage implements Curtained {
     this.relics.settle(model.buildings);
     const lively = this.buildings.lively(model.buildings);
     const band = whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, whereabouts.band);
-    const residents = arrangeVillagers(look, { buildings: lively, cemetery: layCemetery(model.dead.length), bedsides: band.bedsides, drolleries: model.drolleries });
+    const there = { buildings: lively, cemetery: layCemetery(model.dead.length), drolleries: model.drolleries };
+    const residents = arrangeVillagers(look, { ...there, bedsides: band.bedsides });
+    this.bearers.settle([...thingsWithComponents(look, there), ...villagersWithComponents(look, residents.map(({ id }) => id), (id) => this.people.stanceOf(id))]);
     this.helpers.settle([...band.fighters, ...residents]);
     this.figures.dress(model, residents);
     this.cemetery.settle(model.dead);

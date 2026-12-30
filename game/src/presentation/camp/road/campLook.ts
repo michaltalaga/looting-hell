@@ -1,7 +1,8 @@
 import type { FighterFigure, HeldPart } from "../../battle/fighterFigure";
 import { bearing, inBothArms } from "../../battle/fighterFigure";
+import type { Components } from "../components/components";
 import type { Marker } from "./cemetery";
-import type { BuildingLife, CemeteryLife, Gathering, Scenery } from "./gathering";
+import type { BuildingLife, CemeteryLife, Gathering, Scenery, Spot } from "./gathering";
 import type { Iron, Pose } from "./poses";
 
 /** A fighter type as it is drawn in camp. */
@@ -46,6 +47,8 @@ export interface Villager {
   readonly sayings: readonly string[];
   /** Whether they come to do what the band has nobody left to do, such as carrying its dead, from other camps too; the rest have work of their own. */
   readonly lendsAHand: boolean;
+  /** What they bring into what goes on in the camp, wherever they are. */
+  readonly components?: Components;
 }
 
 /** What says how somebody in the camp is drawn: a fighter or a villager. */
@@ -66,8 +69,8 @@ export interface FighterLikeness {
 export interface CampLook {
   /** Where the band gathers. */
   readonly gathering: Gathering;
-  /** What stands along the road, whoever's camp it is. */
-  readonly roadside: readonly Scenery[];
+  /** What stands along the road, whoever's camp it is, and places there. */
+  readonly roadside: readonly (Scenery | Spot)[];
   /** The models every camp has: the gate at the road's end, the bridge, a bed, a stretcher and a rope it is let down into a grave by, a plot nobody built on, one being built on, the chest a band's loot goes into, and the long shovel for relics with the board that swings on its end. */
   readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "stretcher" | "rope" | "emptyPlot" | "buildingSite" | "chest" | "peel" | "peelBoard", string>>;
   /** What whoever has carried off small things has them in, on their back; null: it is seen on nobody. */

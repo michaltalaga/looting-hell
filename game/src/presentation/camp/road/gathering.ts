@@ -1,3 +1,4 @@
+import type { Components } from "../components/components";
 import type { Marker } from "./cemetery";
 import type { Beside, GroundPoint, Standing } from "./ground";
 
@@ -5,16 +6,22 @@ import type { Beside, GroundPoint, Standing } from "./ground";
 export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "forge", "hammer", "drill", "dig", "shovel", "bless", "pray", "rummage", "look-over", "knock", "stir", "saw", "hang-up", "count", "look-out", "keep-watch", "lie"] as const;
 export type Doing = (typeof DOINGS)[number];
 
-/** A model standing in the camp, by its address under the site's `models/`, without its ending. */
-export interface Scenery extends Standing {
-  readonly model: string;
+/** A place in the camp, with nothing standing there unless it is `Scenery`. */
+export interface Spot extends Standing {
   readonly scale?: number;
-  /** What a click on it opens; without it, nobody clicks it. */
-  readonly opens?: "missions";
-  /** The drollery that it is part of, by id: it stands there only while that is there. */
+  /** The drollery that it is part of, by id: it is there only while that is. */
   readonly during?: string;
   /** The drollery that takes its place meanwhile, by id. */
   readonly unless?: string;
+  /** What it brings into what goes on in the camp. */
+  readonly components?: Components;
+}
+
+/** A model standing in the camp, by its address under the site's `models/`, without its ending. */
+export interface Scenery extends Spot {
+  readonly model: string;
+  /** What a click on it opens; without it, nobody clicks it. */
+  readonly opens?: "missions";
   /** Who of the villagers is to be found at it. */
   readonly keepers?: readonly Keeper[];
 }
@@ -63,7 +70,7 @@ export interface VillagerPlace extends Stop {
 /** Where a band gathers, such as a street or a tavern: what stands there, and where fighters stand, sit and lie among it. Data, chosen for each warband. */
 export interface Gathering {
   readonly id: string;
-  readonly scenery: readonly Scenery[];
+  readonly scenery: readonly (Scenery | Spot)[];
   readonly lamp: Lamp;
   readonly leader: Standing & { readonly doing: Doing };
   /** The middle of each group: what its people look at. */
@@ -88,11 +95,16 @@ export interface CemeteryLife {
   readonly graveside: readonly Keeper[];
   /** Where one of each kind of what marks graves stands ready, for whoever is buried next. */
   readonly stock: Readonly<Record<Marker, Standing>>;
+  /** What every grave brings into what goes on in the camp. */
+  readonly graves?: Components;
 }
+
+/** Whether something stands in a place. */
+export const isScenery = (spot: Scenery | Spot): spot is Scenery => "model" in spot;
 
 /** The board the missions are nailed to, where one stands. */
 export function missionBoardOf({ scenery }: Gathering): Scenery | undefined {
-  return scenery.find(({ opens }) => opens === "missions");
+  return scenery.filter(isScenery).find(({ opens }) => opens === "missions");
 }
 
 /** A place beside something in the camp where somebody does something. */
@@ -104,7 +116,7 @@ export interface Job extends Beside {
   readonly high?: number;
 }
 
-export const isThere = ({ levels }: Job, level: number): boolean => level > 0 && (levels?.includes(level) ?? true);
+export const isThere = ({ levels }: Pick<Job, "levels">, level: number): boolean => level > 0 && (levels?.includes(level) ?? true);
 
 /** A place at a building, for the kinds of fighter it suits. */
 export interface Post extends Job {
@@ -138,4 +150,6 @@ export interface BuildingLife {
   readonly posts?: readonly Post[];
   readonly beds?: readonly Beside[];
   readonly peel?: Beside;
+  /** What it brings into what else goes on in the camp. */
+  readonly components?: Components;
 }

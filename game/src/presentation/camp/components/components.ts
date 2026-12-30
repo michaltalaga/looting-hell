@@ -1,0 +1,26 @@
+import type { Beside } from "../road/ground";
+
+/**
+ * What somebody or something in the camp may bring into what goes on between them, by name, each with what is said of it.
+ * It says only what its bearer is like, never what comes of it: that is up to the system that looks for it.
+ */
+export interface ComponentKinds {
+  /** Something worth a look: whoever comes by so near, in metres, may turn their head to it. */
+  readonly distracts: { readonly from: number };
+}
+
+export type ComponentName = keyof ComponentKinds;
+
+/** Where at its bearer a component is, if not where its bearer itself is, and at which levels of a building, if not at all of them. */
+interface Placed {
+  readonly beside?: Beside;
+  readonly levels?: readonly number[];
+}
+
+export type Component<Name extends ComponentName> = ComponentKinds[Name] & Placed;
+
+/** All that one bearer has, by name: each once, or several of a kind, each at a place of its own. */
+export type Components = { readonly [Name in ComponentName]?: Component<Name> | readonly Component<Name>[] };
+
+/** Every component there is: the content may name no other. */
+export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true };

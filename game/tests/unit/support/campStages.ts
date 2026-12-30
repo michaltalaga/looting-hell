@@ -33,6 +33,8 @@ interface Setting {
   readonly figures?: FigureSource;
   /** What everybody looks like, where that has no part in what is looked at. */
   readonly figureOf?: CampLook["figureOf"];
+  /** What else is otherwise in it than in the warband's own, such as what stands there. */
+  readonly changed?: (usual: CampLook) => Partial<CampLook>;
   /** The part of the picture that nothing is laid over. */
   readonly clear?: PicturePart;
   /** Told whenever something of a building moves. */
@@ -40,9 +42,9 @@ interface Setting {
 }
 
 /** A warband's camp as the game sets it up, only never drawn, and what may be built there. */
-export function campStageOf(warbandId: string, { scene, library }: ReturnType<typeof sceneOfModels>, { still = () => true, seen, chance, figures, figureOf, clear = ALL_OF_IT, stir = NOTHING }: Setting = {}) {
+export function campStageOf(warbandId: string, { scene, library }: ReturnType<typeof sceneOfModels>, { still = () => true, seen, chance, figures, figureOf, changed = () => ({}), clear = ALL_OF_IT, stir = NOTHING }: Setting = {}) {
   const usual = campLooks(figures).lookFor(warbandId);
-  const look: CampLook = figureOf ? { ...usual, figureOf } : usual;
+  const look: CampLook = { ...usual, ...changed(usual), ...(figureOf && { figureOf }) };
   const { improvements } = homeForWarband(LOOTING_HELL.home, warbandId);
   const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
   const whereabouts = new Whereabouts(seen && { buildings: new Map(), seen: { band: { ...NOTHING_SEEN, fallen: { dead: new Set(seen.dead), hurt: new Set(seen.hurt) } } } }, chance);

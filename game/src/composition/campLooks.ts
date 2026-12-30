@@ -1,7 +1,7 @@
 import type { RecruitType, WarbandType } from "../domain/model/warband";
 import { injured } from "../presentation/battle/injuredFigure";
-import type { CampFigure, CampLook, CampLooks } from "../presentation/camp/road/campLook";
-import type { BuildingLife, CemeteryLife, Gathering, Scenery } from "../presentation/camp/road/gathering";
+import type { CampFigure, CampLook, CampLooks, Villager } from "../presentation/camp/road/campLook";
+import type { BuildingLife, CemeteryLife, Gathering, Scenery, Spot } from "../presentation/camp/road/gathering";
 import type { FigureSource } from "../presentation/battle/figureSource";
 import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS } from "./theme";
 import { FIGURE_SETS } from "./figureSets";
@@ -20,7 +20,8 @@ interface CampBuilding extends BuildingLife {
 const BUILDINGS = CAMP_BUILDINGS as Readonly<Record<string, CampBuilding>>;
 const PLACES = GATHERINGS as Readonly<Record<string, Gathering>>;
 const CEMETERY = CEMETERY_LIFE as CemeteryLife;
-const ALONG_THE_ROAD = ROADSIDE as readonly Scenery[];
+const WHO_LIVES_THERE = VILLAGERS as ReadonlyMap<string, Villager>;
+const ALONG_THE_ROAD = ROADSIDE as readonly (Scenery | Spot)[];
 /** What a piece of loot looks like: made for the camp, or as it lies about in a battle, for coin the chest it lies in there. */
 function lootModel(lootId: string): string | null {
   const made = LOOT_MODELS[lootId];
@@ -85,7 +86,7 @@ function lookOf(warband: WarbandType, figures: FigureSource, weaponModel: CampLo
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
     lifeAt: (id) => BUILDINGS[id] ?? {},
     cemeteryLife: CEMETERY,
-    villager: (id) => VILLAGERS.get(id) ?? null,
+    villager: (id) => WHO_LIVES_THERE.get(id) ?? null,
     lendAHand: [...VILLAGERS.values()].filter(({ lendsAHand }) => lendsAHand).map(({ id }) => id),
     figureOf: (likeness) => {
       if ("villagerId" in likeness) return VILLAGERS.has(likeness.villagerId) ? dressed(likeness.villagerId, figures) ?? standIn : null;

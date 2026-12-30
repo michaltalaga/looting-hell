@@ -8,7 +8,7 @@ import type { TallThing } from "../road/headroom";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
 import { GATE_FOOT } from "../road/roadPlan";
-import { allScenery, isThereWith } from "../road/sceneryNow";
+import { isThereWith, namedScenery } from "../road/sceneryNow";
 import type { CampModels } from "./campModels";
 
 /** Nobody comes nearer to the gate of Hell than on the road through it, this far to either side, in metres. */
@@ -37,7 +37,7 @@ export class Furnishings {
     this.plan = plan;
     this.faceOutline = faceOf(plan);
     this.sceneryModel = look.sceneryModel;
-    this.scenery = allScenery(look).map((thing, index) => [`scenery ${index}`, thing]);
+    this.scenery = namedScenery(look);
     const board = missionBoardOf(look.gathering);
     this.board = this.scenery.find(([, thing]) => thing === board)?.[0] ?? null;
   }
