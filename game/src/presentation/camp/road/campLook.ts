@@ -2,6 +2,7 @@ import type { FighterFigure, HeldPart } from "../../battle/fighterFigure";
 import { bearing, inBothArms } from "../../battle/fighterFigure";
 import type { Components } from "../components/components";
 import type { Marker } from "./cemetery";
+import type { Sex } from "./eulogy";
 import type { BuildingLife, CemeteryLife, Gathering, Scenery, Spot } from "./gathering";
 import type { Iron, Pose } from "./poses";
 
@@ -9,6 +10,8 @@ import type { Iron, Pose } from "./poses";
 export interface CampFigure extends FighterFigure {
   /** The model that holds what such a body does in camp, sitting or tending the hurt, as moves of its bones; null for one that only stands about. */
   readonly campClips: string | null;
+  /** Whether it is a woman or a man; none: it is neither, as a creature. */
+  readonly sex?: Sex | null;
   /** What it takes up for a move that needs a tool, such as a hammer at an anvil, in place of what it holds otherwise, by the move's clip; none: it does everything with its own. */
   readonly tools?: Readonly<Record<string, readonly HeldPart[]>>;
 }

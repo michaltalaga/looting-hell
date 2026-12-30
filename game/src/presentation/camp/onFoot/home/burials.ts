@@ -35,6 +35,9 @@ export interface BurialHelpers {
   readonly gravedigger: string | null;
 }
 
+/** Has the priest say something over one of the dead, as they begin to bless them. `before`: how many they have blessed before at the same funeral. */
+export type Eulogize = (priest: string, dead: string, before: number) => void;
+
 /** What burying somebody needs of the camp. */
 interface Needs {
   readonly plan: RoadPlan;
@@ -43,6 +46,7 @@ interface Needs {
   readonly helpers: () => BurialHelpers;
   readonly markers: MarkerPaths;
   readonly hasDrollery: HasDrollery;
+  readonly eulogize: Eulogize;
 }
 
 /** Where the priest stands beside a grave to bless it, but no nearer to the middle of a stretcher held there than so many metres, and how long that takes, in seconds. */
@@ -55,6 +59,8 @@ export class Burials implements PlaceKind {
   private burials: readonly Burial[] = [];
   /** For how long the dead have been blessed, in seconds, by the numbers of their graves. */
   private readonly blessed = new Map<number, number>();
+  /** How many of the dead have been blessed since there was last nobody to bury. */
+  private blessedInAll = 0;
 
   constructor(needs: Needs) {
     this.needs = needs;
@@ -79,7 +85,7 @@ export class Burials implements PlaceKind {
       },
       hasCome: () => this.callPriest(grave, setDown()),
       isSetDown: () => {},
-      attend: (seconds) => this.bless(grave, seconds),
+      attend: (seconds) => this.bless(brought, seconds),
       isLeft: () => this.dismissPriest(),
       get isTheirs() {
         return digging.isFilled(grave);
@@ -111,6 +117,7 @@ export class Burials implements PlaceKind {
   see(comers: readonly Homecomer[]): void {
     this.burials = comers.flatMap(({ brought, doing, carrying }) => (isToGrave(brought) && doing !== "over" ? [{ grave: brought.grave, marker: brought.marker, isLetIn: carrying !== null && !carrying.isHeldUp, isLaid: doing === "left" }] : []));
     for (const grave of this.blessed.keys()) if (!this.isBuriedIn(grave)) this.blessed.delete(grave);
+    if (this.burials.length === 0) this.blessedInAll = 0;
     this.digging.see(this.burials);
   }
 
@@ -172,11 +179,15 @@ export class Burials implements PlaceKind {
   }
 
   /** The priest blesses the dead once there; says whether that is over. */
-  private bless(grave: number, seconds: number): boolean {
+  private bless({ id, grave }: ToGrave, seconds: number): boolean {
     const { priest } = this.needs.helpers();
     const before = this.blessed.get(grave) ?? 0;
     if (priest === null || before >= BLESSING.takes) return true;
     if (!this.needs.goings.isInPlace(priest)) return false;
+    if (!this.blessed.has(grave)) {
+      this.needs.eulogize(priest, id, this.blessedInAll);
+      this.blessedInAll += 1;
+    }
     this.blessed.set(grave, before + seconds);
     return before + seconds >= BLESSING.takes;
   }

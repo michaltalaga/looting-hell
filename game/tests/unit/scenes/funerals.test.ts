@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { DROLLERIES } from "../../../src/presentation/camp/onFoot/home/whatGoesWrong";
+import { SAME_EULOGY } from "../../../src/presentation/camp/stage/sameEulogy";
 import { building, fighter, quietCamp, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
@@ -19,7 +20,7 @@ const GO_FAR = 100;
 /** Whoever has fallen off a stretcher is where they come to lie (`Spilled.loose`). */
 const LIES_THERE = 1;
 /** Somebody falls off the stretcher, and all the dead are tipped into their graves. */
-const FUNNY = Object.values(DROLLERIES);
+const FUNNY = [...Object.values(DROLLERIES), SAME_EULOGY];
 /**
  * So many lie in the cemetery at the end, so many of them have only just fallen, and so many are hurt: in a battle, from which all
  * but one walk home, or, by hand, in the camp before the player's eyes. Whether everything is built there or nothing yet, and
@@ -68,19 +69,22 @@ describe.each(PLAYED_WARBANDS)("as the dead of $id are buried, their graves mark
     const isMarked = () => markers.every((name) => stage.models.isShown(name)) && !cast().some(({ left }) => left);
     const isOver = () => ![...all, ...ids("f", BAND).map((id) => ({ id }))].some(({ id }) => stage.isCarried(id)) && isMarked() && stage.walkers.every(({ id }) => whereabouts.rounds.has(id));
     expect(isOver()).toBe(false);
-    const [lost, tipped] = [new Set<string>(), new Set<string>()];
+    const [lost, tipped, said] = [new Set<string>(), new Set<string>(), new Map<string, string>()];
     for (let now = 0; now < LONG && !isOver(); now += LOOK) {
       // The moves of whoever carries are made ready meanwhile.
       await arrived(models.library);
       stage.update(LOOK, ASPECT, true);
       stage.bury();
       watch.lookAtWhoeverIsBusy(`after ${now.toFixed(1)} s`, cast(), litters());
+      for (const { key, by, words } of stage.speech.spoken) said.set(key, `${by}: ${words}`);
       for (const { carries, tips } of litters()) if (carries && tips?.rider.loose === LIES_THERE) (tips.rider.sunk > 0 ? tipped : lost).add(carries);
     }
     expect(isOver()).toBe(true);
     const isFunny = drolleries.length > 0;
     expect(lost.size).toBe(isFunny ? 1 : 0);
     expect([...tipped].toSorted()).toEqual(isFunny ? ids("d", dead).slice(dead - fell) : []);
+    // The one who was brought first was a woman, as all of the band.
+    expect([...said.values()]).toEqual(isFunny ? ["priest: She was the best of us.", "priest: They were both the best of us."].slice(0, fell) : []);
     watch.expectNothingAmiss(GO_FAR);
   });
 });

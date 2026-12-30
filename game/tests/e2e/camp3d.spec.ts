@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 import { chooseLook, openInLook } from "./optionsTray.ts";
-import { goAt } from "./pace.ts";
+import { goAt, hurry } from "./pace.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
 import { signInAs } from "./signInPage.ts";
@@ -22,6 +22,8 @@ const WINDOW = { width: 960, height: 640 };
 const SMALL_WINDOW = { width: 480, height: 320 };
 /** How long a walk, or a building going up, may take: some twenty seconds, or forty on a machine that draws one frame a second, as the camp makes up for half a second of each late frame where a program watches (`keepsTime`). */
 const WALKED = { timeout: 90_000 };
+/** How long it takes at most until somebody who died has been fetched, a grave dug for them and the priest called to it. */
+const BURIED = { timeout: 240_000 };
 const BUILT = WALKED;
 /** How far one drag moves the mouse over the camp, and one push of the wheel, in pixels. */
 const DRAG = 250;
@@ -256,10 +258,12 @@ async function noteWords(page: Page): Promise<() => Promise<readonly WordsSeen[]
     const look = () => {
       for (const said of document.querySelectorAll<HTMLElement>("[data-testid=spoken]")) {
         const [by, words, line] = [said.dataset["by"] ?? "", said.textContent, said.querySelector(".spoken-words")?.getBoundingClientRect()];
-        const [them, name] = [document.querySelector(`[data-covers="villager ${by}"]`), document.querySelector(`[data-villager="${by}"] .plate`)].map((element) => element?.getBoundingClientRect());
-        if (!line || !them || !name || line.width === 0) continue;
+        const [them, plate] = [document.querySelector(`[data-covers="villager ${by}"]`)?.getBoundingClientRect(), document.querySelector(`[data-villager="${by}"] .plate`)];
+        if (!line || !them || !plate || line.width === 0) continue;
+        // Their name is seen only while they are pointed at or picked, and then the words stand clear of it.
+        const lowest = plate.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? plate.getBoundingClientRect().top : innerHeight;
         const isWhole = line.left >= 0 && line.top >= 0 && line.right <= innerWidth && line.bottom <= innerHeight;
-        seen.set(said, { by, words, isWhole, isOverThem: line.left < them.right && line.right > them.left && line.bottom <= Math.min(them.top + them.height / 4, name.top) });
+        seen.set(said, { by, words, isWhole, isOverThem: line.left < them.right && line.right > them.left && line.bottom <= Math.min(them.top + them.height / 4, lowest) });
       }
       requestAnimationFrame(look);
     };
@@ -426,6 +430,22 @@ test.describe("on the computer that serves the game", () => {
     await save.click();
     await expect(scene(page).locator(`[data-fighter="${id}"]`)).toBeInViewport(WALKED);
     await expect(grave).toHaveCount(0);
+  });
+
+  test("the priest says over whoever is buried that they were the best, once an admin has it so, before the eyes of the player, who is taken to the grave", async ({ page }) => {
+    // The grave is dug and they are carried there first, which takes minutes, and only the words are looked at.
+    await goAt("quick", page);
+    await hurry(page, 4);
+    await openCamp(page);
+    await switchDrollery(page, "The same eulogy");
+    const said = await noteWords(page);
+    await scene(page).locator("[data-fighter]").last().click();
+    const statuses = page.getByTestId("statuses");
+    await page.getByRole("button", { name: "Status", exact: true }).click();
+    await statuses.getByRole("button", { name: "Dead" }).click();
+    await statuses.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect.poll(said, BURIED).toMatchObject([{ by: "priest", words: "She was the best of us.", isWhole: true, isOverThem: true }]);
   });
 });
 

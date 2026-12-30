@@ -368,6 +368,7 @@ export class CampStage implements Curtained {
       fences: () => [...stream, ...this.cemetery.inTheWay],
       onLoft: (ladder) => this.buildings.onLoft(ladder),
       hasDrollery: (id) => this.drolleries.includes(id),
+      speech: this.speech,
       bearers,
     });
   }

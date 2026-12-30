@@ -30,6 +30,17 @@ export async function goAt(pace: Pace, page: Page): Promise<void> {
   await browser.send("Emulation.setCPUThrottlingRate", { rate: SLOWED });
 }
 
+/**
+ * Has the page, not opened yet, see its scenes go so many times as fast, for a test about what comes at the end of minutes of
+ * walking. Only with hardly any drawing ("quick"): what a scene makes up for between two frames has its limit.
+ */
+export async function hurry(page: Page, times: number): Promise<void> {
+  await page.addInitScript((faster) => {
+    const now = performance.now.bind(performance);
+    performance.now = () => now() * faster;
+  }, times);
+}
+
 /** Has every answer of the server reach the page this many milliseconds late, from now on. */
 export async function answerLate(page: Page, latency: number): Promise<void> {
   const browser = await page.context().newCDPSession(page);

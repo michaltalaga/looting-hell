@@ -1,4 +1,5 @@
 import type { Room } from "../../battle/room/room";
+import type { Speech } from "../../speech/speech";
 import type { CampBearers } from "../components/bearers";
 import type { Goings, Paths } from "../onFoot/goings";
 import type { Helpers, HomecomingPaths } from "../onFoot/home/broughtHome";
@@ -15,6 +16,7 @@ import type { CampLook } from "../road/campLook";
 import type { Ladder } from "../road/gathering";
 import type { RoadPlan } from "../road/roadPlan";
 import type { CampFigures } from "./campFigures";
+import { sameForAll } from "./sameEulogy";
 import type { ThingRooms } from "./thingRooms";
 
 /** What a camp is made of for whoever goes through it. */
@@ -29,6 +31,8 @@ interface Camp {
   readonly onLoft: (ladder: Ladder) => readonly Room[];
   /** Whether there is anything of a drollery here now, by its id. */
   readonly hasDrollery: (id: string) => boolean;
+  /** Has people here say something. */
+  readonly speech: Pick<Speech, "say">;
   /** Who and what has components here. */
   readonly bearers: CampBearers;
 }
@@ -65,7 +69,7 @@ export class CampPaths {
 
   /** For whoever is brought home, and those who see to them there. */
   withStretchers(goings: Goings, helpers: Helpers, isAnybodyGathering: () => boolean): HomecomingPaths {
-    const { plan, look, band, figures, things, hasDrollery, bearers } = this.camp;
+    const { plan, look, band, figures, things, hasDrollery, speech, bearers } = this.camp;
     const walker = walkerOf(band, (id) => figures.of(id));
     return {
       plan,
@@ -90,6 +94,7 @@ export class CampPaths {
       },
       helpers: () => helpers,
       hasDrollery,
+      eulogize: sameForAll({ words: look.cemeteryLife.eulogy, figures, hasDrollery, speech }),
       bearers,
     };
   }

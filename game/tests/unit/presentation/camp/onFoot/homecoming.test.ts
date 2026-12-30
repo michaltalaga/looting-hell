@@ -3,7 +3,7 @@ import { roundRoom } from "../../../../../src/presentation/battle/room/room";
 import type { Bearer } from "../../../../../src/presentation/camp/components/bearers";
 import { CampBearers } from "../../../../../src/presentation/camp/components/bearers";
 import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
-import type { BroughtHome, Helpers } from "../../../../../src/presentation/camp/onFoot/home/broughtHome";
+import type { BroughtHome, Helpers, HomecomingPaths } from "../../../../../src/presentation/camp/onFoot/home/broughtHome";
 import { broughtHome } from "../../../../../src/presentation/camp/onFoot/home/broughtHome";
 import type { ToGrave } from "../../../../../src/presentation/camp/onFoot/home/burials";
 import type { ToBed } from "../../../../../src/presentation/camp/onFoot/home/sickbeds";
@@ -60,9 +60,11 @@ let asked: number;
 /** The drolleries there are, by id. */
 let drolleries: readonly string[];
 let bearers: CampBearers;
+/** What the priest was to say something about: by whom, over whom, and how many were blessed before. */
+let eulogies: Parameters<HomecomingPaths["eulogize"]>[];
 
 beforeEach(() => {
-  [isReady, canWalk, areGathering, inTheWay, asked, drolleries, bearers] = [true, true, false, [], 0, [], new CampBearers()];
+  [isReady, canWalk, areGathering, inTheWay, asked, drolleries, bearers, eulogies] = [true, true, false, [], 0, [], new CampBearers(), []];
   helpers = { priest: null, gravedigger: null, carer: null };
   goings = new Goings({
     walker: glides,
@@ -83,6 +85,7 @@ beforeEach(() => {
     helpers: () => helpers,
     markers: { stock: STOCK, hasReady: () => isReady, roomLeft: () => roundRoom(0.1, 1) },
     hasDrollery: (id) => drolleries.includes(id),
+    eulogize: (...said) => eulogies.push(said),
     bearers,
   }));
   goings.settle({ fighters: [...THE_BAND, HURT], villagers: [], beds: [BED] }, null);
@@ -318,6 +321,17 @@ describe("a funeral", () => {
     expect(filledOf(0)).toBeLessThan(0.2);
     until(isOver);
     until(() => isIn("priest", THE_BAND[4]!) && isIn("digger", THE_BAND[5]!));
+  });
+
+  it("has something said over each of them once, as the priest begins to bless them, and counts them anew on another day", () => {
+    helpers = { priest: "priest", gravedigger: "digger", carer: null };
+    home.bring([toGrave(0), toGrave(1)], { inHell: HANDS, inCamp: [], areReady: true });
+    until(() => stanceOf("priest")!.pose.clip === "bless" && goings.isInPlace("priest"));
+    until(() => eulogies.length > 0, 2 * LOOK);
+    until(isOver);
+    home.bring([toGrave(2)], { inHell: HANDS, inCamp: [], areReady: true });
+    until(isOver);
+    expect(eulogies).toEqual([["priest", "dead0", 0], ["priest", "dead1", 1], ["priest", "dead2", 0]]);
   });
 
   it("has whoever set off to come by once the bearers had put the dead down go round them, as they stand by for the blessing", () => {

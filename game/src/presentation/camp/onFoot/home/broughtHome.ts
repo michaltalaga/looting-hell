@@ -6,7 +6,7 @@ import { Homecoming } from "../homecoming";
 import type { Bearer, Steps } from "../stretcher";
 import { middleOf } from "../stretcher";
 import type { Obstacle } from "../wayRound";
-import type { BurialHelpers } from "./burials";
+import type { BurialHelpers, Eulogize } from "./burials";
 import { Burials } from "./burials";
 import { Comers } from "./comers";
 import { OnStretchers } from "./onStretchers";
@@ -35,6 +35,7 @@ export interface HomecomingPaths {
   helpers(): Helpers;
   readonly markers: MarkerPaths;
   readonly hasDrollery: HasDrollery;
+  readonly eulogize: Eulogize;
   /** Who and what has components in the camp. */
   readonly bearers: CampBearers;
 }
@@ -48,12 +49,12 @@ export interface BroughtHome {
 
 /** Puts together all that brings those who fell home, the dead to the cemetery and the wounded to their beds. A new kind of place is one more here. */
 export function broughtHome(paths: HomecomingPaths): BroughtHome {
-  const { plan, goings, markers, hasDrollery, bearers } = paths;
+  const { plan, goings, markers, hasDrollery, eulogize, bearers } = paths;
   const onStretchers = new OnStretchers(bearers, (comer) => homecoming.stanceOf(comer.brought.id) ?? middleOf(ways.startFor(comer)));
   const comers = new Comers((all) => onStretchers.see(all));
   const ways = new StretcherWays(plan, comers, (id) => paths.inTheWayOf(id), whatGoesWrong(bearers, hasDrollery));
   const helpers = () => paths.helpers();
-  const burials = new Burials({ plan, goings, comers, helpers, markers, hasDrollery });
+  const burials = new Burials({ plan, goings, comers, helpers, markers, hasDrollery, eulogize });
   const sickbeds = new Sickbeds({ plan, goings, comers, ways, helpers });
   const homecoming: Homecoming = new Homecoming({ goings, comers, ways, places: [burials, sickbeds], stepsOf: (id, bearer) => paths.stepsOf(id, bearer), hasReady: (id, moves) => paths.hasReady(id, moves), isAnybodyToCome: () => paths.isAnybodyToCome() });
   return { homecoming, burials, sickbeds };

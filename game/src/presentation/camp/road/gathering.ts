@@ -1,5 +1,6 @@
 import type { Components } from "../components/components";
 import type { Marker } from "./cemetery";
+import type { EulogyWords } from "./eulogy";
 import type { Beside, GroundPoint, Standing } from "./ground";
 
 /** What a fighter in camp may be seen doing; how each looks is the scene's affair. */
@@ -95,6 +96,8 @@ export interface CemeteryLife {
   readonly graveside: readonly Keeper[];
   /** Where one of each kind of what marks graves stands ready, for whoever is buried next. */
   readonly stock: Readonly<Record<Marker, Standing>>;
+  /** What the priest says over whoever is buried, where there is something to say. */
+  readonly eulogy?: EulogyWords;
   /** What every grave brings into what goes on in the camp. */
   readonly graves?: Components;
 }
