@@ -152,6 +152,22 @@ describe("the stage on the page", () => {
     expect(told).toEqual(["hat", null]);
   });
 
+  it("draws nothing with an engine that is gone, however late the models of a view put away come", async () => {
+    const engine = new NullEngine();
+    const drawnWithNone = vi.spyOn(ModelStage.prototype, "render").mockImplementation(() => expect(engine.isDisposed).toBe(false));
+    let arrive = () => {};
+    host = document.createElement("div");
+    const late = new StageView(host, () => engine, () => new Promise((resolve) => (arrive = () => resolve(tinyFigure()))));
+    const shown = late.show([{ model: "/figure.glb" }], FULL);
+    late.dispose();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(engine.isDisposed).toBe(false);
+    arrive();
+    await shown;
+    expect(drawnWithNone).toHaveBeenCalled();
+    await expect.poll(() => engine.isDisposed).toBe(true);
+  });
+
   it("takes itself off the page when it is done", () => {
     opened().dispose();
     view = null;

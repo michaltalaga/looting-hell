@@ -41,6 +41,8 @@ export class StageView {
   private readonly resizes: ResizeObserver | null;
   /** Counts calls to show, so a slower one that was overtaken changes nothing. */
   private turn = 0;
+  /** Over once every stage asked to show something has its models, or has given up on them: until then each still draws with the engine. */
+  private loading: Promise<unknown> = Promise.resolve();
 
   constructor(host: HTMLElement, makeEngine: EngineFactory, load: ModelLoader) {
     const document = host.ownerDocument;
@@ -91,7 +93,9 @@ export class StageView {
     this.element.setAttribute("data-state", "loading");
     this.status.textContent = figures.length === 0 ? "Nothing to show yet." : "Loading…";
     const stage = this.stageFor(version);
-    const problems = await stage.show(figures);
+    const loaded = stage.show(figures);
+    this.loading = Promise.allSettled([this.loading, loaded]);
+    const problems = await loaded;
     // Others were asked for meanwhile: what is said of the view is theirs to say.
     if (turn !== this.turn) {
       if (stage !== this.drawn?.stage) stage.dispose();
@@ -147,9 +151,8 @@ export class StageView {
     this.turn += 1;
     this.resizes?.disconnect();
     this.element.remove();
-    const last = this.drawn?.stage;
-    this.drawn = null;
-    retireEngine(this.engine, () => last?.dispose());
+    this.engine.stopRenderLoop();
+    void this.loading.then(() => retireEngine(this.engine, () => this.drawn?.stage.dispose()));
   }
 
   /** The stage that shows things in this version: the one drawn now, or a new one that looks at them the same way. */
