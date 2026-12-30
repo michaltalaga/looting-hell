@@ -1,4 +1,5 @@
 import type { AftermathRecord } from "./aftermath";
+import type { DrolleriesThere } from "./drollery";
 import type { HomeState } from "./home";
 import type { Warband } from "./warband";
 
@@ -36,6 +37,8 @@ export interface CampaignState {
   readonly lastAftermath: AftermathRecord | null;
   /** Missions gone on since upkeep was last charged. */
   readonly battlesSinceUpkeep: number;
+  /** The drolleries there are now; none in a game saved before there were any. */
+  readonly drolleries?: DrolleriesThere;
   /** How many steps of its chronicle led here; none in a game saved before campaigns had one. */
   readonly steps?: number;
 }

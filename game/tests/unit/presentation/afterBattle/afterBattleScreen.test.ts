@@ -52,6 +52,7 @@ const MODEL: AftermathScreenModel = {
   details: { open: { label: "Details", intent: { type: "showDetails" }, enabled: true, reason: null }, close: { label: "Close", intent: { type: "closeDetails" }, enabled: true, reason: null }, isOpen: false },
   statistics: { label: "Statistics", intent: { type: "showStatistics", of: "last" }, enabled: true, reason: null },
   continue: { label: "Back", intent: { type: "enterCamp" }, enabled: true, reason: null },
+  drolleries: [],
 };
 
 /** Whoever had a mission done that is paid with coin and a relic; and what the band carried out besides, which it sells. */

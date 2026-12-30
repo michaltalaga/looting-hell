@@ -64,6 +64,8 @@ export interface CampSceneModel {
   /** A sheet for each hangs on the board, where it is seen standing. */
   readonly missions: readonly MissionCardModel[];
   /** What the gate behind the camp is called and where it leads; null where it just stands there. */
+  /** The drolleries to be seen now, by id. */
+  readonly drolleries: readonly string[];
   readonly gate: { readonly name: string; readonly leadsTo: string } | null;
   readonly selected: CampTarget | null;
 }

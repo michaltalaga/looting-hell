@@ -20,6 +20,8 @@ export interface CampaignContext {
   readonly hell: HellMap;
   readonly effects: EffectEngine;
   readonly random: RandomSource;
+  /** Dice for what is only for fun, apart from the game's own, which have to roll the same again whatever turned up; null where nothing is to. */
+  readonly whims: RandomSource | null;
 }
 
 export function warbandTypeOf(context: CampaignContext, typeId: string): WarbandType {

@@ -6,6 +6,7 @@ import type { DraftFighter, MusterDraft } from "../../domain/rules/effects";
 import { billTotal } from "../../domain/rules/ruleset";
 import type { CampaignContext } from "../campaignContext";
 import { wagesOf } from "../campaignContext";
+import { drolleriesNow } from "../drolleries/drolleries";
 import { chosenMission, hoardWorth, previewMuster, prizeWorth, upkeepBill } from "../queries";
 import type { Intent } from "../view/intent";
 import type { AbilityCardModel, ActionModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "../view/viewModel";
@@ -36,6 +37,7 @@ export function musterModel(state: CampaignState, context: CampaignContext, busy
     fight: fightAction("Quick battle", { type: "fight" }, state, context, busy),
     fightOnBoard: fightAction(context.theme.skin.setOutLabel, { type: "fightOnBoard" }, state, context, busy),
     toCamp: { label: backHome(context), intent: { type: "goTo", phase: "camp" }, enabled: !busy, reason: null },
+    drolleries: drolleriesNow(state, context),
   };
 }
 

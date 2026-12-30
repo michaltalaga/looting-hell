@@ -28,6 +28,12 @@ export type StateEvent =
   | { readonly type: "wayOpened"; readonly levelId: string }
   /** A way down that was open is shut again, as no player ever has it. */
   | { readonly type: "wayShut"; readonly levelId: string }
+  /** With a battle's end these drolleries are there by chance, and no others. */
+  | { readonly type: "drolleriesTurnedUp"; readonly drolleryIds: readonly string[] }
+  /** An admin has a drollery there until they switch it off again. */
+  | { readonly type: "drollerySwitchedOn"; readonly drolleryId: string }
+  /** An admin has a drollery gone, however it came to be there. */
+  | { readonly type: "drollerySwitchedOff"; readonly drolleryId: string }
   | { readonly type: "fighterHired"; readonly fighter: Fighter }
   | { readonly type: "fighterHealed"; readonly fighterId: string }
   /** A recovering fighter sat out so many missions of their wound; ready again once none are left. */

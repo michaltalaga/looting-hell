@@ -12,7 +12,7 @@ import { missionSheets } from "./composition/missionSheets";
 import { campPictureStore } from "./composition/pictureStores";
 import { PLAIN_VIEWS } from "./composition/plainViews";
 import { playersGames } from "./composition/playersGames";
-import { showDice } from "./composition/showDice";
+import { showDice, whims } from "./composition/showDice";
 import { MISSION_PICTURES, RAID_MAP } from "./composition/theme";
 import { CAMPAIGN_KITS } from "./composition/uiKits";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
@@ -114,6 +114,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     ),
     store,
     random,
+    whims: whims(window.navigator),
     timer: new PresenceTimer(document, SYSTEM_CLOCK),
     boardBattles: (lent) => boardBattles(random, lent, enterCamp),
     onBattleFailure: (error) => console.error("Something went wrong with a battle", error),

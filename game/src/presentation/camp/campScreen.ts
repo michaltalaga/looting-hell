@@ -342,6 +342,7 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
     lastBattle: model.lastBattle,
     missions: model.missions,
     gate: model.toMap && { name: model.gateName, leadsTo: model.toMap.label },
+    drolleries: model.drolleries,
     selected,
   };
 }

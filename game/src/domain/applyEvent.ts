@@ -2,6 +2,7 @@ import type { StateEvent } from "./events";
 import { lacking } from "./model/abilities";
 import type { CampaignState, FundsReason } from "./model/campaign";
 import { addLedgerEntry, openLedger } from "./model/campaign";
+import { drolleriesThere, switchedOff, switchedOn, turnedUp } from "./model/drollery";
 import { isMissionDone } from "./model/aftermath";
 import type { Fighter } from "./model/fighter";
 import { READY } from "./model/fighter";
@@ -31,6 +32,12 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
       return { ...state, warband: { ...state.warband, waysOpened: [...(state.warband.waysOpened ?? []), event.levelId] } };
     case "wayShut":
       return { ...state, warband: { ...state.warband, waysOpened: without(state.warband.waysOpened ?? [], event.levelId) } };
+    case "drolleriesTurnedUp":
+      return { ...state, drolleries: turnedUp(drolleriesThere(state.drolleries), event.drolleryIds, state.warband.battlesPlayed) };
+    case "drollerySwitchedOn":
+      return { ...state, drolleries: switchedOn(drolleriesThere(state.drolleries), event.drolleryId) };
+    case "drollerySwitchedOff":
+      return { ...state, drolleries: switchedOff(drolleriesThere(state.drolleries), event.drolleryId) };
     case "fighterHired":
       return { ...state, warband: joinedBy(state.warband, event.fighter) };
     case "fighterHealed":

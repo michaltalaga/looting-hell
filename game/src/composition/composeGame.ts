@@ -44,6 +44,8 @@ export interface HostServices {
   readonly store: CampaignStore;
   readonly navigator: PageNavigator;
   readonly random: RepeatableRandom;
+  /** Dice for the drolleries, apart from the game's; without them, none turns up by chance. */
+  readonly whims?: RandomSource | null;
   /** Defaults to the machine's own clock. */
   readonly clock?: Clock;
   /** Counts how long the player plays; without it, no time is noted. */
@@ -86,7 +88,7 @@ export interface Game {
  */
 export function composeGame(host: HostServices): Game {
   const theme = host.theme ?? THEME;
-  const context = campaignContext(theme, host.random);
+  const context = campaignContext(theme, host.random, host.whims);
   const [warbandType] = theme.warbandTypes;
   if (!warbandType) throw new Error(`Theme "${theme.id}" has no warband types`);
   const startNewCampaign = () => createCampaign(context, warbandType.id, READY_BAND);
@@ -137,7 +139,7 @@ export function composeGame(host: HostServices): Game {
  * the data-driven rules over the buildings it may raise; a warband whose buildings work otherwise gets
  * a provider of its own here.
  */
-export function campaignContext(theme: Theme, random: RandomSource): CampaignContext {
+export function campaignContext(theme: Theme, random: RandomSource, whims: RandomSource | null = null): CampaignContext {
   const ruleset = standardRuleset();
   const effects = new EffectRegistry(STANDARD_EFFECT_HANDLERS);
   const problems = themeProblems(theme, ruleset, effects);
@@ -148,5 +150,5 @@ export function campaignContext(theme: Theme, random: RandomSource): CampaignCon
     if (!rules) throw new Error(`Theme "${theme.id}" has no warband type "${warbandTypeId}"`);
     return rules;
   };
-  return { theme, ruleset, homeRulesFor, missions: new DataDrivenMissionBoard(theme), hell: new ChangingHell(theme.hell ?? []), effects, random };
+  return { theme, ruleset, homeRulesFor, missions: new DataDrivenMissionBoard(theme), hell: new ChangingHell(theme.hell ?? []), effects, random, whims };
 }

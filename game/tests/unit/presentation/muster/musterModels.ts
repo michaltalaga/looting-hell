@@ -46,5 +46,6 @@ export const muster = (choices: readonly MusterChoiceModel[], more: Partial<Must
   fight: action("Quick battle", { type: "fight" }),
   fightOnBoard: action("Through the gate", { type: "fightOnBoard" }),
   toCamp: action("Back to camp", { type: "goTo", phase: "camp" }),
+  drolleries: [],
   ...more,
 });

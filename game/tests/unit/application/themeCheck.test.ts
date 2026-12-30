@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { themeProblems } from "../../../src/application/themeCheck";
+import type { Drollery } from "../../../src/domain/model/drollery";
 import { MISSILES, SHOOTS_NOTHING } from "../../../src/domain/model/missile";
 import type { MissionDefinition } from "../../../src/domain/model/mission";
 import { relicWonBy } from "../../../src/domain/model/mission";
@@ -218,6 +219,20 @@ describe("theme check", () => {
   it("finds an item that can't be sold, having no price, unless a band keeps it", () => {
     const loot: Theme["loot"] = [...LOOTING_HELL.loot, { id: "pebble", name: "Pebble", kind: "item" }, { id: "dust", name: "Dust", kind: "item", price: 0 }, { id: "souls", name: "Souls", kind: "currency" }, { id: "tooth", name: "Tooth", kind: "item", kept: true }];
     expect(check({ ...LOOTING_HELL, loot })).toEqual(["loot pebble: an item with no price to sell at", "loot dust: an item with no price to sell at"]);
+  });
+});
+
+describe("theme check of drolleries", () => {
+  const drollery = { id: "ghost", name: "A ghost", tells: "Behind the tent.", chance: 0.5 };
+  const problems = (...drolleries: readonly Drollery[]) => check({ ...LOOTING_HELL, drolleries });
+
+  it("takes those that come and go, that stay for good and that need a grave", () => {
+    expect(problems(drollery, { ...drollery, id: "two", chance: 1, lasts: 3, needs: "grave" }, { ...drollery, id: "three", lasts: "for-good", suits: "grave" })).toEqual([]);
+  });
+
+  it("finds two of one id, those that never turn up or are gone at once, and those that wait for no occasion there is", () => {
+    expect(problems(drollery, drollery)).toHaveLength(1);
+    for (const broken of [{ chance: 0 }, { chance: 2 }, { lasts: 0 }, { needs: "full moon" }, { suits: "full moon" }]) expect(problems({ ...drollery, ...broken }), JSON.stringify(broken)).toHaveLength(1);
   });
 });
 

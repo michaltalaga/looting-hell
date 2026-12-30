@@ -6,6 +6,7 @@ import type { CampaignState } from "../../domain/model/campaign";
 import type { Warband } from "../../domain/model/warband";
 import { findFighter } from "../../domain/model/warband";
 import { runSteps } from "../../domain/rules/postBattle";
+import { isDrolleryNow, rollDrolleries } from "../drolleries/drolleries";
 import { chosenMission, hooksFor } from "../queries";
 import { reportProblem } from "../reportCheck";
 import type { Command, CommandHandler } from "./command";
@@ -20,13 +21,16 @@ export const recordBattle: CommandHandler<Extract<Command, { type: "recordBattle
   const problem = reportProblem(command.report, state.warband, context);
   if (problem) return refused({ code: "invalidReport", reason: problem });
   const mission = chosenMission(context, state);
+  // First, so that what the battle leads to may come of them too, such as who is carried home.
+  const rolled = rollDrolleries(state, context);
   const result = runSteps(context.ruleset.postBattle, {
     report: command.report,
     mission,
     theme: context.theme,
     hooks: hooksFor(context, state),
     random: context.random,
-    campaign: state,
+    hasDrollery: (drolleryId, campaign) => isDrolleryNow(drolleryId, campaign, context),
+    campaign: applyEvents(state, rolled),
     events: [],
     aftermath: { ...firstAftermath(command.report, state.warband), missionId: mission?.id ?? null },
   });
@@ -34,7 +38,7 @@ export const recordBattle: CommandHandler<Extract<Command, { type: "recordBattle
   const knowsWay = (campaign: CampaignState) => context.hell.knownTo(campaign.warband).below?.isFound === true;
   const foundWay = !knowsWay(state) && knowsWay(applyEvents(state, [...result.events, recorded(result.aftermath)]));
   const { course } = command.report;
-  return accepted(state, ...result.events, recorded({ ...result.aftermath, ...(foundWay ? { foundWay } : {}) }), ...(course ? [{ type: "battleFought", course } as const] : []), { type: "phaseChanged", phase: "aftermath" });
+  return accepted(state, ...rolled, ...result.events, recorded({ ...result.aftermath, ...(foundWay ? { foundWay } : {}) }), ...(course ? [{ type: "battleFought", course } as const] : []), { type: "phaseChanged", phase: "aftermath" });
 };
 
 /** The aftermath before any step has run: who fought, who took them out, and the result. */

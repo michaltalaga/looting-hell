@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { MILESTONES, milestonesModel } from "../../../src/application/debug/milestones";
+import { drolleriesNow, isDrolleryNow } from "../../../src/application/drolleries/drolleries";
+import { strategicViewModel } from "../../../src/application/presenters/strategicViewModel";
+import { applyEvent } from "../../../src/domain/applyEvent";
+import type { CampaignState } from "../../../src/domain/model/campaign";
+import type { Drollery } from "../../../src/domain/model/drollery";
+import type { RandomSource } from "../../../src/domain/ports/randomSource";
+import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
+import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { attempt, context, DEFAULT_SEED, mustered, newCampaign, report, run } from "../support/fixtures";
+
+const drollery = (id: string, more: Partial<Drollery> = {}): Drollery => ({ id, name: `The ${id}`, tells: `See the ${id}.`, chance: 1, ...more });
+const DROLLERIES = [drollery("ghost"), drollery("digger", { needs: "grave" }), drollery("mourner", { suits: "grave" })];
+const WHIMS: RandomSource = { next: () => 0 };
+const contextWith = (whims: RandomSource | null = WHIMS) => context({ ...LOOTING_HELL, drolleries: DROLLERIES }, new SeededRandom(DEFAULT_SEED), whims);
+
+const ctx = contextWith();
+const camp = newCampaign(ctx);
+const switchOn = (state: CampaignState, ...ids: readonly string[]) => run(state, { type: "setMilestones", milestoneIds: ids.map((id) => `drollery ${id}`) }, ctx);
+const bury = (state: CampaignState) => applyEvent(state, { type: "fighterDied", fighterId: state.warband.fighters.at(-1)?.id ?? "" });
+const afterBattle = (state: CampaignState, whims: RandomSource | null = WHIMS) => {
+  const here = contextWith(whims);
+  const team = mustered(here, { ...state, phase: "camp" });
+  return run(team, { type: "recordBattle", report: report(team) }, here);
+};
+
+describe("drolleries in a campaign", () => {
+  it("has none before the first battle, or in a game saved before there were any", () => {
+    expect(drolleriesNow(camp, ctx)).toEqual([]);
+  });
+
+  it("has them turn up with a battle, and the same ones until the next", () => {
+    const once = afterBattle(camp);
+    expect(drolleriesNow(once, ctx)).toContain("ghost");
+    const home = run(once, { type: "enterCamp" }, ctx);
+    expect(drolleriesNow(home, ctx)).toEqual(drolleriesNow(once, ctx));
+    expect(drolleriesNow(afterBattle(home), ctx)).not.toContain("ghost");
+  });
+
+  it("rolls dice of their own, so that the battle comes to the same with or without them", () => {
+    const { drolleries: _some, ...withThem } = afterBattle(camp);
+    expect(withThem).toEqual(afterBattle(camp, null));
+  });
+
+  it("shows nothing of one that needs what there isn't, nor by chance of one that doesn't suit", () => {
+    const there = afterBattle(camp);
+    expect(drolleriesNow(there, ctx)).toEqual(["ghost"]);
+    expect(drolleriesNow(bury(there), ctx)).toEqual(["ghost", "digger", "mourner"]);
+  });
+
+  it("tells every screen of them, and what follows a battle", () => {
+    const there = afterBattle(camp);
+    for (const phase of ["camp", "muster", "aftermath"] as const) expect(strategicViewModel({ ...there, phase }, ctx, { notice: null, busy: false }).screen, phase).toMatchObject({ drolleries: ["ghost"] });
+  });
+});
+
+describe("an admin's switch", () => {
+  it("has one there at once and for good, whatever chance makes of the others", () => {
+    const on = switchOn(camp, "ghost");
+    expect(drolleriesNow(on, ctx)).toEqual(["ghost"]);
+    expect(isDrolleryNow("ghost", afterBattle(afterBattle(on)), ctx)).toBe(true);
+    expect(drolleriesNow(switchOn(on), ctx)).toEqual([]);
+  });
+
+  it("overrules that it doesn't suit, but not that it can't be", () => {
+    expect(drolleriesNow(switchOn(camp, "digger", "mourner"), ctx)).toEqual(["mourner"]);
+    expect(drolleriesNow(switchOn(bury(camp), "digger", "mourner"), ctx)).toEqual(["digger", "mourner"]);
+  });
+
+  it("sends away one that chance has there, and changes nothing where all is so already", () => {
+    const there = afterBattle(camp);
+    expect(drolleriesNow(switchOn(there), ctx)).toEqual([]);
+    const lit = MILESTONES.flatMap(({ of }) => of(there, ctx)).filter((milestone) => milestone.isOn(there));
+    const outcome = attempt(there, { type: "setMilestones", milestoneIds: lit.map(({ id }) => id) }, ctx);
+    expect(lit.length).toBeGreaterThanOrEqual(DROLLERIES.length);
+    expect(outcome).toMatchObject({ ok: true, events: [] });
+  });
+
+  it("is lit for those there, and says what there is to see and what it needs", () => {
+    const choices = (state: CampaignState) => milestonesModel(MILESTONES, state, ctx)?.groups.flatMap((group) => group.choices).filter(({ id }) => id.startsWith("drollery")) ?? [];
+    expect(choices(camp).map(({ isOn }) => isOn)).toEqual([false, false, false]);
+    expect(choices(switchOn(camp, "ghost")).map(({ isOn }) => isOn)).toEqual([true, false, false]);
+    const [ghost, digger] = choices(camp);
+    expect(ghost?.outcome).toBe("See the ghost.");
+    expect(digger?.outcome).toContain("grave");
+    expect(choices(bury(camp))[1]?.outcome).not.toContain("grave");
+  });
+});

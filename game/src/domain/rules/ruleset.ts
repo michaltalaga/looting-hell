@@ -2,6 +2,7 @@ import type { Fighter } from "../model/fighter";
 import type { HomeState } from "../model/home";
 import type { StatDefinition, Stats } from "../model/stats";
 import type { AdvancementRule } from "./advancement";
+import type { DrolleryRule } from "./drolleries";
 import type { PayScale } from "./payScale";
 import type { FighterPricing } from "./pricing";
 import type { EquipmentDefinition } from "../model/equipment";
@@ -121,6 +122,8 @@ export interface Ruleset {
   readonly injuries: readonly InjuryDefinition[];
   readonly advancement: AdvancementRule;
   readonly postBattle: readonly PostBattleStep[];
+  /** Which drolleries chance has there from one battle to the next. */
+  readonly drolleries: DrolleryRule;
   readonly succession: SuccessionRule;
   /** What each fighter is paid. */
   readonly pay: PayScale;

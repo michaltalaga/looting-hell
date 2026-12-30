@@ -1,4 +1,5 @@
 import type { AbilityDefinition } from "../../domain/model/abilities";
+import type { Drollery } from "../../domain/model/drollery";
 import type { EquipmentDefinition } from "../../domain/model/equipment";
 import type { HellLevel } from "../../domain/model/hell";
 import type { LootDefinition } from "../../domain/model/loot";
@@ -12,6 +13,7 @@ import { LANDSKNECHTS } from "./landsknechts";
 import { MAD_MEGS_MOB } from "./madMegsMob";
 import { VILLAGERS } from "./villagers";
 import abilities from "./content/abilities.json";
+import drolleries from "./content/drolleries.json";
 import equipment from "./content/equipment.json";
 import foes from "./content/foes.json";
 import hell from "./content/hell.json";
@@ -53,4 +55,5 @@ export const LOOTING_HELL: Theme = {
   rivals: ["the Malebranche", "the hypocrites' procession", "a landsknecht company", "the mendicant friars"],
   battlefield: BATTLEFIELD,
   parts: PARTS,
+  drolleries: drolleries as readonly Drollery[],
 };

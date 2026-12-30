@@ -187,6 +187,8 @@ export interface CampScreenModel {
   readonly gateName: string;
   /** Whether villagers can be told on their cards what to do next, for whoever wants to see it. */
   readonly promptsVillagers: boolean;
+  /** The drolleries to be seen now, by id. */
+  readonly drolleries: readonly string[];
 }
 
 /** The board of missions, read in the camp: every mission on offer, and the way back. */
@@ -260,6 +262,8 @@ export interface MusterScreenModel {
   readonly fightOnBoard: ActionModel;
   /** Home, past the board of missions. */
   readonly toCamp: ActionModel;
+  /** The drolleries to be seen now, by id. */
+  readonly drolleries: readonly string[];
 }
 
 /** A fighter who went on the mission, as the aftermath shows them. */
@@ -382,6 +386,8 @@ export interface AftermathScreenModel {
   readonly details: { readonly open: ActionModel; readonly close: ActionModel; readonly isOpen: boolean };
   readonly statistics: ActionModel;
   readonly continue: ActionModel;
+  /** The drolleries to be seen now, by id. */
+  readonly drolleries: readonly string[];
 }
 
 export type ScreenModel = CampScreenModel | BoardScreenModel | MapScreenModel | MusterScreenModel | AftermathScreenModel;

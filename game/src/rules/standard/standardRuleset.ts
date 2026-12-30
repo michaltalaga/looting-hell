@@ -1,5 +1,6 @@
 import type { Ruleset } from "../../domain/rules/ruleset";
 import { ADVANCE_THRESHOLDS, AutomaticChoice, GROWTHS, StatBranches, ThresholdAdvancement } from "./advancement";
+import { AT_ONCE, FewAtATime } from "./drolleries";
 import { InjuryHealing } from "./healing";
 import { ExperienceRating } from "./rating";
 import { INJURY_TABLE } from "./injuries";
@@ -46,6 +47,7 @@ export function standardRuleset(): Ruleset {
       new LootStep(),
       new MissionRewardStep(),
     ],
+    drolleries: new FewAtATime(AT_ONCE),
     succession,
     pay: new RisesWithLevels(),
     upkeep: new PerMissionUpkeep(),

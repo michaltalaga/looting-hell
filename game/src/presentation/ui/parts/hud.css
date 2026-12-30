@@ -81,9 +81,21 @@
 .coffer-tray {
   width: min(340px, calc(100vw - 16px));
 }
+/* What there is to choose stands in two columns, as one of all of it would be taller than a low window. */
 .debug-tray {
-  gap: 16px;
-  width: min(360px, calc(100vw - 16px));
+  display: block;
+  columns: 2 280px;
+  column-gap: 28px;
+  width: min(680px, calc(100vw - 16px));
+}
+.debug-tray > * {
+  break-inside: avoid;
+}
+.debug-tray > :not(:last-child) {
+  margin-bottom: 16px;
+}
+.debug-tray > :not(.choice-group) {
+  column-span: all;
 }
 .debug-actions {
   display: flex;

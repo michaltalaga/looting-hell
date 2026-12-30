@@ -1,6 +1,7 @@
 import type { AbilityDefinition } from "./abilities";
 import type { BattlefieldContent } from "./battlefield";
 import type { ClientDefinition } from "./client";
+import type { Drollery } from "./drollery";
 import type { EquipmentDefinition } from "./equipment";
 import type { FoeType } from "./foe";
 import type { HellLevel } from "./hell";
@@ -63,6 +64,8 @@ export interface Theme {
   readonly rivals: readonly string[];
   /** The props and terrain types its battlefields are made from. */
   readonly battlefield?: BattlefieldContent;
+  /** What is funny in it, and turns up now and then. */
+  readonly drolleries?: readonly Drollery[];
   /** The parts its fighters' looks hold, wear and carry. */
   readonly parts?: readonly PartDefinition[];
 }

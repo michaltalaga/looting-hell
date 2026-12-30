@@ -16,6 +16,8 @@ export interface PostBattleContext {
   readonly theme: Theme;
   readonly hooks: EffectHooks;
   readonly random: RandomSource;
+  /** Whether a drollery is there for a campaign as it stands, for a step that something comes of one in. */
+  readonly hasDrollery: (drolleryId: string, campaign: CampaignState) => boolean;
   /** The campaign as the steps so far have left it: changed only by what happens (`happened`). */
   readonly campaign: CampaignState;
   /** What the steps so far made happen, in order. */

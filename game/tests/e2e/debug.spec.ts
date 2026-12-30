@@ -1,12 +1,16 @@
 import type { Page } from "@playwright/test";
-import { band, building, chooseMission, coffer, funds, hellMap, KIT_CARD_LAYOUT, KIT_LAYOUT, lineUp, mapInFront, missions, takeMission } from "./campPage.ts";
+import { band, building, chooseMission, coffer, funds, hellMap, KIT_CARD_LAYOUT, lineUp, mapInFront, missions, takeMission } from "./campPage.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
+import { layoutOnly } from "./screenshots.ts";
 import { signInAs } from "./signInPage.ts";
 
 // What the tools do needs no 3D to be seen.
 test.use({ draws3d: false });
+
+/** The admin's tray, whose list of drolleries is left out. */
+const TRAY_LAYOUT = layoutOnly("kitPieces.css", "kitLayout.css", "artHidden.css", "drolleriesHidden.css");
 
 /** The address of a fighter's picture that shows an eye lost for good. */
 const MARKED = /-lost-eye/;
@@ -114,7 +118,7 @@ test("an admin adds gold in debug mode on any screen, and finds it saved", async
   await debug(page).getByRole("button", { name: "Debug" }).click();
   const tray = debug(page).getByRole("group", { name: "Debug" });
   await expect(tray).toBeVisible();
-  await expect(page).toHaveScreenshot("debug-open.png", KIT_LAYOUT);
+  await expect(page).toHaveScreenshot("debug-open.png", { ...TRAY_LAYOUT, fullPage: true });
 
   await tray.getByRole("button", { name: "+100 gold" }).click();
   await expect(funds(page)).toHaveText("600");
@@ -154,7 +158,7 @@ test("an admin gives the band relics, with which it opens levels of hell, and mi
   await expect(tray).toContainText("Opens the way to The Storm");
   await expectToFit(page, "the relics and the missions chosen by an admin");
   await page.mouse.move(0, 0);
-  await expect(tray).toHaveScreenshot("milestones-chosen.png", KIT_CARD_LAYOUT);
+  await expect(tray).toHaveScreenshot("milestones-chosen.png", TRAY_LAYOUT);
   await expect(districts).toHaveCount(5);
   const saved = page.waitForResponse(isSave);
   await save.click();

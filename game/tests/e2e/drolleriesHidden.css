@@ -1,0 +1,4 @@
+/* An admin's list of the drolleries grows with every new one, which is no change of layout. */
+.choice-group[aria-label="Funny things"] {
+  display: none;
+}

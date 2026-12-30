@@ -4,6 +4,7 @@ import { leaderTypeOf } from "../../domain/model/warband";
 import type { InjuryOutcome } from "../../domain/rules/ruleset";
 import type { CampaignContext } from "../campaignContext";
 import { warbandTypeOf } from "../campaignContext";
+import { drolleriesNow } from "../drolleries/drolleries";
 import { upkeepBill } from "../queries";
 import { SHOW_LAST_BATTLE } from "../statistics/statisticsModel";
 import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "../view/viewModel";
@@ -57,6 +58,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext, d
       isOpen: detailsOpen,
     },
     statistics: SHOW_LAST_BATTLE,
+    drolleries: drolleriesNow(state, context),
     continue: {
       label: backHome(context),
       intent: { type: "enterCamp" },

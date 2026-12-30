@@ -8,6 +8,7 @@ import type { CampaignContext } from "../campaignContext";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
 import type { FighterStatus } from "../debug/fighterStatuses";
 import type { ImprovementTool } from "../debug/improvementTools";
+import { drolleriesNow } from "../drolleries/drolleries";
 import { newFighter } from "../fighterFactory";
 import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
 import type { StatModel } from "../view/fighterFactsModel";
@@ -51,6 +52,7 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     toMap: context.theme.hell ? commandAction(skin.phaseNames.map, { type: "goTo", phase: "map" }, state, context) : null,
     gateName: skin.gateName,
     promptsVillagers,
+    drolleries: drolleriesNow(state, context),
   };
 }
 

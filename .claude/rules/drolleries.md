@@ -1,0 +1,10 @@
+# Drolleries: what is funny turns up by chance
+
+Michal, 2026-12-30: funny things don't happen all at once but at random, and an admin can switch each of them on. So everything funny that the game shows, hears or has come of a battle is a drollery (`game/src/domain/model/drollery.ts`), and there is one mechanism for all of them.
+
+- **A new one is a line in `game/src/themes/lootingHell/content/drolleries.json`**: its id, a name and what there is to see and where (both for the admin), how likely it is to turn up with a battle's end (`chance`), and how long it stays (`lasts`: a number of battles, one unless said, or `for-good`, once it has begun). Its switch, under the wrench in "Funny things", comes by itself.
+- **When it can be is an occasion**, an entry in `application/drolleries/occasions.ts`: `needs` names one without which there is nothing to see even for an admin (a grave to dig at), `suits` one that only chance waits for (a dangerous mission; that it hasn't happened yet).
+- **Whoever shows it only asks whether it is there.** The camp's, the team's and the after-battle screen's models, and the camp's scene, have `drolleries`, the ids of those there now; other code of the application asks `isDrolleryNow` or `drolleriesNow` (`application/drolleries/drolleries.ts`), and a step after a battle `context.hasDrollery`. Never a roll, a switch or a count of its own. The answer stays the same from one battle's end to the next, page loaded anew or not, but for the admin's switch, which reaches a screen that is open at once: what is shown has to come and go with it.
+- **What it changes for good is an event of its own**, as everything that changes a campaign is: a drollery that is gone takes nothing back.
+- Chance has them on dice of their own, never the game's (`CampaignContext.whims`), and none in simulated campaigns, in unit tests that don't ask for them, or in a browser that a program drives. A browser test switches on the one it is about, as an admin does.
+- The scene has to be right without it: it shows nothing odd or missing while it isn't there.

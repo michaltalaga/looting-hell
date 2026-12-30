@@ -5,6 +5,7 @@ import type { SessionEvent } from "../../../src/application/campaignSession";
 import type { Command, Outcome } from "../../../src/application/commands/command";
 import { STANDARD_COMMAND_HANDLERS, handle } from "../../../src/application/commands/handlers";
 import { createCampaign } from "../../../src/application/newCampaign";
+import { isDrolleryNow } from "../../../src/application/drolleries/drolleries";
 import { hooksFor, missionsOffered, raidsOffered } from "../../../src/application/queries";
 import { campaignContext } from "../../../src/composition/composeGame";
 import type { BattleReport, FighterAction } from "../../../src/domain/contracts/battleReport";
@@ -59,8 +60,8 @@ export function d100(roll: number): number {
   return (roll - 0.5) / 100;
 }
 
-export function context(theme: Theme = LOOTING_HELL, random: RandomSource = new SeededRandom(DEFAULT_SEED)): CampaignContext {
-  return campaignContext(theme, random);
+export function context(theme: Theme = LOOTING_HELL, random: RandomSource = new SeededRandom(DEFAULT_SEED), whims: RandomSource | null = null): CampaignContext {
+  return campaignContext(theme, random, whims);
 }
 
 /** The theme with one building of its home of use only once another has reached a level. */
@@ -195,6 +196,7 @@ export function stepContext(ctx: CampaignContext, state: CampaignState, battle: 
     theme: ctx.theme,
     hooks: hooksFor(ctx, state),
     random,
+    hasDrollery: (drolleryId, campaign) => isDrolleryNow(drolleryId, campaign, ctx),
     campaign: state,
     events: [],
     aftermath: firstAftermath(battle, state.warband),

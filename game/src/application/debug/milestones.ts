@@ -1,11 +1,15 @@
 import { applyEvents } from "../../domain/applyEvent";
 import type { StateEvent } from "../../domain/events";
 import type { CampaignState } from "../../domain/model/campaign";
+import type { Drollery } from "../../domain/model/drollery";
+import { drolleriesThere } from "../../domain/model/drollery";
 import type { HellLevel } from "../../domain/model/hell";
 import type { LootDefinition } from "../../domain/model/loot";
 import type { MissionDefinition } from "../../domain/model/mission";
 import { hasDone, keeps } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
+import { hasOccasion } from "../drolleries/drolleries";
+import { OCCASIONS } from "../drolleries/occasions";
 import { listed } from "../presenters/words";
 import type { ChoiceModel, MilestonesModel } from "../view/viewModel";
 
@@ -41,14 +45,17 @@ const MISSIONS_DONE: MilestoneKind = {
   of: ({ warband }, { missions }) => missions.missionsDoneOnceBy(warband.typeId).map(missionDone),
 };
 
+/** Those that chance has there are lit too, and can be sent away. */
+const DROLLERIES: MilestoneKind = { heading: "Funny things", of: (_state, { theme }) => (theme.drolleries ?? []).map(funny) };
+
 /** Every kind there is today. */
-export const MILESTONES: readonly MilestoneKind[] = [RELICS, MISSIONS_DONE];
+export const MILESTONES: readonly MilestoneKind[] = [RELICS, MISSIONS_DONE, DROLLERIES];
 
 /** What there is to choose from of these kinds; null where there is nothing. */
 export function milestonesModel(kinds: readonly MilestoneKind[], state: CampaignState, context: CampaignContext): MilestonesModel | null {
   const groups = kinds.map(({ heading, of }) => ({ heading, choices: of(state, context).map((milestone) => choiceModel(milestone, state, context)) }));
   const offered = groups.filter(({ choices }) => choices.length > 0);
-  return offered.length > 0 ? { howTo: "Pick what the band has, then save.", groups: offered } : null;
+  return offered.length > 0 ? { howTo: "Pick what there is to be, then save.", groups: offered } : null;
 }
 
 function choiceModel(milestone: Milestone, state: CampaignState, context: CampaignContext): ChoiceModel {
@@ -94,5 +101,25 @@ function missionDone({ id: missionId, name }: MissionDefinition): Milestone {
     outcome: (state) => (isOn(state) ? "Back on the missions board, to be done again." : "Gone from the missions board, with nothing paid for it."),
     give: () => [{ type: "missionDone", missionId }],
     takeAway: () => [{ type: "missionUndone", missionId }],
+  };
+}
+
+/** A drollery, which turns up by chance unless it is switched on here. */
+function funny({ id, name, tells, needs }: Drollery): Milestone {
+  const isOn = ({ drolleries }: CampaignState) => {
+    const { byChance, switchedOn } = drolleriesThere(drolleries);
+    return switchedOn.includes(id) || byChance[id] !== undefined;
+  };
+  const occasion = OCCASIONS.find((one) => one.id === needs);
+  return {
+    id: `drollery ${id}`,
+    name,
+    isOn,
+    outcome: (state, context) => {
+      if (isOn(state)) return "Gone until chance brings it back.";
+      return occasion && !hasOccasion(needs, state, context) ? `${tells} Needs ${occasion.name} first.` : tells;
+    },
+    give: () => [{ type: "drollerySwitchedOn", drolleryId: id }],
+    takeAway: () => [{ type: "drollerySwitchedOff", drolleryId: id }],
   };
 }
