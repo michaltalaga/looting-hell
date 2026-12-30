@@ -18,9 +18,9 @@ MODELS = HERE.parent.parent / "game" / "public" / "models" / "trial" / "creature
 SMOOTH, PIXEL, HELD = "smooth", "pixel", "held"
 SHARED = ("pixel", "dressed", "sculpt")
 """The folders of tools that both looks are made with."""
-KITS = {SMOOTH: "wardrobe", PIXEL: "pixel_wardrobe"}
-"""The folder whose pieces each look's shapes borrow. The two name their modules alike, so each look is made in a process of its own."""
-CREATURES = ("flayer", "hellhound", "doorkeeper")
+KITS = {SMOOTH: ("wardrobe", "trial/sculpt"), PIXEL: ("pixel_wardrobe",)}
+"""The folders whose pieces each look's shapes borrow. The two looks name their modules alike, so each is made in a process of its own."""
+CREATURES = ("flayer", "hellhound", "doorkeeper", "cur")
 WARDROBE = {SMOOTH: MODELS.parent.parent / "wardrobe" / HELD, PIXEL: MODELS.parent / "dressed" / "sculpted" / HELD}
 """Where what people hold is for each look."""
 ENLARGED = {"great-halberd": ("halberd", 1.6)}
@@ -31,7 +31,7 @@ AT_ONCE = 3
 
 def make_one(look: str, id: str, out: Path) -> str:
     """Writes one creature's model for a look, or all that is held in it, and says how large it came out."""
-    sys.path[:0] = [str(folder) for folder in (HERE, HERE / look, *(HERE.parent / name for name in (KITS[look], *SHARED)))]
+    sys.path[:0] = [str(folder) for folder in (HERE, HERE / look, *(HERE.parent / name for name in (*KITS[look], *SHARED)))]
     folder = out / look / HELD if id == HELD else out / look
     folder.mkdir(parents=True, exist_ok=True)
     made = held if id == HELD else body

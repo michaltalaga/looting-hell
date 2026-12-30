@@ -6,7 +6,7 @@ from skeleton import Skeleton
 
 from limbs import opened, out_of_ground, unwrung
 from paper import Paper
-from rig import DOG, MAN, Keys, Move, Stance, on_both_sides
+from rig import DOG, MAN, STRAY, Keys, Move, Stance, on_both_sides
 from tail import Tail
 
 ARMED = {"ready": Move("one-hand-ready"), "block": Move("one-hand-block"), **{name: Move(name) for name in ("dodge", "knockback", "get-up")}}
@@ -74,6 +74,12 @@ def doorkeeper(larger: float) -> Stance:
 DOORKEEPER = replace(doorkeeper(LARGER), drawn_on=doorkeeper(1))
 """Drawn on the demon's own bones and enlarged with them, as its cracks and its fur are measured there."""
 
+
+def with_face(skeleton: Skeleton) -> Skeleton:
+    """A dog's bones with the one that its face is measured from, as the game reads it."""
+    return skeleton.with_bone("socket_head", "head", skeleton.place_of(skeleton.names.index("head")))
+
+
 HOUND_HEAD = (0, -0.075, 0.050)
 """How far the hellhound's head is carried lower and further forward than the dog's: to its left, up, and ahead."""
 HELLHOUND = Stance(
@@ -83,7 +89,14 @@ HELLHOUND = Stance(
     {name: Move(name) for name in ("run", "bark", "sit", "jump", "dodge", "knockback", "get-up")},
     {"chest": (0, 0.030, 0), "foreleg_up_L": (0, -0.030, 0), "foreleg_up_R": (0, -0.030, 0), "neck": (0, -0.020, 0.010), "head": (0, HOUND_HEAD[1] - 0.010, HOUND_HEAD[2] - 0.010)},
     1.34,
-    # Its face is measured from here, as the game reads it.
-    lambda skeleton: skeleton.with_bone("socket_head", "head", skeleton.place_of(skeleton.names.index("head"))),
+    with_face,
 )
 """High in the shoulders, its head low."""
+
+CUR = Stance(
+    STRAY,
+    {"idle": Move("idle"), "walk": Move("trot"), "run": Move("run"), "attack": Move("attack"), "hit": Move("hit"), "death": Move("death")},
+    {name: Move(name) for name in ("bark", "sit", "jump", "dodge", "knockback", "get-up")},
+    bones=with_face,
+)
+"""An ordinary dog, no larger than one."""

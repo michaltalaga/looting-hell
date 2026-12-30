@@ -160,8 +160,13 @@ def claws() -> Piece:
 
 
 def head() -> list:
+    return [*skull(), *ears()]
+
+
+def skull() -> list:
+    """Its head without the ears."""
     back = (0, 1, 0.1)
-    skull = [
+    return [
         ball((0, -0.362, 0.752), (0.056, 0.076, 0.052), "head", "face", facing((0, 1, 0.12)), melt=0.035, grain=back),
         limb([(0, -0.415, 0.738), (0, -0.475, 0.719), (0, -0.535, 0.708)], [(0.040, 0.036), (0.029, 0.026), (0.021, 0.019)], "head", "face", melt=0.026, grain=back),
         *both(
@@ -180,7 +185,6 @@ def head() -> list:
         ball((0, -0.550, 0.716), (0.0165, 0.013, 0.0125), "head", "nose", melt=0.005),
         *both(ball((0.0085, -0.562, 0.714), (0.0035, 0.006, 0.0040), "head", "nose", cut=True, melt=0.002)),
     ]
-    return skull + ears()
 
 
 def ears() -> list:

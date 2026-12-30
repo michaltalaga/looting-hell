@@ -1,7 +1,7 @@
 """The bones a creature stands on: those of a body the game already has moves for, with its joints moved to the creature's
 own proportions. Moves turn each bone anew, so they still fit."""
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -49,6 +49,8 @@ class Rig:
 
 MAN = Rig(MODELS / "wardrobe" / "man" / "body.glb", (MODELS / "wardrobe" / "man" / "clips.glb",), "pelvis", True)
 DOG = Rig(MODELS / "trial" / "dog.glb", (MODELS / "trial" / "dog.glb", MODELS / "trial" / "moves" / "dog.glb"), "hips", False)
+STRAY = replace(DOG, libraries=(*DOG.libraries, MODELS / "camp" / "clips-cur.glb"))
+"""The same with the moves made for the camp's dog (`pipeline/handling/dog_tricks.py`)."""
 
 
 @dataclass(frozen=True)

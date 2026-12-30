@@ -1,6 +1,8 @@
 """Adds to a build's library of moves those it lacks: a run at the pace of a battle, more ways to fall dead, and those for what it holds: weapons for both hands, and blows of one.
 Adds to the camp's clips of that build what is done after a battle, at a grave, at an anvil, with crossed arms, on a ladder, at the desk of Hell's customs and before it, and by whoever carries somebody, tips them into their grave or loses them on the way, or carries what marks a grave.
 
+Makes the camp's clips of the stray dog, on four legs, from nothing (`dog_tricks.py`), the trot among them that its model takes from there.
+
 Usage: python make.py [--build <build>] [--to <folder>]
 
 Run it after `pipeline/wardrobe/make.py` has written the library afresh, or `pipeline/blender/make_clips.py` the camp's clips, which leaves these moves out.
@@ -20,6 +22,7 @@ import chores
 import climb
 import crossbow
 import customs
+import dog_tricks
 import falls
 import folded_arms
 import graveside
@@ -39,11 +42,14 @@ from body import HIPS, SOCKETS, Body
 from glb import Glb, GlbWriter
 from jog import JOG, jogged
 from motion import FRAMES_A_SECOND, Move, played
-from moves import write_clip
+from moves import write_clip, write_moves
+from on_paws import short_of
 
 WARDROBE = REPOSITORY / "game" / "public" / "models" / "wardrobe"
 CLIPS = "clips.glb"
 CAMP = REPOSITORY / "game" / "public" / "models" / "camp"
+STRAY, STRAYS_BONES = "cur", REPOSITORY / "game" / "public" / "models" / "trial" / "dog.glb"
+"""The camp's dog, and the model whose bones it stands on."""
 ARMS_FULL = REPOSITORY / "game" / "public" / "models" / "moves"
 """Where the moves are of whoever carries something in both arms through a battle, for a fighter to be lent once there is such a thing."""
 MOVES = one_hand.MOVES | gun.MOVES | bow.MOVES | crossbow.MOVES | pole.MOVES | greatsword.MOVES | paperwork.MOVES
@@ -107,6 +113,21 @@ def with_arms_full(library: Glb, camp: Glb) -> GlbWriter:
     return writer
 
 
+def write_tricks(bones: Glb, path: Path) -> None:
+    """Writes what the stray does, on its bones."""
+    body = Body(bones)
+
+    def clips(writer: GlbWriter) -> list[dict]:
+        written = []
+        for name, (times, pose, track) in dog_tricks.tricks(body).items():
+            off = {leg: f"{far * 100:.0f} cm" for leg, far in short_of(pose, track).items() if far > FAR}
+            print(f"  {name}: {times[-1]:.2f} s" + (f", paws are off by {off}" if off else ""))
+            written.append(write_clip(writer, name, pose.keys(times, dog_tricks.TRAVELS), body.nodes, None, FRAMES_A_SECOND if name == dog_tricks.TROT else UNHURRIED))
+        return written
+
+    write_moves(path, body.nodes, bones.json["scenes"][0]["nodes"][0], clips)
+
+
 def made(body: Body, name: str, move: Move) -> dict:
     """A move's keys on this body, which others may then be made on top of; says how long it lasts, and whether a hand misses its hold."""
     times, pose, off = played(body, move)
@@ -128,17 +149,21 @@ def in_place(body: Body) -> dict:
 
 if __name__ == "__main__":
     asked = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    asked.add_argument("--build", choices=builds(), help="only this build")
+    asked.add_argument("--build", choices=[*builds(), STRAY], help="only this build")
     asked.add_argument("--to", type=Path, default=WARDROBE)
     given = asked.parse_args()
-    for build in [given.build] if given.build else builds():
+    camps = CAMP if given.to == WARDROBE else given.to
+    if given.build in (None, STRAY):
+        print(STRAY)
+        write_tricks(Glb(STRAYS_BONES), camps / f"clips-{STRAY}.glb")
+    for build in builds() if given.build is None else [] if given.build == STRAY else [given.build]:
         print(build)
         path = given.to / build / CLIPS
         path.parent.mkdir(parents=True, exist_ok=True)
         library = Glb(WARDROBE / build / CLIPS)
         camp = CAMP / f"clips-{build}.glb"
         if camp.exists():
-            with_camp_moves(library, Glb(camp)).write(camp if given.to == WARDROBE else given.to / camp.name)
+            with_camp_moves(library, Glb(camp)).write(camps / camp.name)
             full = (ARMS_FULL if given.to == WARDROBE else given.to) / f"arms-full-{build}.glb"
             full.parent.mkdir(parents=True, exist_ok=True)
             with_arms_full(library, Glb(camp)).write(full)
