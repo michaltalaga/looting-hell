@@ -6,4 +6,4 @@ Whoever says something in the game, in the camp, before the gate of Hell or in a
 - **Where**: a `CampStage` and a `GateStage` have a `speech`, and a camp's screen reaches it through its scene (`CampScene.speech`). A battle has nobody who speaks yet: there it takes a `Speech` that passes with the battle's time and a `WordsOver` on the view's layer, given the heads the board's stage finds (`screenSpots`).
 - **When** (Claude's calls, open to Michal): only as something happens or at a click, never idle chatter. Nothing waits for it, and it is never something the player has to know, as they may be looking elsewhere: nobody has to watch a funeral.
 - **The words are content**, never in code: a villager's `sayings`, or the record of whatever is told. Keep a line under about 90 letters, two or three rows of it.
-- Whether a funny scene with words turns up at all isn't decided here.
+- Whether a funny scene with words turns up at all isn't decided here, but by `drolleries.md`.
