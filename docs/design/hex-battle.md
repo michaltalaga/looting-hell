@@ -14,7 +14,7 @@ Starting a mission opens this battle as the trial battle has it, grimdark and la
 
 ## How it opens (Michal, 25 December 2026)
 
-A battle opens as a film would: dark while the board loads, then the name of the place slams down over the whole field, seen from its side with the edge the band comes in at on the left, and the camera sweeps round and down to the band. It takes about seven seconds, and any click or key skips it, as Michal starts many battles to test. "Battle begins" waits for a fight to begin, and takes a moment only then, over the two through whom it began.
+A battle opens as a film would: dark while the board loads, then the name of the place slams down over the whole field, seen from its side with the edge the band comes in at on the left, and the camera sweeps round and down to the band. It takes about seven seconds, and any click or key skips it, as Michal starts many battles to test. Where a mission says why things are there as they are (`premise`), that is told in the dark and low over the field, which is then shown for four seconds longer. "Battle begins" waits for a fight to begin, and takes a moment only then, over the two through whom it began.
 
 - The titles are written on parchments nailed up like edicts, in cold smoke and falling ash: grimdark in the way of Trench Crusade. Michal found the first ones, in the logo's molten gold among fire and embers, "more Diablo, power fantasy". They are the same for every battle, but for the place's name. The words are real text on empty parchments, in the font of all that is printed.
 - The panels wait until it is over, and no click or key reaches the battle meanwhile. A player whose system asks for less motion gets the title and a cut instead of the flight.

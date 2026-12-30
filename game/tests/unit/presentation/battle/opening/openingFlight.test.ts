@@ -47,6 +47,18 @@ describe("the camera's flight as a battle opens", () => {
     for (let seconds = 0; seconds <= LANDED; seconds += STEP) expect(upright(seconds).metresHigh).toBeLessThanOrEqual(mostHigh(board));
   });
 
+  it("shows the field from where it is to be seen first, where that is said, as much of it on a narrow screen, and flies to the same landing", () => {
+    const firstSight = { at: { x: 20, z: 24 }, turn: -34, metresHigh: 30 };
+    const seenFirst = { ...board, firstSight };
+    const seen = flightOver(seenFirst, landing, ASPECT)(FIELD_SECONDS);
+    expect(seen).toMatchObject({ aim: firstSight.at, yaw: expect.closeTo((-34 / 180) * Math.PI) });
+    const [upright, wide] = [412 / 839, 16 / 9].map((aspect) => flightOver(seenFirst, landing, aspect)(FIELD_SECONDS));
+    expect(wide!.metresHigh).toBe(firstSight.metresHigh);
+    expect(upright!.metresHigh).toBeGreaterThan(wide!.metresHigh);
+    expect(upright!.metresHigh).toBeLessThanOrEqual(mostHigh(board));
+    expect(flightOver(seenFirst, landing, ASPECT)(LANDED)).toEqual(landing);
+  });
+
   it("only cuts from the whole field to the landing for a player who asked for less motion", () => {
     const cut = cutOver(board, landing, ASPECT);
     expect(cut(0)).toEqual(flight(FIELD_SECONDS));
