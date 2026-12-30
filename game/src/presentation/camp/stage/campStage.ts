@@ -47,9 +47,10 @@ import { Outlines } from "./outlines";
 import type { PersonsPlace } from "./people";
 import { People } from "./people";
 import { PlacesToVisit, planksOf, visitedAs } from "./placesToVisit";
+import { RelicInArms } from "./relicInArms";
 import { Relics } from "./relics";
 import { Returns } from "./returns";
-import { shovelFor, Shovels } from "./shovels";
+import { Shovels } from "./shovels";
 import { ThingRooms } from "./thingRooms";
 import { ThingsInUse } from "./thingsInUse";
 
@@ -104,6 +105,7 @@ export class CampStage implements Curtained {
   private readonly buildings: Buildings;
   readonly relics: Relics;
   private readonly shovels: Shovels;
+  private readonly relicInArms: RelicInArms;
   private readonly cemetery: Cemetery;
   private readonly dug: OpenGraves;
   private readonly figures: CampFigures;
@@ -162,6 +164,7 @@ export class CampStage implements Curtained {
     this.buildings = new Buildings(models, plan, look, this.sites);
     this.relics = new Relics(models, plan, look, this.buildings);
     this.shovels = new Shovels({ models, plan, look, buildings: this.buildings, relics: this.relics });
+    this.relicInArms = new RelicInArms({ look, walkHome: this.walkHome, figures: this.figures, relics: this.relics, shovels: this.shovels });
     this.cemetery = new Cemetery(models, plan, look, this.dug, burials);
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
     this.sheets = board ? new MissionSheets(engine.things, board, groundUnderfoot(plan, board), restood) : null;
@@ -226,7 +229,7 @@ export class CampStage implements Curtained {
     for (const id of others) if (!were.includes(id)) goings.putInPlace(id);
     this.isPeopled = true;
     returns.bringHome(settled, villagers);
-    this.handOverRelic();
+    this.relicInArms.handOver();
     this.stand();
     return new Map([...places.fighters, ...places.villagers].map(({ id, x, z }) => [id, { x, z }]));
   }
@@ -310,16 +313,7 @@ export class CampStage implements Curtained {
     const wasGoingOn = this.homecoming.isGoingOn;
     if (seen) { for (const home of [this.homecoming, this.walkHome]) home.pass(seconds); }
     if (wasGoingOn) this.cemetery.dig();
-    this.handOverRelic();
-  }
-
-  /** A relic brought home is in the arms of whoever brings it, and from when they let go of it in its place. */
-  private handOverRelic(): void {
-    const { bringer, relicOut } = this.walkHome;
-    const model = bringer && this.look.relicModel(bringer.lootId);
-    this.figures.bring(bringer && model ? { id: bringer.bearerId, model } : null);
-    this.relics.keepOut(relicOut);
-    this.shovels.bear(bringer && shovelFor(this.relics.windowOf(bringer.lootId)) ? this.relics.buildingOf(bringer.lootId) : null);
+    this.relicInArms.handOver();
   }
 
   /** Moves the earth of the graves along with the spade, once whoever holds it is where they are now. */
