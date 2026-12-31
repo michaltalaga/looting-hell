@@ -20,7 +20,7 @@ import { PixelCells, RIM_FROM, WATCHED, WATCHED_FROM } from "./pixelCells";
 import type { PixelMaterials } from "./pixelMaterials";
 import { TEXELS_PER_METRE } from "./pixelMaterials";
 import type { PixelBoardGround, PixelSetting } from "./pixelSetting";
-import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
+import { alphaOf, KIND, LIGHT_GLSL, LINE_ALPHA, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
 import { TEXELS_GLSL } from "./pixelTexels";
 import { CLIFF_TILES } from "./pixelTiles";
 
@@ -61,7 +61,9 @@ float shareWatched(int shown, int side, float left) {
   int watched = watchedAs(shown);
   if (watched == 0) return 0.0;
   return onWatchedLine(shown, side, left) ? ${WATCHED_LIGHT.line} : watched == ${WATCHED.seen} ? ${WATCHED_LIGHT.seen} : ${WATCHED_LIGHT.heard};
-}`;
+}
+/** What a point adds to its alpha for being of the line round a lit cell or round watched ground. */
+float lineAlpha(int shown, int side, float left) { return (litAs(shown) > 0 && onBorder(litAs(shown), left)) || (watchedAs(shown) > 0 && onWatchedLine(shown, side, left)) ? ${LINE_ALPHA} : 0.0; }`;
 /** The cells' lights: `lit` has their colours, `laid` how much of each is laid inside, along the border, and how wide that is. It begins an art pixel inside a cell's edge. */
 const LIT_GLSL = `
 uniform vec4 lit[${LIT.length}];
@@ -119,7 +121,7 @@ void main() {
   bool open = ((int(vCell.w + 0.5) >> side) & 1) == 1;
   if (lines > 0.5 && vCell.z < 0.5 && left < (open ? 1.05 : 0.55)) lab = vec3(lab.x * 0.76, lab.yz * 0.9);
   if (vCell.z > 0.5) lab = vec3(lab.x * ${PAST_DARK}, lab.yz * 0.85);
-  gl_FragColor = vec4(fromLab(lab), ${alphaOf(KIND.ground)});
+  gl_FragColor = vec4(fromLab(lab), ${alphaOf(KIND.ground)} + lineAlpha(shown, side, left));
 }`;
 
 /** What shows of a cell on the water that covers it: its light, the same border and the tint as points here and there, and where it can be waded the grid's lines, broken. */
@@ -135,7 +137,7 @@ void main() {
   float left = leftToEdge();
   ivec2 texel = ivec2(floor(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)}));
   if (watched > 0 && (onWatchedLine(shown, int(vUv.y + 0.5), left) || (state == 0 && ((texel.x + texel.y) & 3) == 0 && (watched == ${WATCHED.seen} || (texel.x & 1) == 0)))) {
-    gl_FragColor = vec4(watchedLight.rgb * 0.8, ${alphaOf(KIND.ground)});
+    gl_FragColor = vec4(watchedLight.rgb * 0.8, ${alphaOf(KIND.ground)} + lineAlpha(shown, int(vUv.y + 0.5), left));
     return;
   }
   if (state == 0) {
@@ -145,7 +147,7 @@ void main() {
   }
   bool border = onBorder(state, left);
   if (!border && ((texel.x + texel.y) & 1) + (texel.x & 1) != 0) discard;
-  gl_FragColor = vec4(lit[state].rgb * (border ? 0.9 : 0.8), ${alphaOf(KIND.ground)});
+  gl_FragColor = vec4(lit[state].rgb * (border ? 0.9 : 0.8), ${alphaOf(KIND.ground)} + lineAlpha(shown, int(vUv.y + 0.5), left));
 }`;
 
 /**
@@ -166,7 +168,7 @@ void main() {
   float share = isLine ? 0.4 : state > 0 ? shareLit(state, left) : shareWatched(shown, int(vUv.y + 0.5), left);
   vec2 point = mod(floor(gl_FragCoord.xy), across);
   if (point.y * across + point.x + 0.5 > share * across * across) discard;
-  gl_FragColor = vec4(isLine ? vec3(0.08, 0.05, 0.07) : state > 0 ? lit[state].rgb : watchedLight.rgb, ${alphaOf(KIND.scenery)});
+  gl_FragColor = vec4(isLine ? vec3(0.08, 0.05, 0.07) : state > 0 ? lit[state].rgb : watchedLight.rgb, ${alphaOf(KIND.scenery)} + lineAlpha(shown, int(vUv.y + 0.5), left));
 }`;
 
 /** The slab's side: layers of earth or rock, the cover hanging ragged over its edge. */

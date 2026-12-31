@@ -89,6 +89,40 @@ describe("a battle on an engine that isn't Babylon", () => {
     expect(engine.moment?.blood).toEqual({ flying: [], lying: [] });
   });
 
+  it("stands still, blood in the air and all, for as long as the battle does", async () => {
+    const engine = new WrittenBoard();
+    const stage = new BattleStage(engine, modelUrl);
+    await show(stage);
+    stage.announce({ type: "blowLanded", attackerId: "a", defenderId: "b", wounds: 2, isCritical: false });
+    stage.draw(frameOf());
+    const inTheAir = engine.moment?.blood.flying;
+    stage.draw({ ...frameOf(), stoodStill: engine.sinceLast });
+    expect(engine.moment?.seconds).toBe(0);
+    expect(engine.moment?.blood.flying).toEqual(inTheAir);
+    stage.draw(frameOf());
+    expect(engine.moment?.blood.flying).not.toEqual(inTheAir);
+  });
+
+  it("has lamps light whoever is near them, and those who walk through blood leave prints", async () => {
+    const engine = new WrittenBoard();
+    const stage = new BattleStage(engine, modelUrl);
+    const [, b] = PEOPLE;
+    const walker = (x: number, z: number) => frameOf([shownFighter("a", "south", { at: { x, z } }), b!]);
+    await show(stage, walker(12, 13));
+    expect(engine.moment?.lit).toEqual([]);
+    stage.draw(walker(11, 8));
+    expect(engine.moment?.lit).toHaveLength(1);
+    stage.announce({ type: "blowLanded", attackerId: "a", defenderId: "b", wounds: 5, isCritical: true });
+    for (let frames = 0; frames < 120; frames += 1) stage.draw(walker(12, 13));
+    const spilled = engine.moment!.blood.lying.length;
+    expect(spilled).toBeGreaterThan(0);
+    for (let z = 13; z < 19; z += 0.05) stage.draw(walker(12, z));
+    expect(engine.moment!.blood.lying.length).toBeGreaterThan(spilled);
+    stage.announce({ type: "wentBack" });
+    stage.draw(walker(12, 19));
+    expect(engine.moment?.blood).toEqual({ flying: [], lying: [] });
+  });
+
   it("opens as the engine has it, as it was left where that is kept, and all is gone with it", async () => {
     const sights = new SightKeeper();
     const engine = new WrittenBoard();

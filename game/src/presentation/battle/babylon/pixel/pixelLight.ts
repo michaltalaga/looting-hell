@@ -1,4 +1,4 @@
-import type { ShaderMaterial } from "@babylonjs/core";
+import type { Effect, ShaderMaterial } from "@babylonjs/core";
 import { Vector2, Vector3 } from "@babylonjs/core";
 import type { Spot } from "../../../space/vector3";
 import { oklabOf } from "./oklab";
@@ -13,11 +13,12 @@ const SHADOW_REACH = 0.55;
 const LAMP_LIGHTER = 0.05;
 const LAMP_COLOURS = 0.027;
 
-/** A lamp or a fire that lights what is near it: how far, in metres, and in what colour. */
+/** A lamp or a fire that lights what is near it: how far, in metres, and in what colour; and how far the air round it glows, where it does. */
 export interface PixelLamp {
   readonly at: Spot;
   readonly reach: number;
   readonly colour: string;
+  readonly halo?: number;
 }
 
 /** The way to a sun that is well placed for whoever looks this way (0 is along +z), in radians: how a view opens. */
@@ -39,7 +40,7 @@ export class PixelLight {
   private lamps: readonly PixelLamp[] = [];
   private readonly lampFloats: number[] = Array.from({ length: MOST_LAMPS * 4 }, () => 0);
   private readonly tintFloats: number[] = Array.from({ length: MOST_LAMPS * 3 }, () => 0);
-  private lampCount = 0;
+  private near: readonly PixelLamp[] = [];
 
   constructor(toSun: Vector3) {
     this.sun = toSun.normalizeToNew();
@@ -57,7 +58,12 @@ export class PixelLight {
       this.lampFloats.splice(index * 4, 4, lamp.at.x, lamp.at.y, lamp.at.z, lamp.reach);
       this.tintFloats.splice(index * 3, 3, ...tintOf(lamp.colour));
     });
-    this.lampCount = near.length;
+    this.near = near;
+  }
+
+  /** The lamps that are lit now, those nearest to where the camera aims. */
+  get lit(): readonly PixelLamp[] {
+    return this.near;
   }
 
   /** Gives a material the light as it is now. */
@@ -66,14 +72,19 @@ export class PixelLight {
     material.setVector2("slant", this.slant);
     material.setFloat("night", this.night);
     material.setFloat("time", this.time);
-    material.setInt("lampCount", this.lampCount);
-    material.setArray4("lamps", this.lampFloats);
-    material.setArray3("lampTints", this.tintFloats);
+    this.giveLamps(material);
+  }
+
+  /** Gives a shader the lamps that are lit now: `lampCount`, `lamps` and `lampTints`. */
+  giveLamps(to: Pick<ShaderMaterial, "setInt" | "setArray4" | "setArray3"> | Pick<Effect, "setInt" | "setArray4" | "setArray3">): void {
+    to.setInt("lampCount", this.near.length);
+    to.setArray4("lamps", this.lampFloats);
+    to.setArray3("lampTints", this.tintFloats);
   }
 }
 
 /** What light of this colour adds to what it falls on: always as strong, only its hue its own. */
-function tintOf(colour: string): [number, number, number] {
+export function tintOf(colour: string): [number, number, number] {
   const [, red, yellow] = oklabOf(colour);
   const strength = LAMP_COLOURS / Math.max(Math.hypot(red, yellow), 0.001);
   return [LAMP_LIGHTER, red * strength, yellow * strength];

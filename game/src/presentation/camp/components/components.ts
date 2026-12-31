@@ -1,3 +1,4 @@
+import type { ComponentsOf } from "../../components/bearers";
 import type { Doing } from "../road/gathering";
 import type { Beside } from "../road/ground";
 
@@ -36,8 +37,11 @@ interface Placed {
 
 export type Component<Name extends ComponentName> = ComponentKinds[Name] & Placed;
 
+/** Every component with where it is, by name. */
+export type PlacedComponents = { readonly [Name in ComponentName]: Component<Name> };
+
 /** All that one bearer has, by name: each once, or several of a kind, each at a place of its own. */
-export type Components = { readonly [Name in ComponentName]?: Component<Name> | readonly Component<Name>[] };
+export type Components = ComponentsOf<PlacedComponents>;
 
 /** Every component there is: the content may name no other. */
 export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true, buys: true, inspects: true, opens: true, staysIn: true, robbed: true, robs: true, hoards: true };

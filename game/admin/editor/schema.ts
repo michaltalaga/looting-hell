@@ -195,6 +195,8 @@ export interface GroupField extends FieldBase {
    * title turns it on, each value at its plainest, and off, which takes it out of the record.
    */
   readonly optional?: boolean;
+  /** What it holds where it is new, if its plainest values would make nothing of it. */
+  readonly startsAs?: JsonObject;
   /** Shown folded under its title until opened, for a long group that isn't the first thing a page is for. */
   readonly folded?: boolean;
   /** A whole of its own within the record, such as how a fighter looks: its fields' conditions see only this group, and its groups, as those of a record see the record. */

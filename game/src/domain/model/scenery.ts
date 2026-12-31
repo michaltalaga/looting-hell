@@ -81,6 +81,24 @@ export interface PropLook {
   readonly shape: string;
 }
 
+/** A place's own colours, laid over its whole picture so that it is told from every other: what dark things lean to, and what light ones do. */
+export interface PlaceColours {
+  readonly shadows: string;
+  readonly lights: string;
+  /** How far apart dark and light are, and how strong the colours of things stay, each in percent of how they are painted. */
+  readonly contrast: number;
+  readonly vividness: number;
+}
+
+/** Mist that drifts in banks low over the ground. */
+export interface GroundMist {
+  readonly colour: string;
+  /** How much of the ground it hides, in percent: at 60 about half of it, in banks with clear ground between them, at 30 a wisp here and there. */
+  readonly thickness: number;
+  /** How high it reaches, in metres. */
+  readonly height: number;
+}
+
 /** How a board looks: the sky, the fog, and how dark it is (0 bright day, 100 black). */
 export interface Mood {
   readonly sky: string;
@@ -88,6 +106,10 @@ export interface Mood {
   readonly darkness: number;
   /** What lies round the board: the smoke and fires of hell, unless it is a place on earth, by night. */
   readonly around?: "hell" | "night";
+  /** The colours of the place; left out, things keep those they are painted in. */
+  readonly colours?: PlaceColours;
+  /** Mist over its ground, where there is any. */
+  readonly mist?: GroundMist;
 }
 
 /** Where a battlefield is first looked at from, before the battle begins: at which spot of its ground, turned which way (in degrees clockwise seen from above: 0 is to the far side), and how many metres high the picture is there. */

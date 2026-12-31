@@ -15,6 +15,11 @@ describe("a battlefield made grim", () => {
     }
   });
 
+  it("keeps the colours of the place, its mist and what lies round it", () => {
+    const own = { around: "night", colours: { shadows: "#203040", lights: "#c0b090", contrast: 110, vividness: 90 }, mist: { colour: "#808080", thickness: 40, height: 0.6 } } as const;
+    expect(grimBoard(shownBoard({ soil: "grass", mood: { sky: "#ffffff", fog: "#ffffff", darkness: 0, ...own } })).mood).toMatchObject(own);
+  });
+
   it("leaves hell's own ground as it is", () => {
     expect(grimBoard(shownBoard({ soil: "brimstone" })).soil).toBe("brimstone");
   });

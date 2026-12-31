@@ -12,7 +12,13 @@
     "sky": "#07070b",
     "fog": "#1a1a22",
     "darkness": 60,
-    "around": "night"
+    "around": "night",
+    "colours": {
+      "shadows": "#3c4e68",
+      "lights": "#c2bdb8",
+      "contrast": 114,
+      "vividness": 88
+    }
   },
   "sound": "country",
   "firstSight": {

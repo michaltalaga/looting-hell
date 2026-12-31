@@ -1,8 +1,11 @@
 import { Color4, Constants, EffectRenderer, EffectWrapper, RenderTargetTexture } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, Camera, Effect, Scene, ShaderMaterial } from "@babylonjs/core";
 import type { PixelBeyond } from "./pixelBeyond";
+import { FINISH_UNIFORMS, finishBefore } from "./pixelFinish";
 import type { PixelLens } from "./pixelLens";
-import { ART_GLSL, KIND, KIND_WORTH, OKLAB_GLSL, SHADOW_ACROSS } from "./pixelShaders";
+import { KIND, KIND_WORTH, LINE_WORTH, POINT_GLSL, SHADOW_ACROSS } from "./pixelShaders";
+import type { PixelTouch, Surroundings } from "./touches/pixelTouch";
+import { readBy } from "./touches/pixelTouch";
 
 /** Points along an art pixel's side: more read shapes truer, but there must not be more than this many in all, or a frame costs too much. */
 const POINTS_ACROSS = [4, 3, 2] as const;
@@ -11,14 +14,6 @@ const MOST_POINTS = 5_200_000;
 const MOST_IN_PIXEL = 16;
 /** An art pixel belongs to something standing on the ground once this share of its points does. */
 const SOLID_SHARE = 0.44;
-/** Metres between an art pixel and a nearer one beside it that make an inner edge, and that part two things. */
-const FOLD_GAP = 0.09;
-const APART_GAP = 0.4;
-/** A surface may slope this many times more from one art pixel to the next than it did before and still have no fold: each pixel's depth is that of one of its points. */
-const SLOPE_SLACK = 2;
-
-/** What is seen round a cellar: its red, green and blue. */
-const UNDERGROUND = [0.03, 0.02, 0.025] as const;
 
 /** The size of the picture, in art pixels, and how big each is on the canvas, in the canvas's own pixels. */
 export interface PictureSize {
@@ -38,7 +33,7 @@ const voteThrough = ({ depthGlsl }: PixelLens): string => `
 uniform sampler2D points;
 uniform highp sampler2D depths;
 uniform int across;
-int kindOf(vec4 point) { return int(point.a * 255.0 / 40.0 + 0.5); }
+${POINT_GLSL}
 bool standing(int kind) { return kind == ${KIND.scenery} || kind == ${KIND.figure} || kind == ${KIND.glow}; }
 void main() {
   ivec2 first = ivec2(gl_FragCoord.xy) * across;
@@ -78,61 +73,7 @@ void main() {
     }
     colour = all.rgb / all.a;
   }
-  gl_FragColor = vec4(colour, float(kindOf(at[best]) * ${KIND_WORTH}) + ${depthGlsl});
-}`;
-
-/** Outlines round what stands on the ground, folds inside it, shadows on the ground, and what lies beyond the board. */
-const finishBefore = ({ colourGlsl }: PixelBeyond): string => `
-uniform sampler2D art;
-uniform sampler2D shadows;
-uniform float time;
-uniform vec2 drift;
-uniform float underground;
-uniform float night;
-const vec4 DARK = vec4(${UNDERGROUND.map((share) => share.toFixed(3)).join(", ")}, 1.0);
-${OKLAB_GLSL}
-${ART_GLSL}
-bool body(int kind) { return kind == ${KIND.scenery} || kind == ${KIND.figure}; }
-vec3 outlined(vec3 srgb) { vec3 l = toLab(srgb); return fromLab(vec3(min(l.x * 0.36, 0.25), l.yz * 0.55)); }
-${colourGlsl}
-void main() {
-  ivec2 p = ivec2(gl_FragCoord.xy);
-  ivec2 last = textureSize(art, 0) - 1;
-  vec4 me = texelFetch(art, p, 0);
-  int kind = kindOf(me);
-  float depth = depthOf(me);
-  ivec2 way[4] = ivec2[4](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1));
-  vec4 beside = vec4(0.0);
-  float nearest = 9999.0;
-  // How much nearer the nearest one beside it is than this surface's own slope would bring it: a wall seen almost edge-on has no folds.
-  float gap = 0.0;
-  bool slab = false;
-  for (int i = 0; i < 4; i++) {
-    vec4 next = texelFetch(art, clamp(p + way[i], ivec2(0), last), 0);
-    vec4 behind = texelFetch(art, clamp(p - way[i], ivec2(0), last), 0);
-    vec4 further = texelFetch(art, clamp(p - way[i] * 2, ivec2(0), last), 0);
-    int nextKind = kindOf(next);
-    if (nextKind == ${KIND.ground} || nextKind == ${KIND.cliff}) slab = true;
-    if (!body(nextKind)) continue;
-    float slope = max(kindOf(behind) == kind ? depthOf(behind) - depth : 0.0, kindOf(further) == kind ? (depthOf(further) - depth) * 0.5 : 0.0);
-    gap = max(gap, depth - depthOf(next) - clamp(slope, 0.0, ${APART_GAP.toFixed(2)}) * ${SLOPE_SLACK.toFixed(1)});
-    if (depthOf(next) < nearest) { nearest = depthOf(next); beside = next; }
-  }
-  vec3 c = me.rgb;
-  float shown = 1.0;
-  if (body(kind)) {
-    if (gap > ${APART_GAP.toFixed(2)}) c = outlined(beside.rgb);
-    else if (gap > ${FOLD_GAP.toFixed(2)}) { vec3 l = toLab(c); c = fromLab(vec3(l.x * 0.62, l.yz * 0.9)); }
-  } else if (kind != ${KIND.glow}) {
-    if (nearest < depth + 0.12 || (kind == ${KIND.none} && nearest < 9000.0)) c = outlined(beside.rgb);
-    else if (kind == ${KIND.none}) { vec4 far = underground > 0.5 ? DARK : beyond(p, slab); c = far.rgb; shown = far.a; }
-    else if (kind == ${KIND.ground}) {
-      float dark = 0.0;
-      for (int i = 0; i < ${SHADOW_ACROSS * SHADOW_ACROSS}; i++) dark += texelFetch(shadows, p * ${SHADOW_ACROSS} + ivec2(i % ${SHADOW_ACROSS}, i / ${SHADOW_ACROSS}), 0).r;
-      if (dark > ${(SHADOW_ACROSS * SHADOW_ACROSS) / 2 - 0.5}) { vec3 l = toLab(c); c = fromLab(vec3(l.x * 0.74, l.y * 0.8 + 0.012, l.z * 0.7 - 0.012)); }
-    }
-  }
-  gl_FragColor = vec4(c, shown);
+  gl_FragColor = vec4(colour, float(kindOf(at[best]) * ${KIND_WORTH} + (isLine(at[best]) ? ${LINE_WORTH} : 0)) + ${depthGlsl});
 }`;
 
 /** Every art pixel as a square of the canvas's own pixels, all the same size. */
@@ -141,11 +82,8 @@ uniform sampler2D picture;
 uniform int pixel;
 void main() { gl_FragColor = texelFetch(picture, ivec2(gl_FragCoord.xy) / pixel, 0); }`;
 
-/** What changes from picture to picture. */
+/** What changes from picture to picture, beside where its camera stands and what its lamps light. */
 export interface PictureMoment {
-  readonly time: number;
-  /** How far the smoke beyond the board has moved with the camera, in art pixels. */
-  readonly drift: { readonly x: number; readonly y: number };
   /** Whether it is of a cellar, with nothing but the dark round it. */
   readonly isUnderground: boolean;
   /** Whether what lies round it is the night on earth, and no hell. */
@@ -174,15 +112,15 @@ export class PixelPicture {
   private readonly renderer: EffectRenderer;
   private readonly passes: Record<"vote" | "finish" | "show", EffectWrapper>;
   private targets: Targets | null = null;
-  private moment: PictureMoment = { time: 0, drift: { x: 0, y: 0 }, isUnderground: false, isNightAround: false };
+  private moment: PictureMoment = { isUnderground: false, isNightAround: false };
   private seen: AbstractMesh[] = [];
   private casters: AbstractMesh[] = [];
 
-  /** `lens` is the camera's; `pressed` draws a thing flat on the ground, for its shadow; `beyond` is what is seen where nothing stands. */
-  constructor(scene: Scene, camera: Camera, lens: PixelLens, pressed: ShaderMaterial, beyond: PixelBeyond) {
+  /** `lens` is the camera's; `pressed` draws a thing flat on the ground, for its shadow; `beyond` is what is seen where nothing stands; `touches` are laid over the finished picture. */
+  constructor(scene: Scene, around: Surroundings, { lens, pressed, beyond, touches }: { readonly lens: PixelLens; readonly pressed: ShaderMaterial; readonly beyond: PixelBeyond; readonly touches: readonly PixelTouch[] }) {
     this.scene = scene;
     this.engine = scene.getEngine();
-    this.camera = camera;
+    this.camera = around.camera.camera;
     this.pressed = pressed;
     this.renderer = new EffectRenderer(this.engine);
     const pass = (name: string, fragmentShader: string, uniforms: string[], samplers: string[], apply: (effect: Effect, targets: Targets) => void) => {
@@ -192,19 +130,22 @@ export class PixelPicture {
       });
       return wrapper;
     };
+    const given = readBy(touches);
     this.passes = {
       vote: pass("pixel vote", voteThrough(lens), ["across"], ["points", "depths"], (effect, { points, across }) => {
         effect.setTexture("points", points);
         effect.setDepthStencilTexture("depths", points);
         effect.setInt("across", across);
       }),
-      finish: pass("pixel finish", finishBefore(beyond), ["time", "drift", "underground", "night"], ["art", "shadows"], (effect, { art, shadows }) => {
+      finish: pass("pixel finish", finishBefore(beyond, touches), [...FINISH_UNIFORMS, ...given.flatMap(({ uniforms }) => uniforms)], ["art", "shadows"], (effect, { art, shadows }) => {
         effect.setTexture("art", art);
         effect.setTexture("shadows", shadows);
-        effect.setFloat("time", this.moment.time);
-        effect.setFloat2("drift", this.moment.drift.x, this.moment.drift.y);
+        const { camera: { drift }, light: { time } } = around;
+        effect.setFloat("time", time);
+        effect.setFloat2("drift", drift.x, drift.y);
         effect.setFloat("underground", this.moment.isUnderground ? 1 : 0);
         effect.setFloat("night", this.moment.isNightAround ? 1 : 0);
+        for (const each of given) each.give(effect, around);
       }),
       show: pass("pixel show", SHOW, ["pixel"], ["picture"], (effect, { picture, size }) => {
         effect.setTexture("picture", picture);

@@ -7,6 +7,7 @@ import type { Matrix } from "../space/matrix";
 import type { Spot } from "../space/vector3";
 import type { Spattered } from "./blood/spatter";
 import type { Sight } from "./boardSight";
+import type { BattleComponents } from "./components/components";
 import type { FarTest, FighterPose } from "./crowd/fighterCrowd";
 import type { Puff } from "./crowd/shots/powder";
 import type { FootLight } from "./footLight";
@@ -39,7 +40,10 @@ export interface BoardMoment {
   readonly storeys: StoreysInView;
   /** The light at fighters' feet. */
   readonly feet: readonly FootLight[];
+  /** The light of lamps and fires on those in view. */
+  readonly lit: readonly BattleComponents["lit"][];
   readonly blood: Spattered;
+  /** All that hangs in the air: smoke, sparks and the streaks behind arrows. */
   readonly smoke: readonly Puff[];
   /** How everybody in view holds themselves, for whoever draws something on them. */
   readonly poses: () => readonly FighterPose[];
