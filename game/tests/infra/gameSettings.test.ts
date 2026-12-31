@@ -10,10 +10,10 @@ const GAME_PATH = resolve(import.meta.dirname, "../..");
 const readGameFile = (file: string): string => readFileSync(resolve(GAME_PATH, file), "utf8");
 const { watchPaths } = loadGitDeploySettings(readGameFile(WRANGLER_CONFIG_FILE), readGameFile(BUILDS_CONFIG_FILE)).trigger;
 
-test("a deploy builds the game and keeps its files before the version goes live", () => {
+test("a deploy builds the game, keeps its files and has a place for the battles' logs before the version goes live", () => {
   const { scripts } = JSON.parse(readGameFile("package.json"));
 
-  assert.match(scripts.predeploy, /^npm run build && .*node infra\/keptFiles\/main\.ts$/);
+  assert.match(scripts.predeploy, /^npm run build && .*node infra\/keptFiles\/main\.ts && .*node infra\/battleLogs\/main\.ts$/);
 });
 
 describe("the game's build watch paths", () => {
@@ -29,6 +29,7 @@ describe("the game's build watch paths", () => {
     "game/admin/main.ts",
     "game/admin/vite.config.ts",
     "game/balance/run.ts",
+    "game/tools/battles/run.ts",
     ".claude/rules/game.md",
   ]) {
     test(`skip the deploy when only ${path} changes`, () => {

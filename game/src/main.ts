@@ -1,3 +1,4 @@
+import RELEASE from "virtual:game-release";
 import { ChoiceOption } from "./application/options/choiceOption";
 import { adminAccess } from "./composition/adminAccess";
 import { browserSettings, tabSettings } from "./composition/browserSettings";
@@ -17,6 +18,7 @@ import { MISSION_PICTURES, RAID_MAP } from "./composition/theme";
 import { CAMPAIGN_KITS } from "./composition/uiKits";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
 import type { RepeatableRandom } from "./domain/ports/randomSource";
+import { CloudBattleLogs } from "./infrastructure/battleLogs/cloudBattleLogs";
 import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignStore";
 import { PresenceTimer } from "./infrastructure/time/presenceTimer";
 import { SYSTEM_CLOCK } from "./infrastructure/time/systemClock";
@@ -42,6 +44,7 @@ import { buildingSounds } from "./presentation/sound/buildingSounds";
 import { lootSounds } from "./presentation/sound/lootSounds";
 import { servedAt, siteFiles } from "./siteFiles";
 import { siteMoves } from "./siteMoves";
+import type { FoughtOn } from "./tacticsOverlay";
 
 /** The setting that keeps how fast what follows a battle is told. */
 const PACE_AFTER_BATTLE = "after-battle-pace";
@@ -55,18 +58,19 @@ const wearCursorOf = composeCursor(document, options);
 const sounds = composeSound(window, options.sound);
 const splashesOfNext = battleSplashes(sounds);
 const library = playersGames(fetchFromSite, window);
+const battleLogs = new CloudBattleLogs({ fetch: fetchFromSite, later: (task, ms) => window.setTimeout(task, ms) }, () => crypto.randomUUID());
 const navigator = pageNavigator();
 
 /** The code of the battles fought turn by turn, loaded once and then kept. */
 const boardBattleCode = () => import("./tacticsOverlay");
 
-/** Missions fought turn by turn. `links`: the ways to another page, for a battle that nothing is lost by leaving. */
-function boardBattles(random: RepeatableRandom, { injuries, goesBack, fighterInBattle }: LentToBattles, links: readonly OptionsLink[]): BattleReportSource {
+/** Missions fought turn by turn. `links`: the ways to another page, for a battle that nothing is lost by leaving. `foughtOn`: what the log of the next one says of it. */
+function boardBattles(random: RepeatableRandom, { injuries, goesBack, fighterInBattle }: LentToBattles, links: readonly OptionsLink[], foughtOn: () => FoughtOn): BattleReportSource {
   const cardOf = (warbandTypeId: string) => (fighterId: string) => {
     const fighter = fighterInBattle(fighterId);
     return fighter && fighterCard(fighter, styles.settingFor(warbandTypeId), { actions: [] });
   };
-  return { fight: (roster, encounter, opens) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { opens, random, options, sounds, announce: splashesOfNext(), injuries, goesBack, cardOf: cardOf(roster.warbandTypeId), links })) };
+  return { fight: (roster, encounter, opens) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { opens, random, options, sounds, announce: splashesOfNext(), injuries, goesBack, cardOf: cardOf(roster.warbandTypeId), links, logs: battleLogs, foughtOn: foughtOn() })) };
 }
 
 const styles = new CampStyles(campStyles({ read: (url) => siteFiles.read(url), moves: siteMoves }, campPictureStore(window, servedAt)), options.look);
@@ -104,7 +108,11 @@ async function openCamp(app: HTMLElement): Promise<void> {
     // Shows the game as it is now, rather than save over what was played in another tab.
     onPlayedElsewhere: () => window.location.reload(),
   });
-  window.addEventListener("pagehide", () => store.leave());
+  window.addEventListener("pagehide", () => {
+    store.leave();
+    battleLogs.leave();
+  });
+  const foughtOn = (): FoughtOn => ({ release: RELEASE.version, gameId, number: game.session.state.warband.battlesPlayed + 1, byAdmin: isAdmin, window: { width: window.innerWidth, height: window.innerHeight } });
   const paints = pageTools();
   const drawing = missionSheets(options.look, paints);
   const missions = new ParchmentBoard(MISSION_PICTURES, drawing);
@@ -120,7 +128,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     random,
     whims: whims(window.navigator),
     timer: new PresenceTimer(document, SYSTEM_CLOCK),
-    boardBattles: (lent) => boardBattles(random, lent, [toMainMenu]),
+    boardBattles: (lent) => boardBattles(random, lent, [toMainMenu], foughtOn),
     onBetweenFights: () => heard.enter(game.session.state),
     onBattleFailure: (error) => console.error("Something went wrong with a battle", error),
     listeners: [(event) => heard.hear(event)],

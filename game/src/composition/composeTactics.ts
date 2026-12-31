@@ -1,3 +1,4 @@
+import type { RecordedBattle } from "../application/battle/log/recordBattle";
 import { BattlePresenter } from "../application/battle/tactics/picture/battlePresenter";
 import { TacticalBattle } from "../application/battle/tactics/tacticalBattle";
 import type { LeaveLabels } from "../application/battle/tactics/tacticalSnapshot";
@@ -40,6 +41,8 @@ export interface ComposedTactics {
   readonly shown: TacticsScene;
   /** What is heard of it. */
   readonly heard: HeardBattle;
+  /** What is written down of it. */
+  readonly recorded: RecordedBattle;
 }
 
 /** The turn-based battle's composition root for a player with a screen: the battle as `openTactics` sets it up, and what shows it and takes the player's orders. */
@@ -62,5 +65,5 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     finish: (ended, course) => host.finish(report(ended, course)),
   });
   const shown = { battle: new BattlePresenter(battle, { props, ...(theme.pack ? { pack: theme.pack } : {}) }), space, props, parts: theme.parts ?? [] };
-  return { battle, shown, heard: { battle, terrain, props, equipment: theme.equipment } };
+  return { battle, shown, heard: { battle, terrain, props, equipment: theme.equipment }, recorded: { session, bus } };
 }
