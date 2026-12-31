@@ -101,6 +101,8 @@ export interface SoundTheme {
   readonly camp: Soundscape;
   /** What is heard besides at camp while a building goes up. */
   readonly buildingSite: readonly StraySound[];
+  /** What is heard besides at camp while one of the enemy lies in a bed there by mistake. */
+  readonly wrongPatient: readonly StraySound[];
   /** What a battlefield's scenery sounds like: water or blood that runs, anything that boils, and fires. */
   readonly scenery: { readonly running: SoundId; readonly boiling: SoundId; readonly burning: SoundId };
 }

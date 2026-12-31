@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Board } from "../../../../src/domain/battle/board";
 import { doorsOf } from "../../../../src/domain/battle/doors";
-import { covers } from "../../../../src/domain/battle/footprint";
+import { covers, distanceTo } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
@@ -142,7 +142,7 @@ describe("where what the band has come for lies", () => {
   const prizeOn = (ground: Board, cells: HexSpace, wayIn: readonly Point[], guards: number, seed: number) => {
     const random = new SeededRandom(seed);
     const watches = GUARDED_GROUND.watches(ground, cells, wayIn, guards, random);
-    return { watches, prize: GUARDED_GROUND.prize(ground, cells, wayIn, watches, random) ?? expect.fail("There is a place for it") };
+    return { watches, prize: GUARDED_GROUND.prize({}, { board: ground, space: cells, entrance: wayIn, watches }, random)?.at ?? expect.fail("There is a place for it") };
   };
 
   it("is near the group furthest in, on nobody's post nor in the way of their round", () => {
@@ -175,7 +175,26 @@ describe("where what the band has come for lies", () => {
     for (const { z } of wayOut) expect(z).toBeLessThan(4.5);
   });
 
+  it("rests on what it is said to, the nearest of those to the group furthest in that one can come up to, and is taken up from beside it", () => {
+    const bed = (x: number, z: number) => ({ piece: { propId: "bed", at: { x, z }, turn: 0 }, obstacle: obstacleOn({ x0: x - 1.2, z0: z - 1.6, x1: x + 1.2, z1: z + 1.6 }) });
+    const walled = [{ x0: 16, z0: 14, x1: 24, z1: 15 }, { x0: 16, z0: 21, x1: 24, z1: 22 }, { x0: 16, z0: 14, x1: 17, z1: 22 }, { x0: 23, z0: 14, x1: 24, z1: 22 }].map((area) => obstacleOn(area));
+    const [near, far, shutIn] = [bed(6, 14), bed(30, 32), bed(20, 18)];
+    const ward = boardOf({ width: 36, depth: 36, pieces: [near, far, shutIn].map(({ piece }) => piece), obstacles: [...[near, far, shutIn].map(({ obstacle }) => obstacle), ...walled] });
+    const cells = new HexSpace(ward);
+    const wayIn = GUARDED_GROUND.entrance(ward, cells, BAND);
+    const watches = [{ posts: [], round: [cells.cells.toSorted((one, other) => Math.hypot(one.x - 24, one.z - 29) - Math.hypot(other.x - 24, other.z - 29))[0]!] }];
+    const prize = (restsOn: string, on = watches) => GUARDED_GROUND.prize({ restsOn }, { board: ward, space: cells, entrance: wayIn, watches: on }, new SeededRandom(1));
+    const resting = prize("bed");
+    expect(resting?.on).toEqual(far.piece);
+    expect(distanceTo(far.obstacle.footprint, resting!.at)).toBeLessThan(1);
+    // Nearer to the one that is walled in, it is on one that isn't.
+    expect(prize("bed", [{ posts: [], round: [cells.cellAt({ x: 20, z: 24 })!] }])?.on).not.toEqual(shutIn.piece);
+    // With none of those there it lies on the ground.
+    expect(prize("throne")).toMatchObject({ at: expect.anything() });
+    expect(prize("throne")?.on).toBeUndefined();
+  });
+
   it("is nowhere where nobody keeps watch", () => {
-    expect(GUARDED_GROUND.prize(board, space, entrance, [], new SeededRandom(1))).toBeNull();
+    expect(GUARDED_GROUND.prize({}, { board, space, entrance, watches: [] }, new SeededRandom(1))).toBeNull();
   });
 });

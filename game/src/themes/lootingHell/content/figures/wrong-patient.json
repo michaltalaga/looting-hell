@@ -1,0 +1,47 @@
+{
+  "id": "wrong-patient",
+  "name": "The wrong patient",
+  "body": {
+    "build": "man",
+    "skin": "#8f2f22",
+    "bone": "#d6c69e",
+    "stoutness": 20
+  },
+  "head": {
+    "head": "head-goat",
+    "furColour": "#241a19",
+    "scar": "none",
+    "mark": "none",
+    "hair": "none",
+    "hairColour": "#4a3a2e",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "none",
+    "hatColour": "#6e6558",
+    "brow": "wet-cloth",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "tunic",
+    "mainColour": "#5a4a3a",
+    "legs": "trousers",
+    "legsColour": "#2b2226",
+    "over": "none",
+    "apron": "none",
+    "belt": "none",
+    "ribs": "none",
+    "neck": "none",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "none",
+    "arms": "wraps-arms",
+    "armsColour": "#d8cbb0",
+    "feet": "none",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": null,
+    "left": null
+  }
+}

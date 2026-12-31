@@ -50,7 +50,7 @@ export class BoardScenery {
   async show({ board, props, things = [] }: SceneryOf, before: () => void): Promise<boolean> {
     const generation = ++this.generation;
     const houses = new HouseParts(board.houses, props);
-    const moving = [houses, new LyingThings(things)];
+    const moving = [houses, new LyingThings(things, props)];
     const moves = ({ id }: PropLook) => moving.some(({ propIds }) => propIds.includes(id));
     const used = props.filter((prop) => moves(prop) || board.pieces.some(({ propId }) => propId === prop.id));
     const models = await Promise.all(used.map(async (prop) => ({ prop, model: await this.engine.propOf(prop, this.modelUrl("props", prop.id)) })));

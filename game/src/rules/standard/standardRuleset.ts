@@ -12,7 +12,9 @@ import { ExperienceStep, STANDARD_EXPERIENCE } from "./postBattle/experienceStep
 import { InjuryStep } from "./postBattle/injuryStep";
 import { LootStep } from "./postBattle/lootStep";
 import { MissionRewardStep } from "./postBattle/missionRewardStep";
+import { MixUpStep } from "./postBattle/mixUpStep";
 import { RecoveryStep } from "./postBattle/recoveryStep";
+import { RescueStep } from "./postBattle/rescueStep";
 import { SuccessionStep } from "./postBattle/successionStep";
 import { STANDARD_UNDERDOG, UnderdogStep } from "./postBattle/underdogStep";
 import { PointsPricing } from "./pricing";
@@ -30,6 +32,7 @@ export function standardRuleset(): Ruleset {
   const advancement = new ThresholdAdvancement({ id: LEVELS, thresholds: ADVANCE_THRESHOLDS, stats: STANDARD_STATS, path: new StatBranches(GROWTHS, STANDARD_STATS), chooser: new AutomaticChoice() });
   const succession = new MostExperienced();
   const healing = new InjuryHealing(injuries);
+  const muster = new StandardMuster();
   return {
     id: "standard-1",
     stats: STANDARD_STATS,
@@ -50,6 +53,8 @@ export function standardRuleset(): Ruleset {
       new SuccessionStep(succession),
       new LootStep(),
       new MissionRewardStep(),
+      new RescueStep(),
+      new MixUpStep(muster),
     ],
     drolleries: new FewAtATime(AT_ONCE),
     succession,
@@ -59,6 +64,6 @@ export function standardRuleset(): Ruleset {
     wages: new OweWhatIsUnpaid(),
     healing,
     rating: new ExperienceRating(),
-    muster: new StandardMuster(),
+    muster,
   };
 }

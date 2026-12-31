@@ -1,5 +1,6 @@
 import { isMissionDone } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
+import { hasDone, swappedIn } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
 
 /** When there may be something to see of a drollery, which names it in the content (`needs`, `suits`). A new one is a new entry in the list of them. */
@@ -33,5 +34,15 @@ const LADEN: Occasion = {
 /** Nobody died in the last battle, so that there is something to smile at. */
 const NOBODY_DIED: Occasion = { id: "nobody-died", name: "a battle nobody died in", isNow: ({ lastAftermath: last }) => last !== null && !last.fighters.some(({ died }) => died) };
 
+/** Nobody of the band has been put to bed in hell by mistake so far, or everybody would come to expect it; nor while the band is new, as after the fight for the gate, when the player doesn't know yet who is who. */
+const NOBODY_FETCHED_YET: Occasion = {
+  id: "nobody-fetched-yet",
+  name: `${SEASONED.name}, and nobody brought home from a bed in Hell yet`,
+  isNow(state, context) {
+    const { warband } = state;
+    return SEASONED.isNow(state, context) && !swappedIn(warband) && !context.theme.missions.some(({ id, rescue }) => rescue && hasDone(warband, id));
+  },
+};
+
 /** Every occasion there is today. */
-export const OCCASIONS: readonly Occasion[] = [GRAVE, SEASONED, LADEN, NOBODY_DIED];
+export const OCCASIONS: readonly Occasion[] = [GRAVE, SEASONED, LADEN, NOBODY_DIED, NOBODY_FETCHED_YET];

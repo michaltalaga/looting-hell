@@ -66,6 +66,13 @@
       "prompt": "Two enormous red horned devils with long halberds stand to the left and the right of one tall closed iron-studded door in a free-standing stone archway, three tiny people stand before them, no higher than the devils' knees, on a small patch of ground with ragged edges. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
       "seed": 6413,
       "then": "the edge of the sheet it was drawn on covered, its paper made white"
+    },
+    "wrong-patient": {
+      "made": "2026-12-30",
+      "job": "d157fcce-373c-4e9f-bda6-41f18a954cdc",
+      "prompt": "One enormous wooden bed with clawed feet seen from its side, and in it one small frightened man tucked in up to his chin, his head wrapped in a white bandage with two bandage knots standing up like little horns; two tall horned devils in long aprons bend over him with worried faces, one lays a wet cloth on his forehead, the other smooths the blanket. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 6103,
+      "then": "the old paper round the drawing made plain"
     }
   }
 }

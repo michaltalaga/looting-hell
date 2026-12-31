@@ -18,6 +18,9 @@ export interface PropFire {
   readonly width: number;
 }
 
+/** Where something may rest on a prop, such as on a bed: over which spot of its footprint, and how high that is, in metres. */
+export type PropRest = Omit<PropFire, "width">;
+
 /** What a liquid is. */
 export type LiquidKind = "water" | "dirty-water" | "blood" | "pitch";
 
@@ -70,6 +73,8 @@ export interface PropLook {
   readonly fires?: readonly PropFire[];
   /** The liquids in it: water in a river, blood in the two basins of a fountain. The view draws them moving, over whatever its model has there. */
   readonly liquids?: readonly PropLiquid[];
+  /** Where what rests on it does, turned as it is itself; nothing: in its middle, on the ground. */
+  readonly rest?: PropRest;
   /** What else is drawn of it, where it is a house that fighters go into. */
   readonly house?: HouseLook;
   /** Which stand-in shape to draw until the prop has a model. */

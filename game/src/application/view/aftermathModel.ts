@@ -77,7 +77,7 @@ export interface AftermathScreenModel {
   /** Those who stood to the end. */
   readonly standing: readonly VeteranModel[];
   readonly loot: readonly LootLineModel[];
-  /** What was brought home and all the funds it came to, bonuses too, in a line, or what is theirs now where nothing was; null for neither. */
+  /** What was brought home and all the funds it came to, bonuses too, in a line, or what is theirs now where nothing was, such as a fighter of theirs who was left in hell; null for neither. */
   readonly brought: string | null;
   readonly upkeepNote: string;
   /** What opens and closes the sheet with all there is to know, and whether it is open. */

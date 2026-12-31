@@ -8,7 +8,7 @@ import { seenBy } from "../../../../domain/battle/sight";
 import type { TacticalCommand } from "../../../../domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../domain/battle/tacticalState";
 import { fightersOf } from "../../../../domain/battle/tacticalState";
-import { goalSigns } from "../goalSign";
+import { goalsAhead } from "../goalSign";
 import { mayFinish } from "../winning";
 import { orderForLoot } from "./orderForLoot";
 
@@ -33,7 +33,7 @@ export function orderOnTheWay(state: TacticalState, sideId: SideId, { space, tac
   const loot = orderForLoot(state, sideId, tactics);
   if (loot) return loot;
   if (isUnderWay) return null;
-  const [goal] = goalSigns(state, sideId, seen, goals);
+  const [goal] = goalsAhead(state, sideId, seen, goals);
   if (!goal && mayFinish(state, sideId, goals)) return { type: "finish", sideId };
   const to = goal?.at ?? nearestFirst(enemies, own, space)[0]?.at;
   return to ? { type: "send", sideId, fighterIds, to } : null;

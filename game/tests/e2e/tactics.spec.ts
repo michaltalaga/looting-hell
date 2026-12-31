@@ -448,8 +448,7 @@ test.describe("in a small window, which is drawn faster", () => {
         }
         // Their portrait takes the view to them, clear of the panels.
         await page.locator(`.tactics-chip[data-fighter="${aimedAt.id}"]`).click();
-        await attackByClick(page, headUnder(await atRest(nameTagOf(page, aimedAt.id))), "shoot", "Bow");
-        shot = true;
+        shot = await attackByClick(page, headUnder(await atRest(nameTagOf(page, aimedAt.id))), "shoot", "Bow");
       }
       expect(shot).toBe(true);
     });

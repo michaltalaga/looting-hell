@@ -22,7 +22,7 @@ export class EditorFrame implements FighterTypeEditor {
     const window = this.host.ownerDocument.defaultView;
     const opener = this.host.ownerDocument.activeElement;
     const name = `Edit ${fighter.figure.role}`;
-    const frame = el("iframe", { attrs: { src: fighterTypePage(warbandTypeId, fighter.recruitId), "aria-label": name } });
+    const frame = el("iframe", { attrs: { src: fighterTypePage(warbandTypeId, fighter.typeId), "aria-label": name } });
     const overlay = el("div", { className: "editor-frame", attrs: { role: "dialog", "aria-modal": "true", "aria-label": name } }, el("p", { className: "muted" }, "Opening the editor…"), frame);
     const hear = (event: MessageEvent) => {
       const news = event.source === frame.contentWindow ? newsIn(event.data) : null;

@@ -1,5 +1,6 @@
 import type { AftermathRecord, BattleOutcome, FighterAftermath } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
+import { isMissionDone } from "../../domain/model/aftermath";
 import { leaderTypeOf } from "../../domain/model/warband";
 import type { InjuryOutcome } from "../../domain/rules/ruleset";
 import type { CampaignContext } from "../campaignContext";
@@ -13,6 +14,7 @@ import { bandRows } from "./campModel";
 import { figureInBand } from "./figures";
 import { growthModel } from "./growthModel";
 import { lootOf } from "./lootLine";
+import { whoIsSeen } from "./whoIsSeen";
 import { abilityName, backHome, fighterName, injuryName, missesMissions, missionName, money, plural, signed, statLabel } from "./words";
 
 const TITLES: Readonly<Record<BattleOutcome, string>> = { won: "Victory", lost: "Driven off", draw: "Stalemate" };
@@ -67,8 +69,12 @@ export function aftermathModel(state: CampaignState, context: CampaignContext, d
   };
 }
 
-/** What is theirs now that they have won there, where the mission says so. */
-const wonThere = ({ outcome, missionId }: AftermathRecord, context: CampaignContext): string | null => (outcome === "won" && missionId ? (context.missions.mission(missionId)?.won ?? null) : null);
+/** What is theirs now that they have won there: whoever of theirs they brought home, or what the mission says. */
+function wonThere(record: AftermathRecord, context: CampaignContext): string | null {
+  const { outcome, missionId, patient } = record;
+  if (patient && isMissionDone(record)) return `${patient.name} is home`;
+  return outcome === "won" && missionId ? (context.missions.mission(missionId)?.won ?? null) : null;
+}
 
 /** The camp's cards of those who fought. */
 function cardsOf(record: AftermathRecord, state: CampaignState, context: CampaignContext): AftermathScreenModel["cards"] {
@@ -90,12 +96,11 @@ function successionOf(record: AftermathRecord, state: CampaignState, context: Ca
 }
 
 function veteran(fighter: FighterAftermath, state: CampaignState, context: CampaignContext): VeteranModel {
-  const { recruitId = "", leadsAs, lastingInjuries = [] } = fighter;
+  const { recruitId = "", leadsAs } = fighter;
   return {
     fighterId: fighter.fighterId,
     name: fighter.name,
-    recruitId,
-    lastingInjuries,
+    ...whoIsSeen({ ...fighter, recruitId }),
     figure: figureInBand(fighter.name, { recruitId, ...(leadsAs === undefined ? {} : { leadsAs }) }, warbandTypeOf(context, state.warband.typeId)),
     growth: growthModel(fighter, state, context),
   };
@@ -103,11 +108,12 @@ function veteran(fighter: FighterAftermath, state: CampaignState, context: Campa
 
 function fallen(fighter: FighterAftermath, state: CampaignState, context: CampaignContext): FallenModel {
   const outcome: InjuryOutcome = context.ruleset.injuries.find((injury) => injury.id === fighter.injuryId)?.outcome ?? { kind: "recovered" };
+  const ailment = fighter.swappedFor === undefined ? undefined : context.theme.mixUp?.ailment;
   return {
     ...veteran(fighter, state, context),
     ...fateOf(outcome, state, context),
     scar: outcome.kind === "lasting" ? fighter.injuryId : null,
-    verdict: fighter.injuryId ? injuryName(context, fighter.injuryId) : NOTHING,
+    verdict: ailment ?? (fighter.injuryId ? injuryName(context, fighter.injuryId) : NOTHING),
   };
 }
 

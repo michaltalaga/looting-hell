@@ -1,0 +1,27 @@
+{
+  "foes": [
+    "malebranche",
+    "fiend",
+    "horned-warden"
+  ],
+  "patient": { "figure": "wrong-patient", "size": 1.35 },
+  "ailment": "Two swellings on the head",
+  "sayings": {
+    "bonesetter": [
+      "The swellings on the head won't go down. Two of them, and very hard.",
+      "{patient} has a fever like a forge. I lay a wet cloth on it, and it dries.",
+      "Eats for four. That is always a good sign.",
+      "Sleeps well, and snores. I have had to move the candles."
+    ],
+    "porter": [
+      "{patient} took two of us and a rest halfway. Somebody has been eating well."
+    ],
+    "ragpicker": [
+      "{patient} looks very red. It will be the sun.",
+      "I have no boots for {patient}. Not for feet like that."
+    ],
+    "priest": [
+      "I blessed {patient} this morning. There was some smoke."
+    ]
+  }
+}

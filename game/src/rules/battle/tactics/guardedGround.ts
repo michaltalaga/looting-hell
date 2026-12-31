@@ -2,11 +2,12 @@ import type { Board } from "../../../domain/battle/board";
 import { facingTo } from "../../../domain/battle/battleState";
 import { doorsOf } from "../../../domain/battle/doors";
 import type { Footprint } from "../../../domain/battle/footprint";
-import { areNearer, covers } from "../../../domain/battle/footprint";
+import { areNearer, covers, distanceTo } from "../../../domain/battle/footprint";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
-import type { OpeningPlan, Post, Watch } from "../../../domain/battle/ports/openingPlan";
+import type { OpeningPlan, Post, PrizeGround, Watch } from "../../../domain/battle/ports/openingPlan";
 import type { Point } from "../../../domain/battle/point";
-import { contains, metresBetween } from "../../../domain/battle/point";
+import { contains, isSameSpot, metresBetween } from "../../../domain/battle/point";
+import type { PrizePlace } from "../../../domain/battle/prize";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { pickFrom } from "../../../domain/ports/randomSource";
 import { endsOf, floorUnder, isOnFloor, levelOf } from "../../../domain/battle/storeys";
@@ -27,6 +28,8 @@ const STOPS = 3;
 const LEG = { least: 6, most: 11 };
 /** On how many cells round the middle of those who watch over it the prize may lie. */
 const ROUND_THE_PRIZE = 19;
+/** How far at most from what the prize rests on somebody stands who takes it up from there, in metres. */
+const WITHIN_REACH = 0.9;
 /** How near to the edge they came in over, in metres, somebody is out again. */
 const OUT_AGAIN = 2;
 /** How far to either side of the way in a guard may look, in radians, so that each has a back to be come at from. */
@@ -38,7 +41,8 @@ const LOOKS_ASIDE = (70 * Math.PI) / 180;
  * anywhere further in, the groups well apart, looking more or less to where somebody would come from, and walk a round of a few
  * spots there. Where there are houses to go into, one group stays on a floor of one of them, looking to its door, or to where
  * stairs come out there. Nobody stands on stairs. What the first side has come for lies on that floor, or else where the group
- * furthest in begins its round: it is left alone while they are elsewhere.
+ * furthest in begins its round: it is left alone while they are elsewhere. A thing that rests on something, as somebody in a
+ * bed does, is on the one of those that is nearest to there.
  */
 export const GUARDED_GROUND: OpeningPlan = {
   entrance(board: Board, space: GridSpace, fighters: number): readonly Point[] {
@@ -79,16 +83,31 @@ export const GUARDED_GROUND: OpeningPlan = {
     return [wayIn, ...reachableFrom(wayIn, space).map(({ to }) => to)].filter((cell) => contains(strip, cell) && cell.z - strip.z0 <= OUT_AGAIN);
   },
 
-  prize(board: Board, space: GridSpace, entrance: readonly Point[], watches: readonly Watch[], random: RandomSource): Point | null {
+  prize({ restsOn }, { board, space, entrance, watches }, random: RandomSource): PrizePlace | null {
     const [wayIn] = entrance;
     if (!wayIn) return null;
     const homes = watches.flatMap(({ round: [home] }) => home ?? []).toSorted((one, other) => space.distance(other, wayIn) - space.distance(one, wayIn));
     const home = homes.find((one) => board.floors.some((floor) => isOnFloor(floor, one))) ?? homes[0];
     if (!home) return null;
     const taken = [...entrance, ...watches.flatMap(({ posts, round }) => [...posts.map(({ at }) => at), ...round])];
-    return inAnyOrder(cellsRound(home, ROUND_THE_PRIZE, board, space, taken), random).find((cell) => closesNoWay(cell, wayIn, space)) ?? null;
+    const resting = restsOn === undefined ? null : restingNear(home, restsOn, { board, space, wayIn, taken });
+    if (resting) return resting;
+    const at = inAnyOrder(cellsRound(home, ROUND_THE_PRIZE, board, space, taken), random).find((cell) => closesNoWay(cell, wayIn, space));
+    return at ? { at } : null;
   },
 };
+
+/** The nearest of these props to a spot that somebody can come up to, and the cell there; null where there is none. */
+function restingNear(home: Point, propId: string, { board, space, wayIn, taken }: Pick<PrizeGround, "board" | "space"> & { readonly wayIn: Point; readonly taken: readonly Point[] }): PrizePlace | null {
+  const free = space.cells.filter((cell) => !taken.some((other) => space.crowds(other, cell)));
+  for (const on of board.pieces.filter((piece) => piece.propId === propId).toSorted((one, other) => metresBetween(one.at, home) - metresBetween(other.at, home))) {
+    const ground = board.obstacles.find(({ footprint }) => isSameSpot(footprint.at, on.at))?.footprint;
+    const beside = ground ? free.filter((cell) => distanceTo(ground, cell) <= WITHIN_REACH) : [];
+    const at = beside.toSorted((one, other) => metresBetween(one, on.at) - metresBetween(other, on.at)).find((cell) => closesNoWay(cell, wayIn, space));
+    if (at) return { at, on };
+  }
+  return null;
+}
 
 /** A round that begins at this spot, over others of these, each a short walk from all the rest; that spot alone where there is nowhere to go. */
 function roundFrom(first: Point, places: readonly Point[], space: GridSpace, random: RandomSource): readonly Point[] {

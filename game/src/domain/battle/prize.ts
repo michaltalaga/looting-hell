@@ -1,4 +1,5 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
+import type { SceneryPiece } from "./board";
 import type { Point } from "./point";
 import type { TacticalState } from "./tacticalState";
 import { hasRivals } from "./tacticalState";
@@ -8,12 +9,20 @@ export interface PrizeKind {
   readonly propId: string;
   /** Its name with an article, such as "the strongbox", as it stands within a sentence. */
   readonly name: string;
+  /** The prop it rests on until it is taken up, such as a bed; on the ground where it doesn't say, or the board has none. */
+  readonly restsOn?: string;
+}
+
+/** Where a prize lies as a battle opens: the cell it is taken up from, and what it rests on beside that; nothing: it lies on that cell. */
+export interface PrizePlace {
+  readonly at: Point;
+  readonly on?: SceneryPiece;
 }
 
 /** What one side has come for: it lies on the board until one of theirs takes it up, and is won once it has been carried out. */
-export interface Prize extends PrizeKind {
+export interface Prize extends PrizeKind, PrizePlace {
   readonly sideId: SideId;
-  /** The cell it lies on; while somebody has it, the one it was taken up from. */
+  /** The cell it is taken up from, on which it lies but where it rests on something beside that; while somebody has it, the one it was taken up from. */
   readonly at: Point;
   /** Who has it on their back; null while it lies there. */
   readonly carrierId: BattleFighterId | null;

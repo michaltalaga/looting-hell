@@ -4,7 +4,7 @@ import type { Components } from "../components/components";
 import type { Marker } from "./cemetery";
 import type { Sex } from "./eulogy";
 import type { BuildingLife, CemeteryLife, Gathering, Scenery, Spot } from "./gathering";
-import type { Iron, Pose } from "./poses";
+import type { Instead, Iron, Pose } from "./poses";
 
 /** A fighter type as it is drawn in camp. */
 export interface CampFigure extends FighterFigure {
@@ -12,6 +12,10 @@ export interface CampFigure extends FighterFigure {
   readonly campClips: string | null;
   /** Whether it is a woman or a man; none: it is neither, as a creature. */
   readonly sex?: Sex | null;
+  /** How many times as large it is as its models are made; none: as large. */
+  readonly size?: number;
+  /** What it does in place of some moves, by their clips, where it lies on something, such as sleeping propped up in a bed where others lie flat; none: it does all of them as everybody does. */
+  readonly instead?: Instead;
   /** What it takes up for a move that needs a tool, such as a hammer at an anvil, in place of what it holds otherwise, by the move's clip; none: it does everything with its own. */
   readonly tools?: Readonly<Record<string, readonly HeldPart[]>>;
 }

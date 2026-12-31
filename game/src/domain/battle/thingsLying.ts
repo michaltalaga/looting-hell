@@ -4,7 +4,7 @@ import { carriedBy, inBothHands, lyingFinds } from "./plunder";
 import type { Point } from "./point";
 import type { GridSpace } from "./ports/gridSpace";
 import type { TacticalRules } from "./ports/tacticalRules";
-import type { Prize } from "./prize";
+import type { Prize, PrizePlace } from "./prize";
 import { hasPrize, lyingPrize } from "./prize";
 
 type Things = Pick<BattleState, "prize" | "plunder">;
@@ -14,10 +14,10 @@ type Room = Pick<TacticalRules, "hasRoomFor">;
 /** Something that lies in a place of its own: what a side has come for, or anything else worth taking. */
 export type LyingThing = { readonly prize: Prize } | { readonly find: Find };
 
-/** Everything that lies there now: the prop each is drawn as, and its cell. */
-export function thingsLying(battle: Things): readonly { readonly propId: string; readonly at: Point }[] {
+/** Everything that lies there now: the prop each is drawn as, the cell it is taken up from, and what it rests on, where that is no ground. */
+export function thingsLying(battle: Things): readonly (PrizePlace & Pick<Prize, "propId">)[] {
   const prize = lyingPrize(battle);
-  return [...(prize ? [prize] : []), ...lyingFinds(battle)].map(({ propId, at }) => ({ propId, at }));
+  return [...(prize ? [{ propId: prize.propId, at: prize.at, ...(prize.on ? { on: prize.on } : {}) }] : []), ...lyingFinds(battle).map(({ propId, at }) => ({ propId, at }))];
 }
 
 /** Where anything lies that is walked round, but by whoever comes for it. */

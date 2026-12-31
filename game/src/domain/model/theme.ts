@@ -10,6 +10,7 @@ import { raidsOf } from "./hell";
 import type { HomeDefinition } from "./home";
 import type { PartDefinition } from "./look";
 import type { LootDefinition } from "./loot";
+import type { MixUp } from "./mixUp";
 import type { MissionDefinition } from "./mission";
 import type { PermitDefinition } from "./permit";
 import type { Wage, WarbandType } from "./warband";
@@ -67,6 +68,8 @@ export interface Theme {
   readonly loot: readonly LootDefinition[];
   /** What a band may be asked for a permit for. */
   readonly permits?: readonly PermitDefinition[];
+  /** What is shown and told once the bearers have taken one of the enemy for one of the band; none: they never do. */
+  readonly mixUp?: MixUp;
   /** The prop that whoever has carried off something small has it in, seen on their back; none: it is seen nowhere. */
   readonly pack?: string;
   /** Names for opponents in battles fought without a real opponent. */

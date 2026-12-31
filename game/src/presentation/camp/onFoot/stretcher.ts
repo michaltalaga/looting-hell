@@ -63,7 +63,7 @@ export const LIES = { aside: 0.12, high: 0.29 } as const;
 const CARRIED_HIGH = 0.8;
 /** How the dead lie, and what the wounded do on their way. */
 const LIMP: Pose = { clip: "go-limp", at: 1, holds: false, raised: 0 };
-const CLINGS = "cling";
+export const CLINGS = "cling";
 
 /** The moves of whoever is carried. */
 export const liesIn = (isDead: boolean): readonly string[] => (isDead ? [LIMP.clip] : [CLINGS, POSES.lie.clip]);

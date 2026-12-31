@@ -1,0 +1,107 @@
+{
+  "id": "devils-infirmary",
+  "name": "Devils' infirmary",
+  "layout": "open",
+  "size": {
+    "width": 36,
+    "depth": 36
+  },
+  "soil": "flagstone",
+  "ground": "#38332f",
+  "mood": {
+    "sky": "#070506",
+    "fog": "#1c1714",
+    "darkness": 66
+  },
+  "sound": "cave",
+  "props": [
+    {
+      "prop": "devils-sickbed",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "vault-pillar",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "beaked-doctor",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "knife-board",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "butcher-table",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "hook-rack",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "laundry-line",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "smoke-pot",
+      "count": {
+        "min": 1,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "candelabrum",
+      "count": {
+        "min": 3,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "coffin-stack",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "urn",
+      "count": {
+        "min": 1,
+        "max": 3
+      },
+      "place": "scatter"
+    }
+  ]
+}

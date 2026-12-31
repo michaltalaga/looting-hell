@@ -63,6 +63,7 @@ PIECES = {
     "hat-coif": (headwear.coif, HOOD),
     "mask-iron": (headwear.iron_mask, None),
     "hat-hood": (headwear.hood, HOOD),
+    "wet-cloth": (headwear.wet_cloth, None),
     "patch-young": (injuries.patch(heads.face, wound=FACE_WOUND), None),
     "patch-old": (injuries.patch(partial(heads.face, old=True), wound=FACE_WOUND), None),
     # Over a black socket, or on black fur, a black patch wouldn't show.

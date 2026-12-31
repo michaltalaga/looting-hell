@@ -1,5 +1,6 @@
 import type { DomainEvent } from "../../domain/events";
 import type { CampaignState } from "../../domain/model/campaign";
+import { swappedIn } from "../../domain/model/warband";
 import type { GameSound, SoundTheme } from "../../domain/model/sound";
 import type { SessionEvent } from "../campaignSession";
 import type { SoundPlayer } from "../view/soundPlayer";
@@ -11,6 +12,8 @@ const HEARD: Readonly<Partial<Record<DomainEvent["type"], GameSound>>> = {
   missionChosen: "parchment",
   wayOpened: "parchment",
 };
+/** What changes what is heard at camp all the time, besides whatever befalls a building. */
+const ABOUT_THE_CAMP: ReadonlySet<DomainEvent["type"]> = new Set(["phaseChanged", "fighterSwapped", "fighterFetched", "wentBack"]);
 /** Seconds between two sounds of one step, such as choosing a mission and being paid for it. */
 const APART = 0.45;
 
@@ -41,7 +44,7 @@ export class CampSounds {
     // Paying ten fighters is one jingle of coins, not ten.
     for (const sound of events.flatMap(({ type }) => HEARD[type] ?? [])) this.news.add(sound);
     if (state.phase !== "aftermath") this.tellNews();
-    if (events.some(({ type }) => type.startsWith("improvement") || type === "wentBack")) this.surround(state);
+    if (events.some(({ type }) => type.startsWith("improvement") || ABOUT_THE_CAMP.has(type))) this.surround(state);
   }
 
   private tellNews(): void {
@@ -49,9 +52,11 @@ export class CampSounds {
     this.news.clear();
   }
 
-  private surround({ home }: CampaignState): void {
-    const { camp, buildingSite } = this.theme;
-    const building = Object.keys(home.building ?? {}).length > 0;
-    this.player.surround(building ? { ...camp, strays: [...camp.strays, ...buildingSite] } : camp);
+  private surround({ phase, home, warband }: CampaignState): void {
+    const { camp, buildingSite, wrongPatient } = this.theme;
+    const isBuilding = Object.keys(home.building ?? {}).length > 0;
+    // On the screen after a battle it would tell too soon who was brought home.
+    const snores = phase !== "aftermath" && swappedIn(warband) !== undefined;
+    this.player.surround({ ...camp, strays: [...camp.strays, ...(isBuilding ? buildingSite : []), ...(snores ? wrongPatient : [])] });
   }
 }

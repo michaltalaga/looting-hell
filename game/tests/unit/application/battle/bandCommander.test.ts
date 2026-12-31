@@ -67,6 +67,8 @@ describe("the band's commander, before anybody has noticed the band", () => {
     const places = { a: cell(9, 6), b: cell(11, 6), x: BEYOND };
     expect(orderOf(places, {}, { more: walking, prize: {}, on: walled })).toMatchObject({ type: "send", fighterIds: ["a", "b"], to: BEYOND });
     expect(orderOf(places, {}, { more: walking, prize: { carrierId: "a" }, on: walled })).toMatchObject({ type: "send", to: OUT });
+    // What rests on something, such as in a bed, is taken up from beside that, where nobody can stand.
+    expect(orderOf(places, {}, { more: walking, prize: { on: { propId: "bed", at: beside(BEYOND), turn: 0 } }, on: walled })).toMatchObject({ type: "send", to: BEYOND });
   });
 
   it("goes for the enemy where there is nothing to fetch, and ends the battle once none of them is left", () => {

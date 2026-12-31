@@ -28,6 +28,8 @@ export interface Measurable {
   readonly show: readonly string[];
   readonly holds: readonly Holding[];
   readonly moveOf: (clip: string) => Move | null;
+  /** How many times as large it is as it is made; none: as large. */
+  readonly size?: number | undefined;
 }
 
 /**
@@ -36,7 +38,7 @@ export interface Measurable {
  * weapon or move needs nothing said about how large it is. `but` hands: they are to touch something, and are left out
  * with what they hold.
  */
-export function figureRoom({ show, holds, moveOf }: Measurable, poses: readonly Pose[], but?: "hands"): Room | null {
+export function figureRoom({ show, holds, moveOf, size = 1 }: Measurable, poses: readonly Pose[], but?: "hands"): Room | null {
   const shown = poses.flatMap((pose): readonly { readonly body: Body; readonly held: HeldBody; readonly pose: Pose }[] => {
     const move = moveOf(pose.clip);
     if (!move) return [];
@@ -57,7 +59,7 @@ export function figureRoom({ show, holds, moveOf }: Measurable, poses: readonly 
       return hand ? placed(corners, hand) : [];
     })
   );
-  return [flesh, ...things].flatMap(roomOf);
+  return [flesh, ...things].flatMap((points) => roomOf(size === 1 ? points : points.map((metres) => metres * size)));
 }
 
 function placed(corners: readonly Vector3[], hand: Matrix): readonly number[] {

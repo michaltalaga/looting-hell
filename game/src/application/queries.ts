@@ -8,8 +8,10 @@ import type { FoeType } from "../domain/model/foe";
 import type { Household } from "../domain/model/battlefield";
 import { lootWorth } from "../domain/model/loot";
 import type { MissionDefinition, RewardLine } from "../domain/model/mission";
+import { aboutPatient } from "../domain/model/mission";
 import { hasPermit } from "../domain/model/permit";
 import type { RecruitType, Wage, Warband } from "../domain/model/warband";
+import { swappedIn } from "../domain/model/warband";
 import type { EffectHooks, MusterDraft } from "../domain/rules/effects";
 import { rosterFromDraft } from "../domain/rules/roster";
 import type { UpkeepBill, UpkeepContext, WageDue } from "../domain/rules/ruleset";
@@ -72,7 +74,13 @@ function wageDueTo(context: CampaignContext, { warband, phase, lastAftermath }: 
 
 /** The special missions on offer to the campaign's warband: one that is a part of a drollery only while there is any of that. */
 export function missionsOffered(context: CampaignContext, state: CampaignState): readonly MissionDefinition[] {
-  return context.missions.missionsFor(state.warband).filter(({ drollery }) => drollery === undefined || isDrolleryNow(drollery, state, context));
+  return context.missions.missionsFor(state.warband).filter(({ drollery }) => drollery === undefined || isDrolleryNow(drollery, state, context)).map((mission) => told(mission, state));
+}
+
+/** A mission to bring somebody home names them: whoever lies in hell now, or did until it was done. */
+function told(mission: MissionDefinition, { warband, lastAftermath }: CampaignState): MissionDefinition {
+  const patient = mission.rescue ? (swappedIn(warband) ?? lastAftermath?.patient) : undefined;
+  return patient ? aboutPatient(mission, patient.name) : mission;
 }
 
 /** The raids it may go on now: one for each district of hell that it gets to. */
@@ -83,7 +91,7 @@ export function raidsOffered(context: CampaignContext, state: CampaignState): re
 /** The mission chosen for the next fight; a game saved before missions goes on the first one offered. */
 export function chosenMission(context: CampaignContext, state: CampaignState): MissionDefinition | null {
   const chosen = state.missionId ? context.missions.mission(state.missionId) : undefined;
-  return chosen ?? missionsOffered(context, state)[0] ?? null;
+  return chosen ? told(chosen, state) : (missionsOffered(context, state)[0] ?? null);
 }
 
 /** The fight the campaign opens with, while it still is to be won: until then the band has no home. */

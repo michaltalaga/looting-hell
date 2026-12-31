@@ -16,6 +16,7 @@ import { elementOf } from "../../../src/presentation/dom/ui/pageSurface";
 import { TagOver } from "../../../src/presentation/ui/parts/tagOver";
 import { pressable } from "../../../src/presentation/ui/pieces";
 import { pageView } from "../../../src/presentation/dom/ui/pageView";
+import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
 import { choice, hurt } from "../presentation/muster/musterModels";
@@ -37,7 +38,9 @@ const TIMES = 2;
 const LOOKS_A_SECOND = 1000 / FRAME;
 /** How long everybody is watched once the last fate is told, in frames: until all are back in their places. */
 const GOING_BACK = 60;
-const FATES: Readonly<Record<string, Fate>> = { D: "dead", R: "recovered", W: "wounded", S: "scarred" };
+const FATES: Readonly<Record<string, Fate>> = { D: "dead", R: "recovered", W: "wounded", S: "scarred", B: "wounded" };
+/** One far larger than people, whom they take for one of their wounded. */
+const BY_MISTAKE = "B";
 
 let stage: NullStage;
 afterEach(async () => {
@@ -72,11 +75,13 @@ function byChance(number: number): AfterBattle {
 const GO_FAR = { fell: 1, picked: 20 } as const;
 
 describe("nobody goes through anybody else or through things, slides over the ground, or marches in step with anybody, as they are drawn", () => {
-  // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell.
+  // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell, or of a devil in their place.
   it.each<AfterBattle>([
     [FIRST, ".D.RW.S..."],
     [SECOND, ".D.R.."],
     [FIRST, "D..."],
+    // A devil among them, whom they take for one of theirs.
+    [FIRST, "..B.."],
     ...BANDS.map(byChance),
   ])("after a battle: %s, %s", async (warbandId, plan) => {
     stage = new NullStage(1366, 633);
@@ -85,7 +90,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     const { recruits } = PLAYED_WARBANDS.find(({ id }) => id === warbandId)!;
     const fought = plan.split("").map((letter, index): Fought => ({
       id: `${index} ${recruits[index % recruits.length]!.id}`,
-      recruitId: recruits[index % recruits.length]!.id,
+      recruitId: letter === BY_MISTAKE ? LOOTING_HELL.mixUp!.foes[0]! : recruits[index % recruits.length]!.id,
       lastingInjuries: [],
       scar: null,
       fell: letter !== ".",

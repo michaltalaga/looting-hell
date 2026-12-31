@@ -169,6 +169,8 @@ describe("standard ruleset", () => {
       "succession",
       "loot",
       "missionReward",
+      "rescue",
+      "mixUp",
     ]);
   });
 });

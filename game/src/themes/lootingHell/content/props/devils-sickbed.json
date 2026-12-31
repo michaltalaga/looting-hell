@@ -1,0 +1,21 @@
+{
+  "id": "devils-sickbed",
+  "name": "Devil's sickbed",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_devils_sickbed",
+  "size": {
+    "width": 2.46,
+    "depth": 3.28,
+    "height": 2.62
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true,
+  "rest": {
+    "right": 0,
+    "front": -0.78,
+    "height": 0.95
+  }
+}

@@ -98,5 +98,19 @@ export function plainly({ over, ...pose }: Pose): Pose {
   return most ? { clip: most.clip, at: most.at, holds: pose.holds, raised: pose.raised } : pose;
 }
 
-/** What a figure shows of a pose: the pose itself, or standing where its body has no such move. */
-export const poseShown = (pose: Pose, { campClips }: { readonly campClips: string | null }): Pose => (OWN_CLIPS.has(pose.clip) || campClips ? pose : POSES.stand);
+/** What of a figure says how it shows a pose. */
+export interface Poser {
+  /** The model that holds its moves of the camp; null: it has none. */
+  readonly campClips: string | null;
+  /** What it does in place of some moves, by their clips, where it lies on something: on the ground it does as everybody does. */
+  readonly instead?: Instead;
+}
+
+/** Moves of a figure's own for some that everybody does, by the clips of those, and whether what it takes up for them shows. */
+export type Instead = Readonly<Record<string, Pick<Pose, "clip" | "holds">>>;
+
+/** What a figure shows of a pose: the pose itself, what it does in its place, or standing where its body has no such move. */
+export function poseShown(pose: Pose, { campClips, instead }: Poser): Pose {
+  if (!OWN_CLIPS.has(pose.clip) && !campClips) return POSES.stand;
+  return pose.raised > 0 ? { ...pose, ...instead?.[pose.clip] } : pose;
+}

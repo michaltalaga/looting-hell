@@ -18,6 +18,8 @@ export interface FighterAftermath {
   /** The lasting injuries they came to the battle with; not known in an older save. */
   readonly lastingInjuries?: readonly string[];
   readonly takenOutBy: string | null;
+  /** The kind of foe who was brought home in their place, by mistake. */
+  readonly swappedFor?: string;
   readonly injuryId: string | null;
   readonly died: boolean;
   /** How, of one who died; not said in an older save. */
@@ -61,6 +63,8 @@ export interface AftermathRecord {
   readonly underdog: UnderdogBonus | null;
   /** Whether they found the way to a deeper level of hell on it. */
   readonly foundWay?: boolean;
+  /** Whom the mission was to bring home from a bed in hell; they are home if it was done. */
+  readonly patient?: { readonly fighterId: string; readonly name: string };
   /** Who took over the band, its leader dead; none while its leader lives. */
   readonly newLeaderId?: string;
   readonly abilitiesUsed: readonly { readonly abilityId: string; readonly round: number }[];

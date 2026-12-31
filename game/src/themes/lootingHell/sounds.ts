@@ -83,5 +83,6 @@ export const LOOTING_HELL_SOUNDS: SoundTheme = {
   // The road to Hell's gate crosses a stream.
   camp: { name: "The camp", beds: { "ambience-wind": 0.8, "ambience-hell": 0.3, "ambience-stream": 0.35 }, strays: [CROWS, { ...WAILS, every: { min: 50, max: 120 } }] },
   buildingSite: [{ sound: "hammering", every: { min: 6, max: 18 } }, { sound: "sawing", every: { min: 14, max: 40 } }],
+  wrongPatient: [{ sound: "snoring", every: { min: 12, max: 32 } }],
   scenery: { running: "ambience-stream", boiling: "ambience-boiling", burning: "ambience-fire" },
 };

@@ -1023,6 +1023,20 @@
       }
     }
   },
+  "creatures-rubberduck-1": {
+    "name": "80 CC0 creature SFX",
+    "by": "rubberduck",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "downloaded": "2026-12-30",
+    "files": {
+      "beasts/snore.ogg": {
+        "download": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+        "fileInDownload": "snore.ogg",
+        "sha256": "9edd6540801b7a044c30d89bab70dab20647b2f7a6db3ddb269c6203de8b4fb3"
+      }
+    }
+  },
   "creatures-rubberduck": {
     "name": "80 CC0 creture SFX #2",
     "by": "rubberduck",
@@ -1044,6 +1058,11 @@
         "download": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
         "fileInDownload": "stomp_01.ogg",
         "sha256": "3524b2f6d6927480942a03f2db54da0b517f0a1dff00eebcc5e1bca8e81bb428"
+      },
+      "beasts/snore_02.ogg": {
+        "download": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
+        "fileInDownload": "snore_02.ogg",
+        "sha256": "e698d3da0896172ec75034ec9886e40f9ed9519780119e31e4031b8fc9948c29"
       }
     }
   },

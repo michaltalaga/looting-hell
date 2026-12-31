@@ -1,7 +1,7 @@
 import type { AftermathRecord } from "../../domain/model/aftermath";
 import { isMissionDone } from "../../domain/model/aftermath";
 import type { MissionDefinition } from "../../domain/model/mission";
-import { keepsakeWonBy, relicWonBy } from "../../domain/model/mission";
+import { aboutPatient, keepsakeWonBy, relicWonBy } from "../../domain/model/mission";
 import type { CampaignContext } from "../campaignContext";
 import type { RelicHome } from "../view/viewModel";
 import type { ClientModel } from "../view/haulModel";
@@ -23,8 +23,9 @@ export function clientTerms(mission: MissionDefinition, context: CampaignContext
 
 /** Whoever had the mission done, as they wait for the band to come back from it, and what comes of that; null where nobody did. */
 export function clientModel(aftermath: AftermathRecord, context: CampaignContext): ClientModel | null {
-  const { missionId, broughtBy } = aftermath;
-  const mission = missionId ? context.missions.mission(missionId) : undefined;
+  const { missionId, broughtBy, patient } = aftermath;
+  const asked = missionId ? context.missions.mission(missionId) : undefined;
+  const mission = asked && patient ? aboutPatient(asked, patient.name) : asked;
   const client = mission && clientOf(mission, context);
   const words = mission && wordsOf(mission, context);
   if (!mission?.objective || !words || !client) return null;
@@ -50,11 +51,12 @@ export function relicHome(aftermath: AftermathRecord, context: CampaignContext):
 
 const clientOf = ({ client }: MissionDefinition, { theme }: CampaignContext) => theme.clients?.find(({ id }) => id === client);
 
-/** Null for a mission that isn't about anything. A relic is the band's own, so whoever wants it pays nothing and takes it home for them, and what is of a permit goes up at the gate, where one is asked for. */
+/** Null for a mission that isn't about anything. A relic is the band's own, so whoever wants it pays nothing and takes it home for them; what is of a permit goes up at the gate, where one is asked for; and whoever had to be shown that a fighter was missing never quite believes it. */
 function wordsOf(mission: MissionDefinition, { theme }: CampaignContext): ClientWords | null {
   const { objective } = mission;
   if (!objective) return null;
   const { name } = objective;
+  if (mission.rescue) return { terms: `says that ${name} is in bed and sleeping well`, waits: "Doesn't see what the fuss is about", served: `Says that ${name} looks much better today`, refuses: `Says that ${name} never left the bed` };
   if (relicWonBy(mission, theme.loot)) return { terms: `comes for ${name} and takes it home`, waits: `Waits for ${name}`, served: `Takes ${name} home`, refuses: `Goes home without ${name}` };
   if (keepsakeWonBy(mission, theme.loot)) return { terms: `nails ${name} up at the gate once it is brought`, waits: `Waits for ${name}`, served: `Nails ${name} up at the gate`, refuses: `Without ${name}, no permit` };
   switch (objective.type) {

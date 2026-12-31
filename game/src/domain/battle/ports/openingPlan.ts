@@ -1,6 +1,7 @@
 import type { RandomSource } from "../../ports/randomSource";
 import type { Board } from "../board";
 import type { Point } from "../point";
+import type { PrizeKind, PrizePlace } from "../prize";
 import type { GridSpace } from "./gridSpace";
 
 /** Where one of those who keep watch stands, and which way they look. */
@@ -17,6 +18,14 @@ export interface Watch {
   readonly round: readonly Point[];
 }
 
+/** The ground a prize is to lie on: a board that others come into on these cells, and those who keep watch there. */
+export interface PrizeGround {
+  readonly board: Board;
+  readonly space: GridSpace;
+  readonly entrance: readonly Point[];
+  readonly watches: readonly Watch[];
+}
+
 /** Where everybody stands as a battle opens: a provider, so that battles can differ. */
 export interface OpeningPlan {
   /** The open cells the side that breaks in comes in on, for this many fighters. */
@@ -26,5 +35,5 @@ export interface OpeningPlan {
   /** The cells that things are carried out over by those who came in on these. */
   wayOut(board: Board, space: GridSpace, entrance: readonly Point[]): readonly Point[];
   /** Where what the others have come for lies, by those who watch over it; null where there is no place for it. */
-  prize(board: Board, space: GridSpace, entrance: readonly Point[], watches: readonly Watch[], random: RandomSource): Point | null;
+  prize(prize: Pick<PrizeKind, "restsOn">, ground: PrizeGround, random: RandomSource): PrizePlace | null;
 }

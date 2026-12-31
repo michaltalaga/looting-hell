@@ -91,11 +91,18 @@ export function findDead({ dead = [] }: Warband, fighterId: string): DeadFighter
   return dead.find((fighter) => fighter.id === fighterId);
 }
 
+/** Whoever of the band lies in a bed in hell while one of the enemy lies in theirs; nobody while all are where they belong. */
+export function swappedIn({ fighters }: Pick<Warband, "fighters">): Fighter | undefined {
+  return fighters.find(({ swappedFor }) => swappedFor !== undefined);
+}
+
 /** The band with one of its fighters among its dead. */
 export function died(warband: Warband, fighterId: string): Warband {
-  const fallen = findFighter(warband, fighterId);
-  if (!fallen) return warband;
-  return { ...warband, fighters: warband.fighters.filter((fighter) => fighter !== fallen), dead: [...(warband.dead ?? []), fallen] };
+  const fighter = findFighter(warband, fighterId);
+  if (!fighter) return warband;
+  // Whoever lay in their bed is not the one who is buried.
+  const { swappedFor: _gone, ...fallen } = fighter;
+  return { ...warband, fighters: warband.fighters.filter((other) => other !== fighter), dead: [...(warband.dead ?? []), fallen] };
 }
 
 /** The band with one of its dead alive again, the last in its ranks. */

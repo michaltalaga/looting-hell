@@ -1750,5 +1750,15 @@
         }
       ]
     }
+  },
+  "wrong-patient": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/wrong-patient.glb",
+      "held": []
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/wrong-patient.glb",
+      "held": []
+    }
   }
 }

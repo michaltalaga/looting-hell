@@ -31,7 +31,7 @@ export interface ActionModel<I = Intent> {
 /** A fighter as any line-up of the band shows them: who they are, how far they have come and what is wrong with them. */
 export interface LinedUpFighterModel {
   readonly fighterId: string;
-  /** Their fighter type, by id: what they are drawn as. */
+  /** The fighter type, by id, that they are drawn as: their own, but for one in whose bed one of the enemy lies by mistake, whose kind it is then. */
   readonly recruitId: string;
   /** The injuries they carry for good, by id, which show on their figure. */
   readonly lastingInjuries: readonly string[];
@@ -64,6 +64,8 @@ export interface ChoiceModel {
 }
 
 export interface RosterRowModel extends LinedUpFighterModel {
+  /** Their own fighter type, by id, whatever they are drawn as. */
+  readonly typeId: string;
   /** What they are paid, in camp and on a mission; empty where that is beside the point, as in a battle. */
   readonly wage: string;
   /** Whether they wait for wages the band couldn't pay. */
@@ -200,6 +202,8 @@ export interface CampScreenModel {
   readonly drolleries: readonly string[];
   /** What hangs at the gate of Hell for all to read. */
   readonly notices: readonly NoticeModel[];
+  /** What some villagers, by their ids, have to say of what goes on in the camp now, before all else. */
+  readonly talkOfTheCamp: Readonly<Record<string, readonly string[]>>;
 }
 
 /** The board of missions, read in the camp: every mission on offer, and the way back. */

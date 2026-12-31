@@ -622,7 +622,7 @@ describe("the camp screen", () => {
   });
 
   it("folds debug mode's statuses away on a fighter's card, and once opened keeps them so through changes and other cards", async () => {
-    const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { statuses: fighterStatuses(ctx.ruleset) }) as { screen: CampScreenModel };
+    const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { statuses: fighterStatuses(ctx) }) as { screen: CampScreenModel };
     const toggle = () => element.querySelector<HTMLButtonElement>(".camp-card .admin-tool");
     const isOpen = () => element.querySelector(".camp-card .admin-fold") !== null;
     const emit = (intent: Intent) => intents.push(intent);
@@ -645,7 +645,7 @@ describe("the camp screen", () => {
   });
 
   it("changes a fighter's statuses once they are saved, not as they are chosen, and forgets those chosen for another fighter", async () => {
-    const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { statuses: fighterStatuses(ctx.ruleset) }) as { screen: CampScreenModel };
+    const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { statuses: fighterStatuses(ctx) }) as { screen: CampScreenModel };
     const status = (id: string) => element.querySelector<HTMLButtonElement>(`.camp-card [data-focus="status ${id}"]`);
     const lit = () => [...element.querySelectorAll('.camp-card .debug-choice[aria-pressed="true"]')].map((button) => button.getAttribute("data-focus")?.replace("status ", ""));
     const named = (label: string) => [...element.querySelectorAll<HTMLButtonElement>(".choices-save button")].find(({ textContent }) => textContent === label);

@@ -70,6 +70,8 @@ const drum = (at: number, gain: number): Cut => ({ file: DRUMS, from: 0, to: 0.9
 const NO_HUM = "highpass=f=320,highpass=f=320";
 /** A string let go, slapping against its bow, and what it shoots rushing off through the air. */
 const loosed = (string: Cut, rushing: Cut): Shot => fading(0.15, { filter: NO_HUM, ...string }, { filter: "highpass=f=250", gain: -4, ...rushing });
+/** One breath of a sleeper far larger than people: in, rattling, and out again, softer. */
+const snore = (rate: number): Shot => fading(0.4, { file: "beasts/snore_02.ogg", filter: slowed(rate) }, { file: "beasts/snore.ogg", at: 1.05 / rate, gain: -8, filter: slowed(rate) });
 const PENCIL = "writing/pencil-write.flac";
 /** A pencil's strokes without their dull part: a hard, thin quill on parchment. */
 const scratched = (from: number, to: number): Shot => ({ ...fading(0.06, { file: PENCIL, from, to, filter: "highpass=f=900,treble=g=4:f=4500" }), fadeIn: 0.01 });
@@ -188,6 +190,7 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   ],
   "cloth-drawn": ["swings/swish-1.flac", "swings/swish-4.flac", "swings/swish-9.flac"].map((file, take) => fading(0.15, { file, filter: `${slowed(0.24)},lowpass=f=1600` }, { file: `household/bookFlip${take === 1 ? 3 : 2}.ogg`, at: 0.05, gain: -5, filter: slowed(0.6) })),
   anvil: [fading(0.4, { file: "anvil/forger.ogg" })],
+  snoring: [snore(0.6), snore(0.52)],
   bell: [fading(0.8, { file: "bells/bell_01.ogg" })],
 
   "step-soft": each("steps/SandL1.flac", "steps/SandR1.flac", "steps/SandL2.flac", "steps/SandR2.flac", "steps/SandL3.flac", "steps/SandR3.flac"),

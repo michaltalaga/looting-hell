@@ -61,6 +61,7 @@ const CAMP = kind("camp", {
   "stone-lands": ["Stone grinds", 0.4],
   "cloth-drawn": ["A tent's cloth is drawn", 0.35],
   anvil: ["A building done", 0.4],
+  snoring: ["Somebody large sleeps well", 0.3],
 });
 
 const BATTLE = kind("battle", {

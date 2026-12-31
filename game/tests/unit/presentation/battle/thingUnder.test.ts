@@ -21,6 +21,12 @@ describe("the thing under a spot of the picture", () => {
     expect(under(spot(5.5, 5, 0.3))).toBeNull();
   });
 
+  it("is found where it is seen, on a bed for one, and taken up from beside that", () => {
+    const inBed: SeenThing = { ...painting, seen: { x: 6.5, z: 5, y: 0.9 } };
+    expect(thingUnder(spot(6.5, 5, 1.2), [inBed], (at, height) => seenAt(at, (at.y ?? 0) + height))).toEqual(painting.at);
+    expect(thingUnder(spot(5, 5, 0.3), [inBed], (at, height) => seenAt(at, (at.y ?? 0) + height))).toBeNull();
+  });
+
   it("is a small one from a little beside it too, as nobody aims to the pixel", () => {
     expect(under(spot(6.33, 5, 0.1))).toEqual(cup.at);
     expect(under(spot(6.4, 5, 0.1))).toBeNull();

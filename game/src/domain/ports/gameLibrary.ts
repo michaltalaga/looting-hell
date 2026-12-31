@@ -4,7 +4,7 @@ import type { Fighter } from "../model/fighter";
 import { isRecovering } from "../model/fighter";
 
 /** One of a saved game's band, with what it takes to show them. */
-export interface SavedFighter extends Pick<Fighter, "name" | "recruitId" | "leadsAs"> {
+export interface SavedFighter extends Pick<Fighter, "name" | "recruitId" | "leadsAs" | "swappedFor"> {
   readonly recovering: boolean;
   /** The injuries they carry for good, by id; not known in an older save. */
   readonly lastingInjuries?: readonly string[];
@@ -25,8 +25,13 @@ export function summaryOf({ warband, funds }: CampaignState): GameSummary {
     warbandName: warband.name,
     battlesPlayed: warband.battlesPlayed,
     funds,
-    band: warband.fighters.map((fighter) => ({ name: fighter.name, recruitId: fighter.recruitId, ...(fighter.leadsAs ? { leadsAs: fighter.leadsAs } : {}), recovering: isRecovering(fighter), lastingInjuries: fighter.lastingInjuries })),
+    band: warband.fighters.map(savedFighter),
   };
+}
+
+function savedFighter(fighter: Fighter): SavedFighter {
+  const { name, recruitId, leadsAs, swappedFor, lastingInjuries } = fighter;
+  return { name, recruitId, ...(leadsAs ? { leadsAs } : {}), ...(swappedFor ? { swappedFor } : {}), recovering: isRecovering(fighter), lastingInjuries };
 }
 
 /** One of the player's saved games, as the list of games shows it. */

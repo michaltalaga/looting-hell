@@ -303,5 +303,35 @@
       "permit-signature"
     ],
     "drollery": "permit"
+  },
+  {
+    "id": "wrong-patient",
+    "name": "The wrong patient",
+    "description": "An infirmary in Hell writes about a patient who keeps saying the name is {patient}. \"Both horns gone, poor thing. We have tucked it in and locked the door.\"",
+    "rescue": true,
+    "terrains": [
+      "devils-infirmary"
+    ],
+    "guards": {
+      "name": "the nurses",
+      "groups": [
+        {
+          "foe": "imp",
+          "count": 3
+        },
+        {
+          "foe": "clerk-devil",
+          "count": 2
+        }
+      ]
+    },
+    "objective": {
+      "type": "bring",
+      "propId": "patient-in-quilt",
+      "name": "{patient}",
+      "restsOn": "devils-sickbed"
+    },
+    "client": "bonesetter",
+    "reward": []
   }
 ]

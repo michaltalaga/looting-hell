@@ -6,7 +6,7 @@ import type { CampaignState, Phase } from "../../../../src/domain/model/campaign
 import { LOOTING_HELL_SOUNDS } from "../../../../src/themes/lootingHell/sounds";
 import { RecordingPlayer } from "../../support/recordingPlayer";
 
-const campWith = (building: Readonly<Record<string, number>> = {}, phase: Phase = "camp") => ({ phase, home: { levels: {}, building } }) as unknown as CampaignState;
+const campWith = (building: Readonly<Record<string, number>> = {}, phase: Phase = "camp", fighters: readonly object[] = []) => ({ phase, home: { levels: {}, building }, warband: { fighters } }) as unknown as CampaignState;
 const changed = (events: readonly DomainEvent[], state = campWith()) => ({ type: "stateChanged", state, step: { events } }) as unknown as SessionEvent;
 const spent = (amount: number): DomainEvent => ({ type: "fundsSpent", amount, reason: "wages", subjectId: null }) as DomainEvent;
 const RAISED: DomainEvent = { type: "improvementRaised", improvementId: "forge", level: 1, missionsToBuild: 2 };
@@ -54,6 +54,17 @@ describe("the camp's sounds", () => {
     camp.enter(campWith({ forge: 2 }));
     camp.hear(changed([{ type: "improvementRemoved", improvementId: "forge" }]));
     expect(strays(player)).not.toContain("hammering");
+  });
+
+  it("have somebody snore who was put to bed by mistake, but not before it is seen who that is, and until they are gone", () => {
+    const { player, camp } = setUp();
+    const patients = [{ id: "f1", swappedFor: "fiend" }];
+    camp.enter(campWith({}, "aftermath", patients));
+    expect(strays(player)).not.toContain("snoring");
+    camp.hear(changed([{ type: "phaseChanged", phase: "camp" }], campWith({}, "camp", patients)));
+    expect(strays(player)).toContain("snoring");
+    camp.hear(changed([{ type: "fighterFetched", fighterId: "f1" }]));
+    expect(strays(player)).not.toContain("snoring");
   });
 
   it("jingle once however many are paid, and say nothing of what happens quietly", () => {

@@ -647,6 +647,14 @@
       "height": 3.4
     }
   },
+  "devils-sickbed": {
+    "shape": "grim_devils_sickbed",
+    "size": {
+      "width": 2.46,
+      "depth": 3.28,
+      "height": 2.5
+    }
+  },
   "dis-gate": {
     "shape": "dis_gate",
     "size": {
@@ -3205,6 +3213,14 @@
       "width": 4.0,
       "depth": 0.65,
       "height": 2.45
+    }
+  },
+  "patient-in-quilt": {
+    "shape": "grim_patient_in_quilt",
+    "size": {
+      "width": 0.62,
+      "depth": 0.49,
+      "height": 1.02
     }
   },
   "permit-form": {

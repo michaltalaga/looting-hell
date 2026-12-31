@@ -66,7 +66,7 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
     case "doorClosed":
       return event.facing ? didSo(doorMoved(state, event), event.by, { type: "useDoor" }) : doorMoved(state, event);
     case "prizeTaken":
-      return withPrize(state, { carrierId: event.fighterId });
+      return withPrize(state, { carrierId: event.fighterId, on: undefined });
     case "prizeDropped":
       return withPrize(state, { carrierId: null, at: event.at });
     case "prizeCarriedOut":

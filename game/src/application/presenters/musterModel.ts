@@ -12,9 +12,9 @@ import type { Intent } from "../view/intent";
 import type { AbilityCardModel, ActionModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "../view/viewModel";
 import { leaveFor } from "./commandAction";
 import { statsOf } from "./fighterFacts";
-import { linedUpFighter } from "./linedUpFighter";
+import { bedNote, linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
-import { abilityName, amountOrRange, backHome, equipmentName, fighterName, improvementName, missesMissions, money, plural, statLabel } from "./words";
+import { abilityName, amountOrRange, backHome, equipmentName, fighterName, improvementName, money, plural, statLabel } from "./words";
 
 const NOTHING = "—";
 
@@ -77,7 +77,7 @@ function choice(fighter: Fighter, drafts: readonly MusterDraft[], state: Campaig
     wage: added > 0 ? `+${money(added, context)}` : "No extra cost",
     checked: state.musterSelection.includes(fighter.id),
     enabled: leaveFor(intent, state, context).enabled,
-    note: fighter.condition.kind === "recovering" ? missesMissions(fighter.condition.battlesToMiss, state, context) : null,
+    note: bedNote(fighter, state, context),
     stats: statsOf(drafted ?? fighter, context),
     gear: (drafted?.equipment.map(({ equipmentId }) => equipmentId) ?? fighter.equipment).map((id) => equipmentName(context, id)),
     intent,

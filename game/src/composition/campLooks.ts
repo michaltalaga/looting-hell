@@ -1,7 +1,12 @@
-import type { RecruitType, WarbandType } from "../domain/model/warband";
+import type { FighterKind } from "../domain/model/fighterKind";
+import { SOCKETS } from "../domain/model/look";
+import type { WarbandType } from "../domain/model/warband";
+import type { HeldPart } from "../presentation/battle/fighterFigure";
 import { injured } from "../presentation/battle/injuredFigure";
 import type { CampFigure, CampLook, CampLooks, Villager } from "../presentation/camp/road/campLook";
 import type { BuildingLife, CemeteryLife, Gathering, Scenery, Spot } from "../presentation/camp/road/gathering";
+import { CLINGS } from "../presentation/camp/onFoot/stretcher";
+import { POSES } from "../presentation/camp/road/poses";
 import type { FigureSource } from "../presentation/battle/figureSource";
 import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, NOTICES, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS } from "./theme";
 import { FIGURE_SETS } from "./figureSets";
@@ -32,6 +37,10 @@ function carriedModel(lootId: string): string | null {
   const carried = THEME.loot.find(({ id }) => id === lootId)?.carried;
   return carried ? modelAt(`props/${carried.prop}`) : null;
 }
+/** How one too large for the bed sleeps in it, as flat on their back their belly would hide the horns from the road; how they are carried there, as at full length they would reach into both bearers; and the straw behind that back, where it is as they lie so. */
+const PROPPED_UP = { clip: "propped", holds: true };
+const DRAWN_UP = { clip: "drawn-up", holds: true };
+const BOLSTER: HeldPart = { model: campModel("bolster"), bone: SOCKETS.back, fit: { turn: { x: 49, y: 0, z: 0 }, offset: { x: 0, y: 0.18, z: -0.225 } } };
 /** Where a band gathers whose type doesn't say. */
 const USUAL_PLACE = "street";
 
@@ -52,7 +61,7 @@ function lookOf(warband: WarbandType, figures: FigureSource, weaponModel: CampLo
   const { gathersAt = USUAL_PLACE } = warband;
   const gathering = PLACES[gathersAt];
   if (!gathering) throw new Error(`${warband.id} gathers at ${gathersAt}, which is no gathering place`);
-  const recruits = new Map(warband.recruits.map((recruit) => [recruit.id, figureOf(recruit, figures)]));
+  const recruits = new Map([...warband.recruits.map((kind) => [kind.id, figureOf(kind, figures)] as const), ...takenForOneOfThem(figures)]);
   const standIn = dressed(STAND_IN_FIGURE, figures);
   return {
     gathering,
@@ -97,7 +106,15 @@ function lookOf(warband: WarbandType, figures: FigureSource, weaponModel: CampLo
   };
 }
 
-function figureOf({ figure }: RecruitType, figures: FigureSource): CampFigure | null {
+/** How each of the foes looks that may lie in a fighter's bed by mistake, by their ids: all of them the same. */
+function takenForOneOfThem(figures: FigureSource): readonly (readonly [string, CampFigure | null])[] {
+  if (!THEME.mixUp) return [];
+  const { foes, patient } = THEME.mixUp;
+  const figure = figureOf(patient, figures);
+  return foes.map((foe) => [foe, figure && { ...figure, size: patient.size, instead: { [CLINGS]: DRAWN_UP, [POSES.lie.clip]: PROPPED_UP }, tools: { ...figure.tools, [DRAWN_UP.clip]: [BOLSTER], [PROPPED_UP.clip]: [BOLSTER] } }]);
+}
+
+function figureOf({ figure }: Pick<FighterKind, "figure">, figures: FigureSource): CampFigure | null {
   return (figure ? dressed(figure, figures) : null) ?? dressed(STAND_IN_FIGURE, figures);
 }
 
