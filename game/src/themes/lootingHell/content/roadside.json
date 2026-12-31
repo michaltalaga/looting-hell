@@ -25,8 +25,10 @@
     "x": -3.2,
     "z": 62.4,
     "turn": 66,
-    "during": "customs",
-    "keepers": [{ "villager": "customs-devil", "x": 0, "out": 0, "turn": 0, "doing": "keep-desk" }]
+    "during": "customs-desk",
+    "keepers": [
+      { "villager": "customs-devil", "x": 0, "out": 0, "turn": 0, "doing": "nod-off", "round": [{ "x": 0, "out": 0, "turn": 0, "doing": "do-papers" }] }
+    ]
   },
   { "model": "props/skull-stand", "x": 8.6, "z": 57.6, "turn": -20, "scale": 1.3 },
   { "model": "props/gallows", "x": -8.2, "z": 51.0, "turn": 25, "scale": 1.4 },

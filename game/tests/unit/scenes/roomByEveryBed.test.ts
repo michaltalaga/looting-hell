@@ -3,8 +3,9 @@ import type { CastMember } from "../../../src/presentation/camp/people/cast";
 import type { Standing } from "../../../src/presentation/camp/road/ground";
 import { besideOf } from "../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../src/presentation/camp/road/poses";
-import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
+import { bandOf, buildingsAt } from "../presentation/camp/campFixtures";
 import { atEachStop, campStageOf } from "../support/campStages";
+import { sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, shared, solidOf, surfaceOf } from "../support/solids";
@@ -52,7 +53,7 @@ describe("room for two bearers at every bed", () => {
       const buildings = buildingsAt(improvements, level);
       stage.build(buildings);
       const settled = async () => {
-        stage.settle(quietCamp({ buildings, band }), false);
+        stage.settle(sceneCamp({ buildings, band }), false);
         await drawn();
       };
       await settled();

@@ -2,10 +2,11 @@ import { it, onTestFinished } from "vitest";
 import { fractionOf } from "../../../src/presentation/battle/fraction";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { DROLLERIES } from "../../../src/presentation/camp/onFoot/home/whatGoesWrong";
-import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
+import { building, fighter } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
+import { sceneCamp, THERE_FOR_GOOD } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { DrawnBand } from "../support/solids";
 import { playedWarband } from "../support/warbands";
@@ -67,7 +68,7 @@ class Troubled {
   get model(): CampSceneModel {
     const band = this.everybody.filter(({ id }) => !this.died.includes(id));
     const dead = this.died.map((id) => this.everybody.find((one) => one.id === id)!);
-    return quietCamp({ buildings: this.buildings.map(({ id }) => building(id, this.built.has(id) ? 1 : 0)), band, dead, drolleries: this.drolleries });
+    return sceneCamp({ buildings: this.buildings.map(({ id }) => building(id, this.built.has(id) ? 1 : 0)), band, dead, drolleries: [...THERE_FOR_GOOD, ...this.drolleries] });
   }
 
   /** Something happens. The leader stays as they are. */
@@ -97,7 +98,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
   const models = sceneOfModels(onTestFinished);
   const { stage, plan, look, improvements, cast, litters, things, drawn } = campStageOf(warbandId, models, { still: () => false, seen: {}, chance: fractionOf(`camp ${number}`) });
   const random = drawnBy(number);
-  const camp = new Troubled(recruits, improvements, number % 2 === 1 ? Object.values(DROLLERIES) : [], random);
+  const camp = new Troubled(recruits, improvements, number % 2 === 1 ? [DROLLERIES.fallsOff, DROLLERIES.tippedIn] : [], random);
   const watch = new CampWatch({ stage, things }, plan, look, new DrawnBand(models.library));
   // A building going up flies about in pieces.
   const takeIn = () => watch.takeIn(camp.everybody.flatMap((each) => look.figureOf(each) ?? []).concat(cast().map(({ figure }) => figure)), (name) => ["building", "grave"].some((left) => name.startsWith(left)));

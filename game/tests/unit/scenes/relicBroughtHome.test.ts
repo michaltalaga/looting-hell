@@ -6,12 +6,13 @@ import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { turnedBetween, turnToward } from "../../../src/presentation/camp/road/ground";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, quietCamp, relic } from "../presentation/camp/campFixtures";
+import { building, fighter, relic } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
 import { handsOffIt } from "../support/handsOn";
 import { Marching } from "../support/marching";
+import { sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { DrawnBand } from "../support/solids";
 
@@ -46,7 +47,7 @@ const ids = (letter: string, count: number) => Array.from({ length: count }, (_,
 /** A camp that a battle has brought a relic to, the last of so many there. */
 function campAfter({ level, before, hurt, fell }: Omit<(typeof HOMECOMINGS)[number], "what">, { recruits }: (typeof LOOTING_HELL.warbandTypes)[number], buildings: readonly string[]): CampSceneModel {
   const one = (id: string, index: number, about = {}) => fighter(id, { recruitId: recruits[index % recruits.length]!.id, ...about });
-  return quietCamp({
+  return sceneCamp({
     buildings: buildings.map((id) => building(id, level, id === "reliquary" ? { relics: ids("", before + 1).map(() => relic(TOE)) } : {})),
     band: ids("f", BAND).map((id, index) => one(id, index, { leader: index === 0, recovering: index > 0 && index <= hurt })),
     dead: ids("d", fell).map((id, index) => one(id, index + 1)),

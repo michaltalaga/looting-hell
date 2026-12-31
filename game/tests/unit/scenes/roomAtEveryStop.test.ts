@@ -3,11 +3,12 @@ import { STROLL, WALKS } from "../../../src/presentation/camp/onFoot/rooms";
 import type { Pose } from "../../../src/presentation/camp/road/poses";
 import { isRearedUp } from "../../../src/presentation/camp/onFoot/postures/onItsHindLegs";
 import { isLow } from "../../../src/presentation/camp/onFoot/upAndDown";
-import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
+import { bandOf, buildingsAt } from "../presentation/camp/campFixtures";
 import { TOOL_AT_WORK } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps, present } from "../support/overlaps";
+import { sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, shared, solidOf, surfaceOf } from "../support/solids";
@@ -40,7 +41,7 @@ describe("room to walk up to every place that somebody goes round to", () => {
       const buildings = buildingsAt(improvements, level);
       stage.build(buildings);
       const settled = async () => {
-        stage.settle(quietCamp({ buildings, band }), false);
+        stage.settle(sceneCamp({ buildings, band }), false);
         await expect.poll(() => {
           stage.update(0, ASPECT, true);
           return castNow().filter(({ id }) => whereabouts.rounds.has(id)).every(({ figure }) => crowd.hasReady(figure, [STROLL.stands.clip, STROLL.walk]));

@@ -1,10 +1,11 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { DROLLERIES } from "../../../src/presentation/camp/onFoot/home/whatGoesWrong";
-import { building, fighter, quietCamp, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
+import { sceneCamp, THERE_FOR_GOOD } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { DrawnBand } from "../support/solids";
 import { PLAYED_WARBANDS } from "../support/warbands";
@@ -19,7 +20,7 @@ const GO_FAR = 100;
 /** Whoever has fallen off a stretcher is where they come to lie (`Spilled.loose`). */
 const LIES_THERE = 1;
 /** Somebody falls off the stretcher, and all the dead are tipped into their graves. */
-const FUNNY = Object.values(DROLLERIES);
+const FUNNY = [DROLLERIES.fallsOff, DROLLERIES.tippedIn];
 /**
  * So many lie in the cemetery at the end, so many of them have only just fallen, and so many are hurt: in a battle, from which all
  * but one walk home, or, by hand, in the camp before the player's eyes. Whether everything is built there or nothing yet, and
@@ -43,12 +44,12 @@ describe.each(PLAYED_WARBANDS)("as the dead of $id are buried, their graves mark
     // One of the band stayed in camp.
     const lastBattle = where === "in the camp" ? YET_TO_FIGHT : { id: "b1", team: [...ids("f", BAND - 1), ...ids("d", dead).slice(dead - fell)], relic: null, haul: null };
     const all = ids("d", dead).map((id, index) => one(id, index + 1));
-    const campWith = (buried: number, isHurt: (index: number) => boolean): CampSceneModel => quietCamp({
+    const campWith = (buried: number, isHurt: (index: number) => boolean): CampSceneModel => sceneCamp({
       buildings: isBuilt ? improvements.map(({ id }) => building(id, 1)) : [],
       band: [...ids("f", BAND).map((id, index) => one(id, index, { leader: index === 0, recovering: isHurt(index) })), ...all.slice(buried)],
       dead: all.slice(0, buried),
       lastBattle,
-      drolleries,
+      drolleries: [...THERE_FOR_GOOD, ...drolleries],
     });
     const settleAs = async (model: CampSceneModel, isLookedAt: boolean) => {
       stage.build(model.buildings);

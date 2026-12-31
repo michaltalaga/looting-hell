@@ -9,7 +9,8 @@ const USUALLY_LASTS = 1;
 
 /**
  * Each turns up by a chance of its own, a few at a time, and stays for as long as it lasts. One whose time is over is gone for
- * at least a battle, so that it is missed before it is back. Those there for good take nobody's place.
+ * at least a battle, so that it is missed before it is back. Those there for good take nobody's place, and those that come with
+ * another have no chance of their own.
  */
 export class FewAtATime implements DrolleryRule {
   private readonly atOnce: number;
@@ -22,8 +23,8 @@ export class FewAtATime implements DrolleryRule {
     const isThere = ({ id }: Drollery) => byChance[id] !== undefined;
     const staying = drolleries.filter((drollery) => isThere(drollery) && battles - (byChance[drollery.id] ?? battles) < lastsOf(drollery));
     let places = this.atOnce - staying.filter(comesAndGoes).length;
-    const coming = shuffled(drolleries.filter((drollery) => !isThere(drollery)), random).filter((drollery) => {
-      if (!chance(random, drollery.chance)) return false;
+    const coming = shuffled(drolleries.filter((drollery) => drollery.chance !== undefined && !isThere(drollery)), random).filter((drollery) => {
+      if (!chance(random, drollery.chance ?? 0)) return false;
       return !comesAndGoes(drollery) || places-- > 0;
     });
     return [...staying, ...coming].map(({ id }) => id);

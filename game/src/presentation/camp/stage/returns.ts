@@ -58,6 +58,7 @@ interface Needs {
   readonly buyers: Buyers;
   /** What there may be to stop for at the gate is told by these. */
   readonly bearers: Arriving["bearers"];
+  readonly hasDrollery: Arriving["hasDrollery"];
   readonly speech: Arriving["speech"];
   readonly hear: Arriving["hear"];
   readonly whereabouts: Whereabouts;
@@ -91,7 +92,7 @@ export class Returns {
    * what they carried out, whoever wanted a relic they won brings that, and whoever fell is carried. Whoever is hurt or healed in the camp itself goes to their bed, or away from it, on their own feet.
    */
   bringHome(settled: Settled, villagers: readonly Placement[]): void {
-    const { plan, goings, goods, homecoming, walkHome, whereabouts, bearers, speech, hear } = this.needs;
+    const { plan, goings, goods, homecoming, walkHome, whereabouts, bearers, hasDrollery, speech, hear } = this.needs;
     const { model, band, isInCamp } = settled;
     homecoming.keepOnly((brought) => isStillBrought(brought, model, band), (id) => this.canCarry(id, model));
     const { team, fell, relic, cargo, ...hands } = this.comingHome(settled, villagers);
@@ -101,7 +102,7 @@ export class Returns {
     if (team.length === 0) return;
     const walkers = band.fighters.filter(({ id }) => walk.includes(id)).map(({ id }) => id);
     goods.begin(cargo.haul, cargo.loads);
-    walkHome.begin({ walkers, relic, mourns: fell.some((brought) => "grave" in brought), stops: GATE_STOPS.flatMap((stopFor) => stopFor({ plan, goings, goods, walkers, bearers, speech, hear }) ?? []) });
+    walkHome.begin({ walkers, relic, mourns: fell.some((brought) => "grave" in brought), stops: GATE_STOPS.flatMap((stopFor) => stopFor({ plan, goings, goods, walkers, bearers, hasDrollery, speech, hear }) ?? []) });
   }
 
   /** The player sees the camp: nobody who is here now comes home from anywhere again. */

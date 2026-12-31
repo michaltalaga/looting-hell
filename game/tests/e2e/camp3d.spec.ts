@@ -359,6 +359,19 @@ test.describe("on the computer that serves the game", () => {
     await expect(tenant).toHaveCount(0);
   });
 
+  test("the devil of Hell's customs sits at his desk by the gate with nobody to stop, and says something official to whoever clicks him", async ({ page }) => {
+    await openCamp(page);
+    const devil = villager(page, "customs-devil");
+    await expect(devil).toHaveCount(0);
+    await switchDrollery(page, "Hell's customs stay");
+    await expect(devil).toHaveCount(1);
+    await atRest(devil);
+    const said = await noteWords(page);
+    await devil.click();
+    await expect(devil.locator(".plate-trade")).toHaveText("Customs of Hell");
+    await expect.poll(said, DRAWN).toMatchObject([{ by: "customs-devil", isWhole: true, isOverThem: true }]);
+  });
+
   test("a fighter given a wound by hand lies in the bed at the bonesetter's, and once healed for gold gets up and walks back, and the player goes along", async ({ page }) => {
     // Who wants no motion sees everybody in their new place at once.
     await page.emulateMedia({ reducedMotion: "reduce" });

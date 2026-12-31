@@ -5,7 +5,7 @@ import type { CampListener } from "../campMoments";
 import { buildingOf } from "../campScene";
 import type { CampSceneModel, CampTarget, SceneBuilding } from "../campScene";
 import { CampBearers } from "../components/bearers";
-import { Protests } from "../components/protests";
+import { WhileTheySpeak } from "../components/whileTheySpeak";
 import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
 import type { BroughtHome } from "../onFoot/home/broughtHome";
@@ -30,7 +30,6 @@ import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
 import type { Curtained } from "../view/curtain";
 import { Onlooker } from "../view/onlooker";
-import type { PicturePart } from "../view/roadCamera";
 import { RoadCamera } from "../view/roadCamera";
 import { Buildings } from "./buildings";
 import { CampFigures } from "./campFigures";
@@ -49,25 +48,13 @@ import { Relics } from "./relics";
 import { Residents } from "./residents";
 import { Returns } from "./returns";
 import { Shovels } from "./shovels";
+import type { StageListener } from "./stageListener";
 import { ThingRooms } from "./thingRooms";
 import { ThingsInUse } from "./thingsInUse";
 import { WrittenBoards } from "./writtenBoards";
 
 /** Where everybody is bound, by their ids: where they belong, whether or not they are there yet. */
 export type Bound = ReadonlyMap<string, GroundPoint>;
-
-/** Told what goes on in a camp. */
-export interface StageListener {
-  /** Something else stands there now. */
-  readonly changed: () => void;
-  /** Work on a building has come to its end: people take up their places at it. */
-  readonly rested: () => void;
-  readonly hear: CampListener;
-  /** The part of the picture that nothing is laid over now. */
-  readonly clear: () => PicturePart;
-  /** Whether the player would rather see nothing move that needn't. */
-  readonly still: () => boolean;
-}
 
 /**
  * A camp laid out one way, put together from what each knows one thing about it: what stands there whatever happens
@@ -120,6 +107,7 @@ export class CampStage implements Curtained {
   private isPeopled = false;
   /** The drolleries to be seen now, by id. */
   private drolleries: readonly string[] = [];
+  private readonly hasDrollery = (id: string): boolean => this.drolleries.includes(id);
   /** Whether what stands still has changed since it was last looked at. */
   private stale = true;
   /** What the viewer goes over, not through. */
@@ -154,8 +142,8 @@ export class CampStage implements Curtained {
     this.rounds = new Rounds(this.goings, whereabouts.rounds, whereabouts.chance, (id) => burials.isBurying && this.helpers.isNeededAtFunerals(id), () => this.goodsHome.walkHome.isExpected);
     const buyers = () => this.bearers.with("buys");
     this.goodsHome = new GoodsHome({ engine: engine.loose, plan, look, band: this.band, figures: this.figures, hear, buyers, onFoot: (rest) => this.paths.homeOnFoot(this.goings, homecoming, burials, rest), relics: () => this.relics, shovels: () => this.shovels });
-    this.returns = new Returns({ plan, look, buyers, bearers: this.bearers, speech: this.speech, hear, figures: this.figures, goings: this.goings, homecoming, whereabouts, still, goods: this.goodsHome.goods, walkHome: this.goodsHome.walkHome });
-    this.people = new People(plan, this.figures, this.goings, homecoming, burials, new Protests(this.bearers, this.speech, (id, clips) => this.paths.hasReady(id, clips, false)));
+    this.returns = new Returns({ plan, look, buyers, bearers: this.bearers, hasDrollery: this.hasDrollery, speech: this.speech, hear, figures: this.figures, goings: this.goings, homecoming, whereabouts, still, goods: this.goodsHome.goods, walkHome: this.goodsHome.walkHome });
+    this.people = new People(plan, this.figures, this.goings, homecoming, burials, new WhileTheySpeak(this.bearers, this.speech, (id, clips) => this.paths.hasReady(id, clips, false)));
     this.dug = new OpenGraves(models, look.cemetery, { strike: (strike) => this.strike(strike), stir: () => engine.stir(), filled: rested });
     this.furnishings = new Furnishings(models, plan, look);
     this.buildings = new Buildings(models, plan, look, this.sites);
@@ -357,19 +345,19 @@ export class CampStage implements Curtained {
   }
 
   private pathsHere(): CampPaths {
-    const { plan, look, band, figures, bearers } = this;
+    const { plan, look, band, figures, bearers, speech, hasDrollery } = this;
     const stream = theStream();
     return new CampPaths({
       plan,
       look,
       band,
       figures,
+      bearers,
+      speech,
+      hasDrollery,
       things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names, ...this.residents.thieving.names]),
       fences: () => [...stream, ...this.cemetery.inTheWay],
       onLoft: (ladder) => this.buildings.onLoft(ladder),
-      hasDrollery: (id) => this.drolleries.includes(id),
-      speech: this.speech,
-      bearers,
     });
   }
 }

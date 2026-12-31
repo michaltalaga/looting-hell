@@ -55,7 +55,7 @@ ARMS_FULL = REPOSITORY / "game" / "public" / "models" / "moves"
 """Where the moves are of whoever carries something in both arms through a battle, for a fighter to be lent once there is such a thing."""
 MOVES = one_hand.MOVES | gun.MOVES | bow.MOVES | crossbow.MOVES | pole.MOVES | greatsword.MOVES | paperwork.MOVES
 CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | tipping.MOVES | spilling.MOVES | markers.MOVES | smithy.MOVES | sickbed.MOVES | chores.MOVES | customs.MOVES | measuring.MOVES
-SLOW = {*sickbed.MOVES, *chores.MOVES, *measuring.MOVES}
+SLOW = {*sickbed.MOVES, *chores.MOVES, *measuring.MOVES, *customs.IDLE_MOVES}
 FOLD_ARMS = "fold-arms"
 RIGHT_FINGERS = tuple(f"_0{joint}_r" for joint in (1, 2, 3))
 FAR = 0.02

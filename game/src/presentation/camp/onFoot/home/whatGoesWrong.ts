@@ -7,8 +7,8 @@ import type { Homecomer } from "./comers";
 /** Whether there is anything of a drollery in the camp now, by its id. */
 export type HasDrollery = (id: string) => boolean;
 
-/** Somebody dead falls off their stretcher on the way, and nobody notices; and the dead are tipped into their graves. */
-export const DROLLERIES = { fallsOff: "falls-off-the-stretcher", tippedIn: "tipped-into-the-grave" } as const;
+/** Somebody dead falls off their stretcher on the way, and nobody notices; the dead are tipped into their graves; and Hell's customs stop whoever comes home. */
+export const DROLLERIES = { fallsOff: "falls-off-the-stretcher", tippedIn: "tipped-into-the-grave", stopped: "customs" } as const;
 
 /**
  * What goes wrong with somebody's stretcher; null where all goes well. Those who carry the dead lose them as they stare at

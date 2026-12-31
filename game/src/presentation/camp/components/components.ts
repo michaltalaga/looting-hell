@@ -19,6 +19,8 @@ export interface ComponentKinds {
   readonly opens: { readonly offer: string };
   /** Somebody who won't have what they are in opened, and says so to whoever tries: that is no further from them than this, in metres. */
   readonly staysIn: { readonly within: number };
+  /** Somebody who doesn't go on with what they are at while they say something: what they do meanwhile. */
+  readonly whenSpeaking: { readonly doing: Doing };
   /** Something can be stolen here: which finds, by id, what a thief does to get at them, and whether only while nobody is by, as at a grave: whoever has something to do there does the rest of what they do meanwhile. */
   readonly robbed: { readonly finds: readonly string[]; readonly doing: Doing; readonly whenAlone?: boolean };
   /** Somebody who steals, and what they do with a thing once they have it at home. */
@@ -44,4 +46,4 @@ export type PlacedComponents = { readonly [Name in ComponentName]: Component<Nam
 export type Components = ComponentsOf<PlacedComponents>;
 
 /** Every component there is: the content may name no other. */
-export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true, buys: true, inspects: true, opens: true, staysIn: true, robbed: true, robs: true, hoards: true };
+export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true, buys: true, inspects: true, opens: true, staysIn: true, whenSpeaking: true, robbed: true, robs: true, hoards: true };

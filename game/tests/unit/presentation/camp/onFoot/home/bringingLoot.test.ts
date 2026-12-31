@@ -12,6 +12,7 @@ import type { Goings } from "../../../../../../src/presentation/camp/onFoot/goin
 import type { GateStop, StopFor } from "../../../../../../src/presentation/camp/onFoot/home/gate/gateStop";
 import { GATE_STOPS } from "../../../../../../src/presentation/camp/onFoot/home/gate/stops";
 import type { Buyers } from "../../../../../../src/presentation/camp/onFoot/home/selling";
+import { DROLLERIES } from "../../../../../../src/presentation/camp/onFoot/home/whatGoesWrong";
 import { WalkHome } from "../../../../../../src/presentation/camp/onFoot/home/walkHome";
 import { apart } from "../../../../../../src/presentation/camp/onFoot/wayRound";
 import { standing, stays } from "../../../../../../src/presentation/camp/onFoot/walking";
@@ -26,8 +27,8 @@ import type { OnFootWorld } from "../../../../support/onFoot";
 const PLAN = layRoad([]);
 const BAND = ["leader", "a", "b", "c"];
 const at = (id: string, x: number): Placement => ({ id, doing: "stand", x, z: -2, turn: 0 });
-/** Whoever sits at the desk of Hell's customs, and what they say there. */
-const OFFICER: Placement = { id: "officer", doing: "keep-desk", x: -3, z: 62, turn: 66 };
+/** Whoever sits at the desk of Hell's customs, asleep while nobody is to be asked anything, and what they say there. */
+const OFFICER: Placement = { id: "officer", doing: "nod-off", x: -3, z: 62, turn: 66 };
 const INSPECTS = { asks: "Anything?", concludes: "Nothing." } as const;
 const PLACES = [...[...BAND, "client", "idler"].map((id, index) => at(id, 2 * index)), OFFICER];
 /** Somebody who buys beside the road, on ground this wide, and somebody else who does further on. */
@@ -50,9 +51,11 @@ let isLayingToRest: boolean;
 let heard: CampMoment[];
 let said: Line[];
 let bearers: CampBearers;
+/** The drolleries there are, by id. */
+let drolleries: readonly string[];
 
 beforeEach(() => {
-  [buys, isLayingToRest, heard, said, bearers] = [[STALL], false, [], [], new CampBearers()];
+  [buys, isLayingToRest, heard, said, bearers, drolleries] = [[STALL], false, [], [], new CampBearers(), []];
   const clock = new Clock();
   goods = new Goods(clock, (moment) => heard.push(moment));
   world = onFootWorld(PLACES, { goesOn: (seconds) => home.pass(seconds) });
@@ -63,7 +66,7 @@ beforeEach(() => {
 /** The band comes home with this. */
 function bring({ finds = [], client: waits = null }: Partial<Haul>, { mourns = false, stopsFor = GATE_STOPS }: { readonly mourns?: boolean; readonly stopsFor?: readonly StopFor[] } = {}): void {
   goods.begin({ finds, client: waits }, loadsOf(finds, BAND.map((id) => ({ id, fell: false, hasMoves: true })), waits?.takes ?? null));
-  home.begin({ walkers: BAND, relic: null, mourns, stops: stopsFor.flatMap((stopFor) => stopFor({ plan: PLAN, goings, goods, walkers: BAND, bearers, speech: { say: (lines) => void said.push(...lines) }, hear: (moment) => void heard.push(moment) }) ?? []) });
+  home.begin({ walkers: BAND, relic: null, mourns, stops: stopsFor.flatMap((stopFor) => stopFor({ plan: PLAN, goings, goods, walkers: BAND, bearers, hasDrollery: (id) => drolleries.includes(id), speech: { say: (lines) => void said.push(...lines) }, hear: (moment) => void heard.push(moment) }) ?? []) });
 }
 const heardOf = (type: CampMoment["type"]) => heard.filter((moment) => moment.type === type).length;
 const isGone = (id: string) => goings.stanceOf(id) === null;
@@ -177,9 +180,11 @@ describe("whoever had the mission done", () => {
 });
 
 describe("Hell's customs", () => {
+  beforeEach(() => bearers.settle([{ id: OFFICER.id, components: { inspects: INSPECTS }, standing: () => OFFICER }]));
+
   /** They ask whether there is anything to declare, as the band brings this home, until all of that is over; what everybody was seen to do meanwhile, by their ids. */
   function inspected(brought: Partial<Haul>): ReadonlyMap<string, ReadonlySet<string>> {
-    bearers.settle([{ id: OFFICER.id, components: { inspects: INSPECTS }, standing: () => OFFICER }]);
+    drolleries = [DROLLERIES.stopped];
     bring(brought);
     const seen = new Map<string, Set<string>>();
     world.until(() => {
@@ -218,7 +223,15 @@ describe("Hell's customs", () => {
     expect(heard.findIndex(({ type }) => type === "declarationStamped")).toBeLessThan(heard.findIndex(({ type }) => type === "lootPaid"));
     expect(heardOf("lootPaid")).toBeGreaterThan(0);
     world.until(world.isEverybodyHome);
-    expect(goings.stanceOf(OFFICER.id)).toMatchObject({ x: OFFICER.x, z: OFFICER.z, pose: POSES["keep-desk"] });
+    expect(goings.stanceOf(OFFICER.id)).toMatchObject({ x: OFFICER.x, z: OFFICER.z, pose: POSES["nod-off"] });
+  });
+
+  it("let everybody by while there is nothing of that drollery, and go on with what they were at", () => {
+    bring({ finds: [find("a", true)] });
+    expect(home.isMet).toBe(false);
+    world.until(() => goods.isSold);
+    expect([said, heardOf("declarationStamped")]).toEqual([[], 0]);
+    expect(goings.stanceOf(OFFICER.id)).toMatchObject({ pose: POSES["nod-off"] });
   });
 });
 

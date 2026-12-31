@@ -3,9 +3,10 @@ import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { deckAt, inStream, layRoad } from "../../../src/presentation/camp/road/roadPlan";
-import { bandOf, building, quietCamp } from "../presentation/camp/campFixtures";
+import { bandOf, building } from "../presentation/camp/campFixtures";
 import { solidsOf } from "../support/campSolids";
 import { campStageOf } from "../support/campStages";
+import { sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { PLAYED_WARBANDS } from "../support/warbands";
 
@@ -32,7 +33,7 @@ describe("walking about the camp", () => {
     const walkers = () => stage.walkers.filter(({ id }) => !whereabouts.rounds.has(id));
     const healers = improvements.flatMap(({ id }) => (look.lifeAt(id).beds ? [id] : []));
     const all = improvements.map(({ id }) => id);
-    const camp = (hurt: number, standing: readonly string[]): CampSceneModel => quietCamp({
+    const camp = (hurt: number, standing: readonly string[]): CampSceneModel => sceneCamp({
       buildings: all.map((id) => building(id, standing.includes(id) ? 1 : 0)),
       band: bandOf(warband.recruits, BAND, hurt),
     });

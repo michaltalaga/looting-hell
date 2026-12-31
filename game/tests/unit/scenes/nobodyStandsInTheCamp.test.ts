@@ -2,12 +2,13 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
 import type { CastMember } from "../../../src/presentation/camp/people/cast";
 import { POSES } from "../../../src/presentation/camp/road/poses";
-import { bandOf, buildingsAt, fighter, quietCamp } from "../presentation/camp/campFixtures";
+import { bandOf, buildingsAt, fighter } from "../presentation/camp/campFixtures";
 import { butForHandsAndFeet } from "../support/aloft";
 import { handsIn, TOOL_AT_WORK } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps, present } from "../support/overlaps";
+import { sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
@@ -50,7 +51,7 @@ describe("nobody in their place in the camp stands in anybody else, nor in a thi
     for (const { level, dead } of CAMPS) {
       const buildings = buildingsAt(improvements, level);
       stage.build(buildings);
-      const camp = quietCamp({ buildings, band, dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId: recruits[0]!.id })) });
+      const camp = sceneCamp({ buildings, band, dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId: recruits[0]!.id })) });
       const settled = async () => {
         stage.settle(camp, false);
         stage.bury();
@@ -70,8 +71,8 @@ describe("nobody in their place in the camp stands in anybody else, nor in a thi
           });
           const people = there.map((id) => everybody.get(id)!);
           overlaps.look(`level ${level}, stop ${stop}`, people, [...everybody].filter(([id]) => !isLookedAt(id)).map(([, other]) => other), isTending);
-          // Whoever sits or lies does so on something.
-          const onTheirFeet = people.filter(({ pose }) => !isLow(pose) && !isLying(pose));
+          // Whoever sits or lies does so on something, and whoever is up in a thing has its floor under their soles (sitsHighUpInThings.test.ts).
+          const onTheirFeet = people.filter(({ pose }) => !isLow(pose) && !isLying(pose) && !pose.raised);
           overlaps.look(`level ${level}, stop ${stop}`, onTheirFeet.map(({ held, ...person }) => (TOOL_AT_WORK.has(person.pose.clip) || !held ? person : { ...person, held })), things, holdsTheirWork);
           stage.update(APART, ASPECT, true);
         }

@@ -10,6 +10,7 @@ import type { Goings } from "../../goings";
 import type { Performer } from "../../performer";
 import type { Gait } from "../../rooms";
 import type { Places } from "../rows";
+import type { HasDrollery } from "../whatGoesWrong";
 
 /** Somebody whom the band comes home to at the gate of Hell: where they wait, and at what, if they do anything but stand there, and all that they show there. */
 export interface Host {
@@ -52,13 +53,14 @@ export interface GateStop {
   leave(): void;
 }
 
-/** What there may be to stop for is told by this: the camp, who has which components there, and who comes home on foot, whoever leads them first, with what they have on them. Whoever is there may say something, and what happens is told. */
+/** What there may be to stop for is told by this: the camp, who has which components there and which drolleries there are, and who comes home on foot, whoever leads them first, with what they have on them. Whoever is there may say something, and what happens is told. */
 export interface Arriving {
   readonly plan: RoadPlan;
   readonly goings: Goings;
   readonly goods: Goods;
   readonly walkers: readonly string[];
   readonly bearers: Pick<CampBearers, "with">;
+  readonly hasDrollery: HasDrollery;
   readonly speech: Pick<Speech, "say">;
   readonly hear: CampListener;
 }
