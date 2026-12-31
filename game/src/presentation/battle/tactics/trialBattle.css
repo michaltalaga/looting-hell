@@ -71,7 +71,7 @@
 /* On a phone they lie in one line under the bar. */
 @media (max-width: 760px), (max-height: 500px) {
   .tactics:has(~ .trial-choices) .side-slot.last {
-    top: 92px;
+    top: 104px;
   }
   .tactics:has(~ .trial-choices) .storey-picker {
     top: 100px;
