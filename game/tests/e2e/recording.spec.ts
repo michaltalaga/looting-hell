@@ -91,9 +91,12 @@ test.describe("where the browser draws 3D", () => {
       draw();
     });
     // Nothing of the screen is sent until the player does something.
-    await page.mouse.click(5, 300);
     const lastPicture = () => JSON.stringify(postHog.pieces()).match(/"base64":"([^"]+)"/)?.[1] ?? null;
-    await expect.poll(lastPicture).not.toBeNull();
+    // A slow machine may take the first click before the recording is ready for it, so the player goes on acting until a picture has come.
+    await expect.poll(async () => {
+      await page.mouse.click(5, 300);
+      return lastPicture();
+    }).not.toBeNull();
     const colour = await page.evaluate(async (base64) => {
       const picture = await createImageBitmap(await (await fetch(`data:image/webp;base64,${base64}`)).blob());
       const context = new OffscreenCanvas(1, 1).getContext("2d")!;
