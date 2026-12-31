@@ -21,13 +21,15 @@ import type { Pickables } from "./pickables";
 import { isRelic } from "./relicButtons";
 
 /** How wide the rings are round what can be picked, in metres. */
-const RING = { person: 1.15, hire: 1, board: 3.6, building: 6.2, grave: 2.1 } as const;
+const RING = { person: 1.15, hire: 1, board: 3.6, building: 6.2, grave: 2.1, notice: 2 } as const;
 /** How high over a building's top its plate hangs, in metres. */
 const PLATE_ABOVE = 0.35;
 /** How high over the road the gate's plate hangs, in metres: over its mouth. */
 const GATE_PLATE = 7;
 /** What a grave covers to the pointer: from this far before its middle, so tall, both in metres, and this share of it wide. */
 const GRAVE = { before: 1.1, tall: 1.9, wide: 0.6 } as const;
+/** What a notice covers to the pointer: so tall, in metres, and this share of it wide. */
+const NOTICE = { tall: 4.4, wide: 0.6 } as const;
 /** What the names of the dead begin with among what can be picked, for as long as they are seen on the way to their graves. */
 const BODY = "body ";
 
@@ -67,13 +69,14 @@ export class CampButtons {
   /** Has a button for all that is in the camp now, and for nothing else. */
   show(model: CampSceneModel, { plan, places }: CampStage, graves: readonly GravePlace[]): void {
     this.model = model;
-    const present = new Set(["missions", ...(model.gate ? ["hell"] : []), "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id)), ...graves.map(({ id }) => `grave ${id}`)]);
+    const present = new Set(["missions", ...(model.gate ? ["hell"] : []), "hire", ...model.notices.map(({ id }) => `notice ${id}`), ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id)), ...graves.map(({ id }) => `grave ${id}`)]);
     this.showBuildings(model.buildings, plan);
     for (const grave of graves) this.showGrave(grave);
     for (const place of places) this.showPerson(place);
     this.showSigns(plan);
     this.showHire(plan);
     this.showBoard(plan);
+    for (const notice of model.notices) this.showNotice(plan, notice);
     if (model.gate) this.showGate(plan, model.gate);
     this.pickables.keepOnly((name) => present.has(name) || isRelic(name));
   }
@@ -181,6 +184,15 @@ export class CampButtons {
     const outline = (stage: CampStage) => (stage.isVisited(target) ? planks : stage.outlines.of(target));
     const button = this.pickables.put("missions", { target, look: "camp-figure-button board", key: "board", label: "Mission board", at, ring: RING.board, face: [plate("Missions")], outline });
     this.overlay.lay(button, at, BOARD.high, BOARD.wide / BOARD.high);
+  }
+
+  /** What hangs at the gate is read by a click on it. */
+  private showNotice(plan: RoadPlan, { id, heading }: CampSceneModel["notices"][number]): void {
+    const place = this.look.noticeAt(id);
+    if (!place) return;
+    const at = pointAt(place, groundUnderfoot(plan, place));
+    const button = this.pickables.put(`notice ${id}`, { target: { kind: "notice", id }, look: "camp-figure-button", key: `notice:${id}`, label: heading, at, ring: RING.notice, face: [plate("Notice")] });
+    this.overlay.lay(button, at, NOTICE.tall, NOTICE.wide);
   }
 
   /** The gate opens the map of what lies behind it. */

@@ -163,6 +163,8 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   click: each("household/bookPlace1.ogg", "household/bookPlace2.ogg", "household/bookPlace3.ogg"),
   refusal: each("wood/wood_hammer_01.ogg", "wood/wood_hammer_02.ogg"),
   parchment: each("household/bookFlip2.ogg", "household/bookFlip3.ogg"),
+  // A block of wood comes down hard on a sheet that lies on a table, and that shakes.
+  stamp: [1, 2].map((take) => fading(0.12, { file: `wood/wood_hammer_0${take}.ogg`, filter: slowed(0.72) }, { file: `household/bookPlace${take}.ogg`, at: 0.01, gain: 2, filter: slowed(0.85) }, { file: "falls/stomp_01.ogg", at: 0.01, gain: -4, filter: "lowpass=f=900" })),
   quill: [scratched(0, 0.29), scratched(0.21, 0.5), scratched(0.65, 0.9), scratched(0.9, 1.18)],
   brush: [brushed(0, 0.29), brushed(0.21, 0.5), brushed(0.65, 0.9), brushed(0.9, 1.18)],
   "wax-breaks": [waxed([1, 4, 2, 6], 5), waxed([6, 2, 9, 4], 8)],

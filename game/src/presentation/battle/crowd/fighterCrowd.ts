@@ -32,7 +32,7 @@ import type { Doing } from "./fallenThings";
 import { FallenThings } from "./fallenThings";
 import type { Fall } from "./falls";
 import { FallenBodies } from "./falls";
-import { clipFor, LOADING, PLAYED, PLAYED_ONCE, RATES, REELING, STEPPED } from "./fighterClips";
+import { clipFor, LOADING, PLAYED, PLAYED_ONCE, RATES, REELING, STAYED, STEPPED } from "./fighterClips";
 import { Flights } from "./shots/flights";
 import type { Loosed } from "./shots/loosed";
 import { mouthOf } from "./shots/loosed";
@@ -332,7 +332,7 @@ export class FighterCrowd {
     if (STEPPED.has(shown.clip)) return walkRow(shown.walked, this.strides.of(body, rows), rows, fractionOf(id));
     const seconds = time - shown.startedAt;
     if (PLAYED_ONCE.has(shown.clip)) return Math.min(rows.end, rows.start + Math.floor(seconds * rows.rate));
-    return roundRow(shown.clip === ARMS_FULL.idle ? [rows] : standingRound(body.clips), shown.headStart + seconds * paceOf(id));
+    return roundRow(STAYED.has(shown.clip) ? [rows] : standingRound(body.clips), shown.headStart + seconds * paceOf(id));
   }
 
   /** How far toward the one it strikes a fighter stands, or back from it, so that what it holds lands there; it is back on its spot by the strike's end. */

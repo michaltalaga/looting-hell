@@ -1,0 +1,11 @@
+[
+  {
+    "id": "looting",
+    "name": "permit",
+    "notice": {
+      "heading": "No looting without a permit",
+      "text": "By order of Hell. A permit is a form with a seal and a signature. Whoever loots without one shall be thrown out, or kept.",
+      "drollery": "permit"
+    }
+  }
+]

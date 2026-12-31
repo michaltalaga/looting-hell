@@ -7,6 +7,8 @@ import type { Thrown } from "./bringing";
 import { Comrades } from "./comrades";
 import { deal, roomOfClient, settledWith } from "./dealing";
 import type { Answer, Deal } from "./dealing";
+import { declare, roomOfCustoms } from "./declaring";
+import type { Customs, Declaration } from "./declaring";
 import { Fallen } from "./fallen";
 import { Field } from "./field";
 import type { OnField } from "./field";
@@ -14,10 +16,11 @@ import type { Load } from "./loads";
 import type { Member, Thing } from "./member";
 import { exult } from "./risers";
 
-/** What stands before the band: the chest its gold goes into, and the pile of what it carried out; null for what isn't there. */
+/** What stands before the band: the chest its gold goes into, the pile of what it carried out, and the desk of Hell's customs; null for what isn't there. */
 export interface Before {
   readonly chest: Thing | null;
   readonly pile: Thing | null;
+  readonly desk: Thing | null;
 }
 
 /**
@@ -31,14 +34,17 @@ export class Troupe {
   private readonly comrades: Comrades;
   private readonly bringing: Bringing;
   private readonly client: string | null;
+  private readonly customs: Customs | null;
 
   /** `loads`: what each of them has to throw onto the pile. */
-  constructor(members: readonly Member[], { chest, pile }: Before, loads: ReadonlyMap<string, Load>, by: OnField) {
-    this.field = new Field(members, [chest, pile].filter((thing) => thing !== null), by);
+  constructor(members: readonly Member[], { chest, pile, desk }: Before, loads: ReadonlyMap<string, Load>, by: OnField) {
+    this.field = new Field(members, [chest, pile, desk].filter((thing) => thing !== null), by);
     this.fallen = new Fallen(this.field);
     this.comrades = new Comrades(this.field, this.fallen);
     this.bringing = new Bringing(this.field, pile, loads);
-    this.client = members.find(({ isClient }) => isClient)?.id ?? null;
+    const [client = null, officer = null] = (["client", "customs"] as const).map((as) => members.find(({ awaits }) => awaits === as)?.id);
+    this.client = client;
+    this.customs = officer === null ? null : { officer, desk };
   }
 
   /** Finds out beforehand how much room everybody takes in all they may do, so that nothing stands still for it once they go. */
@@ -46,6 +52,7 @@ export class Troupe {
     for (const id of this.field.members.keys()) for (const poses of [STANDS, this.field.walking(id)]) this.field.rooms(id, poses);
     for (const id of this.bringing.who) this.bringing.roomAtPile(id);
     if (this.client) roomOfClient(this.field, this.client);
+    if (this.customs) roomOfCustoms(this.field, this.customs);
   }
 
   /** How far to a side of the road's middle what fell from anybody's hands reaches, in metres. */
@@ -67,6 +74,11 @@ export class Troupe {
     return this.comrades.tell(fallenId, fate, now);
   }
 
+  /** Hell's customs ask, hear that there is nothing to declare, and stamp it; null where nobody asks. */
+  declare(now: number): Declaration | null {
+    return this.customs === null ? null : declare(this.field, this.customs, now);
+  }
+
   /** Whoever had the mission done gets what they asked for, or word of it, and pays or doesn't; null where nobody did. */
   deal(answer: Answer, now: number): Deal | null {
     return this.client === null ? null : deal(this.field, this.client, answer, now);
@@ -74,7 +86,7 @@ export class Troupe {
 
   /** Everybody who has something to throw onto the pile does, and all go to their places who are anywhere else; says when each thing is let go of. */
   bring(now: number): readonly Thrown[] {
-    this.comrades.allGoBack(now, this.bringing.who);
+    this.comrades.leave();
     return this.bringing.bring(now);
   }
 
@@ -87,9 +99,9 @@ export class Troupe {
   settle(fates: ReadonlyMap<string, Fate>, now: number, clientHas = false): void {
     this.comrades.leave();
     for (const [id, fate] of fates) this.field.meets(id, fate);
-    for (const [id, { isClient }] of this.field.members) {
+    for (const [id, { awaits }] of this.field.members) {
       this.field.unburden(id);
-      const settled = isClient ? settledWith(this.field.spotOf(id), clientHas) : this.fallen.after(id, fates.get(id) ?? null);
+      const settled = awaits === "customs" ? this.field.atHome(id) : awaits === "client" ? settledWith(this.field.spotOf(id), clientHas) : this.fallen.after(id, fates.get(id) ?? null);
       this.field.performerOf(id).instead(now, stays(settled, 0));
     }
   }

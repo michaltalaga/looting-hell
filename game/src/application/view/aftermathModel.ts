@@ -1,3 +1,4 @@
+import type { ClientModel, CustomsModel } from "./awaitingModel";
 import type { FigureModel } from "./figureModel";
 import type { MissionNameModel } from "./missionCardModel";
 import type { ActionModel, RosterRowModel } from "./viewModel";
@@ -54,21 +55,6 @@ export interface LootLineModel {
   readonly funds: number;
   /** That in words, such as "+24". */
   readonly amount: string;
-}
-
-/** Whoever had the mission done, who waits for the band to come back from it. */
-export interface ClientModel {
-  /** Who they are among those who live in the camps. */
-  readonly villagerId: string;
-  readonly name: string;
-  readonly trade: string;
-  /** What is told of them until the band has come before them, and after that. */
-  readonly waits: string;
-  readonly verdict: string;
-  /** Whether what they asked for is done. */
-  readonly isServed: boolean;
-  /** The thing they are handed, by its prop, and which fighter brought it, where that is known; null where there is none to hand over. */
-  readonly takes: { readonly propId: string; readonly broughtBy: string | null } | null;
 }
 
 /** What became of a fighter who fell: gone for good, marked for good, laid up for a while, or none the worse. */
@@ -128,6 +114,8 @@ export interface AftermathScreenModel {
   readonly details: { readonly open: ActionModel; readonly close: ActionModel; readonly isOpen: boolean };
   readonly statistics: ActionModel;
   readonly continue: ActionModel;
+  /** Whoever of Hell's customs asks them whether they have anything to declare; null where nobody does. */
+  readonly customs: CustomsModel | null;
   /** The drolleries to be seen now, by id. */
   readonly drolleries: readonly string[];
 }

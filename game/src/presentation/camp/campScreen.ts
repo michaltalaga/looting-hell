@@ -368,6 +368,7 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
     missions: model.missions,
     gate: model.toMap && { name: model.gateName, leadsTo: model.toMap.label },
     drolleries: model.drolleries,
+    notices: model.notices,
     selected,
   };
 }

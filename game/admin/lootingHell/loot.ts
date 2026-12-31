@@ -38,6 +38,8 @@ export const LOOT: Collection = {
       { kind: "number", key: "price", label: "Sells for", min: 0, max: DEAREST, shownWhen: { key: "kind", is: ["item"] } },
       { kind: "boolean", key: "kept", label: "A relic: the band keeps it, and never sells it", shownWhen: { key: "kind", is: ["item"] } },
       { kind: "text", key: "story", label: "Its story", long: true, hint: "Told at a click on it in the Reliquary.", shownWhen: { key: "kept" } },
+      // What it is of a permit: the guards who ask for that one, and the notice of it, are the game's own.
+      { kind: "group", key: "permit", label: "Of a permit", hidden: true, optional: true, fields: [{ kind: "text", key: "id", label: "Which" }, { kind: "text", key: "as", label: "What it is of it" }] },
       {
         kind: "group",
         key: "carried",

@@ -221,7 +221,7 @@ describe("what the game's own code lists", () => {
   const shownModels = (MODELS.given ?? []).filter((model) => !isPutAway(MODELS, model));
 
   it("has a page for each model, not for what is made by dressing one, nor for those of the old style", () => {
-    expect(shownModels.map(({ id }) => id)).toEqual(["human", "skeleton", "flayer", "hellhound"]);
+    expect(shownModels.map(({ id }) => id)).toEqual(["human", "skeleton", "flayer", "hellhound", "doorkeeper"]);
   });
 
   it("shows a human as both a woman and a man, clothed and told apart by name, and a skeleton as bare bones", () => {
@@ -234,7 +234,7 @@ describe("what the game's own code lists", () => {
   });
 
   it("shows hell's creatures in both versions", () => {
-    for (const id of ["flayer", "hellhound"]) {
+    for (const id of ["flayer", "hellhound", "doorkeeper"]) {
       const { figures, pixelArt } = modelScene({ id }, viewOf("models", id));
       expect(figures[0]!.model).not.toBe(pixelArt![0]!.model);
     }

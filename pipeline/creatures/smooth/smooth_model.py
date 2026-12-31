@@ -1,5 +1,6 @@
 """A creature as one model for ordinary 3D: its clay as one mesh with one set of pictures, on its bones, with the moves a
 battle plays; the rest are in a file beside it."""
+from collections.abc import Callable
 from pathlib import Path
 
 import bpy
@@ -18,17 +19,20 @@ SHARES = {COLOUR: 1.0, NORMAL: 0.75, SURFACE: 0.5, GLOW: 0.5}
 """How large each picture is kept beside the one the creature is painted in: a bump or a shine needs fewer points than a colour."""
 
 
-def write_smooth(figure: Figure, stance: Stance, skeleton: Skeleton, path: Path) -> int:
+def write_smooth(shapes: Callable[[Skeleton], Figure], stance: Stance, path: Path) -> int:
     """Writes the model and gives its triangles."""
     bpy.ops.wm.read_homefile(use_empty=True)
+    drawn_on = stance.drawn_on or stance
+    skeleton, drawn = stance.skeleton(), drawn_on.skeleton()
+    figure = shapes(drawn)
     objects, pictures = modelled(figure, figure.size)
-    bones = for_blender(skeleton)
+    bones = for_blender(drawn)
     parts = [corners(made, shares_of(piece, points_of(made.data), bones), skeleton.names) for made, piece in zip(objects, figure.pieces)]
     points, normals, uvs, joints, weights = (np.concatenate(values) for values in zip(*(part[:5] for part in parts)))
     starts = np.cumsum([0, *(len(part[0]) for part in parts)])
     triangles = np.concatenate([part[5] + start for part, start in zip(parts, starts)])
     writer = GlbWriter()
-    fields = mesh_fields(writer, points, normals, uvs, joints, weights)
+    fields = mesh_fields(writer, points * (stance.size / drawn_on.size), normals, uvs, joints, weights)
     write_figure(writer, naming_moves(skeleton, path), {MESH: Drawn(fields, triangles)}, [painted_with(writer, {kind: photo(pictures[kind], share) for kind, share in SHARES.items() if kind in pictures})])
     writer.json["animations"] = stance.write_clips(stance.played, skeleton, writer, KEYS_A_SECOND)
     writer.write(path)

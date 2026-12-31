@@ -4,6 +4,7 @@ import type { EquipmentDefinition } from "../../domain/model/equipment";
 import type { HellLevel } from "../../domain/model/hell";
 import type { LootDefinition } from "../../domain/model/loot";
 import type { MissionDefinition } from "../../domain/model/mission";
+import type { PermitDefinition } from "../../domain/model/permit";
 import type { Theme } from "../../domain/model/theme";
 import { BATTLEFIELD } from "./battlefield";
 import { STARTING_FUNDS, USUAL_WAGE, WAGE_RISE } from "./economy";
@@ -13,6 +14,7 @@ import { LANDSKNECHTS } from "./landsknechts";
 import { MAD_MEGS_MOB } from "./madMegsMob";
 import { VILLAGERS } from "./villagers";
 import abilities from "./content/abilities.json";
+import customs from "./content/customs.json";
 import drolleries from "./content/drolleries.json";
 import epitaphs from "./content/epitaphs.json";
 import equipment from "./content/equipment.json";
@@ -21,6 +23,7 @@ import hell from "./content/hell.json";
 import loot from "./content/loot.json";
 import missions from "./content/missions.json";
 import opening from "./content/opening.json";
+import permits from "./content/permits.json";
 
 /** The first theme: mortal warbands raiding Hell for loot. */
 export const LOOTING_HELL: Theme = {
@@ -55,6 +58,8 @@ export const LOOTING_HELL: Theme = {
   equipment: equipment as readonly EquipmentDefinition[],
   abilities: abilities as readonly AbilityDefinition[],
   loot: loot as readonly LootDefinition[],
+  permits: permits as readonly PermitDefinition[],
+  customs,
   pack: "backpack",
   rivals: ["the Malebranche", "the hypocrites' procession", "a landsknecht company", "the mendicant friars"],
   battlefield: BATTLEFIELD,

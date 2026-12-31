@@ -2,21 +2,21 @@ import type { Stance } from "../../camp/onFoot/performer";
 import type { Overlay } from "../../camp/view/overlay";
 import type { GateStage } from "../../gate/gateStage";
 import type { Piece } from "../../ui/piece";
-import type { ClientSeen, Fought } from "../afterBattleView";
+import type { Fought } from "../afterBattleView";
 import { TAKES } from "../pictured";
 import { isDown } from "../troupe/acts";
-import { CLIENT } from "./figuresSeen";
+import type { WhoAwaits } from "./whoAwaits";
 
 /** What is read and clicked of those who are before the gate after a battle, laid over each of them wherever they are. */
 export class TagsOver {
   private readonly stage: GateStage;
   private readonly fought: readonly Fought[];
-  private readonly client: ClientSeen | null;
+  private readonly awaiting: Pick<WhoAwaits, "words">;
 
-  constructor(stage: GateStage, fought: readonly Fought[], client: ClientSeen | null) {
+  constructor(stage: GateStage, fought: readonly Fought[], awaiting: Pick<WhoAwaits, "words">) {
     this.stage = stage;
     this.fought = fought;
-    this.client = client;
+    this.awaiting = awaiting;
   }
 
   /** Lays it over everybody who has a place there now. */
@@ -31,7 +31,10 @@ export class TagsOver {
       layOver(id, over.tag);
       if (stances.has(id)) overlay.cover(over.covering, this.stage.band.roomOf(id));
     }
-    if (this.client) layOver(CLIENT, this.client.tag);
+    for (const { id, tag, isSeen } of this.awaiting.words) {
+      if (isSeen) layOver(id, tag);
+      else overlay.take(tag);
+    }
   }
 
   /** What has somebody's name over their head just now: it shows while they are pointed at. */

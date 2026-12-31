@@ -1,11 +1,12 @@
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../../domain/battle/battleState";
 import type { Blow } from "../../../../domain/battle/blow";
 import { letGoAt } from "../../../../domain/battle/blow";
+import type { PermitShown } from "../../../../domain/battle/permit";
 import type { Find } from "../../../../domain/battle/plunder";
 import { carriedBy, inBothHands } from "../../../../domain/battle/plunder";
 import { hasPrize } from "../../../../domain/battle/prize";
 import type { FighterKind } from "../../../../domain/model/fighterKind";
-import type { BlowShown, FighterShown, GuiseShown, LoadShown } from "../../../view/battle/battlePicture";
+import type { Activity, BlowShown, FighterShown, GuiseShown, LoadShown } from "../../../view/battle/battlePicture";
 
 /** What it takes to know how the people of a battle look. */
 export interface PeopleOfBattle {
@@ -24,6 +25,7 @@ type Things = Pick<BattleState, "prize" | "plunder">;
 interface Known extends Things {
   readonly fighter: BattleFighter;
   readonly shown: FighterShown;
+  readonly reads: Activity | null;
 }
 
 const NOTHING: LoadShown = { pack: null, onBack: null, inArms: null };
@@ -40,13 +42,14 @@ export class FightersShown {
     this.people = people;
   }
 
-  /** This fighter of the battle as it stands now. */
-  of(fighter: BattleFighter, battle: BattleState): FighterShown {
+  /** This fighter of the battle as it stands now, and of the permit that is being read in it, if one is. */
+  of(fighter: BattleFighter, battle: BattleState, permit: PermitShown | null = null): FighterShown {
     const { prize, plunder } = battle;
     const last = this.known.get(fighter.id);
-    if (last?.fighter === fighter && last.prize === prize && last.plunder === plunder) return last.shown;
-    const shown = this.shown(fighter, battle);
-    this.known.set(fighter.id, { fighter, shown, ...(prize && { prize }), ...(plunder && { plunder }) });
+    const reads = readingOf(permit, fighter);
+    if (last?.fighter === fighter && last.reads === reads && last.prize === prize && last.plunder === plunder) return last.shown;
+    const shown = { ...this.shown(fighter, battle), ...(reads && { activity: reads }) };
+    this.known.set(fighter.id, { fighter, shown, reads, ...(prize && { prize }), ...(plunder && { plunder }) });
     return shown;
   }
 
@@ -95,6 +98,12 @@ export class FightersShown {
       inArms: inBothHands(battle, fighter)?.propId ?? null,
     };
   }
+}
+
+/** What one of those who read a permit does; null for anybody else. */
+function readingOf(permit: PermitShown | null, { id }: BattleFighter): Activity | null {
+  if (permit?.stage !== "read" || !permit.who.includes(id)) return null;
+  return id === permit.by ? "reading" : "readingAlong";
 }
 
 function blowShown(blow: Blow): BlowShown {

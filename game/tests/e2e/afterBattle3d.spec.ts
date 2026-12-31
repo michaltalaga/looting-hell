@@ -6,7 +6,7 @@ import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
-import { hasLearnt } from "./savedGame.ts";
+import { hasDrolleries, hasLearnt } from "./savedGame.ts";
 
 // Everybody in 3D before the gate of Hell once a battle is over: fates learnt, the loot put into the chest. Drawn on the CPU, so it runs with the other heavy 3D specs.
 // With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
@@ -97,8 +97,9 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
 test.describe("on the computer that serves the game", () => {
   test.use({ ...OWN_COMPUTER, viewport: SMALL_WINDOW });
 
-  test("whoever wanted a mission done pays for it, and then what the band found is sold off the pile, piece by piece", async ({ page }) => {
+  test("a band that comes back laden has nothing to declare to Hell's customs, whoever wanted the mission done pays for it, and then what the band found is sold off the pile, piece by piece", async ({ page }) => {
     await startGame(page);
+    await hasDrolleries(page, ["customs"]);
     await chooseMission(page, "Plunder the sunken farm");
     await goDown(page);
     await skipOpening(page);
@@ -110,9 +111,23 @@ test.describe("on the computer that serves the game", () => {
     const screen = page.getByTestId("after-battle");
     const client = page.getByTestId("client");
     const sold = page.waitForFunction(() => [...document.querySelectorAll(".find-price")].some((price) => price.classList.contains("told")), undefined, { polling: "raf", ...PLAYED_OUT });
+    // Said for a few seconds only, whole in the picture.
+    const asked = page.waitForFunction(
+      () => {
+        const words = [...document.querySelectorAll(".spoken-words")].find(({ textContent }) => textContent === "Anything to declare?")?.getBoundingClientRect();
+        return words !== undefined && words.width > 0 && words.left >= 0 && words.top >= 0 && words.right <= innerWidth && words.bottom <= innerHeight;
+      },
+      undefined,
+      { polling: "raf", ...PLAYED_OUT },
+    );
     await expect(screen).toHaveAttribute("data-phase", "looting", DRAWN);
     await screen.getByRole("button", { name: "Faster" }).click();
-    await expect(client).toContainText("Grete Huber");
+    const customs = page.getByTestId("customs");
+    await expect(customs).toContainText("Waits for your declaration");
+    await expect(client).toBeHidden();
+    await asked;
+    await expect(customs).toContainText("Stamped: nothing to declare", PLAYED_OUT);
+    await expect(client).toContainText("Grete Huber", PLAYED_OUT);
     const waiting = (await client.textContent()) ?? "";
     await expect(client).not.toHaveText(waiting, PLAYED_OUT);
     await sold;

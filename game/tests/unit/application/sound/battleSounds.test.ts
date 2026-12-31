@@ -70,6 +70,19 @@ describe("a battle's sounds", () => {
     expect(player.heard()).toEqual([]);
   });
 
+  it("go quiet as the band's permit is read, and sound as before once it is stamped", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    tell({ type: "permitAsked", cause: { type: "noticed", by: "guard", whom: "meg" }, who: ["guard"], ways: [] });
+    expect(player.heard()).toContain("war-cry");
+    tell({ type: "permitHanded", by: "guard", to: "meg" });
+    expect(player.pieces.at(-1)?.pieces).toEqual([]);
+    expect(player.heard()).not.toContain("stamp");
+    tell({ type: "permitAccepted", by: "guard", who: ["guard"], ways: [] });
+    expect(player.heard()).toContain("stamp");
+    expect(player.pieces.at(-1)?.pieces).toEqual(LOOTING_HELL_SOUNDS.music.battle);
+  });
+
   it("turn from the end's music back to the battle's when it is taken back", () => {
     const { player, sounds, tell } = setUp();
     sounds.start();

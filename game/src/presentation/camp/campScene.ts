@@ -1,5 +1,6 @@
 import type { FigureModel } from "../../application/view/figureModel";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
+import type { NoticeModel } from "../../application/view/noticeModel";
 import type { RelicModel } from "../../application/view/relicModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
 import type { LaidBoard, SheetStrip } from "../board/missionBoardView";
@@ -19,6 +20,7 @@ export type CampTarget =
   | { readonly kind: "fighter"; readonly id: string }
   | { readonly kind: "villager"; readonly id: string }
   | { readonly kind: "hire" }
+  | { readonly kind: "notice"; readonly id: string }
   | { readonly kind: "missions" }
   | { readonly kind: "hell" };
 
@@ -66,9 +68,11 @@ export interface CampSceneModel {
   readonly lastBattle: LastBattle;
   /** A sheet for each hangs on the board, where it is seen standing. */
   readonly missions: readonly MissionCardModel[];
-  /** What the gate behind the camp is called and where it leads; null where it just stands there. */
   /** The drolleries to be seen now, by id. */
   readonly drolleries: readonly string[];
+  /** What hangs at the gate behind the camp to be read, each where the camp has a place for it. */
+  readonly notices: readonly Pick<NoticeModel, "id" | "heading">[];
+  /** What that gate is called and where it leads; null where it just stands there. */
   readonly gate: { readonly name: string; readonly leadsTo: string } | null;
   readonly selected: CampTarget | null;
 }

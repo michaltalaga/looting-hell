@@ -1,6 +1,7 @@
 import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
+import { goesByPermit } from "../../../domain/battle/permit";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
 import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
@@ -55,9 +56,9 @@ export function findingNobody(state: TacticalState, { duty }: Pick<TacticalConte
   return events.length > 0 ? { state: applyTacticalEvents(state, events), events } : null;
 }
 
-/** Those of a group who still know of nobody. */
-function unawareOf({ battle, unaware }: TacticalState, who: readonly string[]): readonly BattleFighter[] {
-  return who.flatMap((id) => findBattleFighter(battle, id) ?? []).filter((fighter) => isStanding(fighter) && unaware.includes(fighter.id));
+/** Those of a group who still know of nobody, but for whoever goes by a permit alone: they stay where they are. */
+function unawareOf(state: TacticalState, who: readonly string[]): readonly BattleFighter[] {
+  return who.flatMap((id) => findBattleFighter(state.battle, id) ?? []).filter((fighter) => isStanding(fighter) && state.unaware.includes(fighter.id) && !goesByPermit(state, fighter.id));
 }
 
 function isGoingThere({ alarms = [] }: TacticalState, { id }: BattleFighter, from: Point, space: GridSpace): boolean {

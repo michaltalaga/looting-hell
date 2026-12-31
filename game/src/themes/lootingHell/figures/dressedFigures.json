@@ -339,6 +339,50 @@
       ]
     }
   },
+  "customs-devil": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/customs-devil.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/stamp.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/customs-devil.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/stamp.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
   "day-labourer": {
     "smooth": {
       "body": "models/trial/dressed/smooth/day-labourer.glb",

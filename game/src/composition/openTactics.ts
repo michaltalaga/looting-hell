@@ -31,6 +31,7 @@ import { allPlunder } from "../rules/battle/tactics/allPlunder";
 import { AlternatingTurns } from "../rules/battle/tactics/alternatingTurns";
 import { GUARDED_GROUND } from "../rules/battle/tactics/guardedGround";
 import { GuardedHoard } from "../rules/battle/tactics/guardedHoard";
+import { keepingWatchBefore } from "../rules/battle/tactics/keepingWatchBefore";
 import { keptPosts } from "../rules/battle/tactics/keptPosts";
 import { USUAL_PACE } from "../rules/battle/tactics/paces";
 import { PlunderedHouses } from "../rules/battle/tactics/plunderedHouses";
@@ -89,11 +90,12 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
   const board = generator.generate(terrain, battlefield.props, random);
   const space = gridOf(board);
   const tactics = new StandardTacticalRules();
+  const posts = terrain.fixed ? keptPosts(terrain.fixed.watches, GUARDED_GROUND) : GUARDED_GROUND;
   const enemy = enemyIn({ roster, encounter, theme, random });
   const state = setUpTactics({
     board,
     space,
-    plan: terrain.fixed ? keptPosts(terrain.fixed.watches, GUARDED_GROUND) : GUARDED_GROUND,
+    plan: encounter?.kept ? keepingWatchBefore(encounter.kept, posts) : posts,
     tactics,
     random,
     intruders: { side: { id: PLAYER_SIDE, name: roster.warbandName, warbandTypeId: roster.warbandTypeId }, fighters: armed(roster.fighters, theme.equipment) },
@@ -102,6 +104,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
       ...(encounter?.emptyHouses ? [] : [new PlunderedHouses(battlefield.props, theme.loot)]),
       ...(encounter?.hoard ? [new GuardedHoard(encounter.hoard, theme.loot)] : []),
     ),
+    ...(encounter?.letBy ? { letBy: encounter.letBy } : {}),
     ...(encounter?.objective ? { objective: encounter.objective } : {}),
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();

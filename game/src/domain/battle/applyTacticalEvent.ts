@@ -5,11 +5,18 @@ import { facingMiddle, facingTo, findBattleFighter, replaceBattleFighter, wounde
 import { notStriking, turnedTo } from "./blow";
 import { watchOf } from "./noticing";
 import type { Find } from "./plunder";
+import type { PermitDue } from "./permit";
+import { withoutPermit } from "./permit";
 import type { Point } from "./point";
 import type { Prize } from "./prize";
 import type { Place, Stop, TacticalEvent, TacticalFact } from "./tacticalEvents";
 import type { Alarm, Deed, TacticalState } from "./tacticalState";
 import { having } from "./tacticalState";
+
+/** How long those who ask for a permit may take to come up, in seconds: whatever holds them up, they read it from where they are then. */
+const COMES_UP_WITHIN = 12;
+/** How long it is read for, in seconds: long enough to wonder what comes of it, and no longer. */
+const IS_READ_FOR = 4;
 
 /**
  * The battle once something has happened in it, all of it played out: whoever walked has arrived, and no blow is on its
@@ -27,6 +34,12 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return sent(state, event);
     case "sighted":
       return { ...sent(state, { type: "sent", ways: event.ways, targetId: null }), sighted: [...(state.sighted ?? []), ...event.whom.flatMap((id) => watchOf(state, id))] };
+    case "permitAsked":
+      return permitAsked(state, event);
+    case "permitHanded":
+      return permitHanded(state, event);
+    case "permitAccepted":
+      return permitAccepted(state, event);
     case "cameThisFar":
       return placed(state, event.places);
     case "fightBegan":
@@ -112,6 +125,29 @@ function sent(state: TacticalState, { ways, targetId, errand }: Extract<Tactical
   return ways.reduce((gone, { fighterId, route }) => withFighter(gone, fighterId, (fighter) => arrived(fighter, route)), bound);
 }
 
+/** These come up to whoever they are to have the permit from, who goes nowhere any more; nor does anybody else of theirs, after an enemy or to a door. */
+function permitAsked(state: TacticalState, { cause: { by, whom }, who, ways }: Extract<TacticalFact, { type: "permitAsked" }>): TacticalState {
+  const known = [...(state.sighted ?? []), ...who];
+  return withPermit({ ...sent(state, { type: "sent", ways, targetId: null }), sighted: known, hunts: {}, errands: {} }, (permit) => ({ ...permit, shown: { by, to: whom, who, stage: "asked", left: COMES_UP_WITHIN } }));
+}
+
+/** The one who reads the permit and the one they have it from face each other, wherever they are by then, and so do those who read along. */
+function permitHanded(state: TacticalState, { by, to }: Extract<TacticalFact, { type: "permitHanded" }>): TacticalState {
+  const [reader, bearer] = [findBattleFighter(state.battle, by), findBattleFighter(state.battle, to)];
+  const { shown } = state.permit ?? {};
+  if (!reader || !bearer || !shown) return state;
+  const stands = (fighter: BattleFighter): BattleFighter => ({ ...fighter, route: [], activity: "idle" });
+  const turned = [bearer.id, ...shown.who].reduce((so, id) => withFighter(so, id, (fighter) => turnedTo(stands(fighter), id === bearer.id ? reader : bearer)), state);
+  return withPermit(turned, (permit) => ({ ...permit, shown: { ...shown, by, stage: "read", left: IS_READ_FOR } }));
+}
+
+/** These have seen the permit, and go no round any more: they stay where they have stepped aside to. */
+function permitAccepted(state: TacticalState, { who, ways }: Extract<TacticalFact, { type: "permitAccepted" }>): TacticalState {
+  const { patrols } = state;
+  const aside = sent(patrols ? { ...state, patrols: patrols.filter((patrol) => !patrol.who.some((id) => who.includes(id))) } : state, { type: "sent", ways, targetId: null });
+  return withPermit(aside, ({ asking, letBy }) => ({ asking: asking.filter((id) => !who.includes(id)), letBy: [...letBy, ...who], shown: null }));
+}
+
 /** Who goes for what, once these go for this instead, or for nothing. */
 function goingFor<What>(before: Readonly<Record<BattleFighterId, What>>, going: readonly BattleFighterId[], what: What | null): Readonly<Record<BattleFighterId, What>> {
   const others = Object.entries(before).filter(([id]) => !going.includes(id));
@@ -140,7 +176,7 @@ function alarmsWithout({ alarms = [] }: TacticalState, ids: readonly BattleFight
 /** The battle with these knowing of the other side, and turned to whoever it is they met. */
 function aware(state: TacticalState, { cause, aware: ids }: Pick<Extract<TacticalFact, { type: "fightBegan" | "joinedFight" }>, "cause" | "aware">): TacticalState {
   const intruder = findBattleFighter(state.battle, cause.type === "noticed" ? cause.whom : cause.by);
-  const known = { ...state, unaware: state.unaware.filter((id) => !ids.includes(id)), alarms: alarmsWithout(state, ids) };
+  const known = withPermit({ ...state, unaware: state.unaware.filter((id) => !ids.includes(id)), alarms: alarmsWithout(state, ids) }, (permit) => withoutPermit(permit, ids));
   return intruder ? ids.reduce<TacticalState>((so, id) => withFighter(so, id, (fighter) => turnedTo(fighter, intruder)), known) : known;
 }
 
@@ -207,6 +243,10 @@ function down(state: TacticalState, fighterId: BattleFighterId, by: BattleFighte
 
 function over(state: TacticalState, winner: SideId | null): TacticalState {
   return { ...state, phase: "over", activation: null, battle: { ...state.battle, winner } };
+}
+
+function withPermit(state: TacticalState, change: (permit: PermitDue) => PermitDue): TacticalState {
+  return state.permit ? { ...state, permit: change(state.permit) } : state;
 }
 
 function withPrize(state: TacticalState, change: Partial<Prize>): TacticalState {

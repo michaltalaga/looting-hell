@@ -1,5 +1,6 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "../../../../domain/battle/battleState";
 import { isStanding } from "../../../../domain/battle/battleState";
+import { letsBy } from "../../../../domain/battle/permit";
 import type { WatchedGround } from "../../../../domain/battle/noticing";
 import { knownFinds } from "../../../../domain/battle/plunder";
 import type { Point } from "../../../../domain/battle/point";
@@ -48,10 +49,11 @@ export class Sight {
 
   /** The ground that those of the enemy keep watch over whom this asks for, of all in sight who know nothing of the player's fighters yet. */
   watchedBy(isMeant: (watcher: BattleFighter) => boolean): WatchedGround {
-    const { battle, unaware, phase } = this.session.state;
+    const { state } = this.session;
+    const { battle, unaware, phase } = state;
     if (phase === "over" || unaware.length === 0) return UNWATCHED;
     const { enemies } = this;
-    return this.watchKept.by(battle.fighters.filter((fighter) => enemies.has(fighter.id) && unaware.includes(fighter.id) && isMeant(fighter)), battle, this.session.context);
+    return this.watchKept.by(battle.fighters.filter((fighter) => enemies.has(fighter.id) && unaware.includes(fighter.id) && !letsBy(state, fighter.id) && isMeant(fighter)), battle, this.session.context);
   }
 
   /** Whether fighters are moving in a fight but none of them where the player can see: their walk needn't be watched. */

@@ -16,7 +16,7 @@ type CampKind = (typeof CAMP_KINDS)[number]["id"];
 
 /** What stands in every camp besides its buildings, by its model's name (`pipeline/camp/shapes.py`). A new one needs a line here. */
 const THINGS: Readonly<Record<Exclude<CampKind, "building">, Readonly<Record<string, string>>>> = {
-  road: { "gate-of-hell": "Gate of Hell", bridge: "Bridge", "empty-plot": "Empty plot", "building-site": "Building site", "tenants-cage": "Hanging cage somebody lives in" },
+  road: { "gate-of-hell": "Gate of Hell", bridge: "Bridge", "empty-plot": "Empty plot", "building-site": "Building site", "tenants-cage": "Hanging cage somebody lives in", "permit-notice": "Notice of the permit", "customs-desk": "Desk of Hell's customs" },
   gathering: { "tap-house": "Tap house", "long-table": "Long table", bench: "Bench", kegs: "Kegs", "dice-barrel": "Dice barrel", plunder: "Plunder", whetstone: "Whetstone", "mission-board": "Mission board", sickbed: "Sickbed", stretcher: "Stretcher" },
   anvil: { ...ANVIL_WORK.hot, ...Object.fromEntries(Object.entries(ANVIL_WORK.cold).map(([model, name]) => [model, `${name}, cold`])) },
   cemetery: { "cemetery-gate": "Cemetery gate", "cemetery-fence": "Cemetery fence", "grave-pit": "Hole of a grave", "grave-heap": "Earth beside an open grave", "grave-earth": "Earth in a grave", "gravediggers-hut": "Gravedigger's hut", rope: "Rope a stretcher goes down by" },

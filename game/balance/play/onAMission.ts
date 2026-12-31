@@ -30,7 +30,7 @@ export async function goOnMission({ context, session, battles }: Campaign, missi
   const typeIds = new Map(session.state.warband.fighters.map(({ id, recruitId }) => [id, recruitId]));
   must(session, { type: "joinBattle", dice: 0 });
   const mission = chosenMission(context, session.state);
-  const report = await battles.fight(previewMuster(context, session.state).roster, ...(mission ? [encounterOf(context, mission)] : []));
+  const report = await battles.fight(previewMuster(context, session.state).roster, ...(mission ? [encounterOf(context, mission, session.state.warband)] : []));
   must(session, { type: "recordBattle", report });
   const { lastAftermath, ledger, warband } = session.state;
   const healing = sum(fighterIds.map((id) => findFighter(warband, id)).map((fighter) => (fighter ? healCost(context, session.state, fighter) : null) ?? 0));

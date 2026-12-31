@@ -7,7 +7,7 @@ import type { ImprovementDefinition } from "../domain/model/home";
 import type { Household, TerrainType } from "../domain/model/battlefield";
 import type { LootDefinition } from "../domain/model/loot";
 import type { MissionDefinition } from "../domain/model/mission";
-import { guardCount, relicWonBy } from "../domain/model/mission";
+import { guardCount, keepsakeWonBy } from "../domain/model/mission";
 import type { Stats } from "../domain/model/stats";
 import type { Theme } from "../domain/model/theme";
 import { everyMissionOf } from "../domain/model/theme";
@@ -18,6 +18,8 @@ import { drolleryProblems } from "./drolleries/drolleryCheck";
 import { OCCASIONS } from "./drolleries/occasions";
 import { epitaphProblems } from "./epitaphCheck";
 import { hellProblems } from "./hellCheck";
+import { customsProblems } from "./customsCheck";
+import { permitProblems } from "./permitCheck";
 
 /**
  * Lists every broken reference in a theme: unknown stats, gear, abilities, recruits, improvements, effects,
@@ -36,6 +38,8 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     warbands: new Set(theme.warbandTypes.map((type) => type.id)),
     loot: new Set(theme.loot.map((loot) => loot.id)),
     foes: new Set(theme.foes.map((foe) => foe.id)),
+    missions: new Set(theme.missions.map(({ id }) => id)),
+    drolleries: new Set(theme.drolleries?.map(({ id }) => id)),
     clients: new Set(theme.clients?.map(({ id }) => id)),
     terrains: new Set((theme.battlefield?.terrains ?? []).map((terrain) => terrain.id)),
     sizes: new Set((theme.battlefield?.sizes ?? []).map((size) => size.id)),
@@ -50,8 +54,10 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...theme.home.improvements.flatMap((improvement) => improvementProblems(improvement, known, effects)),
     ...theme.home.improvements.flatMap((improvement) => prerequisiteReachProblems(improvement, theme)),
     ...theme.foes.flatMap((foe) => foeProblems(foe, known)),
-    ...everyMissionOf(theme).flatMap((mission) => [...missionProblems(mission, known), ...(mission === theme.opening ? [] : offerProblems(mission)), ...postProblems(mission, theme.battlefield?.terrains ?? []), ...relicProblems(mission, theme.loot), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
+    ...everyMissionOf(theme).flatMap((mission) => [...missionProblems(mission, known), ...(mission === theme.opening ? [] : offerProblems(mission)), ...postProblems(mission, theme.battlefield?.terrains ?? []), ...keepsakeProblems(mission, theme.loot), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
     ...hellProblems(theme),
+    ...permitProblems(theme),
+    ...customsProblems(theme),
     ...drolleryProblems(theme.drolleries ?? [], OCCASIONS),
     ...(theme.epitaphs ? epitaphProblems(theme.epitaphs, ruleset.deaths) : []),
     ...theme.loot.flatMap((loot) => lootProblems(loot, known)),
@@ -78,14 +84,14 @@ function hoardProblems(where: string, hoard: Household | undefined, loot: readon
   ];
 }
 
-/** A mission for a relic is about that relic and pays nothing else: the thing that is carried out of it is what the band then has. */
-function relicProblems(mission: MissionDefinition, loot: readonly LootDefinition[]): string[] {
+/** A mission for something that the band keeps, such as a relic, is about that and pays nothing else: the thing that is carried out of it is what the band then has. */
+function keepsakeProblems(mission: MissionDefinition, loot: readonly LootDefinition[]): string[] {
   const { id, objective, reward } = mission;
-  const relic = relicWonBy(mission, loot);
-  if (!relic) return [];
+  const keepsake = keepsakeWonBy(mission, loot);
+  if (!keepsake) return [];
   return [
-    ...(objective?.type === "bring" && objective.propId === relic.carried?.prop ? [] : [`mission ${id}: is for "${relic.id}", which isn't what is to be brought out of it`]),
-    ...(reward.length > 1 ? [`mission ${id}: is for "${relic.id}", and pays something else besides`] : []),
+    ...(objective?.type === "bring" && objective.propId === keepsake.carried?.prop ? [] : [`mission ${id}: is for "${keepsake.id}", which isn't what is to be brought out of it`]),
+    ...(reward.length > 1 ? [`mission ${id}: is for "${keepsake.id}", and pays something else besides`] : []),
   ];
 }
 
@@ -108,6 +114,8 @@ interface KnownIds {
   readonly warbands: ReadonlySet<string>;
   readonly loot: ReadonlySet<string>;
   readonly foes: ReadonlySet<string>;
+  readonly missions: ReadonlySet<string>;
+  readonly drolleries: ReadonlySet<string>;
   readonly clients: ReadonlySet<string>;
   readonly terrains: ReadonlySet<string>;
   readonly sizes: ReadonlySet<string>;
@@ -147,6 +155,8 @@ function missionProblems(mission: MissionDefinition, known: KnownIds): string[] 
     ...mission.guards.groups.filter((group) => !known.foes.has(group.foe)).map((group) => `${where}: unknown foe "${group.foe}"`),
     ...(mission.terrains ?? []).filter((id) => !known.terrains.has(id)).map((id) => `${where}: unknown battlefield "${id}"`),
     ...(mission.size === undefined || known.sizes.has(mission.size) ? [] : [`${where}: unknown battlefield size "${mission.size}"`]),
+    ...(mission.after ?? []).filter((id) => !known.missions.has(id)).map((id) => `${where}: comes after an unknown mission "${id}"`),
+    ...(mission.drollery === undefined || known.drolleries.has(mission.drollery) ? [] : [`${where}: is a part of an unknown drollery "${mission.drollery}"`]),
     ...objectiveProblems(mission, known, where),
     ...(mission.client === undefined || known.clients.has(mission.client) ? [] : [`${where}: unknown client "${mission.client}"`]),
     ...mission.reward.flatMap((line) => [

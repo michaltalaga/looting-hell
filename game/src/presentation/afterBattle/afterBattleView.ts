@@ -49,22 +49,33 @@ export interface Payment extends LootPart {
   readonly pieces: number;
 }
 
-/** Whoever had the mission done, who waits there for the band. */
-export interface ClientSeen {
+/** Somebody who waits there for the band. */
+export interface AwaitingSeen {
   readonly villagerId: string;
   /** What the player reads of them: the view lays it where they are seen. */
   readonly tag: Piece;
+}
+
+/** Whoever of Hell's customs sits at the desk there. */
+export interface CustomsSeen extends AwaitingSeen {
+  /** What they say to whoever comes up to them. */
+  readonly asks: string;
+}
+
+/** Whoever had the mission done. */
+export interface ClientSeen extends AwaitingSeen {
   /** Whether what they asked for is done, as they hear: then they pay with whatever there is to pay with. */
   readonly isServed: boolean;
   /** What they asked for, and who has it, if it was brought. */
   readonly takes: { readonly propId: string; readonly broughtBy: string | null } | null;
 }
 
-/** What the band brings home but for what the client takes there for them, who waits for it there, and what the player reads of what it came to, which the view lays over the chest its gold goes into. */
+/** What the band brings home but for what the client takes there for them, who waits for it there and who of Hell's customs sees them pass, and what the player reads of what it came to, which the view lays over the chest its gold goes into. */
 export interface Haul {
   readonly finds: readonly Find[];
   readonly pay: readonly Payment[];
   readonly client: ClientSeen | null;
+  readonly customs: CustomsSeen | null;
   readonly sum: Piece;
 }
 
@@ -111,6 +122,8 @@ export interface AfterBattleView {
   showFate(fighterId: string, fate: Fate): Befalling;
   /** Looks at everybody again. */
   lookAtAll(): void;
+  /** Hell's customs ask whether there is anything to declare: whoever leads says no, and all look at the sky until that is stamped, which it says. Resolves once it is over. Only where there are customs. */
+  declare(stamped: () => void): Promise<void>;
   /** Whoever had the mission done gets what they asked for and pays, or doesn't; then everybody throws what they carried out onto a pile, and it is sold. Resolves once all of its gold is in the chest. */
   bringLoot(told: LootTold): Promise<void>;
   /** These rise a level, one after another; says when each one does, and resolves once all have. */

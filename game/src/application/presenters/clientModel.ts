@@ -1,9 +1,10 @@
 import type { AftermathRecord } from "../../domain/model/aftermath";
 import { isMissionDone } from "../../domain/model/aftermath";
 import type { MissionDefinition } from "../../domain/model/mission";
-import { relicWonBy } from "../../domain/model/mission";
+import { keepsakeWonBy, relicWonBy } from "../../domain/model/mission";
 import type { CampaignContext } from "../campaignContext";
-import type { ClientModel, RelicHome } from "../view/viewModel";
+import type { ClientModel } from "../view/awaitingModel";
+import type { RelicHome } from "../view/viewModel";
 
 /** What a client says of what they asked for: before the mission, while they wait for the band to come back, and as they get it or don't. */
 interface ClientWords {
@@ -49,12 +50,13 @@ export function relicHome(aftermath: AftermathRecord, context: CampaignContext):
 
 const clientOf = ({ client }: MissionDefinition, { theme }: CampaignContext) => theme.clients?.find(({ id }) => id === client);
 
-/** Null for a mission that isn't about anything. A relic is the band's own, so whoever wants it pays nothing and takes it home for them. */
+/** Null for a mission that isn't about anything. A relic is the band's own, so whoever wants it pays nothing and takes it home for them, and what is of a permit goes up at the gate, where one is asked for. */
 function wordsOf(mission: MissionDefinition, { theme }: CampaignContext): ClientWords | null {
   const { objective } = mission;
   if (!objective) return null;
   const { name } = objective;
   if (relicWonBy(mission, theme.loot)) return { terms: `comes for ${name} and takes it home`, waits: `Waits for ${name}`, served: `Takes ${name} home`, refuses: `Goes home without ${name}` };
+  if (keepsakeWonBy(mission, theme.loot)) return { terms: `nails ${name} up at the gate once it is brought`, waits: `Waits for ${name}`, served: `Nails ${name} up at the gate`, refuses: `Without ${name}, no permit` };
   switch (objective.type) {
     case "bring":
       return { terms: `pays once ${name} is brought`, waits: `Waits for ${name}`, served: `Takes ${name} and pays`, refuses: `Without ${name}, no pay` };

@@ -1,0 +1,18 @@
+/* What a notice at the gate of Hell asks for, a line for each thing: its name, and whether the band has it. */
+.notice-paper {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  margin: 0;
+}
+.notice-paper.missing > :last-child {
+  color: var(--ink-red);
+}
+/* A long heading keeps clear of the cross that puts the sheet away, on both sides so that it stays in the middle. */
+[data-notice-sheet] h2 {
+  padding-inline: 1em;
+  text-wrap: balance;
+}
+[data-notice-sheet] .quest-tale {
+  margin-bottom: 0.5em;
+}

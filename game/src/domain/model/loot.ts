@@ -1,3 +1,5 @@
+import type { PermitPart } from "./permit";
+
 /** Currency loot goes into the treasury; item loot is sold at its price when the mission ends, unless the band keeps it. */
 export type LootKind = "currency" | "item";
 
@@ -21,11 +23,16 @@ export interface LootDefinition {
   readonly price?: number;
   /** Whether the band keeps it for good and never sells it, as a relic that opens a way in hell. */
   readonly kept?: boolean;
+  /** What it is of a permit, which it is kept for; none of anything else that is kept, which is a relic. */
+  readonly permit?: PermitPart;
   /** What is told of it to whoever looks at it among what the band keeps; none for what has no story yet. */
   readonly story?: string;
   /** None: it never lies about, but is only paid out. */
   readonly carried?: CarriedLoot;
 }
+
+/** Whether a loot is a relic: kept for its own sake. */
+export const isRelic = ({ kept, permit }: LootDefinition): boolean => kept === true && permit === undefined;
 
 /** What so many of a loot are worth in the funds, before home effects: currency itself, an item its price, and nothing what is never sold. */
 export function lootWorth(loot: LootDefinition, amount: number): number {

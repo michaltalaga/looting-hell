@@ -7,7 +7,7 @@
 export { LOOTING_HELL as THEME } from "../themes/lootingHell/lootingHellTheme";
 
 /** Its camp: the places bands gather, what stands there, who lives there, and the pictures taken of them ahead. */
-export { ANVIL_WORK, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, ROADSIDE } from "../themes/lootingHell/camp";
+export { ANVIL_WORK, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, NOTICES, ROADSIDE } from "../themes/lootingHell/camp";
 export { CAMP_PICTURES } from "../themes/lootingHell/campPictures";
 export { VILLAGERS } from "../themes/lootingHell/villagers";
 

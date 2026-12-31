@@ -7,6 +7,9 @@ import type { BattleMoment } from "../../../view/battle/battleToShow";
 export function momentOf(event: TacticalSessionEvent, battle: BattleState): BattleMoment | null {
   switch (event.type) {
     case "fightBegan":
+    case "permitAsked":
+    case "permitHanded":
+    case "permitAccepted":
     case "retreated":
     case "battleWon":
     case "wentBack":

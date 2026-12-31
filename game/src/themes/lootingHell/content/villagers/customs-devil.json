@@ -1,0 +1,51 @@
+{
+  "id": "customs-devil",
+  "name": "Balthasar Tolhuis",
+  "trade": "Customs of Hell",
+  "sayings": [],
+  "figure": {
+    "id": "customs-devil",
+    "body": {
+      "build": "man",
+      "skin": "#7d6c66",
+      "bone": "#d6c69e",
+      "stoutness": 55
+    },
+    "head": {
+      "head": "head-goat",
+      "furColour": "#5a4638",
+      "scar": "none",
+      "mark": "none",
+      "hair": "none",
+      "hairColour": "#4a3a2e",
+      "beard": "none",
+      "beardColour": "#4a3a2e",
+      "hat": "none",
+      "hatColour": "#6e6558",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "dress",
+      "mainColour": "#4a1f1e",
+      "legs": "trousers",
+      "legsColour": "#4a4038",
+      "over": "none",
+      "apron": "none",
+      "belt": "belt",
+      "ribs": "none",
+      "neck": "scarf",
+      "neckColour": "#d8cdb2",
+      "back": "none",
+      "backColour": "#3a3430",
+      "shoulder": "none",
+      "arms": "none",
+      "armsColour": "#d8cbb0",
+      "feet": "boots",
+      "feetColour": "#b5a68c"
+    },
+    "hands": {
+      "right": "stamp",
+      "left": null
+    }
+  }
+}

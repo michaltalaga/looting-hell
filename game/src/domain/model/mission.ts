@@ -1,16 +1,21 @@
 import type { PrizeKind } from "../battle/prize";
 import type { Household } from "./battlefield";
 import type { LootDefinition } from "./loot";
+import { isRelic } from "./loot";
 
 /** Guards of one kind on a mission: the theme's foe they are, by id, and how many stand there. */
 export interface GuardGroup {
   readonly foe: string;
   readonly count: number;
+  /** The permit they ask for, by id: a band that has it they let pass, and fight nobody of it. */
+  readonly asksFor?: string;
 }
 
 /** Who guards a mission's prize: a name a rough word from the road gives, and the groups a scout counts. */
 export interface MissionGuards {
   readonly name: string;
+  /** The prop that the first of them stand before and never leave, by id, such as a gate; none: they keep watch anywhere. */
+  readonly before?: string;
   readonly groups: readonly GuardGroup[];
 }
 
@@ -59,11 +64,21 @@ export interface MissionDefinition {
   readonly won?: string;
   /** The warband types offered it, by id; none listed means every warband is. */
   readonly warbands?: readonly string[];
+  /** The missions that have to be done before anybody asks for it, by id; none: it is offered from the start. */
+  readonly after?: readonly string[];
+  /** The drollery it is a part of, by id: it is offered only while there is any of that. */
+  readonly drollery?: string;
 }
 
 /** What a mission is done for that the band keeps for good, such as a relic, and is never paid for; none of one that pays in what is spent or sold. */
-export function relicWonBy({ reward }: Pick<MissionDefinition, "reward">, loot: readonly LootDefinition[]): LootDefinition | undefined {
+export function keepsakeWonBy({ reward }: Pick<MissionDefinition, "reward">, loot: readonly LootDefinition[]): LootDefinition | undefined {
   return loot.find(({ id, kept }) => kept && reward.some(({ lootId }) => lootId === id));
+}
+
+/** The relic a mission is done for; none of any other. */
+export function relicWonBy(mission: Pick<MissionDefinition, "reward">, loot: readonly LootDefinition[]): LootDefinition | undefined {
+  const keepsake = keepsakeWonBy(mission, loot);
+  return keepsake && isRelic(keepsake) ? keepsake : undefined;
 }
 
 export function guardCount(guards: MissionGuards): number {

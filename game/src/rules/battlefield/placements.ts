@@ -76,6 +76,15 @@ function slideIn(farthest: number, put: (inset: number) => boolean): boolean {
   return false;
 }
 
+/** In the middle of the side furthest from where a warband comes in, facing it, as a gate that everything there leads up to; more than one stand beside each other. */
+export const farSide: Placement = (site, count) => {
+  const apart = site.prop.size.width + site.gap;
+  for (let index = 0; index < count; index += 1) {
+    const x = site.width / 2 + (index - (count - 1) / 2) * apart;
+    slideIn(site.depth / 2, (inset) => site.put({ x, z: site.depth - site.prop.size.depth / 2 - inset }, FRONT_TO_NEAR_SIDE));
+  }
+};
+
 /** A place in a ring round the board: its spot when it stands so far in from its edge, and which way it faces there. */
 interface Slot {
   at(inset: number): Point;

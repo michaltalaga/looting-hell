@@ -32,7 +32,7 @@ const LONG = 25;
 /** Frames enough for somebody to walk over, kneel down, get up again and walk back, in as great a hurry as this. */
 const VERY_LONG = 20;
 const HURRIED = 10;
-const CLIPS = ["idle", "walk", "tend", "cling", "go-limp", "get-up", "empty-pocket", "unpack", "exult", "talk", "refuse", "carry", "carry-walk", "carry-throw"];
+const CLIPS = ["idle", "walk", "tend", "cling", "go-limp", "get-up", "empty-pocket", "unpack", "exult", "talk", "refuse", "carry", "carry-walk", "carry-throw", "at-desk", "stamp", "look-up", "carry-look-up"];
 /** Somebody has a painting in both arms, somebody else two cups in their pack. */
 const finds = (large: string | null, small: string | null): readonly Find[] => [
   { lootId: "painting", spoil: 0, share: 1, funds: 120, by: large, inArms: true, isCoin: false, price: new PriceTag("40 gold") },
@@ -102,7 +102,7 @@ beforeEach(() => {
   stage = new NullStage(1200, 800);
   sheet = nowhere();
   fought = [person("a", true), person("b", true), person("c", false)];
-  haul = { finds: [], pay: [], client: null };
+  haul = { finds: [], pay: [], client: null, customs: null };
 });
 afterEach(async () => {
   view.dispose();
@@ -223,7 +223,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
   });
 
   it("has whoever had the mission done answer first, pay, and take what they asked for, which stays with them", async () => {
-    haul = { finds: finds("a", "b"), pay: PAY, client: client(true, "c") };
+    haul = { finds: finds("a", "b"), pay: PAY, client: client(true, "c"), customs: null };
     fought = [person("a", false), person("b", false), person("c", false)];
     show();
     await drawOpen();
@@ -238,13 +238,43 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
   });
 
   it("has them answer and pay nothing where it wasn't done", async () => {
-    haul = { finds: [], pay: [], client: client(false, null) };
+    haul = { finds: [], pay: [], client: client(false, null), customs: null };
     show();
     await drawOpen();
     const { heard, landed } = await bring();
     expect(heard).toEqual(["answered"]);
     expect(landed).toEqual([0, 0, 0, 0]);
     expect(sum()).toBeNull();
+  });
+
+  it("goes up to the desk of Hell's customs until it is stamped, who ask whoever stands there before them, where nobody else's words are seen, and to the loot after, where theirs aren't", async () => {
+    haul = { finds: finds("a", "c"), pay: PAY, client: client(true, "c"), customs: { villagerId: "priest", tag: box({ marks: { testid: "customs" } }), asks: "Anything?" } };
+    fought = [person("a", false), person("b", false), person("c", false)];
+    show();
+    await drawOpen();
+    const [asks, pays] = ['data-testid="customs"', 'data-testid="client"'];
+    expect([seen(asks), seen(pays)]).not.toContain(null);
+    expect(bodies()).toBe(5);
+    const [stamped, over] = [vi.fn(), vi.fn()];
+    void view.declare(stamped).then(over);
+    await draw(SECOND);
+    expect(stamped).not.toHaveBeenCalled();
+    expect([seen(asks) === null, seen(pays) === null, sum() === null]).toEqual([false, true, true]);
+    const spoken = () => seen('data-testid="spoken"')?.textContent;
+    expect(spoken()).toBeUndefined();
+    for (let frame = 0; frame < VERY_LONG && spoken() === undefined; frame += 1) await draw(1);
+    expect(spoken()).toBe("Anything?");
+    expect(stamped).not.toHaveBeenCalled();
+    view.hurry(HURRIED);
+    await draw(VERY_LONG * 2);
+    expect(stamped).toHaveBeenCalledOnce();
+    expect(over).toHaveBeenCalledOnce();
+    void view.bringLoot({ answered: () => {}, thrownDown: () => {}, landed: () => {} });
+    await draw(1);
+    expect([seen(asks) === null, seen(pays) === null, sum() === null]).toEqual([true, false, false]);
+    view.finish(new Map());
+    await draw(1);
+    expect([seen(asks), seen(pays)]).not.toContain(null);
   });
 
   it("hangs what all of it comes to over the chest, and nothing where there is none", async () => {
@@ -254,7 +284,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     view.dispose();
     await stage.leave();
     stage = new NullStage(1200, 800);
-    haul = { finds: finds("c", "c"), pay: PAY, client: client(true, "c") };
+    haul = { finds: finds("c", "c"), pay: PAY, client: client(true, "c"), customs: null };
     show();
     await drawOpen();
     view.finish(new Map());
@@ -377,7 +407,7 @@ describe("the fallen before the gate", () => {
   });
 
   it("are all as they will be in the end once a player skips the rest, with the loot in the chest and nothing awaited any more", async () => {
-    haul = { finds: finds("c", "c"), pay: PAY, client: client(true, "c") };
+    haul = { finds: finds("c", "c"), pay: PAY, client: client(true, "c"), customs: null };
     show();
     await drawOpen();
     const done = vi.fn();

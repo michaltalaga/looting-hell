@@ -349,6 +349,23 @@ describe("the camp screen", () => {
     expect(sceneNow().shown.at(-1)?.selected).toBeNull();
   });
 
+  it("tells what a notice at the gate demands and what of that the band has, at a click on it, until the player is done reading", async () => {
+    const notice = { id: "tolls", heading: "Tolls", text: "Pay here.", papers: [{ name: "The stub", isHad: true }, { name: "The stamp", isHad: false }] };
+    open();
+    screen.show({ ...(strategicViewModel(campaign, ctx, { notice: null, busy: false }).screen as CampScreenModel), notices: [notice] }, (intent) => intents.push(intent));
+    await settle();
+    sceneNow().pick({ kind: "notice", id: "tolls" });
+    const sheet = () => element.querySelector('[data-notice-sheet="tolls"]');
+    for (const told of [notice.heading, notice.text]) expect(sheet()?.textContent).toContain(told);
+    const [had, missing] = [...(sheet()?.querySelectorAll(".notice-paper") ?? [])];
+    expect(had?.textContent).toContain("The stub");
+    expect(had?.classList.contains("had")).toBe(true);
+    expect(missing?.textContent).toContain("The stamp");
+    expect(missing?.classList.contains("had")).toBe(false);
+    element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(sheet()).toBeNull();
+  });
+
   describe("a relic", () => {
     const TOE: CampTarget = { kind: "relic", id: "toe-of-st-servatius", building: "reliquary" };
     const pious = { ...campaign, warband: { ...campaign.warband, stash: [{ lootId: TOE.id, amount: 1 }] } };

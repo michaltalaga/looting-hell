@@ -1,0 +1,16 @@
+{
+  "id": "notarys-hand",
+  "name": "Hand of Hell's notary",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_notarys_hand",
+  "size": {
+    "width": 0.62,
+    "depth": 0.36,
+    "height": 0.44
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

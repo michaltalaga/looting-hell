@@ -10,6 +10,7 @@ import gate_doors
 import goods
 import graves
 import homes
+import papers
 import relics
 import springs
 import tall_farmhouse
@@ -61,7 +62,10 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_laundry_line": fair.laundry_line,
     "grim_market_stall": carts.market_stall,
     "grim_mausoleum": graves.mausoleum,
+    "grim_notarys_hand": papers.notarys_hand_on_cushion,
     "grim_notice_board": yard.notice_board,
+    "grim_permit_form": papers.form_on_cushion,
+    "grim_permit_seal": papers.seal_on_cushion,
     "grim_painting": finds.painting,
     "grim_pine": woods.pine,
     "grim_pitch_spring": springs.pitch_spring,

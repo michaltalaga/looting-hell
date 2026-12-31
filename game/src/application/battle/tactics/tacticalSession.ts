@@ -1,6 +1,7 @@
 import type { BattleFighterId, BattleState } from "../../../domain/battle/battleState";
 import { findBattleFighter } from "../../../domain/battle/battleState";
 import { battleAfter, battleCourse } from "../../../domain/battle/applyTacticalEvent";
+import type { PermitShown } from "../../../domain/battle/permit";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalEvent, TacticalFact, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
@@ -10,6 +11,7 @@ import type { RepeatableRandom } from "../../../domain/ports/randomSource";
 import type { Step } from "../../../domain/steps";
 import { standsAfter } from "../../../domain/steps";
 import { Chronicle } from "../../chronicle/chronicle";
+import { comesUp, readFor, readingOn } from "./askingForPermit";
 import { atDoors } from "./atDoors";
 import { findsInSight } from "./findsInSight";
 import { gettingHome } from "./gettingHome";
@@ -130,15 +132,28 @@ export class TacticalSession {
   }
 
   private walkOn(seconds: number, guardsStand: boolean): void {
+    if (this.current.permit?.shown) return this.showPermit(this.current.permit.shown, seconds);
     // Neither guards on their rounds nor whoever follows them is a step of the chronicle: that notes where all have come to before anything else happens.
     const isStrolling = ({ alarms }: TacticalState) => (id: BattleFighterId) => !alarms?.some(({ who }) => who.includes(id));
     const walkedOn = (going: TacticalState): TacticalState => ({ ...going, battle: this.context.walk.advance(going.battle, seconds, going.unaware.filter(isStrolling(going))) });
     this.current = guardsStand ? whileGuardsStand(this.current, walkedOn) : walkedOn(following(goingRound(this.current, this.context), this.context));
     this.lookToDoors();
     const step = takingUp(this.current, this.context) ?? winning(this.current, this.context) ?? meeting(this.current, this.context) ?? sighting(this.current, this.context) ?? findingNobody(this.current, this.context) ?? findsInSight(this.current, this.context);
-    if (!step) return;
+    if (step) this.comesAboutOnTheWay(step);
+  }
+
+  /** The band's permit is asked for and read: whoever asks comes up, the band comes to a stand, and nobody else does anything meanwhile. */
+  private showPermit(shown: PermitShown, seconds: number): void {
+    const comeUp = (state: TacticalState): TacticalState => ({ ...state, battle: this.context.walk.advance(state.battle, seconds) });
+    this.current = readFor(whileGuardsStand(this.current, comeUp, (guard) => !comesUp(shown, guard)), seconds);
+    this.lookToDoors();
+    const step = readingOn(this.current, this.context);
+    if (step) this.comesAboutOnTheWay(step);
+  }
+
+  private comesAboutOnTheWay({ state, events }: TacticalStep): void {
     this.noteHowFarTheyCame();
-    this.commit(step.state, step.events);
+    this.commit(state, events);
   }
 
   /** Somebody on their way is looked after at each spot of it, however long a picture takes: a slow machine's battle goes as a quick one's. */

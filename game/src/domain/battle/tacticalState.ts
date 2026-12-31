@@ -1,6 +1,7 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
 import { isStanding, lastSideStanding } from "./battleState";
 import type { DoorId } from "./board";
+import type { PermitDue } from "./permit";
 import type { Point } from "./point";
 import type { Weapon } from "./weapon";
 
@@ -55,6 +56,8 @@ export interface TacticalState {
   readonly alarms?: readonly Alarm[];
   /** Those of them who haven't noticed anybody yet: they take no part in a fight, and stand where they are while there is one, unless they heard it. */
   readonly unaware: readonly BattleFighterId[];
+  /** Those of them who let the first side pass once they have seen its permit; none: nobody does. */
+  readonly permit?: PermitDue;
   /** Those of them whom the first side has had in sight as it walked about freely, or one of their group; none: nobody. */
   readonly sighted?: readonly BattleFighterId[];
   /** Who, while walking about freely, is on the way to attack whom. */

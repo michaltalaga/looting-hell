@@ -49,6 +49,7 @@ const SURROUNDINGS = kind("surroundings", {
 const CAMP = kind("camp", {
   coins: ["Coins", 0.45],
   parchment: ["Parchment", 0.5],
+  stamp: ["A stamp comes down", 0.7],
   quill: ["A quill draws", 0.22],
   brush: ["A brush paints", 0.2],
   "wax-breaks": ["A seal breaks", 0.4],

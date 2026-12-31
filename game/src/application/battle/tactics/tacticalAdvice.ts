@@ -1,6 +1,7 @@
 import type { BattleFighter } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import { doorsOf } from "../../../domain/battle/doors";
+import { isLetByAll } from "../../../domain/battle/permit";
 import { inBothHands, knownFinds, lyingFinds } from "../../../domain/battle/plunder";
 import { cheapest, isToBeHad, mainArmsOf } from "../../../domain/battle/strikes";
 import type { Activation, TacticalState } from "../../../domain/battle/tacticalState";
@@ -56,6 +57,8 @@ function walkingHint(snapshot: TacticalSnapshot): string {
   const { state, sideId, picked } = snapshot;
   const { battle } = state;
   if (hasTheField(snapshot)) return `Nobody of the enemy is left. ${battle.plunder || battle.prize ? "All that your fighters have on them as you finish the mission is yours." : "Look about as long as you like, then finish the mission."}`;
+  if (state.permit?.shown) return "Nobody does anything until they have read it.";
+  if (isLetByAll(state, sideId)) return `They let you pass. ${battle.prize ? `Walk by and take ${battle.prize.name}, or finish the mission.` : "Look about as long as you like, then finish the mission."}`;
   if (picked.size === 0) return "Click one of your fighters to pick them, or hold Shift and drag a box round several.";
   const laden = fightersOf(state, sideId).find((fighter) => picked.has(fighter.id) && inBothHands(battle, fighter));
   if (laden) return `${laden.name} can't strike with both hands full. ${capitalised(inBothHands(battle, laden)?.name ?? "")} is yours once it is on the way out, lit in gold.`;

@@ -50,7 +50,7 @@ export function unbeatableBand(): BattleReadyRoster {
 }
 
 /** A battle as the player opens it, with what they are shown and what is reported once they leave. */
-export function openedBattle(host: Partial<TacticsHost> = {}, seed = 5) {
+export function openedBattle(host: Partial<TacticsHost> = {}, seed = 6) {
   const view = new RecordingTacticalView();
   const reports: BattleReport[] = [];
   const roster = host.roster ?? wholeBand();

@@ -107,6 +107,51 @@
     }
   },
   {
+    "id": "permit-form",
+    "name": "Form for looting",
+    "kind": "item",
+    "kept": true,
+    "permit": {
+      "id": "looting",
+      "as": "The form"
+    },
+    "carried": {
+      "bulk": "hands",
+      "prop": "permit-form",
+      "name": "the form"
+    }
+  },
+  {
+    "id": "permit-seal",
+    "name": "Seal of Hell",
+    "kind": "item",
+    "kept": true,
+    "permit": {
+      "id": "looting",
+      "as": "The seal"
+    },
+    "carried": {
+      "bulk": "hands",
+      "prop": "permit-seal",
+      "name": "the seal"
+    }
+  },
+  {
+    "id": "notarys-hand",
+    "name": "Hand of Hell's notary",
+    "kind": "item",
+    "kept": true,
+    "permit": {
+      "id": "looting",
+      "as": "The signature"
+    },
+    "carried": {
+      "bulk": "hands",
+      "prop": "notarys-hand",
+      "name": "the notary's hand"
+    }
+  },
+  {
     "id": "gilded-lead-cloak",
     "name": "Gilded lead cloak",
     "kind": "item",

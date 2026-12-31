@@ -10,6 +10,7 @@ import { hooksFor, missionsOffered, raidsOffered } from "../../../src/applicatio
 import { campaignContext } from "../../../src/composition/composeGame";
 import type { BattleReport, FighterAction } from "../../../src/domain/contracts/battleReport";
 import type { CampaignState } from "../../../src/domain/model/campaign";
+import type { Drollery } from "../../../src/domain/model/drollery";
 import type { Fighter } from "../../../src/domain/model/fighter";
 import type { Prerequisite } from "../../../src/domain/model/home";
 import type { LootTaken } from "../../../src/domain/model/loot";
@@ -62,6 +63,11 @@ export function d100(roll: number): number {
 
 export function context(theme: Theme = LOOTING_HELL, random: RandomSource = new SeededRandom(DEFAULT_SEED), whims: RandomSource | null = null): CampaignContext {
   return campaignContext(theme, random, whims);
+}
+
+/** The theme with these funny things in place of its own, and so without the missions and the customs that are a part of its own. */
+export function withDrolleries(drolleries: readonly Drollery[], { customs: _its, ...theme }: Theme = LOOTING_HELL): Theme {
+  return { ...theme, drolleries, missions: theme.missions.filter(({ drollery }) => drollery === undefined) };
 }
 
 /** The theme with one building of its home of use only once another has reached a level. */

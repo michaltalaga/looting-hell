@@ -3,7 +3,8 @@ import type { Death } from "./death";
 import type { Fighter } from "./fighter";
 import type { FighterKind } from "./fighterKind";
 import type { StartingImprovement } from "./home";
-import type { StashedItem } from "./loot";
+import type { LootDefinition, StashedItem } from "./loot";
+import { isRelic } from "./loot";
 import type { Stats } from "./stats";
 
 /** What a fighter is paid for each mission: a little for staying in camp, more for going. */
@@ -149,8 +150,8 @@ export function keeps({ stash }: Pick<Warband, "stash">, lootId: string): boolea
 }
 
 /** The relics a band keeps, one by one, in the order they came in. */
-export function relicsOf({ stash }: Pick<Warband, "stash">): readonly string[] {
-  return stash.flatMap(({ lootId, amount }) => Array.from({ length: amount }, () => lootId));
+export function relicsOf({ stash }: Pick<Warband, "stash">, loot: readonly LootDefinition[]): readonly string[] {
+  return stash.filter(({ lootId }) => loot.some((one) => one.id === lootId && isRelic(one))).flatMap(({ lootId, amount }) => Array.from({ length: amount }, () => lootId));
 }
 
 /** The band with so many more of something that it keeps. */

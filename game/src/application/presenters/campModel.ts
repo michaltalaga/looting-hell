@@ -19,6 +19,7 @@ import { epitaphsOf } from "./epitaphs";
 import { fighterFacts } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
+import { noticesUp } from "./noticesUp";
 import { relicsKept } from "./relicsKept";
 import { describeRefusal, levelAfter, missesMissions, missionName, money, plural, signedMoney } from "./words";
 
@@ -54,6 +55,7 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     gateName: skin.gateName,
     promptsVillagers,
     drolleries: drolleriesNow(state, context),
+    notices: noticesUp(state, context),
   };
 }
 

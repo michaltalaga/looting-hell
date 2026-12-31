@@ -1,8 +1,11 @@
 """How each creature stands and moves, on bones the game already has moves for. Both of a creature's models are made on them."""
+from dataclasses import replace
+
 from moves import FALLS
 from skeleton import Skeleton
 
 from limbs import opened, out_of_ground, unwrung
+from paper import Paper
 from rig import DOG, MAN, Keys, Move, Stance, on_both_sides
 from tail import Tail
 
@@ -36,6 +39,40 @@ FLAYER = Stance(
     as_flayer,
 )
 """Hunched on a goat's legs: its heels are up at half its shins, behind its knees."""
+
+LARGER = 1.42
+"""How much larger than the demon those are who keep the last door of Hell."""
+PERMIT = (0.150, 0.205)
+"""Half the width and the height of what they read, small beside them, in metres."""
+PAPER = Paper("socket_hand_l", "head", "spine_03", 0.120)
+"""How they read it: the middle of it so far over the fist, on the demon's own bones."""
+WITH_A_POLE = {"idle": "pole-idle", "idle-shift": "pole-idle-shift", "idle-look": "pole-idle-look", "walk": "pole-walk", "run": "pole-run", "attack": "pole-attack", "hit": "pole-hit"}
+
+
+def doorkeeper(larger: float) -> Stance:
+    """The demon's build so much larger, both hands on a great halberd, with a paper to be handed and to read."""
+    tail = replace(FLAYER_TAIL, line=[tuple(larger * way for way in place) for place in FLAYER_TAIL.line])
+    paper = PAPER.enlarged(larger)
+
+    def finish(name: str, keys: Keys, skeleton: Skeleton) -> Keys:
+        own = unwrung(keys, skeleton)
+        swinging = tail.swinging(LYING, FALLS)(name, out_of_ground(own, skeleton) if name in LYING else own, skeleton)
+        return (paper.held if name == "read" else paper.put_away)(swinging, skeleton)
+
+    return Stance(
+        MAN,
+        {**{name: Move(clip) for name, clip in WITH_A_POLE.items()}, **{name: Move(f"pole-{name}") for name in FALLS}, "read": Move("read"), "read-along": Move("read-along")},
+        {"ready": Move("pole-ready"), **{name: Move(f"pole-{name}") for name in ("block", "dodge", "knockback", "get-up")}},
+        FLAYER.joints,
+        FLAYER.size * larger,
+        lambda skeleton: paper.added(tail.grown(skeleton)),
+        finish,
+        carried=(paper.bone,),
+    )
+
+
+DOORKEEPER = replace(doorkeeper(LARGER), drawn_on=doorkeeper(1))
+"""Drawn on the demon's own bones and enlarged with them, as its cracks and its fur are measured there."""
 
 HOUND_HEAD = (0, -0.075, 0.050)
 """How far the hellhound's head is carried lower and further forward than the dog's: to its left, up, and ahead."""

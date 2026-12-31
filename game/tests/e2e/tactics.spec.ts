@@ -11,7 +11,7 @@ import { whileStandingStill } from "./heldFrames.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { markedBlows, noteMarkedBlows } from "./markedBlows.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
-import { hasReliquary } from "./savedGame.ts";
+import { hasPapers, hasReliquary } from "./savedGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
@@ -292,6 +292,28 @@ test.describe("in a small window, which is drawn faster", () => {
     await followSign(page, () => expect(sign).toHaveText(/way out/i, AT_ONCE));
     await expect(battle).toHaveAttribute("data-phase", "walking");
     await followSign(page, () => expect(battle).toHaveAttribute("data-phase", "over", AT_ONCE));
+    await expect(page.getByTestId("battle-ending").getByText("Victory", { exact: true })).toBeVisible(DRAWN);
+  });
+
+  test("the guards before the last door read the band's permit, find it in order and step aside, and the mission may be finished with nobody struck", async ({ page }) => {
+    await startGame(page);
+    await hasPapers(page, 3);
+    await chooseMission(page, "Before the last door");
+    await goDown(page);
+    const battle = await skipOpening(page);
+    await moveVeryFast(page);
+    const permit = page.getByTestId("permit-sign");
+    await expect(permit).toBeHidden();
+    const isStamped = page.waitForFunction(() => document.querySelector(".permit-sign.stamped") !== null, undefined, { polling: "raf", timeout: TEST_IN_3D_MS });
+    const finish = page.getByRole("button", { name: "Finish the mission" });
+    await followSign(page, () => expect(permit.or(finish).first()).toBeVisible(AT_ONCE));
+    await isStamped;
+    await expect(finish).toBeVisible(DRAWN);
+    await expect(battle).toHaveAttribute("data-phase", "walking");
+    await expect(page.locator(".enemies .tactics-chip")).toHaveCount(2);
+    await expect(page.locator(".enemies .tactics-chip")).toContainText(["Lets you pass", "Lets you pass"]);
+    await expect(chips(page, "fallen")).toHaveCount(0);
+    await finish.click();
     await expect(page.getByTestId("battle-ending").getByText("Victory", { exact: true })).toBeVisible(DRAWN);
   });
 

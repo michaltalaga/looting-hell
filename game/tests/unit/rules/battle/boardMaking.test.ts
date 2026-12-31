@@ -13,16 +13,16 @@ import { HexLattice } from "../../../../src/rules/battle/hexLattice";
 import { HexSeating } from "../../../../src/rules/battle/hexSeating";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { LayoutBoardGenerator } from "../../../../src/rules/battlefield/layoutBoardGenerator";
-import { CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../../../../src/rules/battlefield/layouts";
-import { across, clusters, edges, rows, scatter } from "../../../../src/rules/battlefield/placements";
+import { APPROACH_LAYOUT, CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../../../../src/rules/battlefield/layouts";
+import { across, clusters, edges, farSide, rows, scatter } from "../../../../src/rules/battlefield/placements";
 import { waysAcross } from "../../../../src/rules/battlefield/waysAcross";
 import { BATTLEFIELD } from "../../../../src/themes/lootingHell/battlefield";
 import { TRIAL_TERRAINS } from "../../../../src/themes/trialBattle/trialTerrains";
 import { ScriptedRandom } from "../../support/fixtures";
 import { obstacleOn, propOf, terrainOf } from "../../support/battleFixtures";
 
-const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOUT, cave: CAVE_LAYOUT };
-const PLACEMENTS: Record<string, Placement> = { scatter, rows, edges, clusters, across };
+const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOUT, cave: CAVE_LAYOUT, approach: APPROACH_LAYOUT };
+const PLACEMENTS: Record<string, Placement> = { scatter, rows, edges, clusters, across, "far-side": farSide };
 const makers = { layouts: LAYOUTS, placements: PLACEMENTS, seatingOf: (size: { readonly width: number; readonly depth: number }) => new HexSeating(new HexLattice(size)) };
 /** What places pieces wherever they fit. */
 const generator = new LayoutBoardGenerator({ ...makers, requirements: [] });
@@ -159,6 +159,19 @@ describe("placements", () => {
     for (const piece of board.pieces) {
       const nearEdge = Math.min(piece.at.x, piece.at.z, 20 - piece.at.x, 20 - piece.at.z);
       expect(nearEdge).toBeLessThanOrEqual(cliff.size.depth);
+    }
+  });
+
+  it("what stands at the far side faces whoever comes in, near the middle of it, two beside each other", () => {
+    const gate = propOf("gate", { width: 4, depth: 1 });
+    for (const seed of [1, 2, 3]) {
+      const [one, other] = generate("far-side", gate, 2, "approach", seed).pieces;
+      for (const piece of [one, other]) {
+        expect(piece?.turn).toBe(180);
+        expect(piece?.at.z).toBeGreaterThan(18);
+      }
+      expect(Math.abs((other?.at.x ?? 0) - (one?.at.x ?? 0))).toBeGreaterThanOrEqual(4);
+      expect(Math.abs(((other?.at.x ?? 0) + (one?.at.x ?? 0)) / 2 - 10)).toBeLessThanOrEqual(1);
     }
   });
 

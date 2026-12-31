@@ -2,12 +2,14 @@ import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import { facingTo, findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
 import { noticed, watchOf } from "../../../domain/battle/noticing";
+import { goesByPermit } from "../../../domain/battle/permit";
 import { isSameSpot } from "../../../domain/battle/point";
 import type { StrikeOdds } from "../../../domain/battle/ports/tacticalRules";
 import { bestStrike } from "../../../domain/battle/strikes";
 import type { FightCause, Place, TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { freeEffort } from "../../../domain/battle/turnLeft";
+import { asking } from "./askingForPermit";
 import { striking } from "./striking";
 import type { TacticalContext } from "./tacticalCommands";
 import type { TacticalStep } from "./turns";
@@ -22,12 +24,14 @@ interface FirstBlow {
 /**
  * The fight that begins now, if the two sides have just met while one walked about freely: somebody got to the enemy they went for
  * and strikes a free blow, after which the first round begins; or one who keeps watch noticed them, and it begins at once.
+ * One who goes by the band's permit asks for that first, and there is no fight.
  * Everybody who walks about, guards on their rounds too, goes to a cell of their own first. Pure, as commands are: time does this, not a side.
  */
 export function meeting(state: TacticalState, context: TacticalContext): TacticalStep | null {
   const blow = firstBlow(state, context);
   if (blow) return struckFirst(state, blow, context);
   const cause = noticed(state, context);
+  if (cause && goesByPermit(state, cause.by)) return asking(state, cause, context);
   return cause ? met(state, cause, [{ type: "roundStarted", round: state.round + 1, sideId: context.turns.opener(state, cause) }], context) : null;
 }
 
@@ -79,9 +83,9 @@ function met(state: TacticalState, cause: FightCause, since: readonly TacticalFa
   return { state: { ...begun, battle }, events };
 }
 
-/** Those of a group who are still there to be told what one of them knows. */
+/** Those of a group who are still there to be told what one of them knows; whoever goes by the band's permit joins only a fight with one who does so too. */
 function awareBy(state: TacticalState, id: BattleFighterId): readonly BattleFighterId[] {
-  return watchOf(state, id).filter((other) => state.unaware.includes(other));
+  return watchOf(state, id).filter((other) => state.unaware.includes(other) && (goesByPermit(state, id) || !goesByPermit(state, other)));
 }
 
 const isThere = ({ at }: Pick<BattleFighter, "at">, cell: BattleFighter["at"]): boolean => isSameSpot(at, cell);

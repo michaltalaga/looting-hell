@@ -1,13 +1,14 @@
+import type { AftermathScreenModel } from "./aftermathModel";
 import type { FighterFactsModel, StatModel } from "./fighterFactsModel";
 import type { FigureModel } from "./figureModel";
 import type { Intent } from "./intent";
 import type { MapScreenModel } from "./mapScreenModel";
 import type { MissionCardModel, MissionOfferModel } from "./missionCardModel";
-import type { AftermathScreenModel } from "./aftermathModel";
-
-export type { AftermathScreenModel, BattleOutcome, ClientModel, FallenModel, Fate, FillModel, GrowthModel, LootLineModel, VeteranModel } from "./aftermathModel";
+import type { NoticeModel } from "./noticeModel";
 import type { RelicModel } from "./relicModel";
 import type { StatisticsModel } from "./statisticsViewModel";
+
+export type { AftermathScreenModel, BattleOutcome, FallenModel, Fate, FillModel, GrowthModel, LootLineModel, VeteranModel } from "./aftermathModel";
 
 /** Plain, display-ready data. Views draw it and send intents back; they decide nothing. */
 export type Tone = "plain" | "muted" | "gold" | "ember" | "green";
@@ -194,6 +195,8 @@ export interface CampScreenModel {
   readonly promptsVillagers: boolean;
   /** The drolleries to be seen now, by id. */
   readonly drolleries: readonly string[];
+  /** What hangs at the gate of Hell for all to read. */
+  readonly notices: readonly NoticeModel[];
 }
 
 /** The board of missions, read in the camp: every mission on offer, and the way back. */

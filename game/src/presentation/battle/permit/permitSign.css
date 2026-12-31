@@ -1,0 +1,101 @@
+/* The band's permit over the field: it comes up from below as it is handed over, hangs over whoever reads it, is stamped, and goes. */
+.permit-sign {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: start center;
+  overflow: hidden;
+  padding-top: max(66px, 9dvh);
+  pointer-events: none;
+  visibility: hidden;
+}
+.permit-sign.up {
+  visibility: visible;
+}
+.permit-sign.stamped {
+  animation: permit-goes 0.6s 2s ease-in both;
+}
+.permit-sheet {
+  position: relative;
+  width: calc(44dvh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  container-type: inline-size;
+  color: #17110c;
+  text-align: center;
+  rotate: -2deg;
+}
+.permit-sign.up .permit-sheet {
+  animation: permit-comes 0.5s ease-out both;
+}
+.permit-sheet > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.permit-heading,
+.permit-words,
+.permit-stamp {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  margin: 0;
+  line-height: 1.12;
+}
+.permit-heading {
+  top: 9%;
+  font-size: 17cqw;
+  font-weight: 700;
+  color: inherit;
+}
+.permit-words {
+  top: 28%;
+  font-size: 10.5cqw;
+  text-wrap: balance;
+}
+/* A stamp of wood and red ink: worn, and put down crooked over whatever stands there. */
+.permit-stamp {
+  top: 53%;
+  left: 14%;
+  right: 6%;
+  border: 1.6cqw double #9c1710;
+  border-radius: 2cqw;
+  padding: 2cqw 0 3cqw;
+  color: #9c1710;
+  font-size: 19cqw;
+  font-weight: 700;
+  line-height: 1;
+  rotate: -14deg;
+  mix-blend-mode: multiply;
+  visibility: hidden;
+}
+.permit-sign.stamped .permit-stamp {
+  visibility: visible;
+  animation: permit-stamped 0.16s cubic-bezier(0.6, 0, 0.9, 0.4) both;
+}
+@keyframes permit-comes {
+  from {
+    opacity: 0;
+    transform: translateY(26%);
+  }
+}
+@keyframes permit-stamped {
+  from {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+@keyframes permit-goes {
+  to {
+    opacity: 0;
+    transform: translateY(-12%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .permit-sign.stamped,
+  .permit-sign.up .permit-sheet,
+  .permit-sign.stamped .permit-stamp {
+    animation: none;
+  }
+}

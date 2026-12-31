@@ -4,7 +4,8 @@ import { ChoiceOption } from "../../../../src/application/options/choiceOption";
 import { figureOf } from "../../../../src/application/presenters/figures";
 import type { Intent } from "../../../../src/application/view/intent";
 import type { MissionNameModel } from "../../../../src/application/view/missionCardModel";
-import type { AftermathScreenModel, ClientModel, FallenModel, Fate, GrowthModel, LootLineModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
+import type { CustomsModel, ClientModel } from "../../../../src/application/view/awaitingModel";
+import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, LootLineModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";
 import type { AfterBattleViewMaker, Fought, Haul, LootTold } from "../../../../src/presentation/afterBattle/afterBattleView";
@@ -47,6 +48,7 @@ const MODEL: AftermathScreenModel = {
   standing: [veteran("d"), veteran("e", learnt([{ label: "Level 2", gain: "+1 Toughness" }]))],
   loot: [line("coin", 60, 60), line("toe", 90)],
   client: null,
+  customs: null,
   total: { label: "Gained", funds: 170, currency: "gold", ifNothing: "Nothing was carried off" },
   upkeepNote: "",
   details: { open: { label: "Details", intent: { type: "showDetails" }, enabled: true, reason: null }, close: { label: "Close", intent: { type: "closeDetails" }, enabled: true, reason: null }, isOpen: false },
@@ -57,6 +59,8 @@ const MODEL: AftermathScreenModel = {
 
 /** Whoever had a mission done that is paid with coin and a relic; and what the band carried out besides, which it sells. */
 const CLIENT: ClientModel = { villagerId: "fence", name: "Lambrecht", trade: "Fence", waits: "Waits for the strongbox", verdict: "Takes the strongbox and pays", isServed: true, takes: { propId: "strongbox", broughtBy: "d" } };
+/** Whoever sits at the desk of Hell's customs. */
+const CUSTOMS: CustomsModel = { villagerId: "customs-devil", name: "Balthasar", trade: "Customs", waits: "Waits", asks: "Anything?", verdict: "Stamped" };
 const SPECIAL: AftermathScreenModel = {
   ...MODEL,
   fallen: [],
@@ -82,7 +86,7 @@ const written: AfterBattleViewMaker = (_setting, fought, haul) => {
   shown = fought;
   hauled = haul;
   const parts = [...haul.pay, ...haul.finds];
-  const piece = box({}, parts.length > 0 && haul.sum, haul.client?.tag, ...fought.flatMap(({ over }) => [over.tag, over.covering]));
+  const piece = box({}, parts.length > 0 && haul.sum, haul.client?.tag, haul.customs?.tag, ...fought.flatMap(({ over }) => [over.tag, over.covering]));
   const tell = (what: string) => {
     told.push(what);
     return Promise.resolve();
@@ -94,6 +98,10 @@ const written: AfterBattleViewMaker = (_setting, fought, haul) => {
     beat: () => undefined,
     showFate: (id, fate) => ({ worded: tell(`${id} ${fate}`), over: Promise.resolve() }),
     lookAtAll: () => void tell("all"),
+    declare: (stamped) => {
+      stamped();
+      return tell("declared");
+    },
     bringLoot: (loot) => {
       if (haul.client) loot.answered();
       for (const find of haul.finds) loot.thrownDown(find);
@@ -384,6 +392,38 @@ describe("the screen after a battle", () => {
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(moments.filter(({ type }) => type === "findThrownDown")).toEqual([{ type: "findThrownDown", isLarge: true }]);
     expect(total()).toBe("270");
+  });
+
+  const customs = () => page.querySelector<HTMLElement>('[data-testid="customs"]');
+
+  it("has nothing declared to Hell's customs before any of the loot is seen, and shows it stamped only once it is", async () => {
+    let stamps: () => void = () => undefined;
+    const slow: AfterBattleViewMaker = (...given) => ({
+      ...written(...given),
+      declare: (stamped) => new Promise((resolve) => (stamps = () => {
+        stamped();
+        resolve();
+      })),
+    });
+    await open({ ...SPECIAL, customs: CUSTOMS }, () => Promise.resolve(slow));
+    expect(customs()?.textContent).toContain(CUSTOMS.waits);
+    expect(told).not.toContain("loot");
+    stamps();
+    expect(customs()?.textContent).toContain(CUSTOMS.verdict);
+    expect(customs()?.classList.contains("stamped")).toBe(true);
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(moments.map(({ type }) => type).indexOf("declarationStamped")).toBeLessThan(moments.map(({ type }) => type).indexOf("findThrownDown"));
+    expect(told).toContain("loot");
+  });
+
+  it("asks nobody anything where there are no customs, and has it stamped at once for a player who won't wait", async () => {
+    await open(SPECIAL);
+    expect(customs()).toBeNull();
+    expect(told).not.toContain("declared");
+    await open({ ...SPECIAL, fallen: MODEL.fallen, customs: CUSTOMS });
+    button("Skip")?.click();
+    expect(customs()?.textContent).toContain(CUSTOMS.verdict);
+    expect(moments.map(({ type }) => type)).not.toContain("declarationStamped");
   });
 
   it("tells all of it at once to a player who won't wait, whatever it was at", async () => {

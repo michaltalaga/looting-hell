@@ -30,6 +30,8 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return "Wait until they have finished moving.";
     case "nobodySent":
       return "Nobody can get there.";
+    case "permitShown":
+      return "They want to see your permit first.";
     case "notAtDoor":
       return "Only somebody right beside a door can open or close it.";
     case "doorwayTaken":

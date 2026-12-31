@@ -19,6 +19,10 @@ export interface BattleEncounter {
   readonly size?: string;
   /** What the warband goes there for, which wins the battle; none: only beating the guards does. */
   readonly objective?: BattleObjective;
+  /** The prop that the first of those who stand there keep, by id: they stand before it and never leave it; none: they keep watch anywhere. */
+  readonly kept?: string;
+  /** Those who stand there and let the warband pass, as it has the permit they ask for, by id; none: nobody does. */
+  readonly letBy?: readonly string[];
   /** What those who stand there have by them to be carried off; none: nothing. */
   readonly hoard?: Household;
   /** The houses there hold nothing to be carried off, whoever lives in them. */

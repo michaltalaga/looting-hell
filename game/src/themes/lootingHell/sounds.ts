@@ -19,6 +19,7 @@ const BODY_VOICES: Readonly<Record<string, VoiceSounds>> = {
   "peasant-woman": { hurt: "woman-hurt", dies: "woman-dies" },
   skeleton: { hurt: "bones-hurt", dies: "bones-die" },
   flayer: { hurt: "demon-hurt", dies: "demon-dies" },
+  doorkeeper: { hurt: "demon-hurt", dies: "demon-dies" },
   worm: { hurt: "demon-hurt", dies: "demon-dies" },
   hellhound: { hurt: "hound-hurt", dies: "hound-dies" },
   dog: { hurt: "hound-hurt", dies: "hound-dies" },

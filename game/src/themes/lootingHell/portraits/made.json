@@ -51,6 +51,7 @@
   "trial/dressed/smooth/clerk-devil": "2279bacc75f48406",
   "trial/dressed/smooth/malebranche": "c9f400b13a80ab26",
   "trial/dressed/smooth/fiend": "2426bac43537a4ba",
+  "trial/creatures/smooth/doorkeeper": "e56ff0282e9ffd1c",
   "trial/dressed/sculpted/matriarch-lost-eye": "18a4dd264f7c0a7a",
   "trial/dressed/sculpted/matriarch": "6b242351d11d085b",
   "trial/dressed/sculpted/rioter-lost-eye": "721222673874e06f",
@@ -103,5 +104,6 @@
   "trial/dressed/sculpted/hypocrite": "6f5ee1e194a7868a",
   "trial/dressed/sculpted/clerk-devil": "90e74c04d2f8be86",
   "trial/dressed/sculpted/malebranche": "748b0be7346fae7d",
-  "trial/dressed/sculpted/fiend": "8826a6a0470ce735"
+  "trial/dressed/sculpted/fiend": "8826a6a0470ce735",
+  "trial/creatures/pixel/doorkeeper": "0d608473422b7ccd"
 }

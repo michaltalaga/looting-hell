@@ -39,6 +39,33 @@
       "prompt": "A crooked, rotting half-timbered farmhouse with a sagging dark brown thatched roof and an ox skull over its door, on a patch of cracked ground; two large red-skinned horned imps lean out of its two windows, a third sits before the door on a full sack with a dead goose in its lap. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
       "negativePrompt": "text, letters, writing, signature, watermark, frame, border, box, cropped, cut off, full background, sky, grey wash, photo, 3d render, gradient, shading, modern, blue, purple, cheerful, bright yellow roof",
       "seed": 5631
+    },
+    "permit-form": {
+      "job": "45f190c7-c9a5-4ab6-a331-c8a55b1f6535",
+      "made": "2026-12-30",
+      "prompt": "A bald horned devil clerk sits behind a tall writing desk piled high with stacks of paper, and holds one thick bundle of papers tied up crosswise with red tape tight against his chest, a tall shelf full of books beside the desk, on a patch of ground. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 6101,
+      "then": "the edge of the sheet it was drawn on covered, its paper made white"
+    },
+    "permit-seal": {
+      "job": "eed96c12-6288-4d21-baf2-735281b5b876",
+      "made": "2026-12-30",
+      "prompt": "One huge round red wax seal with a horned devil's face pressed into it lies on an open iron-bound chest, and a fat horned devil with a ring of large keys at his belt sits on the ground leaning against the chest, asleep, on a patch of ground. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 6203
+    },
+    "permit-signature": {
+      "job": "a5812993-ee23-47ff-a351-fdfb94af6332",
+      "made": "2026-12-30",
+      "prompt": "A severed human hand, cut off at the wrist, holds a long goose quill and writes on a sheet of paper on a low wooden table, an inkwell beside it, and a horned devil with a halberd stands guard behind the table, on a patch of ground. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 6301,
+      "then": "the edge of the sheet it was drawn on covered, its paper made white"
+    },
+    "last-door": {
+      "job": "e12bc386-828a-4743-aeee-76b2c8f1effe",
+      "made": "2026-12-30",
+      "prompt": "Two enormous red horned devils with long halberds stand to the left and the right of one tall closed iron-studded door in a free-standing stone archway, three tiny people stand before them, no higher than the devils' knees, on a small patch of ground with ragged edges. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 6413,
+      "then": "the edge of the sheet it was drawn on covered, its paper made white"
     }
   }
 }

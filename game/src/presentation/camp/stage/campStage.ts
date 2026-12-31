@@ -42,13 +42,15 @@ import { Cemetery } from "./cemetery";
 import { Furnishings } from "./furnishings";
 import { HelpersThere } from "./helpersThere";
 import { MissionSheets } from "./missionSheets";
+import { Notices } from "./notices";
 import { Outlines } from "./outlines";
 import type { PersonsPlace } from "./people";
 import { People } from "./people";
 import { PlacesToVisit, planksOf, visitedAs } from "./placesToVisit";
+import { RelicInArms } from "./relicInArms";
 import { Relics } from "./relics";
 import { Returns } from "./returns";
-import { shovelFor, Shovels } from "./shovels";
+import { Shovels } from "./shovels";
 import { ThingRooms } from "./thingRooms";
 import { ThingsInUse } from "./thingsInUse";
 
@@ -99,9 +101,11 @@ export class CampStage implements Curtained {
   /** Who and what has components here, for the systems that look for them. */
   readonly bearers = new CampBearers();
   private readonly furnishings: Furnishings;
+  private readonly notices: Notices;
   private readonly buildings: Buildings;
   readonly relics: Relics;
   private readonly shovels: Shovels;
+  private readonly relicInArms: RelicInArms;
   private readonly cemetery: Cemetery;
   private readonly dug: OpenGraves;
   private readonly figures: CampFigures;
@@ -156,13 +160,15 @@ export class CampStage implements Curtained {
     this.people = new People(plan, this.figures, this.goings, homecoming, burials);
     this.dug = new OpenGraves(models, look.cemetery, { strike: (strike) => this.strike(strike), stir: () => engine.stir(), filled: rested });
     this.furnishings = new Furnishings(models, plan, look);
+    this.notices = new Notices(models, plan, look);
     this.buildings = new Buildings(models, plan, look, this.sites);
     this.relics = new Relics(models, plan, look, this.buildings);
     this.shovels = new Shovels({ models, plan, look, buildings: this.buildings, relics: this.relics });
+    this.relicInArms = new RelicInArms({ look, walkHome: this.walkHome, figures: this.figures, relics: this.relics, shovels: this.shovels });
     this.cemetery = new Cemetery(models, plan, look, this.dug, burials);
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
     this.sheets = board ? new MissionSheets(engine.things, board, groundUnderfoot(plan, board), restood) : null;
-    this.outlines = new Outlines({ things: engine.things, camera: this.camera, models, sites: this.sites, band: this.band, furnishings: this.furnishings, cemetery: this.cemetery });
+    this.outlines = new Outlines({ things: engine.things, camera: this.camera, models, sites: this.sites, band: this.band, furnishings: this.furnishings, notices: this.notices, cemetery: this.cemetery });
     this.furnishings.putDown(look);
     this.cemetery.putMarkersReady(look.cemeteryLife);
   }
@@ -202,6 +208,7 @@ export class CampStage implements Curtained {
     this.furnishings.settle(model.drolleries);
     this.drolleries = model.drolleries;
     this.relics.settle(model.buildings);
+    this.notices.settle(model.notices.map(({ id }) => id));
     const lively = this.buildings.lively(model.buildings);
     const band = whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, whereabouts.band);
     const there = { buildings: lively, cemetery: layCemetery(model.dead.length), drolleries: model.drolleries };
@@ -222,7 +229,7 @@ export class CampStage implements Curtained {
     for (const id of others) if (!were.includes(id)) goings.putInPlace(id);
     this.isPeopled = true;
     returns.bringHome(settled, villagers);
-    this.handOverRelic();
+    this.relicInArms.handOver();
     this.stand();
     return new Map([...places.fighters, ...places.villagers].map(({ id, x, z }) => [id, { x, z }]));
   }
@@ -283,7 +290,7 @@ export class CampStage implements Curtained {
     if (this.stale) {
       this.relics.put();
       this.shovels.put();
-      this.tall = [...this.furnishings.tall, ...this.buildings.tall];
+      this.tall = [...this.furnishings.tall, ...this.notices.tall, ...this.buildings.tall];
       this.camera.stand();
     }
     this.stale = false;
@@ -306,16 +313,7 @@ export class CampStage implements Curtained {
     const wasGoingOn = this.homecoming.isGoingOn;
     if (seen) { for (const home of [this.homecoming, this.walkHome]) home.pass(seconds); }
     if (wasGoingOn) this.cemetery.dig();
-    this.handOverRelic();
-  }
-
-  /** A relic brought home is in the arms of whoever brings it, and from when they let go of it in its place. */
-  private handOverRelic(): void {
-    const { bringer, relicOut } = this.walkHome;
-    const model = bringer && this.look.relicModel(bringer.lootId);
-    this.figures.bring(bringer && model ? { id: bringer.bearerId, model } : null);
-    this.relics.keepOut(relicOut);
-    this.shovels.bear(bringer && shovelFor(this.relics.windowOf(bringer.lootId)) ? this.relics.buildingOf(bringer.lootId) : null);
+    this.relicInArms.handOver();
   }
 
   /** Moves the earth of the graves along with the spade, once whoever holds it is where they are now. */
@@ -364,7 +362,7 @@ export class CampStage implements Curtained {
       look,
       band,
       figures,
-      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names]),
+      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.notices.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names]),
       fences: () => [...stream, ...this.cemetery.inTheWay],
       onLoft: (ladder) => this.buildings.onLoft(ladder),
       hasDrollery: (id) => this.drolleries.includes(id),

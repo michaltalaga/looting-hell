@@ -138,7 +138,7 @@ export class StrategicController {
     if (!opens) this.render();
     try {
       const mission = chosenMission(this.deps.context, this.deps.session.state);
-      const fought = battles.fight(roster, mission ? encounterOf(this.deps.context, mission) : undefined, opens);
+      const fought = battles.fight(roster, mission ? encounterOf(this.deps.context, mission, this.deps.session.state.warband) : undefined, opens);
       // Whatever comes of the battle, even that it can't be fought, is shown only once they have set out.
       await Promise.allSettled([opens, fought]);
       const report = await fought;

@@ -117,5 +117,22 @@
       "cleaver"
     ],
     "figure": "fiend"
+  },
+  {
+    "id": "doorkeeper",
+    "name": "Doorkeeper",
+    "stats": {
+      "points": 6,
+      "move": 2,
+      "fight": 7,
+      "shoot": 2,
+      "strength": 7,
+      "toughness": 7,
+      "wounds": 90
+    },
+    "equipment": [
+      "halberd"
+    ],
+    "figure": "doorkeeper"
   }
 ]
