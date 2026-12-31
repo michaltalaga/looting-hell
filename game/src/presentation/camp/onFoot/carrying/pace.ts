@@ -4,8 +4,8 @@ import { APART } from "../stretcher";
 
 /** How many rounds of steps the shorter-legged of the two takes in a second, and how fast they get up to that pace and stop for whoever crosses their way, in metres a second squared. */
 const PACE = { rounds: 1.1, builds: 1.1, stops: 1.8 } as const;
-/** Round a bend they go no faster than turns the stretcher by so much in a second, in degrees. A way is looked at for bends every so many metres. */
-const BENDS = { turns: 48, every: 0.2 } as const;
+/** Round a bend they go no faster than turns the stretcher by so much in a second, in degrees. A way is looked at for bends every so many metres: that often, as whoever is behind gets round a sharp one within a step of the one in front. */
+const BENDS = { turns: 48, every: 0.05 } as const;
 
 /** How far along the way the one in front is, and how fast, in metres and in metres a second. */
 export interface Going {

@@ -98,9 +98,10 @@ describe("the way of a stretcher", () => {
 
   it("never doubles back so sharply before a bed that the one behind is flung round", () => {
     const STEP = 0.2;
-    // Somebody beside the bed's foot, so that one comes round them.
-    for (const [x, z] of [[-7, -3], [-6, -3], [-3, 1], [-3, 2]] as const) {
-      const { way } = wayToBed(PLAN, BED, [somebodyAt({ x, z })], null);
+    // Somebody beside the bed's foot, so that one comes round them, or two who leave no way without a sharp bend.
+    const PEOPLE = [[{ x: -7, z: -3 }], [{ x: -6, z: -3 }], [{ x: -3, z: 1 }], [{ x: -3, z: 2 }], [{ x: -6.1, z: -6.9 }, { x: -6.2, z: -2.2 }], [{ x: -7.4, z: 0.1 }, { x: -5.2, z: -0.9 }]];
+    for (const people of PEOPLE) {
+      const { way } = wayToBed(PLAN, BED, people.map(somebodyAt), null);
       const behind = Array.from({ length: Math.floor((way.long - APART) / STEP) }, (_, step) => way.at(way.behind(APART + step * STEP, APART)));
       const paces = behind.slice(1).map((at, before) => apart(at, behind[before]!) / STEP);
       expect(Math.max(...paces)).toBeLessThan(4.5);

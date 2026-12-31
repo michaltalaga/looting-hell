@@ -15,6 +15,8 @@ import { repeatUntil } from "../../../support/repeatUntil";
 const LOOK = 0.05;
 /** Farther than anybody gets from one look to the next, in metres. */
 const JUMP = 0.12;
+/** The one behind gets no further than this in a fifth of a second round a bend as sharp as there are any, in metres. */
+const MOST_IN_A_FIFTH = 0.5;
 const STEPS = { front: { stride: 1.4, settles: 0.2, goes: glidesOn }, rear: { stride: 1.2, settles: 0.6, goes: glidesOn } };
 const WAY = new RoundedWay([{ x: 0, z: 20 }, { x: 0, z: 0 }, { x: 8, z: 0 }], 2);
 const route = (more: Partial<Route> = {}): Route => ({ way: WAY, from: APART, waitsAt: null, aside: 0, setDown: ON_THE_GROUND, takesUp: false, ...more });
@@ -44,6 +46,15 @@ describe("two who carry somebody on a stretcher", () => {
       expect(apart(carried, litter.at)).toBeCloseTo(LIES.aside);
     }
     for (const who of ["front", "rear", "carried"] as const) expect(jumps(looks.map((look) => look[who]))).toBeLessThan(JUMP);
+  });
+
+  it("go so slowly round a sharp bend that the one behind walks round it too, and isn't there at once", () => {
+    // As before a bed that they pass before they come to its foot.
+    const SHARP = new RoundedWay([{ x: 0, z: 12 }, { x: 0, z: 0 }, { x: 2, z: 7 }], 1.8);
+    const FIFTH = 0.2 / LOOK;
+    const behind = watch(carry(false, { way: SHARP })).map(({ rear }) => rear);
+    const goes = behind.slice(FIFTH).map((at, before) => apart(at, behind[before]!));
+    expect(Math.max(...goes)).toBeLessThan(MOST_IN_A_FIFTH);
   });
 
   it("take steps as long as their legs are, and have both feet under them where they stop", () => {
