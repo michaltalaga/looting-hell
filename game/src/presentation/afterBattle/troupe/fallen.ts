@@ -13,6 +13,9 @@ import type { Field } from "./field";
 /** What a fallen fighter held lies along one side of them, in degrees from the way they face. */
 const ALONGSIDE = [-90, 90] as const;
 
+/** Whoever gets to their feet turns to what they are to take up, and whoever only sits up to the viewer. */
+const WAYS_UP = ["recovered", "wounded"] as const satisfies readonly Fate[];
+
 /** Those who fell, each with what they held on the ground beside them. */
 export class Fallen {
   private readonly field: Field;
@@ -50,7 +53,7 @@ export class Fallen {
   }
 
   private bodyIn(id: string, lying: Lying): Room {
-    return [clings(lying), goesLimp(lying), getsUp(lying, "recovered")].flatMap((act) => roomDuring(act, (pose) => this.field.rooms(id, [lying.laid ? bare(pose) : pose])));
+    return [clings(lying), goesLimp(lying), ...WAYS_UP.map((fate) => getsUp(lying, fate))].flatMap((act) => roomDuring(act, (pose) => this.field.rooms(id, [lying.laid ? bare(pose) : pose])));
   }
 
   /** Everybody who fell lies there, and beside them what fell from their hands, unless they hold nothing or go on holding it. */

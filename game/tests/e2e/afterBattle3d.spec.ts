@@ -23,6 +23,8 @@ const SMALL_WINDOW = { width: 480, height: 320 };
 const PROMISED_FOR_THE_FARM = 150;
 /** What a band has learnt that is one battle short of its second level. */
 const NEARLY_A_LEVEL = 5;
+/** The sheet has a line more once all is known, for which the viewer moves a little: whoever lies there comes out no more than so many pixels taller or shorter. */
+const ANOTHER_LINE = 5;
 /** Somebody who sits up is at least this many times as tall as lying. */
 const SAT_UP = 1.5;
 
@@ -87,7 +89,7 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   // Everybody is seen again as from the start, in the window of the start: the wounded one sits up, the dead one lies where they lay.
   await page.setViewportSize(WINDOW);
   await expect.poll(() => tallness(page, WOUNDED.name), DRAWN).toBeGreaterThan(lying.wounded * SAT_UP);
-  await expect.poll(async () => Math.abs((await tallness(page, LEADER)) - lying.leader), DRAWN).toBeLessThan(2);
+  await expect.poll(async () => Math.abs((await tallness(page, LEADER)) - lying.leader), DRAWN).toBeLessThan(ANOTHER_LINE);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("after-battle-3d-known.png", { ...KIT_LAYOUT, ...DRAWN });
 

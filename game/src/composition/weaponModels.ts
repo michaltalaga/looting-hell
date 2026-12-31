@@ -1,8 +1,8 @@
 import type { FigureSource } from "../presentation/battle/figureSource";
-import { FIGURE_BUILDS, HELD_AS, WHOLE_FOR_3D } from "./theme";
+import { FIGURE_BUILDS, HELD_AS, WHOLE_FOR_PIXELS } from "./theme";
 
 /** Everybody who may hold a weapon, the dressed ones last, as theirs are the game's own. */
-const HOLDERS: readonly string[] = [...Object.keys(WHOLE_FOR_3D), ...FIGURE_BUILDS.keys()];
+const HOLDERS: readonly string[] = [...Object.keys(WHOLE_FOR_PIXELS), ...FIGURE_BUILDS.keys()];
 
 /** The model that these figures hold of a weapon, or have of their own, as jaws are, by the weapon's id; null for one nobody is made with. A weapon that the content has nothing on, as the trial battle's, is held as the part of its own name. */
 export function weaponModels(figures: FigureSource): (weaponId: string) => string | null {

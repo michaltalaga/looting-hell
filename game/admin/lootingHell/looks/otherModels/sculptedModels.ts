@@ -24,7 +24,7 @@ export const SCULPTED_MODELS: OtherModels = {
   sceneOf: ({ own, figure }, pixels) => () => figureInPixels(own, figure, pixels),
 };
 
-/** The same as the game's pixel looks draw it: the creature it is, or the model sculpted for them of what it has on. One that never had a model stands in for it as it is in full quality. */
+/** The same as the game's pixel looks draw it: the creature it is, or the model sculpted for them of what it has on. Until one that never had such a model has it, it shows as the wardrobe puts it together for ordinary 3D. */
 export function figureInPixels(record: JsonObject, shown: Figure, pixels: PixelFigures): OtherScene {
   const { id, whole } = bodyOf(record);
   const creature = whole ? WHOLE_FIGURES.pixel(id) : null;

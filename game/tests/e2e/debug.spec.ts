@@ -12,9 +12,6 @@ test.use({ draws3d: false });
 /** The admin's tray, whose list of drolleries is left out. */
 const TRAY_LAYOUT = layoutOnly("kitPieces.css", "kitLayout.css", "artHidden.css", "drolleriesHidden.css");
 
-/** The address of a fighter's picture that shows an eye lost for good. */
-const MARKED = /-lost-eye/;
-
 const debug = (page: Page) => page.getByTestId("debug");
 
 test.describe("on the computer that serves the game", () => {
@@ -30,7 +27,6 @@ test.describe("on the computer that serves the game", () => {
     const statuses = page.getByTestId("statuses");
     const status = (label: string) => statuses.getByRole("button", { name: label });
     const save = statuses.getByRole("button", { name: "Save" });
-    const shown = card.locator(".fighter-card-figure img");
     await expect(status("Cracked skull")).toBeHidden();
     await card.getByRole("button", { name: "Status" }).click();
     await expect(save).toBeDisabled();
@@ -44,14 +40,12 @@ test.describe("on the computer that serves the game", () => {
     await page.mouse.move(0, 0);
     await expect(card).toHaveScreenshot("statuses-chosen.png", KIT_CARD_LAYOUT);
     await expect(card).not.toContainText("Misses 2 missions with");
-    await expect(shown).not.toHaveAttribute("src", MARKED);
     await expect(fighters.last()).not.toContainText("cracked skull");
     await save.click();
     await expect(save).toBeDisabled();
     await expect(status("Cracked skull")).toHaveAttribute("aria-pressed", "true");
     await expect(fighters.last()).toContainText("cracked skull");
     await expect(card).toContainText("lost an eye");
-    await expect(shown).toHaveAttribute("src", MARKED);
 
     await status("Deep wounds").click();
     await expect(status("Cracked skull")).toHaveAttribute("aria-pressed", "false");
@@ -89,7 +83,6 @@ test.describe("on the computer that serves the game", () => {
     await page.reload();
     await expect(band(page)).toHaveCount(5);
     await band(page).last().click();
-    await expect(shown).toHaveAttribute("src", MARKED);
     await takeMission(page);
     await expect(lineUp(page).filter({ hasText: name })).toBeDisabled();
   });
@@ -114,6 +107,7 @@ test("an admin adds gold in debug mode on any screen, and finds it saved", async
   await signInAs(page);
   await startGame(page);
   await expect(funds(page)).toHaveText("500");
+  await expect(band(page)).toHaveCount(6);
 
   await debug(page).getByRole("button", { name: "Debug" }).click();
   const tray = debug(page).getByRole("group", { name: "Debug" });

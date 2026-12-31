@@ -56,6 +56,11 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await expect(screen.locator(".growth.learnt")).toHaveCount(5);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("after-battle-known.png", KIT_LAYOUT);
+});
+
+test("the details of all that was told open in the middle of the screen, large, until Escape", async ({ page }) => {
+  const screen = await learnAll(page);
+  await page.mouse.move(0, 0);
   await screen.getByRole("button", { name: "Details" }).click();
   const report = page.getByTestId("battle-details").locator(".large-sheet");
   await expect(report).toBeInViewport(WHOLE);

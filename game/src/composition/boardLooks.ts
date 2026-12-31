@@ -45,7 +45,7 @@ export function boardLookIn(looks: readonly BoardLook[], { id }: { readonly id: 
   return look;
 }
 
-/** The ways the hex battle can be drawn: smooth 3D, and pixel art in each pixel size. The first is the one for whoever chose none, or one there is no more. */
+/** The ways a battle can be drawn: smooth 3D, and pixel art in each pixel size. Which of them the game has is up to its own list (`GAME_LOOKS`). */
 export function boardLooks(sources: LookSources, { setting, pixelSetting, sights = new SightKeeper(), lens = PERSPECTIVE, smoothModels = (same) => same }: LookChoices): readonly BoardLook[] {
   const { modelUrl } = sources;
   return [

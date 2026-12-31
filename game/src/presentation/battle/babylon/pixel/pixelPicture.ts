@@ -6,6 +6,7 @@ import { ART_GLSL, KIND, KIND_WORTH, OKLAB_GLSL, SHADOW_ACROSS } from "./pixelSh
 
 /** Points along an art pixel's side: more read shapes truer, but there must not be more than this many in all, or a frame costs too much. */
 const POINTS_ACROSS = [4, 3, 2] as const;
+const FEWEST_ACROSS = 2;
 const MOST_POINTS = 5_200_000;
 const MOST_IN_PIXEL = 16;
 /** An art pixel belongs to something standing on the ground once this share of its points does. */
@@ -24,6 +25,12 @@ export interface PictureSize {
   readonly columns: number;
   readonly rows: number;
   readonly pixel: number;
+}
+
+/** As many points as there may be; but the fewest where an art pixel is as small as the canvas's own, as in a page zoomed far out, where nobody could tell shapes read any truer. */
+export function pointsAcross({ columns, rows, pixel }: PictureSize): number {
+  if (pixel === 1) return FEWEST_ACROSS;
+  return POINTS_ACROSS.find((each) => columns * rows * each * each <= MOST_POINTS) ?? FEWEST_ACROSS;
 }
 
 /** Each art pixel takes the commonest colour of its points, and that point's depth and kind; but scenery, whose fine shades would have another point win at every step of the viewer, takes the mean of its own points. */
@@ -221,7 +228,7 @@ export class PixelPicture {
     const now = this.targets?.size;
     if (now && now.columns === size.columns && now.rows === size.rows && now.pixel === size.pixel) return;
     this.drop();
-    const across = POINTS_ACROSS.find((each) => size.columns * size.rows * each * each <= MOST_POINTS) ?? 2;
+    const across = pointsAcross(size);
     const points = this.target("pixel points", size, across, true);
     const shadows = this.target("pixel shadows", size, SHADOW_ACROSS, false);
     const art = this.target("pixel art", size, 1, false, Constants.TEXTURETYPE_FLOAT);

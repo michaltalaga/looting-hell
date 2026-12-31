@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChoiceOption } from "../../../../src/application/options/choiceOption";
+import { ChoiceOption } from "../../../../src/application/options/choiceOption";
 import { CURSOR_SIZES } from "../../../../src/application/options/cursorSize";
 import type { PlayerOptions } from "../../../../src/application/options/playerOptions";
-import type { OfferedOptions } from "../../../../src/application/view/offeredOptions";
+import type { LookChoice, OfferedOptions } from "../../../../src/application/view/offeredOptions";
 import { composeOptions } from "../../../../src/composition/composeOptions";
 import { GAME_LOOKS } from "../../../../src/composition/gameLooks";
 import { PageSurface } from "../../../../src/presentation/dom/ui/pageSurface";
@@ -108,24 +108,34 @@ describe("how fighters get about in battles", () => {
   });
 });
 
+const WOODCUT: LookChoice = { id: "woodcut", name: "Woodcut", picture: "/woodcut.webp" };
+
 describe("the game's look in the options", () => {
   const cards = (host: ParentNode) => [...host.querySelectorAll<HTMLButtonElement>("[data-look]")];
+  /** Options of a game with one more look than it has now. */
+  const withTwo = () => ({ ...optionsOf(), look: new ChoiceOption<LookChoice>({ read: () => null, write: () => undefined }, "look", [...GAME_LOOKS, WOODCUT]) });
   const lit = (host: ParentNode) => cards(host).filter((card) => card.getAttribute("aria-pressed") === "true").map((card) => card.dataset["look"]);
 
   it("is chosen by its card, and shows what was chosen elsewhere", () => {
-    const options = optionsOf();
+    const options = withTwo();
     const tray = shown(options);
-    expect(cards(document.body).map((card) => card.dataset["look"])).toEqual(GAME_LOOKS.map(({ id }) => id));
-    expect(lit(document.body)).toEqual(["3d"]);
-    cards(document.body)[1]!.click();
-    expect(options.look.chosen.id).toBe("pixel-2");
+    expect(cards(document.body).map((card) => card.dataset["look"])).toEqual(["pixel-2", "woodcut"]);
     expect(lit(document.body)).toEqual(["pixel-2"]);
-    options.look.choose("3d");
-    expect(lit(document.body)).toEqual(["3d"]);
+    cards(document.body)[1]!.click();
+    expect(options.look.chosen.id).toBe("woodcut");
+    expect(lit(document.body)).toEqual(["woodcut"]);
+    options.look.choose("pixel-2");
+    expect(lit(document.body)).toEqual(["pixel-2"]);
     const gone = cards(document.body);
     tray.remove();
-    options.look.choose("pixel-2");
+    options.look.choose("woodcut");
     expect(gone.map((card) => card.getAttribute("aria-pressed")), "they listen to nothing once they are gone").toEqual(["true", "false"]);
+  });
+
+  it("is nothing to choose while there is only one", () => {
+    shown(optionsOf());
+    expect(cards(document.body)).toEqual([]);
+    expect(document.body.querySelector("[data-option]")).not.toBeNull();
   });
 
   it("is not offered on a page with looks of its own", () => {

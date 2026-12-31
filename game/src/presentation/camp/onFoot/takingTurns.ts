@@ -125,21 +125,27 @@ export class Turns {
     });
   }
 
-  /** Whether somebody could set off at once, from then on, and come too near to nobody on their way, nor be in anybody's where they come to stay. */
-  isClearFor(from: number, trip: Trip): boolean {
+  /** For how long, in seconds, somebody who set off at once, from then on, would be too near to somebody on their way, or in anybody's where they come to stay; 0 where their way is clear, and but for those who are about to go another way than is known. */
+  nearOthersFor(from: number, trip: Trip, but: readonly string[] = []): number {
     const way = trackOf(trip);
-    return this.isClear(way, from, trip.id) && this.isClearOnceThere(trip, way, from);
+    const [end, arrives] = this.endOf(trip, way, from);
+    const looks = this.going.filter(({ id }) => id !== trip.id && !but.includes(id)).reduce((sum, other) => sum + timesMet(way, from, other) + (end ? timesPassed(end, arrives, other) : 0), 0);
+    return looks / LOOKS;
   }
 
   private isClear(track: Takes, from: number, but?: string): boolean {
-    return !this.going.some((other) => other.id !== but && meets(track, from, other.track, other.from));
+    return !this.going.some((other) => other.id !== but && meets(track, from, other));
   }
 
   /** Whether nobody already on their way is still to pass by where somebody who sets off then comes to stay. */
-  private isClearOnceThere({ id, bed, stays }: Trip, way: Takes, from: number): boolean {
-    const end = bed ? taking(bed)(HERE) : way.at(-1);
-    const arrives = from + way.length / LOOKS - (bed ? stays : 0);
-    return !end || !this.going.some((other) => other.id !== id && passesBy(end, arrives, other));
+  private isClearOnceThere(trip: Trip, way: Takes, from: number): boolean {
+    const [end, arrives] = this.endOf(trip, way, from);
+    return !end || !this.going.some((other) => other.id !== trip.id && passesBy(end, arrives, other));
+  }
+
+  /** What somebody who sets off then takes where they come to stay, and from when on. */
+  private endOf({ bed, stays }: Trip, way: Takes, from: number): readonly [Taken | undefined, number] {
+    return [bed ? taking(bed)(HERE) : way.at(-1), from + way.length / LOOKS - (bed ? stays : 0)];
   }
 }
 
@@ -197,9 +203,15 @@ const upUntil = ({ there, rooms }: Trip, { rises, setsOff }: Turn): Takes => wai
 const waiting = (seconds: number, place: Footing | undefined): readonly Footing[] => (place ? Array.from({ length: Math.round(seconds * LOOKS) }, () => place) : []);
 
 /** Whether two come too near to each other while both are on their way. Each has nobody in their way at either end. */
-function meets(one: Takes, oneFrom: number, other: Takes, otherFrom: number): boolean {
-  const later = Math.round((oneFrom - otherFrom) * LOOKS);
-  return one.some((at, look) => other[look + later]?.meets(at));
+const meets = (one: Takes, from: number, other: OnTheWay): boolean => beside(from, other, (at) => one.some((mine, look) => at(look)?.meets(mine)));
+
+/** At how many looks they do. */
+const timesMet = (one: Takes, from: number, other: OnTheWay): number => beside(from, other, (at) => one.filter((mine, look) => at(look)?.meets(mine)).length);
+
+/** Asks something of where somebody on their way is at each look of whoever sets off then. */
+function beside<T>(from: number, other: OnTheWay, asks: (at: (look: number) => Taken | undefined) => T): T {
+  const later = Math.round((from - other.from) * LOOKS);
+  return asks((look) => other.track[look + later]);
 }
 
 /** How long two are in step on end at the most, anywhere on their way, in seconds, those counted less in which they only nearly are. */
@@ -229,4 +241,9 @@ function alike(one: Placed & Partial<Footing>, other: Placed & Partial<Footing>,
 }
 
 /** Whether somebody still comes too near to a place on their way from then on. */
-const passesBy = (place: Taken, from: number, { track, from: since }: OnTheWay): boolean => track.slice(Math.max(0, Math.round((from - since) * LOOKS))).some((at) => at.meets(place));
+const passesBy = (place: Taken, from: number, other: OnTheWay): boolean => stillToGo(other, from).some((at) => at.meets(place));
+
+/** At how many looks they do. */
+const timesPassed = (place: Taken, from: number, other: OnTheWay): number => stillToGo(other, from).filter((at) => at.meets(place)).length;
+
+const stillToGo = ({ track, from: since }: OnTheWay, from: number): Takes => track.slice(Math.max(0, Math.round((from - since) * LOOKS)));

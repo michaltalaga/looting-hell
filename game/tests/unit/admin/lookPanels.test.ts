@@ -134,8 +134,8 @@ describe("a warband's page", () => {
   it("says what each piece of the fighter is, so a click on one finds its choices", () => {
     const view = band();
     view.records.set("equipment", [{ id: "dipper", weapon: {}, held: "ladle" }]).set("parts", [{ id: "ladle", place: "hand", handling: "swing" }]);
-    const { part, worn, attached } = fighterAlone({ id: "a", name: "Hag", equipment: ["dipper"], figure: figure("hag", { feet: "boots" }) }, view);
-    expect([part, ...(worn ?? []).map((piece) => piece.part), ...(attached ?? []).map((thing) => thing.part)]).toEqual(["body.build", "head.head", "clothes.main", "clothes.feet", "hands.right"]);
+    const { pieces, attached } = fighterAlone({ id: "a", name: "Hag", equipment: ["dipper"], figure: figure("hag", { feet: "boots" }) }, view, pixels);
+    expect(new Set([...Object.values(pieces ?? {}), ...(attached ?? []).map((thing) => thing.part)])).toEqual(new Set(["body.build", "head.head", "clothes.main", "clothes.feet", "hands.right"]));
   });
 });
 
@@ -192,7 +192,7 @@ describe("a figure dressed from the wardrobe", () => {
 
 describe("pictures to pick a new fighter by", () => {
   it("are taken of a warband's fighter types, and of nothing else", async () => {
-    const pictures = fighterPictures(new FigurePictures(() => ({ engine: new NullEngine(), picture: () => "a picture", copyTo: () => undefined, resize: () => undefined }), loader(), FULL.look));
+    const pictures = fighterPictures(new FigurePictures(() => ({ engine: new NullEngine(), picture: () => "a picture", copyTo: () => undefined, resize: () => undefined }), loader(), pixel.look), pixels);
     const hag = { id: "a", name: "Hag", figure: figure("hag") };
     const view = new FakeView("warbands", "mob");
     expect(await pictures.pictureOf("recruits", hag, view)).toBe("a picture");
@@ -234,13 +234,18 @@ describe("the version a panel shows", () => {
     expect(tag().hidden).toBe(true);
   });
 
-  it("says when a thing was only made simple so far, but not while it is looked at in pixel art", () => {
-    const view = new FakeView("props", "hut");
-    view.records.set("props", [{ id: "hut", name: "Hut" }]);
-    view.made.add("props/hut");
+  it("says of a thing that it isn't made for the game's look yet, and nothing of one that is", () => {
+    const view = new FakeView("parts", "pike");
+    view.records.set("parts", [{ id: "pike", name: "Pike", place: "hand" }]).set("figures", [figure("hag")]);
+    view.made.add("parts/pike");
     mounted(view);
     expect(tag().hidden).toBe(false);
-    pressVersion(host, pixel.label);
+    stop!();
+    host.remove();
+    const hut = new FakeView("props", "hut");
+    hut.records.set("props", [{ id: "hut", name: "Hut" }]);
+    hut.made.add("props/hut");
+    mounted(hut);
     expect(tag().hidden).toBe(true);
   });
 });

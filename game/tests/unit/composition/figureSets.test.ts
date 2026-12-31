@@ -1,5 +1,4 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { swinging } from "../../../src/domain/battle/blow";
 import { BabylonFigures } from "../../../src/presentation/battle/babylon/babylonFigures";
 import { heldModelOf } from "../../../src/presentation/battle/babylon/heldMeshes";
@@ -9,11 +8,10 @@ import { fitMatrix } from "../../../src/presentation/figures/heldModel";
 import { Matrix, spotIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
-import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { BLADE, boardOf, fighterOf, USUAL_STRIKE } from "../support/battleFixtures";
 import { asShown } from "../support/battleShown";
-import { DRESSED_FIGHTERS } from "../support/dressedFighters";
+import { DRESSED_FIGHTERS, FIGURES_DRAWN } from "../support/dressedFighters";
 import { sceneOfModels } from "../support/sceneOfModels";
 
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
@@ -33,18 +31,14 @@ const FRAME = 1 / 30;
 const SPOT = { x: 10, z: 10 };
 
 describe("the figures of every look", () => {
-  it("has every dressed figure sculpted for pixel art as well", () => {
-    expect(Object.keys(DRESSED_MODELS.sculpted)).toEqual(Object.keys(DRESSED_MODELS.smooth));
-  });
-
   it("draws skeletons that splinter where the others bleed", () => {
-    for (const figures of Object.values(FIGURE_SETS)) {
+    for (const [, figures] of FIGURES_DRAWN) {
       for (const recruitId of KINDS) expect(figures(recruitId)?.spills?.wet ?? true, recruitId).toBe(!recruitId.includes("skeleton"));
     }
   });
 });
 
-describe.each([["ordinary 3D", FIGURE_SETS.smooth], ["pixel art", FIGURE_SETS.pixel]] as const)("the figures made for %s", (_look, figureOf) => {
+describe.each(FIGURES_DRAWN)("the %s figures", (_look, figureOf) => {
   const { scene, library } = sceneOfModels(afterAll);
   const crowd = new FighterCrowd(new BabylonFigures(scene, library));
   afterAll(() => crowd.dispose());

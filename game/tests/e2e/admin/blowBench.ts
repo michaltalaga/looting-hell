@@ -9,13 +9,13 @@ import { PageBlows } from "../../../src/presentation/dom/battle/blows/pageBlows"
 import { fontReady, pageFont } from "../../../src/presentation/dom/fonts/pageFont";
 import "../../../src/presentation/dom/fonts/fonts.css";
 
-/** Runs in the browser: what blows came to, each on a plain ground of its own and stopped at one moment, smooth and in pixel art, for `blows.spec.ts`. */
+/** Runs in the browser: what blows came to, each on a plain ground of its own and stopped at one moment, for `blows.spec.ts`. */
 
 const GROUND = { width: 330, height: 260, colour: "#5a5358" };
 /** Where the chest of whoever is hit is on it, and their head; whoever struck stands so far to the side. */
 const HURT = { x: 105, chest: 208, head: 105 };
 const STRIKER_BESIDE = 80;
-/** How wide the squares of pixel art are here. */
+/** How wide the game's pixels are here. */
 const SQUARES = 2;
 const BONE: Spillage = { colour: "#c9bb97", wet: false };
 
@@ -44,11 +44,11 @@ export async function layOutBlows(): Promise<void> {
   const bench = document.createElement("div");
   bench.dataset["testid"] = "blow-bench";
   bench.style.cssText = `position:fixed;z-index:99;left:0;top:0;display:grid;grid-template-columns:repeat(3,${GROUND.width}px)`;
-  bench.append(...[undefined, SQUARES].flatMap((squares) => BLOWS.map((blow) => shownOn(blow, squares))));
+  bench.append(...BLOWS.map(shownOn));
   document.body.replaceChildren(bench);
 }
 
-function shownOn({ wounds, critical = false, fells = false, fromRight = false, spills = BLOOD, after }: Shown, squares: number | undefined): HTMLElement {
+function shownOn({ wounds, critical = false, fells = false, fromRight = false, spills = BLOOD, after }: Shown): HTMLElement {
   const ground = document.createElement("div");
   ground.style.cssText = `position:relative;width:${GROUND.width}px;height:${GROUND.height}px;background:${GROUND.colour}`;
   const x = fromRight ? GROUND.width - HURT.x : HURT.x;
@@ -63,7 +63,7 @@ function shownOn({ wounds, critical = false, fells = false, fromRight = false, s
   };
   const page = new PageBlows();
   const marks = new BlowMarks(page);
-  marks.drawIn(squares);
+  marks.drawIn(SQUARES);
   const events: readonly BattleMoment[] = [
     { type: "blowLanded", attackerId: "striker", defenderId: "hurt", wounds, isCritical: critical },
     ...(fells ? [{ type: "fighterDown", fighterId: "hurt", at: { x: 0, z: 0 } } as const] : []),

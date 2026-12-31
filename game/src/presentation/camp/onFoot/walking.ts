@@ -56,7 +56,10 @@ export function backwards(walker: Walker, id: string, from: Standing, far: numbe
 export const stepsUp = (walker: Walker, id: string, from: Standing, to: Standing, gait: Gait): readonly Footing[] => firstOf(walker(id, from, [to], { gait, turn: to.turn, past: [] }));
 
 /** How somebody goes past some places to the last of them. */
-export const goesOf = (walker: Walker, id: string): Goes => (from, way, turn, gait) => walks(firstOf(walker(id, from, way, { gait, turn, past: [] })), gait);
+export const goesOf = (walker: Walker, id: string): Goes => (from, way, turn, gait, stepsBack = 0) => {
+  const back = stepsBack > 0 ? backwards(walker, id, from, stepsBack, gait) : [];
+  return walks([...back, ...firstOf(walker(id, endOf(back, from), way, { gait, turn, past: [] }))], gait);
+};
 
 /** The likeliest of the ways to step somewhere. */
 function firstOf(steps: ReturnType<Walker>): readonly Footing[] {

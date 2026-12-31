@@ -11,6 +11,12 @@
   background: #8a6a4a !important;
 }
 
+/* A sheet in the game's own pixels is a canvas under what is written on it, left out with all others. */
+.piece-in-pixels.piece-in-pixels {
+  outline: 2px solid #3a2a1a;
+  background: #c0ad92;
+}
+
 /* A button keeps its colour, which says what it does. */
 .button {
   outline: 2px solid #3a2a1a;

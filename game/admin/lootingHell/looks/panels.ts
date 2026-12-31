@@ -15,6 +15,7 @@ import { VILLAGERS_ID } from "../villagers.ts";
 import { LINEUP_SECTION } from "../warbandTabs.ts";
 import { madeFigure, partFits } from "./look.ts";
 import type { PixelFigures } from "./pixelFigures.ts";
+import { NOT_FOR_PIXELS } from "./scene.ts";
 import { bandScene, bodyScene, campScene, fighterScene, figureScene, injuryScene, lootScene, modelScene, partScene, propScene, villagerScene } from "./scenes.ts";
 import type { Describe, Scene } from "./scenes.ts";
 
@@ -25,7 +26,7 @@ const SETTLE_MS = 150;
  * Looting Hell's 3D panels, each beside its record: a model or a figure dressed from the wardrobe, big,
  * since it is what its page is for; what a lasting injury leaves on fighters; the fighter type of a warband being looked at, with what it has on, to be changed
  * there too, and in a section of its own the whole band; a villager of its camp, changed the same way; a thing in hand, a prop, a thing in camp, a body. Each draws its record as it is
- * being edited, at full quality, or in the one of the game's other looks chosen over it, of those it has models for.
+ * being edited, in the look the game opens in, or in the one of its other looks chosen over it, of those it has models for.
  */
 export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, versions: Versions, pixels: PixelFigures): readonly RecordPanel[] {
   const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large" | "edits"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, new StageView(host, makeEngine, load), versions, pixels) });
@@ -76,7 +77,7 @@ function figureOfCell(model: ShownModel, record: PanelView): Figure {
 function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stage: StageView, versions: Versions, pixels: PixelFigures): () => void {
   const document = host.ownerDocument;
   const picker = new VersionSwitch(document, versions, () => draw());
-  const tag = Object.assign(document.createElement("span"), { className: "version-tag", textContent: "Not in full quality yet" });
+  const tag = Object.assign(document.createElement("span"), { className: "version-tag", textContent: NOT_FOR_PIXELS });
   const top = Object.assign(document.createElement("div"), { className: "version-bar" });
   top.append(tag, picker.element);
   const notes = document.createElement("ul");
@@ -98,7 +99,6 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
     const { current } = picker;
     const asAsked = others.get(current.shows)?.();
     const { figures, notes: said } = asAsked ?? scene;
-    picker.element.hidden = others.size === 0;
     tag.hidden = scene.simple !== true || asAsked !== undefined;
     stage.sayWork(asAsked?.making ?? "");
     notes.replaceChildren(...said.map((note) => Object.assign(document.createElement("li"), { textContent: note })));

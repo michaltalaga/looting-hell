@@ -3,7 +3,6 @@ import { LoadAssetContainerAsync, NullEngine, Scene } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { partOf } from "../../../src/presentation/battle/babylon/babylonThings";
 import { COMPONENTS } from "../../../src/presentation/camp/components/components";
@@ -27,6 +26,7 @@ import { VILLAGERS_FILED } from "../../../src/themes/lootingHell/figures";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
 import { clipsOf } from "../admin/gameFiles";
+import { FIGURES_DRAWN } from "../support/dressedFighters";
 import { isServed, readModel } from "../support/publicFiles";
 import { robbedOf } from "../support/strayFinds";
 
@@ -139,7 +139,7 @@ describe("what each warband's camp is made of", () => {
   });
 
   it("has a model for every weapon a fighter type carries, in each way of drawing its hands", () => {
-    for (const figures of Object.values(FIGURE_SETS)) {
+    for (const [, figures] of FIGURES_DRAWN) {
       for (const { id, recruits } of LOOTING_HELL.warbandTypes) {
         const look = campLooks(figures).lookFor(id);
         const weapons = recruits.flatMap(({ equipment }) => equipment).filter((carried) => LOOTING_HELL.equipment.find((item) => item.id === carried)?.weapon);
@@ -148,8 +148,6 @@ describe("what each warband's camp is made of", () => {
         expect([look.weaponModel("breastplate"), look.weaponModel("made up")]).toEqual([null, null]);
       }
     }
-    const [smooth, pixel] = [FIGURE_SETS.smooth, FIGURE_SETS.pixel].map((figures) => campLooks(figures).lookFor("mad-megs-mob").weaponModel("cleaver"));
-    expect(smooth).not.toBe(pixel);
   });
 
   it("gathers each warband where its type says, and one that doesn't say where bands usually do", () => {

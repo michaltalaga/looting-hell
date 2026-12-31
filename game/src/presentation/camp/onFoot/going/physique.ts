@@ -15,6 +15,8 @@ import { inPlace } from "./goer";
 const EVERYBODYS_MOVES: readonly string[] = [STROLL.stands.clip, STROLL.walk];
 /** Whoever turns on the spot has what they hold over whatever is low. */
 const HANDS_FREE: readonly Pose[] = STANDS.map((pose) => ({ ...pose, holds: false }));
+/** The feet of whoever turns on the spot come so far out of where they stand at least, in metres. */
+export const HARDLY_SHUFFLES = 0.05;
 
 /** What is known of people's bodies. */
 export interface Bodies {
@@ -90,9 +92,20 @@ export class Physique {
     return this.bodies.rooms(id, TURNS);
   }
 
+  /** The room somebody takes who comes to a place as they usually go, from whichever side, and turns round there. */
+  roomComing(id: string): Room {
+    return turning(this.bodies.rooms(id, walksWith(this.usual)), 0);
+  }
+
   /** How far apart two of these must stand for any of them to walk through between, in metres. */
   passageFor(ids: readonly string[]): number {
     return passageFor(this.bodies.rooms, ids);
+  }
+
+  /** The room it takes somebody at least to turn on the spot; "not yet" until it can be measured. */
+  roomToTurn(id: string): Room | "not yet" {
+    const room = this.roomDoing(id, HANDS_FREE);
+    return room === "not yet" ? room : turning(room, HARDLY_SHUFFLES);
   }
 
   /** The room somebody takes who turns on the spot, their feet coming so far out of where they stand, in metres. */

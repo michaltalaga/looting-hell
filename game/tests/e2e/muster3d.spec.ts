@@ -3,7 +3,6 @@ import { KIT_LAYOUT, chooseRaid, lineUp, musterView, setOut, takeMission } from 
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
-import { chooseLook } from "./optionsTray.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, GLOW, glowOfHell } from "./pictures.ts";
 
@@ -83,9 +82,8 @@ test("the band stands before the gate, and whoever is clicked steps forward, and
   await expect.poll(() => tallness(page, "Old Trui"), DRAWN).toBeLessThan(near - 2);
 });
 
-test("in pixel art too, whoever goes stands in the light and whoever stays in the dark, and all who go in one line", async ({ page }) => {
+test("whoever goes stands in the light and whoever stays in the dark, and all who go in one line", async ({ page }) => {
   await startGame(page);
-  await chooseLook(page, "pixel-2");
   await takeMission(page, "Plunder the sunken farm");
   await expect(musterView(page)).toHaveAttribute("data-state", "ready", DRAWN);
   // Two dressed alike, so only the light tells them apart.

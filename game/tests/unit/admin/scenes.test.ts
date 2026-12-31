@@ -71,22 +71,20 @@ describe("a weapon's page", () => {
 
 describe("a prop's page", () => {
   it("shows the grim one that stands in for it, and as pixel art its own, dressed as scenery of its kind", () => {
-    const { figures, pixelArt, simple } = propScene({ id: "gallows", kind: "obstacle" }, viewOf("props", "gallows", ["props/gallows", "props/grim-gallows"]));
+    const { figures, pixelArt } = propScene({ id: "gallows", kind: "obstacle" }, viewOf("props", "gallows", ["props/gallows", "props/grim-gallows"]));
     const [inFull, inPixels] = [figures, pixelArt!].map((shown) => shown.filter(({ forScale }) => !forScale));
     expect(inFull!.map(({ model }) => fileOf(model))).toEqual(["grim-gallows.glb"]);
     expect(inPixels!.map(({ model }) => fileOf(model))).toEqual(["gallows.glb"]);
     expect([...inFull!, ...inPixels!].map(({ scenery }) => scenery)).toEqual(["obstacle", "obstacle"]);
-    expect(simple).toBe(false);
   });
 
   it("shows both, told apart, as pixel art, where the battle draws the grim one there too", () => {
-    const { figures, pixelArt, simple } = propScene({ id: "barrel", kind: "obstacle", grimInPixels: true }, viewOf("props", "barrel", ["props/barrel", "props/grim-barrel"]));
+    const { figures, pixelArt } = propScene({ id: "barrel", kind: "obstacle", grimInPixels: true }, viewOf("props", "barrel", ["props/barrel", "props/grim-barrel"]));
     expect(figures.map(({ model }) => fileOf(model))).toEqual(["grim-barrel.glb", "body.glb"]);
     const inPixels = pixelArt!.filter(({ forScale }) => !forScale);
     expect(inPixels.map(({ model }) => fileOf(model))).toEqual(["grim-barrel.glb", "barrel.glb"]);
     expect(new Set(inPixels.map(({ label }) => label)).size).toBe(2);
     expect([...figures, ...pixelArt!].filter(({ forScale }) => !forScale).map(({ scenery }) => scenery)).toEqual(["obstacle", "obstacle", "obstacle"]);
-    expect(simple).toBe(false);
   });
 
   it("shows how large it is beside another man once the one who stands there is deleted, and alone where there is none", () => {
@@ -102,8 +100,10 @@ describe("a prop's page", () => {
     expect(beside()).toEqual([0, 0]);
   });
 
-  it("says that one with no grim one yet is only simple, and shows a grim one on its own page as it is", () => {
-    expect(propScene({ id: "gallows" }, viewOf("props", "gallows", ["props/gallows"]))).toMatchObject({ simple: true, figures: [{ model: "/props/gallows.glb" }, {}] });
+  it("shows one with no grim one as it is, which nothing is said to be missing of, and a grim one on its own page", () => {
+    const plain = propScene({ id: "gallows" }, viewOf("props", "gallows", ["props/gallows"]));
+    expect(plain.pixelArt).toMatchObject([{ model: "/props/gallows.glb" }, {}]);
+    expect(plain.simple).toBeUndefined();
     const itself = propScene({ id: "grim-barrel" }, viewOf("props", "grim-barrel", ["props/barrel", "props/grim-barrel"]));
     for (const shown of [itself.figures, itself.pixelArt!]) expect(shown.filter(({ forScale }) => !forScale).map(({ model }) => fileOf(model))).toEqual(["grim-barrel.glb"]);
   });
@@ -243,7 +243,8 @@ describe("what the game's own code lists", () => {
 
   it("has every building of the camp at each of its levels, beside a figure for scale", () => {
     const jaw = CAMP_MODELS.given!.find(({ id }) => id === "gaping-jaw")!;
-    const { figures } = campScene(jaw, viewOf("camp", "gaping-jaw"));
+    const { figures, pixelArt } = campScene(jaw, viewOf("camp", "gaping-jaw"));
+    expect(pixelArt!.filter(({ forScale }) => !forScale).map(({ model, scenery }) => [model, scenery])).toEqual(figures.filter(({ forScale }) => !forScale).map(({ model }) => [model, "building"]));
     expect(figures.map(({ model }) => fileOf(model))).toEqual(["gaping-jaw-1.glb", "gaping-jaw-2.glb", "gaping-jaw-3.glb", "body.glb"]);
     // Each goes up out of the one before it, the first out of an empty plot.
     expect(figures.map(({ before }) => before && fileOf(before))).toEqual(["empty-plot.glb", "gaping-jaw-1.glb", "gaping-jaw-2.glb", undefined]);

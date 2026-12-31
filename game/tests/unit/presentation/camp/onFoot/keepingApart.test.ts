@@ -142,8 +142,17 @@ describe("walking clear of everybody", () => {
     expect(touches.length).toBeLessThan(10);
   });
 
+  it("tries a way as far off everything as the best so far first, and the others after it", () => {
+    const wall = Array.from({ length: 9 }, (_, index) => post((index - 4) * 0.5, 0));
+    const tried = (keeps?: number) => [...new Set([...stepsTried(walker, goer(SLIM), from, to, wall, { keeps })].flatMap((each) => (each ? [each.keeps] : [])))];
+    const usual = tried();
+    expect(usual.length).toBeGreaterThan(2);
+    const best = usual[2]!;
+    expect(tried(best)).toEqual([best, ...usual.filter((keeps) => keeps !== best)]);
+  });
+
   it("brushes against something sooner than go a long way round it, but walks through nothing to be there earlier", () => {
-    const tried = (steps: number, touches: number) => ({ footings: clearSteps(walker, goer(SLIM), from, to, []).slice(0, 1).flatMap((footing) => Array.from({ length: steps }, () => footing)), touches, since: 0 });
+    const tried = (steps: number, touches: number) => ({ footings: clearSteps(walker, goer(SLIM), from, to, []).slice(0, 1).flatMap((footing) => Array.from({ length: steps }, () => footing)), touches, since: 0, keeps: 0 });
     const taken = (...tries: readonly ReturnType<typeof tried>[]) => {
       const search = bestOf(tries);
       let step = search.next();

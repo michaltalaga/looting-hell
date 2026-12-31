@@ -100,6 +100,24 @@ describe("going round the places somebody has to see to", () => {
     expect(placeOf("a")).toBe(1);
   });
 
+  it("passes over a place that somebody has been sent to stand by, for as long as they are there", () => {
+    const { visits, goings } = camp([goesRound("a", 0), { id: "visitor", ...stop(9, 9) }]);
+    goings.send("visitor", { ...stop(0.4, 4), doing: "stand" });
+    const meanwhile = visits("a", 4 * LONG);
+    expect(meanwhile).toContain(2);
+    expect(meanwhile).not.toContain(1);
+    goings.send("visitor", null);
+    expect(visits("a", 4 * LONG)).toContain(1);
+  });
+
+  it("stays where they are while others stand by every other place, but goes to one when asked to", () => {
+    const { pass, rounds, goings } = camp([goesRound("a", 0, 2), { id: "visitor", ...stop(9, 9) }]);
+    goings.send("visitor", { ...stop(0.4, 4), doing: "stand" });
+    expect(pass(4 * LONG).flat()).not.toContain("a");
+    rounds.ask("a", "talk");
+    expect(pass(LONG).flat()).toContain("a");
+  });
+
   it("goes back to the first place once something more pressing is before them, and stays there until it is over", () => {
     const kept = new Set<string>();
     const { pass, placeOf } = camp([goesRound("a", 0), goesRound("b", 5)], { isKept: (id) => kept.has(id) });

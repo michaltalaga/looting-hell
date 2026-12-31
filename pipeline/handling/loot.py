@@ -24,11 +24,15 @@ OVER_ITS_FOOT, BEHIND_ITS_MIDDLE = 0.05, 0.06
 """How high over the foot of a relic on its cushion the hands are, and how far behind its middle, in metres."""
 JUTS, BACK, FREE = 0.15, 0.10, 0.035
 """How far out of the window it still juts as it is set down on the edge, and how far back along its sides the hands go then, and up from under it, to push it in, in metres; the game goes by the same."""
+STEPS_NEARER = 0.1
+"""How much nearer to a window a step brings whoever reaches into it, in metres: any further, and the front of a wide skirt is in the wall under it."""
 
 LIFTED, LAID = 2.3, 1.9
 """How long it takes to take up what lies on the ground before the feet, and to lay it down on something low, in seconds; when it is off the one and on the other the game goes by (`liftingBack.ts`)."""
-GROUND = {"high": 0.05, "ahead": 0.50}
-"""Where the hands are under what lies on the ground, how high and how far ahead, in metres."""
+GROUND = {"high": 0.05, "ahead": 0.88}
+"""Where the hands are under what lies on the ground, how high and how far ahead, in metres: so far that nobody stands in somebody who lies there before they reach for them, which the game goes by too (`liftingBack.ts`)."""
+STEPS_UP = {"foot": 0.32, "hips": 0.17}
+"""How far a step up to it brings one foot, and the hips after it, in metres."""
 LOW = {"high": 0.31, "ahead": 0.60}
 """The same as they lay it down: the cloth of a stretcher that stands on its feet, and its middle."""
 
@@ -47,7 +51,7 @@ def moves(body: Body) -> dict[str, Move]:
     def at_window(at: float, high: float, ahead: float, lean: float, stepped: float, lifted: float = 0, wide: float = 1) -> Moment:
         """The hands so high over the ground and so far ahead, by a back that leans so far, farther where arms are short, and the front foot a share of a step nearer."""
         bent = lean / reach**2
-        body_leans = {"hips": (0, -0.05 * stepped, 0.05 * bent / 20 + 0.14 * stepped), "hips_turn": (0, bent * 0.4, 0), "chest": (0, bent * 0.75, 0), "head": (0, -bent * 0.45, 0), "left_foot": (0, lifted, 0.14 * stepped)}
+        body_leans = {"hips": (0, -0.05 * stepped, 0.05 * bent / 20 + STEPS_NEARER * stepped), "hips_turn": (0, bent * 0.4, 0), "chest": (0, bent * 0.75, 0), "head": (0, -bent * 0.45, 0), "left_foot": (0, lifted, STEPS_NEARER * stepped)}
         return in_palms(edges(at, (0, high, ahead), 0, wide=BETWEEN_HANDS / 2 * wide, from_ground=1, **body_leans))
 
     def set_in(floor: float, away: float) -> tuple[Moment, ...]:
@@ -68,9 +72,10 @@ def moves(body: Body) -> dict[str, Move]:
             replace(held(3.7), **LETS_GO),
         )
 
-    def stooped(at: float, high: float, ahead: float, down: float, lean: float, wide: float = 1) -> Moment:
-        """The hands so low over the ground and so far ahead, by hips that go down so far and a back that leans so far, one foot ahead of the other."""
-        body_leans = {"hips": (0, -down, 0), "hips_turn": (0, lean * 0.55, 0), "chest": (0, lean * 0.45, 0), "head": (0, 10, 0), "left_foot": (0.05, 0, 0.10), "right_foot": (-0.05, 0, -0.10), "feet_turn": (14, -14)}
+    def stooped(at: float, high: float, ahead: float, down: float, lean: float, wide: float = 1, stepped: float = 0, lifted: float = 0) -> Moment:
+        """The hands so low over the ground and so far ahead, by hips that go down so far and a back that leans so far, one foot ahead of the other, and that one a share of a step nearer."""
+        left_foot = (0.05, lifted, 0.10 + STEPS_UP["foot"] * stepped)
+        body_leans = {"hips": (0, -down, STEPS_UP["hips"] * stepped), "hips_turn": (0, lean * 0.55, 0), "chest": (0, lean * 0.45, 0), "head": (0, 10, 0), "left_foot": left_foot, "right_foot": (-0.05, 0, -0.10), "feet_turn": (14, -14)}
         return in_palms(edges(at, (0, high, ahead), 0, wide=BETWEEN_HANDS / 2 * wide, from_ground=1, **body_leans))
 
     def held(at: float, down: float = 0.0, ahead: float = 0.0, **posture: Any) -> Moment:
@@ -121,10 +126,12 @@ def moves(body: Body) -> dict[str, Move]:
         "carry-lift": Move(
             (
                 replace(held(0), **LETS_GO),
-                stooped(0.75, 0.22, GROUND["ahead"] - 0.12, 0.50, 56),
-                stooped(1.0, GROUND["high"], GROUND["ahead"], 0.55, 74),
-                stooped(1.2, GROUND["high"], GROUND["ahead"], 0.55, 74),
-                stooped(1.65, 0.52, 0.46, 0.32, 32),
+                stooped(0.3, 0.62, 0.50, 0.12, 16, stepped=0.5, lifted=0.08),
+                stooped(0.6, 0.30, GROUND["ahead"] - 0.14, 0.38, 46, stepped=1),
+                stooped(1.0, GROUND["high"], GROUND["ahead"], 0.55, 74, stepped=1),
+                stooped(1.2, GROUND["high"], GROUND["ahead"], 0.55, 74, stepped=1),
+                stooped(1.6, 0.50, 0.60, 0.32, 34, stepped=1),
+                stooped(1.85, 0.74, 0.50, 0.14, 12, stepped=0.5, lifted=0.06),
                 replace(carried, at=2.1),
                 replace(carried, at=LIFTED),
             ),

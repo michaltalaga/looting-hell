@@ -3,6 +3,7 @@ import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import type { FigureSet } from "../../../src/composition/figureSets";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
+import { DRAWN_FIGURES } from "../../../src/composition/gameLooks";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import type { Blow } from "../../../src/domain/battle/blow";
 import { doneStriking, followingThrough, letGoAt, swinging } from "../../../src/domain/battle/blow";
@@ -34,7 +35,7 @@ const SHOOTERS = PLAYED_WARBANDS.flatMap((band) => band.recruits).flatMap((recru
 const SEEN = SHOOTERS.filter(({ missile }) => missile !== "ball");
 /** What is shot at: somebody with nothing to shoot. */
 const TARGET = "rioter";
-const LOOKS = Object.keys(FIGURE_SETS) as FigureSet[];
+const LOOKS = DRAWN_FIGURES;
 
 function figureIdOf({ figure }: { readonly figure?: unknown }): string {
   return typeof figure === "string" ? figure : (figure as { readonly id: string }).id;

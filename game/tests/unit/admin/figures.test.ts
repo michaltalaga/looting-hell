@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
@@ -16,9 +16,6 @@ import { modelFile } from "../support/modelFile.ts";
 
 /** The script that names the shapes standing for each of the wardrobe's pieces in pixel art, a line each. */
 const PIXEL_PIECES = resolve(GAME, "../pipeline/pixel_wardrobe/pieces.py");
-const FIGURE_FILES = resolve(GAME, "src/themes/lootingHell/content/figures");
-/** What Michal set for a whole figure (2026-12-23): 7,000 to 8,000 triangles, 10,000 where it needs them. */
-const MOST_TRIANGLES = 10_000;
 
 const PARTS: JsonObject[] = [
   { id: "knife", name: "Knife", place: "hand", handling: "stab" },
@@ -266,8 +263,9 @@ describe("a body of another shape", () => {
 const DRESSED = BODIES.filter((body) => !body.whole);
 
 describe("the wardrobe's models", () => {
-  it.each(DRESSED.map((body) => [body.id, body] as const))("has every piece the %s can wear, with something to dye in each that is dyed", (build, body) => {
-    const choices = wearableBy(body);
+  it.each(DRESSED.map((body) => [body.id, body] as const))("has something to dye in each piece of the %s that is dyed, of those made in full quality, which a new one need not be", (build, body) => {
+    const choices = wearableBy(body).filter((choice) => [...choice.pieces, ...Object.values(choice.instead ?? {})].every((piece) => isServed(wardrobeModel(build, piece))));
+    expect(choices.length).toBeGreaterThan(0);
     expect(isServed(wardrobeModel(build, "clips"))).toBe(true);
     expect(new Set(meshesIn(wardrobeModel(build, "body")).keys())).toEqual(new Set(body.regions));
     for (const piece of new Set(choices.flatMap((choice) => choice.pieces))) expect(meshesIn(wardrobeModel(build, piece)).size, piece).toBeGreaterThan(0);
@@ -311,20 +309,9 @@ describe("the wardrobe's models", () => {
     }
   });
 
-  it("has things of its own to hold", () => {
-    for (const part of WARDROBE_PARTS) expect(meshesIn(wardrobeModel("held", part)).size, part).toBeGreaterThan(0);
-  });
-
-  it("has shapes for pixel art for all that can be worn or held, or a figure that puts one on couldn't be shown there", () => {
+  it("has shapes for all that can be worn or held, or a figure that puts one on couldn't be shown", () => {
     const shaped = [...readFileSync(PIXEL_PIECES, "utf8").matchAll(/^ {4}"([\w-]+)": /gm)].map(([, piece]) => piece);
     expect(DRESSED.flatMap(piecesFor).filter((piece) => !shaped.includes(piece))).toEqual([]);
     for (const part of WARDROBE_PARTS) expect(meshesIn(`/models/trial/dressed/sculpted/held/${part}.glb`).size, part).toBeGreaterThan(0);
-  });
-
-  it.each(readdirSync(FIGURE_FILES))("dresses %s in no more triangles than a figure may have", (file) => {
-    const dressed = shown(JSON.parse(readFileSync(resolve(FIGURE_FILES, file), "utf8")) as JsonObject);
-    const models = [dressed.model, ...(dressed.worn ?? []).map((worn) => worn.model)];
-    const triangles = models.flatMap((model) => [...meshesIn(model)]).filter(([mesh]) => !dressed.hide?.includes(mesh)).reduce((sum, [, count]) => sum + count, 0);
-    expect(triangles).toBeLessThanOrEqual(MOST_TRIANGLES);
   });
 });

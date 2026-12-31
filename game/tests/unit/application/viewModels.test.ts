@@ -246,6 +246,14 @@ describe("camp screen", () => {
     expect(campModel(odd, ctx).roster[0]?.detail).toBe("ghost");
   });
 
+  it("shows one of the dead as they stood before the wound they died of, but with what had stayed with them for good", () => {
+    const { fighters: [leader, second, ...others] } = camp.warband;
+    const buried = { ...second!, condition: { kind: "recovering" as const, injuryId: "cracked-skull", battlesToMiss: 1 }, lastingInjuries: ["lost-eye"] };
+    const { dead } = campModel({ ...camp, warband: { ...camp.warband, fighters: [leader!, ...others], dead: [buried] } }, ctx);
+    expect(dead).toMatchObject([{ fighterId: second!.id, dead: true, recovering: false, lastingInjuries: ["lost-eye"], action: null }]);
+    expect(dead[0]!.wounds).toHaveLength(1);
+  });
+
   it("shows each improvement's status, level and next step", () => {
     const home = withLevels(camp, { "gaping-jaw": 1, "bell-of-alarms": 2, "cauldron-forge": 1, reliquary: 1 });
     const model = campModel(home, strict);

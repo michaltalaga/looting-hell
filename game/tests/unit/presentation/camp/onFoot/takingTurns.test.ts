@@ -108,8 +108,8 @@ describe("taking turns on the way", () => {
     turns.after(0, goes("a", [0, 0], [12, 0]));
     const comes = goes("b", [8, 3], [8, 1.5]);
     const bed = roundRoom(0.4, 0.4).map((slice) => ({ ...slice, from: { x: 8, z: 0.4 }, to: { x: 8, z: 0.8 } }));
-    expect(turns.isClearFor(0, comes)).toBe(true);
-    expect(turns.isClearFor(0, { ...comes, bed })).toBe(false);
+    expect(turns.nearOthersFor(0, comes)).toBe(0);
+    expect(turns.nearOthersFor(0, { ...comes, bed })).toBeGreaterThan(0);
     expect(turns.after(0, { ...comes, bed }).setsOff).toBeGreaterThan(2);
   });
 
@@ -144,11 +144,25 @@ describe("taking turns on the way", () => {
     turns.after(0, goes("a", [0, 0], [12, 0]));
     const at = there[turnsOff * FOOTINGS_A_SECOND]!;
     expect(turns.goesOn(turnsOff, goes("a", [at.x, 0], [at.x, 9])).setsOff).toBe(turnsOff);
-    const setsOff = (x: number, z: number, from = 0) => turns.isClearFor(from, goes("b", [x, z - 0.1], [x, z]));
+    const setsOff = (x: number, z: number, from = 0) => turns.nearOthersFor(from, goes("b", [x, z - 0.1], [x, z])) === 0;
     // Right on the old way before they turn off, on it further on, and on the new one.
     expect(Array.from({ length: looks }, (_, look) => setsOff(at.x / 2, 0, look / LOOKS)).some((isClear) => !isClear)).toBe(true);
     expect(Array.from({ length: looks }, (_, look) => setsOff(at.x + 2, 0, look / LOOKS)).every(Boolean)).toBe(true);
     expect(setsOff(at.x, 2)).toBe(false);
+  });
+
+  it("tells for how long somebody would be too near to others, longer beside them all along than across their way", () => {
+    const turns = new Turns();
+    turns.after(0, goes("a", [0, 0], [0, 12]));
+    const { there } = goes("a", [0, 0], [0, 12]);
+    const beside = turns.nearOthersFor(0, { ...goes("b", [0.2, 0], [0.2, 12]) });
+    const across = turns.nearOthersFor(there.findIndex(({ z }) => z > 6) / FOOTINGS_A_SECOND - 2, goes("b", [-3, 6], [3, 6]));
+    expect(beside).toBeGreaterThan(there.length / FOOTINGS_A_SECOND / 2);
+    expect(across).toBeGreaterThan(0);
+    expect(across).toBeLessThan(beside / 2);
+    expect(turns.nearOthersFor(0, goes("b", [3, 0], [3, 12]))).toBe(0);
+    // Whoever is about to go another way is in nobody's.
+    expect(turns.nearOthersFor(0, goes("b", [0.2, 0], [0.2, 12]), ["a"])).toBe(0);
   });
 
   it("forgets whoever has arrived, and somebody's old way once they are given another", () => {

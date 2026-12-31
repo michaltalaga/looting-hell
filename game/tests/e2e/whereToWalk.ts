@@ -74,12 +74,18 @@ async function walksNear(page: Page, head: Spot, suits: (spot: Spot) => boolean 
   return walkedTo;
 }
 
+/** Those of these spots where nothing is laid over the board. */
+async function uncovered(page: Page, spots: readonly Spot[]): Promise<readonly Spot[]> {
+  return page.getByTestId("battlefield").evaluate((board, tried) => tried.filter(({ x, y }) => document.elementFromPoint(x, y) === board.querySelector("canvas")), spots);
+}
+
 /** Where whoever this tag is over stands in the picture: the same whether they are chosen or only pointed at, which makes the tag itself larger or smaller. */
 const placeUnder = (tag: Locator): Promise<string> => tag.evaluate(({ style }) => style.transform);
 
 /**
  * Where a click sends each of these two, seen from where the view stays as either of them is chosen, and leaves the first one chosen. The view
- * goes to whoever is chosen near its edge, so for two who are far apart it is taken further out first.
+ * goes to whoever is chosen near its edge, so for two who are far apart it is taken further out first. The second one's spot is clear of what
+ * else the first can be told to do as well: a page that stands still goes on showing that over their head.
  */
 export async function whereBothWalk(page: Page, first: Mine, second: Mine): Promise<readonly [Spot, Spot]> {
   for (let times = 0; times <= TIMES_FURTHER_OUT; times++) {
@@ -91,7 +97,12 @@ export async function whereBothWalk(page: Page, first: Mine, second: Mine): Prom
     // Pointed at, the first one has a name tag again.
     await first.chip.hover();
     if ((await placeUnder(first.tag)) === place) {
-      const forSecond = await walksNear(page, secondAt);
+      await first.chip.click();
+      await headOf(first.tag);
+      const clear = await uncovered(page, spotsRound(secondAt, page.viewportSize()!));
+      await second.chip.click();
+      await headOf(second.tag);
+      const forSecond = await walksNear(page, secondAt, (spot) => clear.some((free) => between(spot, free) === 0));
       await first.chip.click();
       return [await walksNear(page, firstAt, (spot) => between(spot, forSecond) > WELL_APART), forSecond];
     }

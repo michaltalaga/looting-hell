@@ -15,6 +15,7 @@ import type { Placement } from "../../../../../src/presentation/camp/road/arrang
 import type { Doing } from "../../../../../src/presentation/camp/road/gathering";
 import { besideOf } from "../../../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../../../src/presentation/camp/road/poses";
+import type { Pose } from "../../../../../src/presentation/camp/road/poses";
 import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 
 const LOOK = 0.05;
@@ -108,6 +109,19 @@ describe("going to another place in the camp", () => {
     // Whoever is to touch it with their hands comes nearer.
     expect(goings.firstClear("a", places, POSES.stand, "hands")).toEqual(places[1]);
     expect(goings.firstClear("a", places.slice(0, 3), POSES.stand)).toBeNull();
+  });
+
+  it("finds a place to stay at where there is room to turn round and go again, off where others belong who are elsewhere, or else one that is clear for now", () => {
+    // They take little room as they stand there, and a stride's as they turn.
+    const strides = (_id: string, [pose]: readonly Pose[]) => (pose?.holds ? SLIM : roundRoom(0.6, 1.8));
+    const goings = camp({ rooms: strides });
+    goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 0), at("b", "stand", 5, 0), at("c", "stand", 9, 0)], beds: [] }, null);
+    goings.waitAt("b", { x: 5, z: 9, turn: 0, doing: "stand" });
+    const places = [8.4, 5, 5.6, 7].map((x) => ({ x, z: 0, turn: 0 }));
+    expect(goings.firstClear("a", places, POSES.stand)).toEqual(places[0]);
+    expect(goings.firstToStayAt("a", places, POSES.stand)).toEqual(places[3]);
+    expect(goings.firstToStayAt("a", places.slice(0, 3), POSES.stand)).toEqual(places[0]);
+    expect(goings.firstToStayAt("a", [{ x: 9, z: 0, turn: 0 }], POSES.stand)).toBeNull();
   });
 
   it("lets another go first who is about to leave a passage and stands in the way until then", () => {
@@ -674,6 +688,68 @@ describe("going to another place in the camp", () => {
     expect([goings.isInPlace("a"), jumps(of("b"))]).toEqual([true, 0]);
   });
 
+  it("has whoever must go round it walk slower where they would meet somebody on their new way", () => {
+    const cart = roomThere(SLIM, { x: 0, z: 5, turn: 0 });
+    const nearest = [5.5, 5.75, 6, 6.25, 6.5, 7, 8].map((start) => {
+      let things: readonly Room[] = [];
+      const goings = camp({ things: () => things });
+      const people = (a: number, b: number) => ({ villagers: [], fighters: [at("a", "stand", 0, a), at("b", "stand", b, 7)], beds: [] });
+      goings.settle(people(0, start), null);
+      goings.settle(people(12, -start), COMES_IN);
+      watch(goings, ["a", "b"], 2);
+      things = [cart];
+      goings.standsInTheWay(cart);
+      const { looks, of } = watch(goings, ["a", "b"]);
+      expect(jumps(of("a"))).toBeLessThan(JUMP);
+      expect(goings.isInPlace("a")).toBe(true);
+      return Math.min(...looks.map(([a, b]) => apart(a!, b!)));
+    });
+    expect(Math.min(...nearest)).toBeGreaterThan(NEAREST);
+  });
+
+  it("has several who must go round it at once keep clear of the others' new ways, not of the old ones that nobody goes any more", () => {
+    // They walk in pairs, and all have to come round the one end of it.
+    const cart = [-3, -2.4, -1.8, -1.2, -0.6, 0].flatMap((x) => roomThere(SLIM, { x, z: 9, turn: 0 }));
+    const nearest = [2, 3, 4].map((seconds) => {
+      let things: readonly Room[] = [];
+      const goings = camp({ things: () => things });
+      const ids = ["a", "b", "c", "d"];
+      const inPairs = (z: number) => ({ villagers: [], fighters: ids.map((id, index) => at(id, "stand", (index % 2) * -0.8, z - Math.floor(index / 2) * 1.6 - (index % 2) * 1.4)), beds: [] });
+      goings.settle(inPairs(0), null);
+      goings.settle(inPairs(20), COMES_IN);
+      watch(goings, ids, seconds);
+      things = [cart];
+      goings.standsInTheWay(cart);
+      const { looks } = watch(goings, ids);
+      expect(ids.every((id) => goings.isInPlace(id))).toBe(true);
+      return Math.min(...looks.flatMap((all) => all.flatMap((one, index) => all.slice(index + 1).map((other) => apart(one, other)))));
+    });
+    // Without that they come round it right beside each other, all but touching.
+    expect(Math.min(...nearest)).toBeGreaterThan(1.5 * NEAREST);
+  });
+
+  it("has whoever comes to it first find a new way before those who walk behind them, whatever order they set off in", () => {
+    let things: readonly Room[] = [];
+    const goings = camp({ things: () => things });
+    // The first of them is asked last.
+    const ids = ["last", "middle", "first"];
+    const inFile = (z: number) => ({ villagers: [], fighters: ids.map((id, index) => at(id, "stand", 0, z + index * 1.5)), beds: [] });
+    goings.settle(inFile(0), null);
+    goings.settle(inFile(20), COMES_IN);
+    watch(goings, ids, 2);
+    const cart = roomThere(SLIM, { x: 0, z: 9, turn: 0 });
+    things = [cart];
+    goings.standsInTheWay(cart);
+    const yetToTurn = () => ids.filter((id) => goings.isToBeSent(id));
+    expect(yetToTurn()).toEqual(ids);
+    const turned: string[] = [];
+    for (let looks = 0; looks < LONG / LOOK && turned.length < ids.length; looks += 1) {
+      goings.pass(LOOK);
+      turned.push(...ids.filter((id) => !yetToTurn().includes(id) && !turned.includes(id)));
+    }
+    expect(turned).toEqual(["first", "middle", "last"]);
+  });
+
   it("has whoever is called elsewhere halfway go on as they were until they would meet nobody on their new way", () => {
     const goings = camp();
     const people = (a: { readonly x: number; readonly z: number }, b: number) => ({ villagers: [], fighters: [at("a", "stand", a.x, a.z), at("b", "stand", b, 0)], beds: [] });
@@ -770,6 +846,26 @@ describe("going to another place in the camp", () => {
     };
     expect(leaves()).toBeCloseTo(0, 1);
     expect(leaves(across(-0.45), across(1))).toBeCloseTo(0.3, 1);
+  });
+
+  it("has whoever knelt before a thing step back from it once they are up, where what they take up would swing into it as they turn", () => {
+    const armed: Room = [...SLIM, { band: 2, from: { x: -0.45, z: 0.4 }, to: { x: 0.45, z: 0.4 }, reach: 0.05 }];
+    const wall = roundRoom(0.1, 1).map((slice) => ({ ...slice, from: { x: -2, z: -0.65 }, to: { x: 2, z: -0.65 } }));
+    const leaves = (...things: readonly Room[]) => {
+      const goings = camp({ rooms: (_id, poses) => (poses.some(({ holds }) => holds) ? armed : SLIM), things: () => things });
+      goings.settle({ villagers: [], fighters: [at("a", "pray", 0, 0)], beds: [] }, null);
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 8, 0.3)], beds: [] }, COMES_IN);
+      const seen = watch(goings, ["a"]).of("a");
+      expect(goings.isInPlace("a")).toBe(true);
+      expect(jumps(seen)).toBeLessThan(JUMP);
+      const free = Math.min(...seen.filter(({ pose }) => pose.holds).map((stance) => between(roomThere(armed, stance), wall)));
+      return { free, back: seen.slice(0, seen.findIndex(({ turn }) => Math.abs(turn) > 10)).at(-1)!.z };
+    };
+    const [unhindered, hindered] = [leaves(), leaves(wall)];
+    expect(unhindered.back).toBeCloseTo(0, 1);
+    expect(unhindered.free).toBeLessThan(0);
+    expect(hindered.back).toBeGreaterThan(0.1);
+    expect(hindered.free).toBeGreaterThanOrEqual(0);
   });
 
   it("has whoever is to stand right before a thing turn a step behind that place where turning in it leaves no room, and step up to it straight ahead", () => {

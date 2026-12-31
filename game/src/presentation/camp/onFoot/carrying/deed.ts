@@ -3,8 +3,8 @@ import type { Act, Stance } from "../performer";
 import type { Gait } from "../rooms";
 import type { Bearers, Litter } from "../stretcher";
 
-/** What it takes for somebody to go from where they stand past some places to the last of them, where they are to face so, on their own feet. */
-export type Goes = (from: Standing, way: readonly GroundPoint[], turn: number, gait: Gait) => Act;
+/** What it takes for somebody to go from where they stand past some places to the last of them, where they are to face so, on their own feet; before they turn round they step back so far, in metres, where something lies right before them. */
+export type Goes = (from: Standing, way: readonly GroundPoint[], turn: number, gait: Gait, stepsBack?: number) => Act;
 
 /** Two at the ends of a stretcher, who are about to do something with it there. */
 export interface Two {

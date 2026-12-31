@@ -36,7 +36,7 @@ const handAt = (x: number, y: number, z: number): PartFit => ({ turn: { x: 0, y:
 const OVER_THE_SHOULDER: Way = { stands: "shoulder", walk: "shoulder-walk", sets: { clip: "shoulder-set", takes: 4.2, rests: [2.95, 3.25] }, fit: handAt(0, -0.3, 0) };
 /** By hands so high over its foot, in metres: the taller it is, the higher, so that it stays under their chin. */
 const inBothArms = (move: string, high: number): Way => ({ stands: move, walk: `${move}-walk`, sets: { clip: `${move}-set`, takes: 4.4, rests: [2.85, 3.1] }, fit: handAt(0.35, -high, 0) });
-const STONE_IN_ARMS = inBothArms("hug", 0.66);
+const STONE_IN_ARMS = inBothArms("hug", 0.72);
 const BOARD_IN_ARMS = inBothArms("hug-board", 0.94);
 /** Upright in both hands; made in `pipeline/handling/peel.py`. */
 const ALOFT: Way = { stands: "aloft", walk: "aloft-walk", sets: { clip: "aloft-plant", takes: 1.9, rests: [0.75, 1.15] }, fit: handAt(0, -PEEL.heldAt, 0) };

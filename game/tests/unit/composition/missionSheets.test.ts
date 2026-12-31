@@ -6,7 +6,7 @@ import { PixelSheets } from "../../../src/presentation/dom/board/pixelSheets";
 
 describe("the missions' sheets in each look of the game", () => {
   it("are pixel art wherever the picture behind them is, and follow the look the player changes to", () => {
-    const look = { chosen: { id: "3d" }, onChange: () => undefined };
+    const look = { chosen: { id: GAME_LOOKS[0].id }, onChange: () => undefined };
     const drawing = missionSheets(look as never, {} as never);
     const inPixels = GAME_LOOKS.map(({ id }) => id).filter((id) => {
       look.chosen = { id };

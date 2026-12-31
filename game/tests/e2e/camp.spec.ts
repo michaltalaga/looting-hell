@@ -5,7 +5,6 @@ import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { isSave, startGame } from "./newGame.ts";
 import { openOptions } from "./optionsTray.ts";
-import { expectPicturesShown } from "./pictures.ts";
 
 // In a browser that draws no 3D, where the buildings and the band are laid out plainly. What the 3D camp shows is looked at in camp3d.spec.ts.
 test.use({ draws3d: false });
@@ -86,9 +85,7 @@ test("beside the gold stands what a turn costs with nobody sent out, in red, whi
 test("whoever is to be hired is seen first: a click on them opens their card, and only its button hires them", async ({ page }) => {
   const lined = (await hires(page)).locator("[data-recruit]");
   await expect(lined).toHaveCount(8);
-  await expectPicturesShown(lined.locator("img"));
   const hag = await recruit(page, "Hag");
-  await expectPicturesShown(hag.locator("img"));
   for (const told of ["Toughness", "On the knuckles", "on a mission"]) await expect(hag).toContainText(told);
   await expect(hag.getByRole("listitem", { name: "Ladle" })).toBeVisible();
   await expect(hag).toHaveScreenshot("recruit-card.png", KIT_CARD_LAYOUT);
@@ -108,18 +105,6 @@ test("nothing over the camp tells of the game around it: no logo, and the way ou
   await expect((await openOptions(page)).getByRole("button", { name: "Main menu" })).toBeVisible();
 });
 
-test("every fighter has their picture at once, with no model loaded for it", async ({ page }) => {
-  const models: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().endsWith(".glb")) models.push(request.url());
-  });
-  // This browser draws no 3D, so a picture shown was made ahead.
-  await page.reload();
-  await expectPicturesShown(scene(page).locator(".line-up-figure img"));
-  await expect(scene(page).locator(".line-up-figure img")).toHaveCount(6);
-  expect(models).toEqual([]);
-});
-
 /** Whether all the code that the page sends for ahead has come, that of the battles, which it asks for last, with it. */
 const allCodeHasCome = (page: Page) =>
   page.evaluate(() => {
@@ -129,13 +114,13 @@ const allCodeHasCome = (page: Page) =>
   });
 
 test("the game's own files come from the browser's store the second time", async ({ page }) => {
-  await expectPicturesShown(scene(page).locator(".line-up-figure img"));
+  await expect(band(page)).toHaveCount(6);
   // A file still on its way as the page is left never gets into the store.
   await expect.poll(() => allCodeHasCome(page)).toBe(true);
   await page.goto("/games");
   await page.getByRole("button", { name: "New game" }).waitFor();
   await page.goBack();
-  await expectPicturesShown(scene(page).locator(".line-up-figure img"));
+  await expect(band(page)).toHaveCount(6);
   const files = await page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).filter(({ name }) => name.includes("/assets/")).map(({ name, transferSize }) => ({ name, fetched: transferSize > 0 })));
   expect(files.length).toBeGreaterThan(0);
   expect(files.filter(({ fetched }) => fetched)).toEqual([]);

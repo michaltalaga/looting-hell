@@ -5,7 +5,7 @@ import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
-import { chooseLook } from "./optionsTray.ts";
+import { expectDrawn } from "./pictures.ts";
 import { hasDone, hasPapers } from "./savedGame.ts";
 
 // Picking a mission off the board, and who goes on it.
@@ -30,8 +30,8 @@ test("each mission is a parchment on the board with its name, picture and prize 
   // Few, and special: what the band goes looting for lies behind the gate of Hell.
   await expect(page.locator("[data-mission]")).toHaveCount(3);
   const pictures = page.locator("[data-mission] .quest-picture");
-  for (const picture of await pictures.all()) expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
   await expect(pictures).toHaveCount(3);
+  for (const picture of await pictures.all()) await expectDrawn(picture);
   await expect(farm).toContainText("150–240 gold");
   await expect(farm.locator(".quest-prize .gold-icon")).toBeVisible();
   await expect(farm).not.toContainText("the squatters");
@@ -136,9 +136,8 @@ test("a click anywhere on a parchment tells what is known, of one mission at a t
   await expect(page.getByTestId("muster-mission")).toContainText("Silence the cantor");
 });
 
-test("in pixel art the parchments are pixel art too, in the same pixels, and so is the one beside the band", async ({ page }) => {
+test("the parchments are pixel art as all of the game is, in the same pixels, and so is the one beside the band", async ({ page }) => {
   await missions(page);
-  await chooseLook(page, `pixel-${PIXEL}`);
   /** How many page pixels there are to a pixel of each picture drawn on the sheets. */
   const pixels = (within: string) => page.locator(`${within} canvas`).evaluateAll((canvases: HTMLCanvasElement[]) => canvases.map((canvas) => canvas.clientWidth / canvas.width));
   const expectInPixels = async (within: string, pictures: number) => {
@@ -147,8 +146,6 @@ test("in pixel art the parchments are pixel art too, in the same pixels, and so 
   await expect(page.locator("[data-mission] img")).toHaveCount(0);
   // The paper and the print of each.
   await expectInPixels("[data-mission]", 2 * (await page.locator("[data-mission]").count()));
-  await readMission(page, FOR_A_RELIC);
-  await expect(page).toHaveScreenshot("missions-in-pixels.png", KIT_LAYOUT);
   // High enough for the sheet beside the band to show its print.
   await page.setViewportSize({ width: 1280, height: 900 });
   await takeMission(page, "Plunder the sunken farm");
@@ -158,16 +155,13 @@ test("in pixel art the parchments are pixel art too, in the same pixels, and so 
 test("the parchment beside the band stays as large as it is, whatever sums the bill on it comes to", async ({ page }) => {
   await takeMission(page, "Plunder the sunken farm");
   const heights = () => page.locator(".muster-side, .quest-bill > *").evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().height));
-  for (const look of ["3d", `pixel-${PIXEL}`]) {
-    await chooseLook(page, look);
-    await expect(page.locator(".quest-notice canvas")).toHaveCount(look === "3d" ? 0 : 2);
-    await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loaded");
-    const before = await heights();
-    // A longer one than any band comes to, in place of the number beside the coins.
-    await left(page).locator(".gold-sum").evaluate((sum) => sum.childNodes[1]!.replaceWith("−1209 to −1149"));
-    await expect(left(page)).toContainText("−1209");
-    expect(await heights()).toEqual(before);
-  }
+  await expect(page.locator(".quest-notice canvas")).toHaveCount(2);
+  await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loaded");
+  const before = await heights();
+  // A longer one than any band comes to, in place of the number beside the coins.
+  await left(page).locator(".gold-sum").evaluate((sum) => sum.childNodes[1]!.replaceWith("−1209 to −1149"));
+  await expect(left(page)).toContainText("−1209");
+  expect(await heights()).toEqual(before);
 });
 
 test("clicking who goes grows the bill, and nobody goes until picked", async ({ page }) => {

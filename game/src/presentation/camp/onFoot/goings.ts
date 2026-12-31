@@ -1,4 +1,5 @@
 import type { Room } from "../../battle/room/room";
+import { between } from "../../battle/room/room";
 import type { Arrangement, Placement } from "../road/arrangeBand";
 import type { Ladder } from "../road/gathering";
 import type { GroundPoint, Standing } from "../road/ground";
@@ -130,9 +131,9 @@ export class Goings {
     return this.movements.takesAhead(looks);
   }
 
-  /** Has whoever is already on their way past where something comes to stand look for another way from where they are: it takes this room. */
+  /** Has whoever is already on their way past where something comes to stand look for another way from where they are: it takes this room. Whoever comes to it first does so first, or those behind would choose theirs before those they walk behind. */
   standsInTheWay(room: Room): void {
-    this.everybody.become(this.everybody.all.map((goer) => (!goer.waits && this.movements.comesBy(goer, room) ? { ...toBeSent(goer, this.clock.now), isCutOff: true } : goer)));
+    this.everybody.put(...this.movements.comingBy(room).map((goer) => ({ ...toBeSent(goer, this.clock.now), isCutOff: true })));
   }
 
   /** What somebody who takes so much room as they go has to go round: these things, beds, and everybody else in their place, whether or not they are back there yet. */
@@ -184,12 +185,27 @@ export class Goings {
     return found && found.free >= FREE ? found.place : null;
   }
 
+  /** The same for a place to stay at for a while: one with room to turn round and go again, clear of where others belong too who are elsewhere now, as they may be back before that. Where there is none, one that is clear for now will do. */
+  firstToStayAt(id: string, places: readonly Standing[], pose: Pose): Standing | "not yet" | null {
+    const turning = this.physique.roomToTurn(id);
+    if (turning === "not yet" || !this.physique.knowsRoomOf(id, pose)) return "not yet";
+    const found = firstFree(places, [...turning, ...this.physique.roomOf(id, pose)], [...this.surroundings.roundSomebody(id), ...this.roomOfThoseElsewhere(id)], this.surroundings.fences);
+    return found && found.free >= FREE ? found.place : this.firstClear(id, places, pose);
+  }
+
   /** The same for somebody who does all of this there, one thing after another, and keeps clear of these rooms too. */
   firstClearFor(id: string, places: readonly Standing[], poses: readonly Pose[], besides: readonly Room[] = []): Standing | "not yet" | null {
     const room = this.physique.roomDoing(id, poses);
     if (room === "not yet") return room;
     const found = firstFree(places, room, [...this.surroundings.roundSomebody(id), ...besides], this.surroundings.fences);
     return found && found.free >= FREE ? found.place : null;
+  }
+
+  /** Whether somebody may come to a place, and turn round there, with nobody so near who has been sent there for a while that they would brush against them: where people belong there is room for that. */
+  isRoomToCome(id: string, to: Standing): boolean {
+    const comes = roomThere(this.physique.roomComing(id), to);
+    const visitors = this.everybody.all.filter(({ bound, lent }) => bound.id !== id && !lent && this.errands.isElsewhere(bound.id));
+    return !visitors.some(({ bound }) => this.physique.roomIn(bound.id, inPlace(bound)).some((taken) => between(comes, taken) < FREE));
   }
 
   /** The room somebody takes who does all of this at a place; "not yet" while it isn't known. */
@@ -273,6 +289,12 @@ export class Goings {
 
   private known(id: string): { readonly goer: Goer | undefined; readonly own: Placement | null } {
     return { goer: this.everybody.get(id), own: this.ownPlaceOf(id) };
+  }
+
+  /** The room that all others take where they belong who are sent elsewhere for now. */
+  private roomOfThoseElsewhere(id: string): readonly Room[] {
+    const others = this.everybody.all.map(({ bound }) => bound.id).filter((other) => other !== id && this.errands.isElsewhere(other));
+    return others.flatMap((other) => this.ownPlaceOf(other) ?? []).flatMap((own) => this.physique.roomIn(own.id, inPlace(own)));
   }
 
   /** Where somebody new waits to come in. Whoever came in before may have hardly set off. */

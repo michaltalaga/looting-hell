@@ -1,32 +1,14 @@
-import { turning } from "../../../battle/room/room";
 import type { GroundPoint, Standing } from "../../road/ground";
 import { besideOf, turnedBetween, turnToward } from "../../road/ground";
 import { POSES } from "../../road/poses";
 import type { Act, Stance } from "../performer";
 import { firstFree } from "../placesRound";
-import type { FreePlace } from "../placesRound";
-import { HANDS_COME_DOWN, standing, stays, STEPS_BACK } from "../walking";
+import { HANDS_COME_DOWN, standing, stays } from "../walking";
 import type { Around, Posture } from "./posture";
+import { stepsBehind } from "./stepsBehind";
 
-/** Whoever turns on the spot comes so far out of where they stand, in metres. */
-const SHUFFLES = 0.05;
 /** Whoever has to turn no further than this for where they are bound, in degrees, does so as they walk, and needs no room to turn on the spot, as long as their first step, in metres, takes them into nothing. */
 const AHEAD = { within: 30, step: 0.5 } as const;
-
-/** A place so far behind another, in metres. */
-interface Behind {
-  readonly by: Standing;
-  readonly far: number;
-}
-
-/** Whether somebody may turn right where they stand, or in their place, as they have no more room a step behind it; and how far such a step may take them, the likeliest first: no further than they need to, or as far as they have room, or anything between. */
-function stepsBehind(at: Standing, { room, taken, fences }: Around): { readonly atOnce: boolean; readonly behind: readonly Behind[] } {
-  const steps = STEPS_BACK.map((far) => ({ far, by: besideOf(at, { x: 0, out: -far, turn: 0 }) }));
-  const places = steps.map(({ by }) => by);
-  const [here, near, furthest] = [[at], places, places.toReversed()].map((all) => firstFree(all, turning(room, SHUFFLES), taken, fences)) as [FreePlace, FreePlace, FreePlace];
-  const likely = [near, furthest].map(({ place }) => steps.find(({ by }) => by === place) as Behind);
-  return { atOnce: here.free >= 0 || near.free <= here.free, behind: [...new Set([...likely, ...steps])] };
-}
 
 /** Whether somebody only has to walk on ahead: what they work at, right before them, is no way to go. */
 function goesAhead(from: Standing, bound: GroundPoint, { room, taken, fences }: Around): boolean {

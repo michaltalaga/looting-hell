@@ -1,12 +1,11 @@
 import { Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { STANDING, STANDING_RATES } from "../../../src/presentation/figures/standing";
-import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
 import { atOnce } from "../support/atOnce";
 import type { SkinPoint } from "../support/bakedSkin";
 import { skinOf } from "../support/bakedSkin";
+import { DRESSED_FIGURES, FIGURES_DRAWN } from "../support/dressedFighters";
 import { sceneOfModels } from "../support/sceneOfModels";
 
 /** The moves in which a body stands more or less upright, so that what is inside it can be told by how far out it is at that height. */
@@ -46,10 +45,9 @@ function sectorOf({ x, z }: Vector3, middle: { readonly x: number; readonly z: n
   return Math.floor((Math.atan2(x - middle.x, z - middle.z) / (2 * Math.PI) + 0.5) * SECTORS) % SECTORS;
 }
 
-const { smooth, pixel } = FIGURE_SETS;
-describe.each(Object.entries({ smooth, pixel }))("arms, as the %s figures move them", (_look, figures) => {
+describe.each(FIGURES_DRAWN)("arms, as the %s figures move them", (_look, figures) => {
   // The brute is as stout as they come, and wears a wide apron over it.
-  it.each(Object.keys(DRESSED_MODELS.smooth))("%s keeps both out of the body and its clothes", async (kind) => {
+  it.each(DRESSED_FIGURES)("%s keeps both out of the body and its clothes", async (kind) => {
     const figure = figures(kind)!;
     const body = atOnce(bakeBody(figure.body, await library.get(figure.body), scene, new Set(UPRIGHT), { rates: STANDING_RATES }));
     const skin = skinOf(body, figure.show);

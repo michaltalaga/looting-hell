@@ -111,6 +111,48 @@ describe("finding out about a fallen fighter", () => {
     }
   });
 
+  it("has a comrade who is called to the next one get to their feet first, and take up what they laid down", () => {
+    // The only one on their feet, who is still bowed over the dead, or getting up from beside the living.
+    for (const [fate, later] of [["dead", 0.2], ["wounded", 0.8]] as const) {
+      const { troupe } = field(3, 2);
+      const there = troupe.attend("f0", 0);
+      troupe.tell("f0", fate, there);
+      const called = there + later;
+      const next = called + troupe.attend("f1", called);
+      const looks = Array.from({ length: Math.ceil((next - called) / LOOK) }, (_, look) => troupe.at(called + look * LOOK).get("f2")!);
+      const shares = looks.map(({ putDown }) => putDown?.share ?? 0);
+      const inHand = shares.indexOf(0);
+      expect(inHand, fate).toBeGreaterThan(1);
+      // It comes up from the ground bit by bit, and they are in the one place meanwhile.
+      const comesUp = shares.slice(0, inHand + 1).map((share, look) => (shares[look - 1] ?? share) - share);
+      expect(Math.max(...comesUp), fate).toBeLessThan(0.5);
+      expect(looks.slice(0, inHand).every((stance) => apart(stance, looks[0]!) < 0.01), fate).toBe(true);
+      expect(troupe.at(next).get("f2"), fate).toMatchObject({ pose: { clip: "tend" }, putDown: { share: 1 } });
+    }
+  });
+
+  /** Who kneels beside a fallen fighter once they are there. */
+  const kneeling = (troupe: Troupe, now: number) => [...troupe.at(now)].find(([, { pose }]) => pose.clip === "tend")!;
+  /** People who stand or lie in these places, by their ids. */
+  const inPlaces = (spots: Readonly<Record<string, readonly [x: number, z: number]>>, fallen: readonly string[], take = rooms) => new Troupe(Object.entries(spots).map(([id, [x, z]]) => ({ id, fell: fallen.includes(id), fate: null, hasMoves: true, spot: { x, z, turn: 0 } })), { walker, rooms: take, laid: NOTHING_LAID });
+
+  it("rather sends another a little further off than one who is only getting up", () => {
+    const troupe = inPlaces({ first: [0, 0], second: [2.4, 0], near: [0.5, 2], further: [5.2, 0.5] }, ["first", "second"]);
+    const there = troupe.attend("first", 0);
+    expect(kneeling(troupe, there)[0]).toBe("near");
+    troupe.tell("first", "wounded", there);
+    expect(kneeling(troupe, there + troupe.attend("second", there))[0]).toBe("further");
+  });
+
+  it("has them kneel no nearer than they can come and leave with all they hold in hand", () => {
+    // On their feet they reach far out with it, and it is on the ground while they kneel.
+    const armed = roundRoom(0.7, 1.75);
+    const withLongArms: Rooms = (id, poses) => (poses.every(({ clip }) => clip === "idle") ? armed : rooms(id, poses));
+    const troupe = inPlaces({ fallen: [0, 0], comrade: [0, 3], other: [9, 9] }, ["fallen"], withLongArms);
+    const [, there] = kneeling(troupe, troupe.attend("fallen", 0));
+    expect(between(roomThere(armed, there), LYING)).toBeGreaterThan(0);
+  });
+
   it("goes on without anybody where nobody can walk, and asks nothing of whoever isn't lying there with their fate unknown", () => {
     const alone = field(2, 2);
     expect(alone.troupe.attend("f0", 0)).toBe(0);

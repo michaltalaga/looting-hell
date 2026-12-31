@@ -11,14 +11,14 @@ const BENCH = `/@fs${new URL("./blowBench.ts", import.meta.url).pathname}`;
 /** Where a letter's edge falls just between two colours, a square of pixel art, four pixels of the page, may come out in the other. */
 const EDGES = { ...LOOSE_EDGES, maxDiffPixels: 400 };
 
-test("a blow's damage is written in a splash of blood, or of bone, larger for a critical and a deadly one, and a miss is a word, in 3D and in pixel art", async ({ page }) => {
+test("a blow's damage is written in a splash of blood, or of bone, larger for a critical and a deadly one, and a miss is a word", async ({ page }) => {
   // The page with the least on it.
   await page.goto("/gallery.html");
   await page.evaluate(async (bench) => {
     const { layOutBlows } = (await import(bench)) as typeof import("./blowBench.ts");
     await layOutBlows();
   }, BENCH);
-  await expect(page.getByRole("img", { name: "9 damage" })).toHaveCount(2);
-  await expect(page.getByRole("img", { name: "Miss" })).toHaveCount(2);
+  await expect(page.getByRole("img", { name: "9 damage" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Miss" })).toBeVisible();
   await expect(page.getByTestId("blow-bench")).toHaveScreenshot("blows.png", EDGES);
 });

@@ -28,10 +28,11 @@ interface Rounder {
 /**
  * Those in the camp who see to more than one thing: each stays a while at a place, doing what is done there, then walks to
  * the next, and after the last begins anew. Whoever is called elsewhere, such as to a funeral, goes on with it only once they are back,
- * and nobody sets off for their next place while others wait who have something to do.
+ * and nobody sets off for their next place while others wait who have something to do. A place that somebody has been sent to stand
+ * by is passed over, and whoever has no other stays where they are.
  */
 export class Rounds {
-  private readonly goings: Pick<Goings, "moveOn" | "isInPlace" | "isCalledAway" | "isAnybodyCalled">;
+  private readonly goings: Pick<Goings, "moveOn" | "isInPlace" | "isCalledAway" | "isAnybodyCalled" | "isRoomToCome">;
   /** At which of their places each of them is, by their ids; remembered elsewhere, for a camp drawn anew. */
   private readonly at: Map<string, number>;
   /** What is left to chance, such as how long everybody stays: a number from 0 to 1. */
@@ -97,15 +98,19 @@ export class Rounds {
         continue;
       }
       if (next !== undefined) this.set(id, { ...rounder, asked });
-      if (next === undefined) this.moveTo(id, this.nextOf(id, rounder), { atLeisure: true });
-      else this.moveTo(id, next);
+      const to = next ?? this.nextOf(id, rounder);
+      if (to === undefined) continue;
+      this.moveTo(id, to, next === undefined ? { atLeisure: true } : {});
       walking += 1;
     }
   }
 
-  private nextOf(id: string, { round }: Rounder): number {
-    const next = (this.at.get(id) ?? 0) + 1;
-    return next < round ? next : 0;
+  /** The next of their places that they can come to without brushing against anybody; undefined where there is none but the one they are at. */
+  private nextOf(id: string, { stops, round }: Rounder): number | undefined {
+    const at = this.at.get(id) ?? 0;
+    const next = at + 1 < round ? at + 1 : 0;
+    const inTurn = Array.from({ length: round }, (_, index) => (next + index) % round);
+    return inTurn.find((stop) => stop !== at && this.goings.isRoomToCome(id, stops[stop] as Stop));
   }
 
   private moveTo(id: string, stop: number, how: Pick<Errand, "atLeisure"> = {}): void {

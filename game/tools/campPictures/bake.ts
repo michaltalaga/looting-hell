@@ -1,5 +1,5 @@
-// Takes the pictures of fighters and relics that the camp's cards show, and the portraits in a battle's list of
-// fighters with the icons of weapons on them (npm run bake:pictures): those missing or out of date, or with --all every one. They are taken by the game's
+// Takes the portraits in a battle's list of fighters with the icons of weapons on them, and, for the looks that have those
+// made ahead, the pictures of fighters and relics that the camp's cards show (npm run bake:pictures): those missing or out of date, or with --all every one. They are taken by the game's
 // own studio in a browser, Playwright's or the one CHROMIUM_PATH names. A test fails while any is out of date.
 
 import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,7 +15,7 @@ import type { PictureKind } from "./studio.ts";
 
 const GAME = join(import.meta.dirname, "..", "..");
 const PUBLIC = join(GAME, "public");
-/** Where the pictures of each kind are kept: the camp's of the look it is drawn in, the portraits and icons of all looks together. */
+/** Where the pictures of each kind are kept: the camp's, which only ordinary 3D has made ahead, and the portraits and icons of all looks together. */
 const FOLDERS: Readonly<Record<PictureKind, string>> = {
   camp: join(GAME, "src", "themes", "lootingHell", "campPictures", "3d"),
   portraits: join(GAME, "src", "themes", "lootingHell", "portraits"),

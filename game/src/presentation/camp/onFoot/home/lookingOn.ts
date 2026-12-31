@@ -32,10 +32,10 @@ export class LookingOn {
     return doings[Math.floor(fractionOf(id) * doings.length)] ?? "stand";
   }
 
-  /** Sends somebody to look on, where nobody is in anybody's way; whoever finds no such place goes where they belong. False while it isn't known yet how much room they take there. */
+  /** Sends somebody to look on, where nobody is in anybody's way, as they come and as they go; whoever finds no such place goes where they belong. False while it isn't known yet how much room they take there. */
   call(id: string, sight: Sight, apart: number): boolean {
     const doing = LookingOn.doingOf(id, sight);
-    const place = this.goings.firstClear(id, sight.places(apart), POSES[doing]);
+    const place = this.goings.firstToStayAt(id, sight.places(apart), POSES[doing]);
     if (place === "not yet") return false;
     if (!place) {
       this.goings.send(id, null);

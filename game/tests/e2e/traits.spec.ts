@@ -9,7 +9,7 @@ import { expectTold } from "./tooltips.ts";
 // What fighters can be told to do in a fight besides walking and striking plain blows.
 
 /** A battlefield on which the two meet in the open, one with a pan on each side. */
-const ONE_AGAINST_ONE = "/trial?seed=35&fighters=1&look=pixel-2";
+const ONE_AGAINST_ONE = "/trial?seed=35&fighters=1";
 const SMALL_WINDOW = { width: 960, height: 540 };
 /** Turns the player takes at most until a Boing hits: seven of ten do, once the enemy is within reach. */
 const MOST_TURNS = 12;

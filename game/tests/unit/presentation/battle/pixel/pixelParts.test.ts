@@ -8,6 +8,7 @@ import { eyeColumns, eyeParts, shareSeen } from "../../../../../src/presentation
 import type { PixelLens } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { FLAT, PERSPECTIVE, perspectiveFrom } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { PixelLight, sunFor } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
+import { pointsAcross } from "../../../../../src/presentation/battle/babylon/pixel/pixelPicture";
 import { PixelTile, SHINING, TILE_SIZE } from "../../../../../src/presentation/battle/babylon/pixel/pixelTile";
 import { CLIFF_TILES, COVER_TILES, SURFACE_TILES } from "../../../../../src/presentation/battle/babylon/pixel/pixelTiles";
 import type { LatticeCell } from "../../../../../src/presentation/battle/ground/cellLattice";
@@ -318,6 +319,19 @@ describe("the pixel camera", () => {
       expect([low?.x, low?.y, high?.x, high?.y].map((value) => Math.round((value as number) * 1000) / 1000)).toEqual([50, 60, 52, 63]);
       expect(low?.depth).toBeCloseTo(80, 3);
     }
+  });
+});
+
+describe("the pixel picture", () => {
+  const laptop = { columns: 683, rows: 317, pixel: 2 };
+
+  it("reads each art pixel in more points the smaller it is as a whole, so that no frame costs too much", () => {
+    const large = { columns: 1920, rows: 1080, pixel: 2 };
+    expect(pointsAcross(laptop)).toBeGreaterThan(pointsAcross(large));
+  });
+
+  it("reads one that is as small as the canvas's own pixels in few, as nobody could tell shapes in it", () => {
+    expect(pointsAcross({ ...laptop, pixel: 1 })).toBeLessThan(pointsAcross(laptop));
   });
 });
 

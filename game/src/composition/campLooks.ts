@@ -10,6 +10,7 @@ import { POSES } from "../presentation/camp/road/poses";
 import type { FigureSource } from "../presentation/battle/figureSource";
 import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, CREATURES_IN_CAMP, FIND_MODELS, GATHERINGS, LOOT_MODELS, NOTICES, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS, VILLAGERS_FILED } from "./theme";
 import { FIGURE_SETS } from "./figureSets";
+import { GAME_LOOKS } from "./gameLooks";
 import { weaponModels } from "./weaponModels";
 
 /** Where the site serves models from, beside the page. */
@@ -44,8 +45,8 @@ const BOLSTER: HeldPart = { model: campModel("bolster"), bone: SOCKETS.back, fit
 /** Where a band gathers whose type doesn't say. */
 const USUAL_PLACE = "street";
 
-/** What each warband's camp is made of: the theme's gathering places and buildings, and the `figures` its fighters are drawn as. */
-export function campLooks(figures: FigureSource = FIGURE_SETS.smooth, warbands: readonly WarbandType[] = THEME.warbandTypes): CampLooks {
+/** What each warband's camp is made of: the theme's gathering places and buildings, and the `figures` its fighters are drawn as, those of the look the game opens in unless told otherwise. */
+export function campLooks(figures: FigureSource = FIGURE_SETS[GAME_LOOKS[0].figures], warbands: readonly WarbandType[] = THEME.warbandTypes): CampLooks {
   const weaponModel = weaponModels(figures);
   const looks = new Map(warbands.map((warband) => [warband.id, lookOf(warband, figures, weaponModel)]));
   return {

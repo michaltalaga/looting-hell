@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { highUp } from "../../../src/presentation/camp/onFoot/ladders";
+import type { FigureSource } from "../../../src/presentation/battle/figureSource";
 import type { CastMember } from "../../../src/presentation/camp/people/cast";
 import { Construction } from "../../../src/presentation/camp/raising/construction";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
@@ -10,6 +10,7 @@ import { building, fighter, quietCamp } from "../presentation/camp/campFixtures"
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
+import { FIGURES_DRAWN } from "../support/dressedFighters";
 import { NearFaces } from "../support/nearFaces";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { DrawnBand } from "../support/solids";
@@ -32,10 +33,10 @@ const CHEST = new Vector3(0, 0.9, 0);
 const REACH = 1.6;
 
 /** A camp with nothing but his tower, at this level, and how to have it otherwise from now on. */
-async function campWithTower(level: number, figures: keyof typeof FIGURE_SETS) {
+async function campWithTower(level: number, figures: FigureSource) {
   const setUp = sceneOfModels(onTestFinished);
   const { library } = setUp;
-  const { stage, plan, look, whereabouts, cast, things, drawn } = campStageOf("mad-megs-mob", setUp, { still: () => false, figures: FIGURE_SETS[figures] });
+  const { stage, plan, look, whereabouts, cast, things, drawn } = campStageOf("mad-megs-mob", setUp, { still: () => false, figures });
   const settle = async (now: number, isLookedAt: boolean) => {
     const camp = quietCamp({ buildings: [building(TOWER, now)], band: [fighter("f0", { leader: true })] });
     stage.build(camp.buildings);
@@ -68,10 +69,10 @@ async function campWithTower(level: number, figures: keyof typeof FIGURE_SETS) {
   return { stage, watch, cast, things, settle, goesOn, goesTo };
 }
 
-const CASES = [1, 2].flatMap((level) => (["smooth", "pixel"] as const).map((figures) => ({ level, figures })));
+const CASES = [1, 2].flatMap((level) => FIGURES_DRAWN.map(([look, figures]) => ({ level, look, figures })));
 
 describe("the Watchman and his tower", () => {
-  it.each(CASES)("he climbs it to look out, holding on to its ladder, and comes down again, through nothing: level $level, $figures figures", { timeout: 200_000 }, async ({ level, figures }) => {
+  it.each(CASES)("he climbs it to look out, holding on to its ladder, and comes down again, through nothing: level $level, $look figures", { timeout: 200_000 }, async ({ level, figures }) => {
     const { stage, watch, cast, things, goesTo } = await campWithTower(level, figures);
     const tower = [...things()].flatMap(([name, meshes]) => (name.includes(TOWER) ? meshes : []));
     /** How far his hands or feet are from the nearest thing of the tower. */
@@ -98,7 +99,7 @@ describe("the Watchman and his tower", () => {
   });
 
   it("he comes down first when it is to be built on, and the work waits for him", { timeout: 200_000 }, async () => {
-    const { settle, goesOn, goesTo } = await campWithTower(1, "smooth");
+    const { settle, goesOn, goesTo } = await campWithTower(1, FIGURES_DRAWN[0]![1]);
     await goesTo(LOOKS_OUT, () => undefined);
     const work = vi.spyOn(Construction.prototype, "update");
     onTestFinished(() => work.mockRestore());

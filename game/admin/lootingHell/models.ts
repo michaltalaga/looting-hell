@@ -19,7 +19,7 @@ export const MODELS = givenModels({
   itemLabel: "model",
   given: [
     ...modelsOf(BODIES).map(({ id, label, bodies }) => ({ id, name: label, bodies: bodies.map((body) => body.id) })),
-    ...(TRIAL_BANDS[0]?.recruits ?? []).filter(({ id }) => !(id in DRESSED_MODELS.smooth) && !isBody(id)).map(({ id, name }) => ({ id, name })),
+    ...(TRIAL_BANDS[0]?.recruits ?? []).filter(({ id }) => !(id in DRESSED_MODELS.sculpted) && !isBody(id)).map(({ id, name }) => ({ id, name })),
   ],
   putAway: (model) => OLD_STYLE.includes(idOf(model)),
 });

@@ -21,8 +21,9 @@ import { distanceTo, waysRound } from "./wayRound";
 /** The room the two with a stretcher take to either side of the line they go by, with a hand to spare, in metres. */
 const TO_EITHER_SIDE = 0.47;
 export const BY_STRETCHER = roundRoom(TO_EITHER_SIDE, 1.8);
-/** While it stands somewhere, it is no higher between the two than whoever lies on it, so that a hand may reach over them. */
-export const BETWEEN_BEARERS = roundRoom(TO_EITHER_SIDE, 1);
+/** While it stands somewhere, it is no wider between the two than its poles are apart, and no higher than whoever lies on it, so that a hand may reach over them: half its width, in metres (`pipeline/camp/sick.py`). */
+const HALF_AS_WIDE = 0.33;
+export const BETWEEN_BEARERS = roundRoom(HALF_AS_WIDE, 1);
 /** Two with a stretcher keep further from everything than somebody who walks alone, as round a bend it cuts the corner: by the first of these that has it touch nothing, in metres. */
 const WIDER = [0.2, 0.35, 0.5, 0.65, 0.8] as const;
 /** For more room they go so much further at most, in metres. */

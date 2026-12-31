@@ -119,10 +119,14 @@ export async function attackByClick(page: Page, { x, y }: { readonly x: number; 
   await page.mouse.move(x, y);
   await expectToAim(page, attack);
   const before = await toldOfActing(page);
-  const isTold = page.waitForFunction(({ told, calledOff }) => {
-    const says = (line: string, words: string) => document.querySelector(`[data-testid="${line}"]`)?.textContent?.includes(words);
-    return says("news-line", told) ? "attacked" : says("hint", calledOff) && "called off";
-  }, { told, calledOff: CALLED_OFF }, { polling: "raf", ...ENEMY_TURN });
+  const isTold = page.waitForFunction(
+    ({ told, calledOff }) => {
+      const says = (line: string, words: string) => document.querySelector(`[data-testid="${line}"]`)?.textContent?.includes(words);
+      return says("news-line", told) ? "attacked" : says("hint", calledOff) && "called off";
+    },
+    { told, calledOff: CALLED_OFF },
+    { polling: "raf", ...ENEMY_TURN },
+  );
   const [answer] = await Promise.all([isTold, page.mouse.click(x, y)]);
   if ((await answer.jsonValue()) === "called off") return false;
   await expect.poll(async () => {

@@ -4,19 +4,22 @@ import type { PanelView } from "../../editor/schema.ts";
 import type { Figure } from "../../stage/figure.ts";
 import type { PixelFigures } from "./pixelFigures.ts";
 
+/** What is said of a thing that only a stand-in was made of. */
+export const NOT_FOR_PIXELS = "Not made for pixel art yet";
+
 /** What a 3D view shows for its record. */
 export interface Scene {
-  /** At the best quality there is. */
+  /** From the models made for ordinary 3D, or the only ones there are. */
   readonly figures: readonly Figure[];
   /** The same from each of the other models that the game's looks draw it from, where there are such: each look is offered only where its own are here. Asked for only when it is to be shown, as what isn't made yet is then made. */
   readonly alsoAs?: Partial<Record<FigureSet, () => OtherScene>>;
-  /** Whether nothing better was made yet than the simple models drawn for pixel art. */
+  /** Whether only a stand-in was made of it yet. */
   readonly simple?: boolean;
   /** What can't be shown yet, and why. */
   readonly notes: readonly string[];
 }
 
-/** A scene from other models than the best, such as in pixel art. */
+/** A scene from the models made for another look, such as pixel art. */
 export interface OtherScene {
   readonly figures: readonly Figure[];
   /** Said while some of the figures still show as they were, as they are being made as they are now. */

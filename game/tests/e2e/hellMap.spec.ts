@@ -4,7 +4,7 @@ import { FOR_A_RELIC, KIT_LAYOUT, chooseMission, chooseRaid, funds, hellMap, lea
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
-import { chooseLook, everyLook } from "./optionsTray.ts";
+import { expectDrawn } from "./pictures.ts";
 import { hasRelics, hasReliquary } from "./savedGame.ts";
 
 // Choosing where in hell to go looting, on the map behind the gate of Hell. The gate itself is clicked with the rest of the 3D camp (camp3d.spec.ts).
@@ -52,8 +52,10 @@ const goThere = (page: Page) => map(page).getByRole("button", { name: "Go there"
 /** Has the page itself note, picture by picture, how solid the map before the player is at its faintest: it once vanished and came back at a click, too briefly to be seen from here. */
 const noteFaintestMap = (page: Page) =>
   map(page).evaluate((place) => {
+    // The map lies right across its middle.
+    const isPainted = (canvas: HTMLCanvasElement) => canvas.width > 0 && canvas.height > 0 && canvas.getContext("2d")!.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data[3]! > 0;
     const solid = (picture: Element) => {
-      if (!(picture as HTMLImageElement).complete || getComputedStyle(picture).visibility === "hidden") return 0;
+      if (!isPainted(picture as HTMLCanvasElement) || getComputedStyle(picture).visibility === "hidden") return 0;
       let opacity = 1;
       for (let part: Element | null = picture; part; part = part.parentElement) opacity *= Number(getComputedStyle(part).opacity);
       return opacity;
@@ -103,8 +105,7 @@ test("a band picks a district of hell on the map, learns what goes on there and 
   await hellMap(page);
   await expect(map(page).locator("[data-level]")).toHaveCount(1);
   await expect(map(page).locator("[data-district]")).toHaveCount(5);
-  const picture = map(page).locator(".hell-map-spread img.hell-map-picture");
-  expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
+  await expectDrawn(map(page).locator(".hell-map-spread .hell-map-picture"));
   await expect(told(page)).toContainText("Right behind the gate");
   await expect(goThere(page)).toHaveCount(0);
 
@@ -201,7 +202,6 @@ test("what lies deeper is told by nothing until a raid finds the way, its relic 
   await hellMap(page);
   await saysOfSeal(page, /Toe of St\. Servatius/);
   await expect(told(page)).toContainText("You have the");
-  await expect(told(page).locator(".hell-map-relic img")).toBeVisible();
   await expect(map(page).getByRole("button", { name: "Press the relic to it" })).toBeVisible();
   await expect(map(page).locator("[data-district]")).toHaveCount(DISTRICTS);
   await page.mouse.move(0, 0);
@@ -213,7 +213,7 @@ test("what lies deeper is told by nothing until a raid finds the way, its relic 
   await noteFaintestMap(page);
   await seal(page).click();
   // The relic is pressed to the seal, which breaks; only then does the fold come down, and the sheet is longer by it.
-  await expect(map(page).locator(".seal-breaking .hell-map-pressed img")).toBeVisible();
+  await expect(map(page).locator(".seal-breaking .hell-map-pressed")).toHaveCount(1);
   await expect.poll(() => high(mapInFront(page)), { timeout: UNFOLDED_WITHIN }).toBeGreaterThan(before * 1.3);
   // A quill sketches the level and writes its name, and nothing gives it away before; then a brush paints it, and its places are marked.
   await expect(map(page).locator(".hell-map-quill")).toBeVisible({ timeout: UNFOLDED_WITHIN });
@@ -246,70 +246,63 @@ test("what lies deeper is told by nothing until a raid finds the way, its relic 
   await expect(page.locator('[data-mission="relic-procession"]')).toHaveCount(0);
 });
 
-for (const { look, within } of [{ look: "3d", within: 1 }, { look: `pixel-${PIXEL}`, within: 1.5 * PIXEL }]) {
-  test(`all of hell is unfolded, seal by seal, and each time the next map lies just as the one before it did (${look})`, async ({ page }) => {
-    test.setTimeout(WHOLE_WALK_WITHIN);
-    // So low that the map is longer than the window from the second level on.
-    await page.setViewportSize({ width: 1366, height: 633 });
-    await startGame(page);
-    await hasRelics(page, RELICS);
-    await chooseLook(page, look);
-    await hellMap(page);
-    // It arrives as it is taken out, and a way opened before the end of that has no map to compare with.
-    await atRest(seal(page));
-    await noteTwoMaps(page);
-    for (const opened of RELICS.map((_, index) => index + 2)) {
-      await seal(page).click();
-      await expect(map(page).locator(".seal-breaking canvas")).toBeVisible();
-      await expect(map(page).locator("[data-level]"), "once the seal is gone").toHaveCount(opened, { timeout: UNFOLDED_WITHIN });
-      await expect(beingDrawn(page)).toBeVisible();
-      expect(Number((await map(page).getAttribute("data-apart")) ?? 0)).toBeLessThanOrEqual(within);
-      // A key has the level there at once, and does nothing besides.
-      await page.keyboard.press("Escape");
-      await expect(beingDrawn(page)).toHaveCount(0, { timeout: SOONER_THAN_DRAWN });
-    }
-    await expect.poll(async () => Number((await map(page).getAttribute("data-apart")) ?? Infinity), "one map did fade into the next").toBeLessThanOrEqual(within);
-    await expect(seal(page)).toHaveCount(0);
+/** How far apart the same part of two maps may lie as one fades into the next, in page pixels: its place is rounded to whole pixels of the game. */
+const APART = 1.5 * PIXEL;
 
-    // All of it is far longer than the window: what is out of sight is brought there by the wheel.
-    const [first, last] = [level(page, "The Outskirts"), level(page, "The Ice")];
-    await expect(last).toBeInViewport(WHOLE);
-    await expect(first).not.toBeInViewport();
-    const { x, y } = (await mapInFront(page).locator(".hell-map-table").boundingBox())!;
-    await page.mouse.move(x + 200, y + 200);
-    await page.mouse.wheel(0, -9000);
-    await expect(first).toBeInViewport(WHOLE);
-    await expect(last).not.toBeInViewport();
-    await page.mouse.move(0, 0);
-    await atRest(first);
-    await expect(page).toHaveScreenshot(`map-moved-up-${look}.png`, KIT_LAYOUT);
-  });
-}
-
-test("in pixel art the map is pixel art too, in the same pixels", async ({ page }) => {
+test("all of hell is unfolded, seal by seal, and each time the next map lies just as the one before it did", async ({ page }) => {
+  test.setTimeout(WHOLE_WALK_WITHIN);
+  // So low that the map is longer than the window from the second level on.
+  await page.setViewportSize({ width: 1366, height: 633 });
   await startGame(page);
-  await chooseLook(page, `pixel-${PIXEL}`);
+  await hasRelics(page, RELICS);
+  await hellMap(page);
+  // It arrives as it is taken out, and a way opened before the end of that has no map to compare with.
+  await atRest(seal(page));
+  await noteTwoMaps(page);
+  for (const opened of RELICS.map((_, index) => index + 2)) {
+    await seal(page).click();
+    await expect(map(page).locator(".seal-breaking canvas")).toBeVisible();
+    await expect(map(page).locator("[data-level]"), "once the seal is gone").toHaveCount(opened, { timeout: UNFOLDED_WITHIN });
+    await expect(beingDrawn(page)).toBeVisible();
+    expect(Number((await map(page).getAttribute("data-apart")) ?? 0)).toBeLessThanOrEqual(APART);
+    // A key has the level there at once, and does nothing besides.
+    await page.keyboard.press("Escape");
+    await expect(beingDrawn(page)).toHaveCount(0, { timeout: SOONER_THAN_DRAWN });
+  }
+  await expect.poll(async () => Number((await map(page).getAttribute("data-apart")) ?? Infinity), "one map did fade into the next").toBeLessThanOrEqual(APART);
+  await expect(seal(page)).toHaveCount(0);
+
+  // All of it is far longer than the window: what is out of sight is brought there by the wheel.
+  const [first, last] = [level(page, "The Outskirts"), level(page, "The Ice")];
+  await expect(last).toBeInViewport(WHOLE);
+  await expect(first).not.toBeInViewport();
+  const { x, y } = (await mapInFront(page).locator(".hell-map-table").boundingBox())!;
+  await page.mouse.move(x + 200, y + 200);
+  await page.mouse.wheel(0, -9000);
+  await expect(first).toBeInViewport(WHOLE);
+  await expect(last).not.toBeInViewport();
+  await page.mouse.move(0, 0);
+  await atRest(first);
+  await expect(page).toHaveScreenshot("map-moved-up.png", KIT_LAYOUT);
+});
+
+test("the map is pixel art as all of the game is, in the same pixels", async ({ page }) => {
+  await startGame(page);
   await hellMap(page);
   const size = () => map(page).locator(".hell-map-spread canvas.hell-map-picture").evaluate((canvas: HTMLCanvasElement) => canvas.clientWidth / canvas.width);
   await expect.poll(size).toBeCloseTo(PIXEL, 1);
   await district(page, "Kitchens").click();
-  await expect(page).toHaveScreenshot("map-in-pixels.png", KIT_LAYOUT);
 });
 
-test("in every look each district has a mark of its own, clear of the others", async ({ page }) => {
+test("each district has a mark of its own, clear of the others", async ({ page }) => {
   await startGame(page);
-  for (const look of await everyLook(page)) {
-    await chooseLook(page, look);
-    await hellMap(page);
-    const marks = map(page).locator("[data-district]");
-    await expect(marks).toHaveCount(DISTRICTS);
-    for (const mark of await marks.all()) {
-      // The very middle of each is its own to click.
-      await mark.click({ trial: true, timeout: CLICKED_WITHIN });
-      expect((await mark.boundingBox())?.width, look).toBeLessThan(LARGEST_MARK);
-    }
-    await page.keyboard.press("Escape");
-    await expect(map(page)).toHaveCount(0);
+  await hellMap(page);
+  const marks = map(page).locator("[data-district]");
+  await expect(marks).toHaveCount(DISTRICTS);
+  for (const mark of await marks.all()) {
+    // The very middle of each is its own to click.
+    await mark.click({ trial: true, timeout: CLICKED_WITHIN });
+    expect((await mark.boundingBox())?.width).toBeLessThan(LARGEST_MARK);
   }
 });
 

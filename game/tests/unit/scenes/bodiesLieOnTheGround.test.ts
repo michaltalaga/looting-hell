@@ -1,7 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { FALLS } from "../../../src/presentation/battle/crowd/falls";
@@ -11,7 +10,7 @@ import { POSES } from "../../../src/presentation/camp/road/poses";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { atOnce } from "../support/atOnce";
 import { facesOf } from "../support/bakedSkin";
-import { DRESSED_FIGHTERS } from "../support/dressedFighters";
+import { DRESSED_FIGHTERS, FIGURES_DRAWN } from "../support/dressedFighters";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { pointsOn, surfaceOf } from "../support/solids";
 import { PLAYED_WARBANDS } from "../support/warbands";
@@ -84,7 +83,7 @@ function gapsUnder(body: BakedBody, show: readonly string[], row: number): { rea
 type Triple = readonly [number, number, number];
 const triples = (numbers: readonly number[]) => Array.from({ length: numbers.length / 3 }, (_, index) => numbers.slice(index * 3, index * 3 + 3) as unknown as Triple);
 
-describe.each(Object.entries(FIGURE_SETS))("lying, as the %s figures do", (_look, figures) => {
+describe.each(FIGURES_DRAWN)("lying, as the %s figures do", (_look, figures) => {
   const bodies = new Map(KINDS.map((kind) => [figures(kind)?.body, kind]));
 
   it.each([...bodies.values()])("%s falls on the ground, not into it, whichever way it falls", async (kind) => {

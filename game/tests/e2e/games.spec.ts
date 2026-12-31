@@ -55,12 +55,12 @@ test("a guest starts a game with the warband they choose, and finds it in their 
   await expect(funds(page)).toHaveText("600");
 });
 
-test("in pixel art the bands' pictures are taken once and kept in the browser: opened again, the games show the same ones without drawing anything in 3D", async ({ page }) => {
+test("the bands' pictures are taken once and kept in the browser: opened again, the games show the same ones without drawing anything in 3D", async ({ page }) => {
   const bands = page.locator(".band-together");
   const pictures = bands.getByRole("img").locator("img");
   /** Opens the choice of a warband, and gives the pictures it shows once everybody is there. */
   const choosing = async () => {
-    await page.goto("/games?look=pixel-2");
+    await page.goto("/games");
     await page.getByRole("button", { name: "New game" }).click();
     await expect(bands).toHaveCount(2);
     for (const band of await bands.all()) await expect(band).toHaveCSS("opacity", "1", BAND_DRAWN);
@@ -83,7 +83,6 @@ test.describe("in a browser without 3D", () => {
     const mob = troop(page, "Mad Meg's mob");
     const fighters = mob.getByRole("img");
     await expect(fighters).toHaveCount(6);
-    await expectPicturesShown(fighters.locator("img"));
     // A fighter's picture has room above their head for a weapon held high, which may reach past the window's edge.
     for (const fighter of await fighters.all()) await expect(fighter).toBeInViewport({ ratio: 0.9 });
     await expect(mob).toContainText("500 gold");
@@ -136,6 +135,18 @@ test.describe("in a browser without 3D", () => {
     await page.reload();
     await expect(page.getByTestId("muster-mission")).toContainText("Plunder the sunken farm");
   });
+
+  test("a button's colour says what it does, before a warband is chosen and in the camp of one with no look of its own", async ({ page }) => {
+    await openGames(page);
+    await newGame(page, "Landsknecht company");
+    const named = (name: string | RegExp) => page.getByRole("button", { name });
+    await expectToWear(named("Continue"), "button-onward-normal");
+    await expectToWear(named("New game"), "button-make-normal");
+    await expectToWear(named(/^Delete/), "button-destroy-normal");
+    await expectToWear(named("Main menu"), "button-other-normal");
+    await named("Continue").click();
+    await expectToWear(hiring(await recruit(page, "Halberdier")), "button-make-normal");
+  });
 });
 
 test("a game is deleted only once the player confirms", async ({ page }) => {
@@ -173,18 +184,6 @@ test("a guest's games move to their account when they sign in, and follow the ac
   await page.goto("/games");
   await expect(list(page)).toBeVisible();
   await expect(page.locator(`[data-game="${gameId}"]`)).toHaveCount(0);
-});
-
-test("a button's colour says what it does, before a warband is chosen and in the camp of one with no look of its own", async ({ page }) => {
-  await openGames(page);
-  await newGame(page, "Landsknecht company");
-  const named = (name: string | RegExp) => page.getByRole("button", { name });
-  await expectToWear(named("Continue"), "button-onward-normal");
-  await expectToWear(named("New game"), "button-make-normal");
-  await expectToWear(named(/^Delete/), "button-destroy-normal");
-  await expectToWear(named("Main menu"), "button-other-normal");
-  await named("Continue").click();
-  await expectToWear(hiring(await recruit(page, "Halberdier")), "button-make-normal");
 });
 
 test("the games screens are laid out tidily on a desktop and a phone", async ({ page }) => {

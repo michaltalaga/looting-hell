@@ -27,7 +27,7 @@ import type { Describe, OtherScene, Scene } from "./scene.ts";
 
 export type { Describe, Scene } from "./scene.ts";
 
-/** The models besides the best that dressed figures may be shown from: one more is a line here. */
+/** The models besides those for ordinary 3D that dressed figures may be shown from: one more is a line here. */
 const OTHER_MODELS: readonly OtherModels[] = [SCULPTED_MODELS];
 
 const nothing = (note: string): Scene => ({ figures: [], notes: [note] });
@@ -40,10 +40,13 @@ const figuresNow = (view: PanelView): readonly JsonObject[] => figuresIn(view.co
 /** Who shows how big things are; any other man where that one was deleted, none where there are no men. */
 const forScale = (view: PanelView): JsonObject | undefined => figuresNow(view).find((figure) => idOf(figure) === SCALE_FIGURE) ?? figuresNow(view).find((figure) => objectAt(figure, "body")["build"] === "man");
 
+/** A creature as it was made for ordinary 3D, or else for pixel art, as newer ones are alone. */
+const creatureOf = (id: string) => WHOLE_FIGURES.smooth(id) ?? WHOLE_FIGURES.pixel(id);
+
 /** A figure as its choices stand now: dressed from the wardrobe, or the creature it is. */
 function figureNow(view: PanelView, figure: JsonObject): Figure {
   const { id, whole } = bodyOf(figure);
-  const creature = whole ? WHOLE_FIGURES.smooth(id) : null;
+  const creature = whole ? creatureOf(id) : null;
   if (creature) return { ...figureInGame(creature), part: BODY_PART };
   return dressedFigure(figure, (collection, own) => view.madeFileUrl(collection, own), partFits(view.content()), partHandlings(view.content()));
 }
@@ -90,19 +93,22 @@ export const figureScene: Describe = (record, view, pixels) => {
 };
 
 /** A model fighters and foes are made of: every build of one to be dressed, side by side, in as little as they may have on; or a creature. */
-export const modelScene: Describe = (record, view) => {
+export const modelScene: Describe = (record, view, pixels) => {
   const builds = asArray(record["bodies"]).flatMap((id) => BODIES.filter((body) => body.id === id));
   const [first] = builds;
   if (!first || first.whole) return creatureScene(first?.id ?? idOf(record));
-  const figures = builds.map(({ id, label, plain }) => ({ ...figureNow(view, { ...plain, body: { build: id } }), ...(builds.length > 1 ? { label } : {}) }));
-  return { figures, notes: [] };
+  const shown = builds.map(({ id, label, plain }) => {
+    const own = { id: `${id}-in-plain-clothes`, ...plain, body: { build: id } };
+    return { own, figure: { ...figureNow(view, own), ...(builds.length > 1 ? { label } : {}) } };
+  });
+  return { figures: shown.map(({ figure }) => figure), alsoAs: inEveryLook(shown, pixels), notes: [] };
 };
 
 /** A creature, in the model the game draws in ordinary 3D and the one it draws in pixel art, where that is another. */
 function creatureScene(id: string): Scene {
-  const [smooth, pixel] = [WHOLE_FIGURES.smooth(id), WHOLE_FIGURES.pixel(id)];
-  if (!smooth) return nothing("The game has no figure of it.");
-  return { figures: [figureInGame(smooth)], ...(pixel && pixel.body !== smooth.body ? { alsoAs: { pixel: () => ({ figures: [figureInGame(pixel)], notes: [] }) } } : {}), notes: [] };
+  const [first, pixel] = [creatureOf(id), WHOLE_FIGURES.pixel(id)];
+  if (!first) return nothing("The game has no figure of it.");
+  return { figures: [figureInGame(first)], ...(pixel && pixel.body !== first.body ? { alsoAs: { pixel: () => ({ figures: [figureInGame(pixel)], notes: [] }) } } : {}), notes: [] };
 }
 
 /** What a lasting injury leaves to be seen, on figures as the game draws them: enough of them to show each piece there is for it and each body it comes on. */
@@ -147,7 +153,11 @@ export const fighterScene: Describe = (warband, view, pixels) => {
 };
 
 /** A fighter type by itself, one that isn't in its warband yet too. */
-export const fighterAlone = (recruit: JsonObject, view: PanelView): Figure => figureNow(view, equippedFigure(recruit, view.content()));
+export function fighterAlone(recruit: JsonObject, view: PanelView, pixels: PixelFigures): Figure {
+  const own = equippedFigure(recruit, view.content());
+  const figure = figureNow(view, own);
+  return figureInPixels(own, figure, pixels).figures[0] ?? figure;
+}
 
 /** Somebody who lives in the camp, as they stand there. */
 export const villagerScene: Describe = (villager, view, pixels) => figureScene(objectAt(villager, "figure"), view, pixels);
@@ -206,7 +216,7 @@ export const propScene: Describe = (record, view, pixels) => {
     const own = { model: plain, scenery, surfaces };
     return record["grimInPixels"] === true ? [{ ...drawn[0], label: GRIM_IN_PIXELS }, { ...own, label: PLAIN_IN_PIXELS }] : [own];
   };
-  return { figures: [...drawn, ...scaleFigure(view)], alsoAs: { pixel: () => sideBySide([{ figures: inPixels(), notes: [] }, scaleFigureInPixels(view, pixels)]) }, simple: best === plain && !isGrimOnItsOwn(record), notes: [] };
+  return { figures: [...drawn, ...scaleFigure(view)], alsoAs: { pixel: () => sideBySide([{ figures: inPixels(), notes: [] }, scaleFigureInPixels(view, pixels)]) }, notes: [] };
 };
 
 /** A piece of loot as the prop it lies about as in a battle, or else as it is brought home. */
@@ -220,14 +230,17 @@ export const lootScene: Describe = (record, view, pixels) => {
 
 /** What is on a building's plot before anything is built there (`pipeline/camp/shapes.py`). */
 const EMPTY_PLOT = "empty-plot";
+/** The kind of scenery that pixel art draws all of the camp as (`pixelDress.ts`). */
+const CAMP_SCENERY = "building";
 
 /** A thing in camp beside the figure for scale: a building at each of its levels, side by side, each going up from the one before it. */
-export const campScene: Describe = (record, view) => {
+export const campScene: Describe = (record, view, pixels) => {
   const modelOf = (model: string) => servedFrom(`models/camp/${model}.glb`);
   const names = asArray(record["models"]).filter(isJsonObject).map(({ model, label }) => ({ model: textOf(model), label: textOf(label) || undefined }));
   const isBuilding = record["kind"] === "building";
   const models = names.map(({ model, label }, index): Figure => ({ model: modelOf(model), label, ...(isBuilding ? { worked: BUILDING_MOVES, before: modelOf(names[index - 1]?.model ?? EMPTY_PLOT) } : {}) }));
-  return { figures: [...models, ...scaleFigure(view)], notes: [] };
+  const inPixels = models.map((model): Figure => ({ ...model, scenery: CAMP_SCENERY }));
+  return { figures: [...models, ...scaleFigure(view)], alsoAs: { pixel: () => sideBySide([{ figures: inPixels, notes: [] }, scaleFigureInPixels(view, pixels)]) }, notes: [] };
 };
 
 /** A body of the first fighters, in plain clothes. */

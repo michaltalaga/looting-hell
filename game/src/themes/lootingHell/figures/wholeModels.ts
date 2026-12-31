@@ -28,35 +28,35 @@ export interface WholeModel {
 /** The models of these for one way of drawing them, by the kind of fighter each is. */
 export type WholeModels = Readonly<Record<string, WholeModel>>;
 
-/** Hell's creatures (`pipeline/creatures/`), each sculpted once for ordinary 3D and once more for pixel art, as what they hold is. */
-const creaturesMadeFor = (look: "smooth" | "pixel"): WholeModels => {
-  const folder = `creatures/${look}`;
-  const creature = (id: string, ...held: readonly Held[]) => model(`${folder}/${id}`, [WHOLE_FIGURE], held);
-  const holding = (thing: string, roll = 0, bone: string = SOCKETS.rightHand) => heldIn(bone, `${FOLDER}/${folder}/held/${thing}.glb`, roll);
-  return {
-    flayer: creature("flayer", holding("flaying-blade")),
-    doorkeeper: creature("doorkeeper", holding("great-halberd", -90), holding("permit", 0, PAPER)),
-    hellhound: biting(creature("hellhound"), "jaws"),
-    cur: biting(creature("cur"), "jaws"),
-  };
-};
+type Look = "smooth" | "pixel";
+/** One of hell's creatures (`pipeline/creatures/`), as made for pixel art, or for ordinary 3D. */
+const creature = (look: Look, id: string, ...held: readonly Held[]): WholeModel => model(`creatures/${look}/${id}`, [WHOLE_FIGURE], held);
+/** What such a creature holds, made for the same. */
+const holding = (look: Look, thing: string, roll = 0, bone: string = SOCKETS.rightHand): Held => heldIn(bone, `${FOLDER}/creatures/${look}/held/${thing}.glb`, roll);
+/** Those that were made for both, before ordinary 3D was put away. */
+const madeForBoth = (look: Look): WholeModels => ({
+  flayer: creature(look, "flayer", holding(look, "flaying-blade")),
+  doorkeeper: creature(look, "doorkeeper", holding(look, "great-halberd", -90), holding(look, "permit", 0, PAPER)),
+  hellhound: biting(creature(look, "hellhound"), "jaws"),
+  cur: biting(creature(look, "cur"), "jaws"),
+});
 /** The figures made for ordinary 3D from the start, drawn in every look; what each holds is part of its model. */
 const IN_EVERY_LOOK: WholeModels = {
   "peasant-woman": model("peasant-woman", ["Wiesniaczka"]),
 };
 
-/** All of them as made for pixel art, light and blocky; what each holds is part of its model, or sculpted with it. */
+/** All of them as made for pixel art, light and blocky; what each holds is part of its model, or sculpted with it. A new one is a line here, and nowhere else. */
 export const WHOLE_FOR_PIXELS: WholeModels = {
   ...IN_EVERY_LOOK,
-  ...creaturesMadeFor("pixel"),
+  ...madeForBoth("pixel"),
   "three-armed-man": model("three-armed-man", ["Human_Body", "Sword", "Dagger", "Shield"]),
   worm: biting(model("worm", ["Worm_Body", "Mound"]), "maw"),
   dog: biting(model("dog", ["Dog_Body"]), "jaws"),
 };
-/** The same ones sculpted in code for ordinary 3D (`pipeline/trial/sculpt/`), with the game's own weapons in their hands. */
+/** Those of them that there are for ordinary 3D, sculpted in code (`pipeline/trial/sculpt/`), with the game's own weapons in their hands. */
 export const WHOLE_FOR_3D: WholeModels = {
   ...IN_EVERY_LOOK,
-  ...creaturesMadeFor("smooth"),
+  ...madeForBoth("smooth"),
   "three-armed-man": model("sculpted/three-armed-man", ["Human_Body", "Shield"], [heldIn(SOCKETS.rightHand, SWORD, -14), heldIn("socket_hand_r2", KNIFE, 76)]),
   worm: biting(model("sculpted/worm", ["Worm_Body", "Mound"]), "maw"),
   dog: biting(model("sculpted/dog", ["Dog_Body"]), "jaws"),
@@ -67,8 +67,8 @@ function model(file: string, meshes: readonly string[], held: readonly Held[] = 
 }
 
 /** Whoever fights with its mouth, which is sculpted once more by itself, for pixel art alone, as only its icon shows it. */
-function biting(creature: WholeModel, mouth: "jaws" | "maw"): WholeModel {
-  return { ...creature, ownWeapons: [`${FOLDER}/creatures/pixel/held/${mouth}.glb`] };
+function biting(whole: WholeModel, mouth: "jaws" | "maw"): WholeModel {
+  return { ...whole, ownWeapons: [`${FOLDER}/creatures/pixel/held/${mouth}.glb`] };
 }
 
 /** A weapon in a hand, its edge turned this many degrees round its own length. */

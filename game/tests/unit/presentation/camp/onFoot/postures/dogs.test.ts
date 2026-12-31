@@ -18,7 +18,7 @@ const LOOKS = 40;
 const DOG = roundRoom(0.6, 0.8);
 /** What it goes about with in its mouth. */
 const HAM = "ham";
-const around = (inMouth?: string, ...taken: Around["taken"]): Around => ({ room: DOG, taken, gait: { ...STROLL, stands: { ...STROLL.stands, ...(inMouth !== undefined && { inMouth }) } } });
+const around = (inMouth?: string, ...taken: Around["taken"]): Around => ({ room: DOG, walking: DOG, taken, gait: { ...STROLL, stands: { ...STROLL.stands, ...(inMouth !== undefined && { inMouth }) } } });
 const doing = (what: Doing): Stance => standing(HERE, POSES[what]);
 const through = (acts: readonly Act[]): readonly Stance[] => acts.flatMap(({ lasts, at }) => Array.from({ length: LOOKS + 1 }, (_, look) => at((lasts * look) / LOOKS)));
 /** Something so near before it, on all fours, that it can't turn there. */

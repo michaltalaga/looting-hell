@@ -61,10 +61,8 @@ describe("the editor's pages", () => {
 
   it("offer each of the looks that the game's options have, so a new one can't be forgotten", async () => {
     const records = await gameRecords(lootingHellContent(standardRuleset(), { problems: () => [] }, drawnDesign(), []));
-    const [best, ...others] = GAME_LOOKS;
     const offered = new Set((records.get("warbands") ?? []).flatMap((warband) => Object.keys(bandScene(warband, new FilesView("warbands", idOf(warband), records), gamePixels()).alsoAs ?? {})));
-    expect(best.figures).toBe("smooth");
-    expect([...offered]).toEqual(expect.arrayContaining(others.map(({ figures }) => figures)));
+    expect([...offered]).toEqual(expect.arrayContaining(GAME_LOOKS.map(({ figures }) => figures)));
   });
 
   it("show only models there are", async () => {

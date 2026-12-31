@@ -5,7 +5,7 @@ import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { noteBlows } from "./notedBlows.ts";
-import { chooseLook, openOptions } from "./optionsTray.ts";
+import { openOptions } from "./optionsTray.ts";
 
 // What is drawn in 3D is checked with the rest of the 3D camp (camp3d.spec.ts).
 test.use({ draws3d: false });
@@ -101,14 +101,11 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await expectToFit(page, "the ledger");
     await missions(page);
     await expectToFit(page, "the missions");
-    for (const look of ["3d", "pixel-2"]) {
-      await chooseLook(page, look);
-      for (const name of await page.locator("[data-mission] h2").allTextContents()) {
-        await expect(await readMission(page, name)).toBeInViewport(WHOLE);
-        await expectToFit(page, `what is known of a mission, in ${look}`);
-        // It lies over the sheet beside it.
-        await page.keyboard.press("Escape");
-      }
+    for (const name of await page.locator("[data-mission] h2").allTextContents()) {
+      await expect(await readMission(page, name)).toBeInViewport(WHOLE);
+      await expectToFit(page, "what is known of a mission");
+      // It lies over the sheet beside it.
+      await page.keyboard.press("Escape");
     }
   });
 
@@ -116,15 +113,11 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await startGame(page, warband);
     await hellMap(page);
     const map = mapInFront(page);
-    for (const look of ["3d", "pixel-2"]) {
-      await chooseLook(page, look);
-      await expect(map.locator(".hell-map-sheet.in-pixels")).toHaveCount(look === "3d" ? 0 : 1);
-      const sights = map.locator("[data-level], [data-district], [data-below]");
-      for (let index = 0; index < (await sights.count()); index += 1) {
-        await sights.nth(index).click();
-        await expect(map.locator(".hell-map-told .quest-sheet")).toBeInViewport(WHOLE);
-        await expectToFit(page, `the map of hell, ${(await sights.nth(index).textContent()) || "what lies further down"} looked at, in ${look}`);
-      }
+    const sights = map.locator("[data-level], [data-district], [data-below]");
+    for (let index = 0; index < (await sights.count()); index += 1) {
+      await sights.nth(index).click();
+      await expect(map.locator(".hell-map-told .quest-sheet")).toBeInViewport(WHOLE);
+      await expectToFit(page, `the map of hell, ${(await sights.nth(index).textContent()) || "what lies further down"} looked at`);
     }
   });
 

@@ -61,9 +61,10 @@ const SAME_BROWSER_SNAPSHOTS = "{snapshotDir}/{testFileDir}/{testFileName}-snaps
 /**
  * How long a test may take and how long it waits for one thing. Playwright's own 30 s and 5 s are too close: CI's machines
  * differ by half in speed, tests of 17 s took 26 on a slow one, and one that stood still for some seconds failed a test
- * whose screen was right. Waiting longer costs a passing test nothing.
+ * whose screen was right. The longest take 50 to 55 s there, and one of them ran out of 90 on a machine 1.6 times slower than
+ * usual, with nothing wrong (2026-12-31). Waiting longer costs a passing test nothing.
  */
-const TEST_TIMEOUT_MS = 90_000;
+const TEST_TIMEOUT_MS = 150_000;
 const EXPECT_TIMEOUT_MS = 20_000;
 /** What every project expects of a page: how long it waits for it, and how it compares screenshots. */
 const EXPECT = { timeout: EXPECT_TIMEOUT_MS, toHaveScreenshot: { maxDiffPixels: MAX_DIFF_PIXELS } };

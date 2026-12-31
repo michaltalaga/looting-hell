@@ -39,5 +39,5 @@ td,
 }
 .with-signs .pips .pip.pip.pip,
 button.hell-map-place-mark:not(.in-pixels *) {
-  background: #b8b4aa;
+  background: #b8b4aa !important;
 }

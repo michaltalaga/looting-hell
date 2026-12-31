@@ -3,7 +3,6 @@ import { NullEngine, Scene } from "@babylonjs/core";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { BabylonFigures } from "../../../src/presentation/battle/babylon/babylonFigures";
 import { engineVector } from "../../../src/presentation/battle/babylon/engineSpace";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
@@ -20,6 +19,7 @@ import { boxOf, inThrees } from "../../../src/presentation/space/box";
 import { Matrix, spotIn, wayIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { FIGURES_DRAWN } from "../support/dressedFighters";
 import { pointsOn } from "../support/solids";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
@@ -27,11 +27,10 @@ const PUBLIC = join(import.meta.dirname, "../../../public");
 const LARGE = [...new Set(LOOTING_HELL.loot.flatMap(({ carried }) => (carried?.bulk === "hands" ? [carried.prop] : [])))];
 /** Everybody whom a player may send. */
 const FIGHTERS = LOOTING_HELL.warbandTypes.flatMap(({ recruits }) => recruits.flatMap(({ figure }) => figure ?? []));
-const LOOKS = ["smooth", "pixel"] as const;
 /** The rows of a move are looked at this far apart. */
 const EVERY = 8;
 /** The hollow of a hand is no further than this from what it holds, in metres: hands made for pixel art are half as large again. */
-const NEAR = { smooth: 0.06, pixel: 0.1 } as const;
+const NEAR = 0.1;
 /** And no further than this from its side. */
 const BY_ITS_SIDE = 0.09;
 /** Of a painting's thickness, how much a body may press into it as they are struck, in metres. */
@@ -99,11 +98,11 @@ class Worst {
   }
 }
 
-describe.each(LOOKS)("whoever carries something large, in the look %s", (look) => {
+describe.each(FIGURES_DRAWN)("whoever carries something large, in the look %s", (_look, figures) => {
   it.each(FIGHTERS)("has both hands at its sides and it before them, and what they held on their back: %s", async (id) => {
     const [offIt, offIts, through, inGround, hovers] = [new Worst(), new Worst(), new Worst(), new Worst(), new Worst()];
     for (const prop of LARGE) {
-      const figure = hugging(FIGURE_SETS[look](id)!, `models/props/${prop}.glb`);
+      const figure = hugging(figures(id)!, `models/props/${prop}.glb`);
       models.askFor(figure);
       await models.settled();
       const body = models.body(figure)!;
@@ -131,7 +130,7 @@ describe.each(LOOKS)("whoever carries something large, in the look %s", (look) =
         }
       }
     }
-    expect(offIt.by, `a hand off it: ${offIt.at}`).toBeLessThan(NEAR[look]);
+    expect(offIt.by, `a hand off it: ${offIt.at}`).toBeLessThan(NEAR);
     expect(offIts.by, `a hand off its side: ${offIts.at}`).toBeLessThan(BY_ITS_SIDE);
     expect(through.by, `the body through its front: ${through.at}`).toBeLessThan(PRESSED);
     expect(inGround.by, `what is on the back in the ground: ${inGround.at}`).toBe(0);

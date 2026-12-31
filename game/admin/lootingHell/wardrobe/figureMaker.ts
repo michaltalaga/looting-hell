@@ -48,8 +48,8 @@ export function figureMaker(files: FigureFiles, blender: Blender, script: string
   };
 }
 
-/** The figures that are dressed otherwise than their models are, or have none. */
+/** The figures that are dressed otherwise than their models are, or lack one. */
 async function outOfDate(figures: readonly BattleFigure[], files: FigureFiles): Promise<readonly BattleFigure[]> {
   const madeFrom = await files.madeFrom();
-  return figures.filter(({ id, outfit }) => madeState(outfitJson(outfit), madeFrom[id]) !== "current" || !files.hasModel(battleModel("smooth", id)));
+  return figures.filter(({ id, outfit, looks }) => madeState(outfitJson(outfit), madeFrom[id]) !== "current" || !looks.every((look) => files.hasModel(battleModel(look, id))));
 }

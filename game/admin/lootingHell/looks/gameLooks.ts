@@ -26,14 +26,16 @@ const asInBattle: StageDressFactory = (scene, camera) => {
 /** The battle's perspective for a camera that comes far closer than over a battlefield, as to a knife in a hand: it sees from this many metres on. */
 const CLOSE_UP = perspectiveFrom(0.1);
 
-/** How a look of the game is offered over the editor's 3D views: pixel art under the id the battle has for it, and ordinary 3D as the best there is. */
+/** Ordinary 3D, as fine as models come. What has models for this alone, such as those of the grids put away, is still looked at in it. */
+export const FULL_QUALITY: Version = { id: "3d", label: "Full quality", shows: "smooth", look: smoothLook(asInBattle) };
+
+/** How a look of the game is offered over the editor's 3D views: pixel art under the id the battle has for it. */
 function versionOf(look: DrawnLook): Version {
   const { id, name: label, figures: shows } = look;
-  if (look.manner === "3d") return { id: "full", label: "Full quality", shows, look: smoothLook(asInBattle) };
-  return { id, label, shows, look: pixelLook(look.squares, CLOSE_UP) };
+  return look.manner === "3d" ? FULL_QUALITY : { id, label, shows, look: pixelLook(look.squares, CLOSE_UP) };
 }
 
-const [BEST, ...OTHERS] = GAME_LOOKS;
+const [FIRST, ...OTHERS] = GAME_LOOKS;
 
 /** The versions every 3D view of the game's things is looked at in: each of the game's looks, of which a view offers those that its thing has models for. */
-export const GAME_VERSIONS: Versions = [versionOf(BEST), ...OTHERS.map(versionOf)];
+export const GAME_VERSIONS: Versions = [versionOf(FIRST), ...OTHERS.map(versionOf)];

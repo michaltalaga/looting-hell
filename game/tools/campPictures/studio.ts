@@ -1,12 +1,10 @@
 // The page bake.ts takes the pictures of fighters, their weapons and relics on, with the game's own studio.
 
 import { pixelArt, smoothArt, webglCampPictures } from "../../src/composition/campIn3D";
-import { campLooks } from "../../src/composition/campLooks";
 import { artOf } from "../../src/composition/campStyles";
-import { everyCampPicture } from "../../src/composition/everyCampPicture";
+import { campPicturesAhead } from "../../src/composition/everyCampPicture";
 import { everyPortrait } from "../../src/composition/everyPortrait";
 import type { DrawnLook } from "../../src/composition/gameLooks";
-import { GAME_LOOKS } from "../../src/composition/gameLooks";
 import { THEME, TRIAL_BANDS, TRIAL_WEAPONS } from "../../src/composition/theme";
 import { everyWeaponIcon } from "../../src/composition/weaponIcons";
 import type { ReadModel } from "../../src/presentation/battle/babylon/modelLibrary";
@@ -29,7 +27,7 @@ declare global {
 }
 
 const read: ReadModel = (url) => siteModelFiles((address) => fetch(address)).read(url);
-const camp = everyCampPicture(THEME, campLooks());
+const camp = campPicturesAhead(THEME);
 const portraits = everyPortrait(THEME, TRIAL_BANDS);
 const weaponIcons = everyWeaponIcon([...THEME.equipment, ...TRIAL_WEAPONS]);
 
@@ -43,7 +41,10 @@ function studioIn(look: DrawnLook): ReturnType<typeof webglCampPictures> {
   return open.studio;
 }
 const takers: Readonly<Record<PictureKind, (name: string) => Promise<string | null> | undefined>> = {
-  camp: (name) => camp.find((picture) => picture.name === name)?.take(studioIn(GAME_LOOKS[0])),
+  camp: (name) => {
+    const picture = camp.find((each) => each.name === name);
+    return picture?.take(studioIn(picture.look));
+  },
   portraits: (name) => {
     const portrait = portraits.find((each) => each.name === name);
     return portrait?.take(studioIn(portrait.look));

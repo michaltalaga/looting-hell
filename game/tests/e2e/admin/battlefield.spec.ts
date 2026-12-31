@@ -25,7 +25,7 @@ async function open(page: Page, id: string, name: string): Promise<void> {
   await shown(page);
 }
 
-test("a battlefield's page shows one, then the next, and back, in full quality or as pixel art", async ({ page }) => {
+test("a battlefield's page shows one, then the next, and back", async ({ page }) => {
   await open(page, "street", "Street with houses");
   const number = page.getByTestId("battlefield-number");
   const back = page.getByRole("button", { name: "Previous battlefield" });
@@ -39,16 +39,6 @@ test("a battlefield's page shows one, then the next, and back, in full quality o
   await back.click();
   await expect(number).toHaveText(firstNumber!);
   await expect(back).toBeDisabled();
-  await shown(page);
-
-  const inFull = await pieces(page);
-  await page.getByRole("button", { name: "Pixel 2" }).click();
-  await expect(page.getByRole("button", { name: "Pixel 2" })).toHaveAttribute("aria-pressed", "true");
-  await shown(page);
-  await expect(number).toHaveText(firstNumber!);
-  expect(await pieces(page)).toBe(inFull);
-  expect((await picture(page)).equals(first)).toBe(false);
-  await page.getByRole("button", { name: "Full quality" }).click();
   await shown(page);
 
   const unlit = await picture(page);

@@ -2,7 +2,7 @@
 import type { Mesh } from "@babylonjs/core";
 import { InternalTexture, InternalTextureSource, NullEngine, Vector3, VertexBuffer } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { GAME_VERSIONS } from "../../../admin/lootingHell/looks/gameLooks.ts";
+import { FULL_QUALITY, GAME_VERSIONS } from "../../../admin/lootingHell/looks/gameLooks.ts";
 import { liquidsOf } from "../../../admin/lootingHell/looks/liquids.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../admin/stage/modelStage.ts";
@@ -23,7 +23,6 @@ import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
 const WIDTH = 600;
 const HEIGHT = 400;
 const FILES: Record<string, Uint8Array> = { "/figure.glb": tinyFigure(), "/part.glb": tinyPart(), "/house.glb": tinyPart(6) };
-const PIXELS = GAME_VERSIONS.filter(({ id }) => id.startsWith("pixel"));
 
 let engine: NullEngine;
 let stage: ModelStage;
@@ -44,26 +43,23 @@ afterEach(() => {
 });
 
 describe("the versions the editor shows things in", () => {
-  it("are the looks the game's options offer, each under its name there, with ordinary 3D as full quality", () => {
-    const [best, ...others] = GAME_LOOKS;
-    expect(GAME_VERSIONS.map(({ shows }) => shows)).toEqual([best, ...others].map(({ figures }) => figures));
-    expect(GAME_VERSIONS.slice(1).map(({ label }) => label)).toEqual(others.map(({ name }) => name));
+  it("are the looks the game's options offer, each under its name there", () => {
+    expect(GAME_VERSIONS.map(({ shows, label }) => [shows, label])).toEqual(GAME_LOOKS.map(({ figures, name }) => [figures, name]));
     expect(new Set(GAME_VERSIONS.map(({ id }) => id)).size).toBe(GAME_VERSIONS.length);
   });
 
-  it("are, after full quality, each of the battle's pixel looks under its own id and name", () => {
+  it("are each of the battle's pixel looks under its own id and name", () => {
     const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null }, { setting: { ground: slabGround(hexesOver), atmosphere: stillAir }, pixelSetting: PIXEL_SETTING });
     const inPixels = looks.filter((look) => {
       const stage = look.stage(new BabylonCanvas(engine)) as BattleStage;
       stage.dispose();
       return stage["engine"] instanceof PixelBoard;
     });
-    expect(PIXELS).toEqual(GAME_VERSIONS.slice(1));
-    expect(PIXELS.map(({ id, label }) => [id, label])).toEqual(inPixels.map(({ id, name }) => [id, name]));
+    expect(GAME_VERSIONS.map(({ id, label }) => [id, label])).toEqual(inPixels.map(({ id, name }) => [id, name]));
   });
 });
 
-describe.each(GAME_VERSIONS.map((version) => [version.id, version] as const))("water shown in %s", (_, version) => {
+describe.each([FULL_QUALITY, ...GAME_VERSIONS].map((version) => [version.id, version] as const))("water shown in %s", (_, version) => {
   it("is drawn in the game's own material for it, and casts no shadow", async () => {
     open(version);
     const cast: (readonly string[])[] = [];
@@ -93,11 +89,11 @@ describe.each(GAME_VERSIONS.map((version) => [version.id, version] as const))("w
   });
 });
 
-describe.each(PIXELS.map((version) => [version.id, version] as const))("%s", (_, version) => {
+describe.each(GAME_VERSIONS.map((version) => [version.id, version] as const))("%s", (_, version) => {
   const MOB: readonly Figure[] = [{ model: "/figure.glb", label: "Hag", attached: [{ model: "/part.glb", bone: "socket_hand_r" }] }, { model: "/house.glb", scenery: "building" }];
 
   it("draws figures, what they hold and scenery in the battle's pixel materials", async () => {
-    await open(GAME_VERSIONS[0]).show(MOB);
+    await open(FULL_QUALITY).show(MOB);
     const smooth = ["body", "blade"].map(materialOf);
     stage.dispose();
     expect(await open(version).show(MOB)).toEqual([]);

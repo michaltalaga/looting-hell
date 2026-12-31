@@ -2,6 +2,7 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
+import { MADE_LOOKS } from "../../../src/themes/lootingHell/figures/dressedLooks.ts";
 
 /**
  * Blender's stand-in in the browser tests, run as the editor runs Python with bpy: a pipeline script and
@@ -29,15 +30,15 @@ const PICTURE_SETS: Readonly<Record<string, (out: string) => readonly string[]>>
   "clay_views.py": (prefix) => [`${prefix}.png`, ...[0, 1, 2, 3].map((index) => `${prefix}-${index}.png`)],
   "prepare_views.py": (folder) => [...[0, 1, 2, 3].map((index) => join(folder, `view${index}.png`)), join(folder, "views.png")],
 };
-/** A dressed figure whose models make_one.py's stand-in gives to any other, and the looks it has one for. */
-const DRESSED = { figure: "brute", looks: ["smooth", "sculpted"] } as const;
+/** A dressed figure whose models make_one.py's stand-in gives to any other. */
+const DRESSED = "brute";
 /** clean_model.py's stand-ins: a model of the kind it is asked for. */
 const CLEANED = { part: model("parts", "sword.glb"), prop: model("props", "barrel.glb"), building: model("props", "house.glb") } as const;
 
 /** Makes a dressed figure's models in the folder of all of them, with a note of what it was made from. */
 async function makeDressed(spec: string, folder: string): Promise<void> {
   const { id, outfit } = JSON.parse(await readFile(spec, "utf8")) as { id: string; outfit: unknown };
-  for (const look of DRESSED.looks) await copyFile(model("trial", "dressed", look, `${DRESSED.figure}.glb`), join(folder, look, `${id}.glb`));
+  for (const look of MADE_LOOKS) await copyFile(model("trial", "dressed", look, `${DRESSED}.glb`), join(folder, look, `${id}.glb`));
   const note = join(folder, "sculpted", "made.json");
   await writeFile(note, JSON.stringify({ ...(JSON.parse(await readFile(note, "utf8")) as object), [id]: outfit }, null, 2));
 }

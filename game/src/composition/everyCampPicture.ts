@@ -3,6 +3,10 @@ import type { WarbandType } from "../domain/model/warband";
 import type { PictureTaker } from "../presentation/camp/keptPictures";
 import { fighterPictureName, relicPictureName, weaponPictureName } from "../presentation/camp/pictureNames";
 import type { CampFigure, CampLook, CampLooks, Likeness } from "../presentation/camp/road/campLook";
+import { campLooks } from "./campLooks";
+import { FIGURE_SETS } from "./figureSets";
+import type { DrawnLook } from "./gameLooks";
+import { GAME_LOOKS } from "./gameLooks";
 
 /** A picture the camp's cards may show: what it is made from, and how to have it taken. */
 export interface CampPicture {
@@ -13,6 +17,12 @@ export interface CampPicture {
   readonly posed: string;
   readonly take: (taker: PictureTaker) => Promise<string | null>;
 }
+
+/** Whether the camp's pictures are made ahead for a look: in pixel art each has to fit its place, dot by dot, so they are taken as they are needed. */
+export const isPicturedAhead = ({ manner }: DrawnLook): boolean => manner === "3d";
+
+/** Every picture made ahead for the camp, in each look of the game that has them, with that look. */
+export const campPicturesAhead = (theme: Theme): readonly (CampPicture & { readonly look: DrawnLook })[] => GAME_LOOKS.filter(isPicturedAhead).flatMap((look) => everyCampPicture(theme, campLooks(FIGURE_SETS[look.figures])).map((picture) => ({ ...picture, look })));
 
 /** Every picture that any warband's camp may show, each once: its fighter types, whole and wounded, and with each lasting injury that shows on them; whichever foes may lie wounded in a fighter's bed by mistake; each weapon there is, each relic they may bring home, and whatever a stray dog may bring. Several injuries at once are too many to make ahead, so they are taken live. */
 export function everyCampPicture(theme: Theme, looks: CampLooks): readonly CampPicture[] {

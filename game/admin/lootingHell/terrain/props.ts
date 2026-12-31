@@ -142,11 +142,10 @@ const LIQUIDS: Field = {
   },
 };
 
-/** Whether a prop was made again in full quality, as the grim one that ordinary 3D shows in its place. */
+/** Whether a prop was made again as a grim one, full of detail, which ordinary 3D shows in its place, and pixel art where it says so (`grimInPixels`). */
 const hasGrimTwin = (prop: JsonObject, props: readonly JsonObject[]): boolean => props.some((other) => idOf(other) === grimId(idOf(prop)));
 
-/** Whether a prop has a model in full quality: its grim twin's, or its own where there never was a plain one. */
-export const isInFullQuality = (prop: JsonObject, props: readonly JsonObject[]): boolean => hasGrimTwin(prop, props) || isGrimOnItsOwn(prop);
+/** Whether a prop is one of the grim ones itself, there never having been a plain one. */
 export const isGrimOnItsOwn = (prop: JsonObject): boolean => isGrimId(idOf(prop)) || isGrim(textOf(prop["shape"]));
 
 /** The parts of a house that fighters go into, which are props of their own; where its walls stand is given by its model. */
@@ -165,8 +164,8 @@ const HOUSE: Field = {
 /**
  * A thing that stands on a battlefield: a house, a barrel, a dead tree. Its size is what the rules
  * use (the footprint fighters walk round, the height that blocks sight), and its model is scaled to it:
- * a placeholder shape, an imported model, or one made by AI from a picture. Its full-quality model is a
- * prop of its own in the files, its grim twin; the editor shows both as this one. What its model is made from is kept
+ * a placeholder shape, an imported model, or one made by AI from a picture. Some have a second one, full of detail, which is a
+ * prop of its own in the files, the grim twin; the editor shows both as this one. What its model is made from is kept
  * with that; what the game adds to it or reads of it, whichever model stands there, is under Advanced.
  */
 export const PROPS: Collection = {
@@ -181,7 +180,7 @@ export const PROPS: Collection = {
       return "from" in what ? { from: { ...what.from, size: record["size"] ?? null } } : what;
     },
   },
-  madeElsewhere: (prop, props) => (hasGrimTwin(prop, props) ? { words: "How its full-quality model is made: ", on: grimId(idOf(prop)) } : null),
+  madeElsewhere: (prop, props) => (prop["grimInPixels"] === true && hasGrimTwin(prop, props) ? { words: "How its grim model is made: ", on: grimId(idOf(prop)) } : null),
   putAway: (prop) => isGrimId(idOf(prop)),
   drafts: PICTURE_DRAFTS,
   schema: {
@@ -204,7 +203,7 @@ export const PROPS: Collection = {
       HOUSEHOLD,
       { kind: "ref", key: "lineStart", label: "In a line, begins with", collection: "props", none: "Nothing else", advanced: true },
       { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", advanced: true },
-      { kind: "boolean", key: "grimInPixels", label: "In pixel art, its full-quality model where all is grim", advanced: true },
+      { kind: "boolean", key: "grimInPixels", label: "Its grim model where all is grim", advanced: true },
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, kind: "other", ...BLANK_SOURCE, size: { width: 1, depth: 1, height: 1 }, cover: "none", blocksMovement: true, glow: null }),
   },
