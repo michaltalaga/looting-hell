@@ -1,15 +1,8 @@
 [
   {
-    "id": "epitaphs",
-    "name": "Epitaphs",
-    "tells": "How each of the dead really died, on their grave as you point at it, and on their card.",
-    "chance": 0.5,
-    "lasts": "for-good"
-  },
-  {
     "id": "tenant",
     "name": "The tenant",
-    "tells": "Somebody lives in the hanging cage by the gate of Hell and won't come out. Click on them to hear why.",
+    "tells": "Somebody lives in the hanging cage by the gate of Hell and won't come out. Point at the cage and try to open it.",
     "chance": 0.15,
     "lasts": "for-good"
   },

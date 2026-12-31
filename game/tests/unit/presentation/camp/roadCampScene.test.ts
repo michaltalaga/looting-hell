@@ -11,6 +11,7 @@ import { keepsTime, neverJumps } from "../../../../src/presentation/camp/framePa
 import { movesOf } from "../../../../src/presentation/camp/onFoot/carrying/moves";
 import { liesIn } from "../../../../src/presentation/camp/onFoot/stretcher";
 import { BED_MOVES } from "../../../../src/presentation/camp/onFoot/upAndDown";
+import type { CampLook, Villager } from "../../../../src/presentation/camp/road/campLook";
 import { aboveOf } from "../../../../src/presentation/camp/road/campView";
 import { graveOf } from "../../../../src/presentation/camp/road/cemetery";
 import type { Room } from "../../../../src/presentation/camp/road/missionBoard";
@@ -75,7 +76,7 @@ const GOES = 400;
 const FUNERAL = { frames: 700, each: 200 } as const;
 /** Faster than anybody walks, in metres a second. */
 const FASTEST = 2.5;
-const makeScene = () => roadCampScene({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read }, drawn: art.camp }), still: () => still, pace: (apart) => pace(apart) })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
+const makeScene = (look: CampLook = LOOK) => roadCampScene({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read }, drawn: art.camp }), still: () => still, pace: (apart) => pace(apart) })({ look, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
 
 const draw = (frames = FRAMES) => stage.draw(frames, FRAME_TIME);
 const drawn = () => stage.scene;
@@ -924,6 +925,35 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     await draw(60);
     expect(words()).toBeNull();
     expect(isOver).toBe(true);
+  });
+
+  it("offers whoever points at what somebody won't have opened to open it, and once they try shows who protests", async () => {
+    scene.dispose();
+    await stage.leave();
+    stage = new NullStage(SIZE.width, SIZE.height);
+    const hermit: Villager = { id: "hermit", name: "Old hermit", trade: "Tenant", sayings: ["Hands off!"], lendsAHand: false, components: { staysIn: { within: 1 } } };
+    const shut = { model: "camp/cage", x: 5, z: 1, turn: 0, components: { opens: { offer: "Open" } } };
+    scene = makeScene({ ...LOOK, villager: (id) => (id === "hermit" ? hermit : LOOK.villager(id)), roadside: [{ ...shut, during: "hermit", keepers: [{ villager: "hermit", x: 0.3, out: 0, turn: 0, doing: "fold-arms", high: 1 }] }, { ...shut, x: 12 }] });
+    document.body.append(page());
+    const cage = () => at('[data-villager="hermit"]');
+    const covered = () => spotOf(at('[data-covers="villager hermit"]'));
+    const withHim = { ...CAMP, drolleries: ["hermit"] };
+    scene.show(withHim);
+    await draw();
+    expect([cage().textContent, cage().ariaLabel]).toEqual(["Open", "Open"]);
+    // An empty one offers nothing.
+    expect([...page().querySelectorAll("button")].filter(({ textContent }) => textContent === "Open")).toHaveLength(1);
+    const shutUp = covered();
+    cage().click();
+    expect(picks).toEqual([{ kind: "villager", id: "hermit" }]);
+    scene.show({ ...withHim, selected: { kind: "villager", id: "hermit" } });
+    await draw(1);
+    expect(cage().textContent).toBe("Old hermitTenant");
+    expect(covered().x).toBeCloseTo(shutUp.x, -1);
+    scene.show(withHim);
+    expect(cage().textContent).toBe("Open");
+    scene.show(CAMP);
+    expect(page().querySelector('[data-villager="hermit"]')).toBeNull();
   });
 
   it("goes to a villager who does what they are asked to right where they stand", async () => {
