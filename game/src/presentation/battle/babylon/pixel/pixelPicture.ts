@@ -3,7 +3,7 @@ import type { AbstractEngine, AbstractMesh, Camera, Effect, Scene, ShaderMateria
 import type { PixelBeyond } from "./pixelBeyond";
 import { FINISH_UNIFORMS, finishBefore } from "./pixelFinish";
 import type { PixelLens } from "./pixelLens";
-import { KIND, KIND_WORTH, SHADOW_ACROSS } from "./pixelShaders";
+import { KIND, KIND_WORTH, LINE_WORTH, POINT_GLSL, SHADOW_ACROSS } from "./pixelShaders";
 import type { PixelTouch, Surroundings } from "./touches/pixelTouch";
 import { readBy } from "./touches/pixelTouch";
 
@@ -33,7 +33,7 @@ const voteThrough = ({ depthGlsl }: PixelLens): string => `
 uniform sampler2D points;
 uniform highp sampler2D depths;
 uniform int across;
-int kindOf(vec4 point) { return int(point.a * 255.0 / 40.0 + 0.5); }
+${POINT_GLSL}
 bool standing(int kind) { return kind == ${KIND.scenery} || kind == ${KIND.figure} || kind == ${KIND.glow}; }
 void main() {
   ivec2 first = ivec2(gl_FragCoord.xy) * across;
@@ -73,7 +73,7 @@ void main() {
     }
     colour = all.rgb / all.a;
   }
-  gl_FragColor = vec4(colour, float(kindOf(at[best]) * ${KIND_WORTH}) + ${depthGlsl});
+  gl_FragColor = vec4(colour, float(kindOf(at[best]) * ${KIND_WORTH} + (isLine(at[best]) ? ${LINE_WORTH} : 0)) + ${depthGlsl});
 }`;
 
 /** Every art pixel as a square of the canvas's own pixels, all the same size. */

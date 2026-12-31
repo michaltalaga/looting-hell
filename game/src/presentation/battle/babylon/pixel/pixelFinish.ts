@@ -78,8 +78,10 @@ void main() {
   gl_FragColor = vec4(c, shown);
 }`;
 
-/** The touches, one after another. The line round something lies as deep as that does. */
+/** The touches, one after another, on all but the lines drawn for the player, whose colours say something. The line round something lies as deep as that does. */
 const touchedUp = (touches: readonly PixelTouch[]): string => `
-  Shown here = Shown(p, kind, isOutline, isOutline ? nearest : depth, toLab(c));
-  ${touches.map(({ name }) => `${name}(here);`).join(" ")}
-  c = fromLab(here.lab);`;
+  if (isOutline || !isLine(me)) {
+    Shown here = Shown(p, kind, isOutline, isOutline ? nearest : depth, toLab(c));
+    ${touches.map(({ name }) => `${name}(here);`).join(" ")}
+    c = fromLab(here.lab);
+  }`;

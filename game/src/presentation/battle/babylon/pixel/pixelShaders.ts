@@ -10,13 +10,24 @@ export type PixelKind = (typeof KIND)[keyof typeof KIND];
 const KIND_STEP = 40 / 255;
 /** The alpha that says a point is of this kind. */
 export const alphaOf = (kind: PixelKind): string => (kind * KIND_STEP).toFixed(4);
+/** What a line drawn for the player, such as that round all that can be walked to, adds to the alpha of what it lies on: so little that a few over each other leave its kind as it was. */
+export const LINE_ALPHA = (6 / 255).toFixed(4);
+/** The least that this makes of a step between two kinds. */
+const LINE_SHOWS = 0.06;
+/** Defines `kindOf` a point of the scene, and whether it is of such a line. */
+export const POINT_GLSL = `
+float kindsIn(vec4 point) { return point.a / ${KIND_STEP.toFixed(6)}; }
+int kindOf(vec4 point) { return int(kindsIn(point) + 0.5); }
+bool isLine(vec4 point) { return kindsIn(point) - float(kindOf(point)) > ${LINE_SHOWS.toFixed(2)}; }`;
 
-/** An art pixel's depth, in metres, and its kind share one number: the kind counts these. */
+/** An art pixel's depth, in metres, its kind and whether it is of a line drawn for the player share one number: the kind counts the first of these, and a line adds the second. */
 export const KIND_WORTH = 1024;
-/** Defines `kindOf` and `depthOf` an art pixel. */
+export const LINE_WORTH = KIND_WORTH / 2;
+/** Defines `kindOf` and `depthOf` an art pixel, and whether it is of such a line. */
 export const ART_GLSL = `
 int kindOf(vec4 art) { return int(art.a / ${KIND_WORTH.toFixed(1)}); }
-float depthOf(vec4 art) { return mod(art.a, ${KIND_WORTH.toFixed(1)}); }`;
+float depthOf(vec4 art) { return mod(art.a, ${LINE_WORTH.toFixed(1)}); }
+bool isLine(vec4 art) { return mod(art.a, ${KIND_WORTH.toFixed(1)}) >= ${LINE_WORTH.toFixed(1)}; }`;
 /** A shadow's points along an art pixel's side: its edge needs no more. */
 export const SHADOW_ACROSS = 2;
 /** A shadow lies on what an art pixel shows if that is no further from it than this, in metres, before or behind it, and than the ground an art pixel covers; else it lies on other ground, out of sight behind a rise. */
