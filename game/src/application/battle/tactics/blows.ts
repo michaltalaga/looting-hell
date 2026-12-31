@@ -6,10 +6,11 @@ import { bestStrike, whyNoBlow } from "../../../domain/battle/strikes";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import { hasAskedFor } from "../../../domain/battle/tacticalState";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
+import { toLoad } from "../../../domain/battle/toLoad";
 import { loadingOf } from "../../../domain/battle/traits";
 import { turnLeft } from "../../../domain/battle/turnLeft";
 import type { TacticalOutcome } from "./commandOutcome";
-import { refused, underWay } from "./commandOutcome";
+import { accepted, refused, underWay } from "./commandOutcome";
 import { actingFighter, walkingProblem } from "./mayAct";
 import { striking } from "./striking";
 import type { TacticalContext } from "./tacticalCommands";
@@ -56,4 +57,16 @@ export function call(state: TacticalState, { sideId, fighterId, trait: traitId }
     if (turnLeft(state.battle, fighter, acting.activation, context).effort.points < points) return refused({ code: "tooFewPoints", needs: points });
   }
   return underWay(fighterId, (since) => calling(since, weapon, state.battle.clock, context.playback.strike(weapon, 0), trait.id), state, { type: "called", fighterId, weaponId: weapon.id, trait: trait.id, ...(acting && { points }) });
+}
+
+/** The fighter acting loads again what they have shot with, and may go on with what is left of their turn. */
+export function load(state: TacticalState, { sideId, fighterId, weaponId }: Extract<TacticalCommand, { type: "load" }>, context: TacticalContext): TacticalOutcome {
+  const acting = actingFighter(state, sideId, fighterId, "load", context);
+  if (!acting.ok) return refused(acting.refusal);
+  const { fighter, activation } = acting;
+  const empty = toLoad(state, fighter, context).find(({ weapon }) => weapon.id === weaponId);
+  if (!empty) return refused({ code: "nothingToLoad", weaponId });
+  const { points } = empty;
+  if (turnLeft(state.battle, fighter, activation, context).effort.points < points) return refused({ code: "tooFewPoints", needs: points });
+  return accepted(state, { type: "loaded", fighterId, weaponId, points });
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TacticalViewModel } from "../../../src/application/view/battle/tacticalViewModel";
 import { gridOf } from "../../../src/composition/battlefieldProviders";
-import { bandSizeFrom, composeTrial, moodFrom, MOST_A_SIDE, placeFrom, TRIAL_BAND_SIZES, TRIAL_MOODS, trialPlaces } from "../../../src/composition/composeTrial";
+import { bandSizeFrom, composeTrial, firstFrom, moodFrom, MOST_A_SIDE, placeFrom, TRIAL_BAND_SIZES, TRIAL_MOODS, trialPlaces } from "../../../src/composition/composeTrial";
 import type { TacticalState } from "../../../src/domain/battle/tacticalState";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -14,10 +14,10 @@ const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recru
 const CREATURES = ["flayer", "hellhound"];
 const FRAME = 1 / 30;
 
-function trial(fightersASide: number, seed = 3, place = "") {
+function trial(fightersASide: number, seed = 3, place = "", first = "") {
   const shown: TacticalViewModel[] = [];
   let finished = 0;
-  const { battle } = composeTrial({ fightersASide, place: placeFrom(`?place=${place}`), view: { show: (model) => shown.push(model) }, random: new SeededRandom(seed), finish: () => (finished += 1) });
+  const { battle } = composeTrial({ fightersASide, first: firstFrom(`?first=${first}`), place: placeFrom(`?place=${place}`), view: { show: (model) => shown.push(model) }, random: new SeededRandom(seed), finish: () => (finished += 1) });
   battle.start();
   return { battle, last: () => shown.at(-1) as TacticalViewModel, finished: () => finished };
 }
@@ -82,6 +82,16 @@ describe("the trial battle", () => {
     expect(last().banner?.leave.label).toBe("Fight again");
     battle.handle({ type: "leave" });
     expect(finished()).toBe(1);
+  });
+
+  it("puts any fighter type of the game that the address asks for before the player's others, with what it holds, and leaves the enemy as it was", () => {
+    const bandsWith = (first: string) => sides(trial(3, 3, "", first).battle.state).map((side) => side.map((fighter) => fighter.recruitId));
+    const [own = [], enemies] = bandsWith("");
+    expect(bandsWith("arquebusier")).toEqual([["arquebusier", ...own.slice(0, -1)], enemies]);
+    expect(bandsWith("nobody")).toEqual([own, enemies]);
+    const { arms, battle } = trial(1, 3, "", "arquebusier").battle.state;
+    const shooter = battle.fighters.find((fighter) => fighter.recruitId === "arquebusier");
+    expect(arms[shooter?.id ?? ""]?.map(({ name }) => name)).toEqual(["Arquebus"]);
   });
 
   it("takes its size from the address, if a side may bring that many", () => {

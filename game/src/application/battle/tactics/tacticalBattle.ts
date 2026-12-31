@@ -260,6 +260,8 @@ export class TacticalBattle {
         return this.askFor(intent);
       case "putDown":
         return this.state.phase === "fighting" ? this.order({ ...intent, sideId }) : this.dispatch({ ...intent, sideId });
+      case "load":
+        return this.order({ ...intent, sideId });
       case "endActivation":
         return this.order({ type: "endActivation", sideId });
       case "letGo":
