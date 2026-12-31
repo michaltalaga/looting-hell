@@ -69,30 +69,17 @@ Each one appears in the roster as a **reference**: a stable name, its parameters
 
 ### 4.1 Positions are opaque
 
-Rules and abilities never see a coordinate. They ask the space:
-
-- the distance between two things, and whether one is within N of the other;
-- whether one fighter can see another, and whether the target is in cover;
-- whether two fighters are engaged;
-- which positions a fighter can reach in a move, and by which path;
-- which positions are away from or towards something, for pushes and charges;
-- which fighters are inside an area, such as within N of a point;
-- where the moving areas are, such as crowds, which block sight, slow movement and drag fighters along on a fixed pattern;
-- height: climbing, jumping and falling.
+Rules and abilities never see a coordinate. They ask the space (distance, sight, cover, engagement, reach, pushes, areas, moving areas such as crowds, height).
 
 ### 4.2 Providers
 
-| Space | Role |
-|---|---|
-| **Free movement**, measured like a tape measure | The real space for Looting Hell. It fits Warcry-style battles in a vertical 3D city. |
-| **Square grid**, small | A test space that makes headless tests easy and proves no ability assumes free movement. |
-| **Hex grid** | Possible later. |
+Free movement is the real space for Looting Hell (Warcry-style battles in a vertical 3D city). A small square grid would be a test space that proves no ability assumes free movement. A hex grid is possible later.
 
 ### 4.3 Units, engagement and height
 
-- Each space defines **its own unit**, and an ability's numbers are read in that unit. Code doesn't change between spaces, but a warband's numbers may need tuning for each one.
-- **Engagement** belongs to the space. On a grid it means adjacent, and in free space it means within a small distance.
-- **Height** is in the interface from the start. A flat provider answers that nothing is high.
+- Each space defines **its own unit**, and an ability's numbers are read in that unit, so a warband's numbers may need tuning for each space.
+- **Engagement** belongs to the space.
+- **Height** is in the interface from the start; a flat provider answers that nothing is high.
 
 ### 4.4 Headless geometry and determinism
 
