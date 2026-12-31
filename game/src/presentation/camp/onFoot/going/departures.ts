@@ -11,12 +11,12 @@ import { isSamePlace } from "../samePlace";
 import type { Trip, Turns } from "../takingTurns";
 import type { Walker } from "../walking";
 import { endOf, standing, stays, walks } from "../walking";
+import { atPace, PACES } from "./atPace";
 import type { Clock } from "./clock";
 import type { Errands } from "./errands";
 import type { Bound, Goer } from "./goer";
 import { inPlace, isUnderWay, isYetToCome, WALKS_ON } from "./goer";
 import type { Physique } from "./physique";
-import { PACES, slowed } from "./slowed";
 import type { Surroundings } from "./surroundings";
 import type { WaysThere, WayThere } from "./waysThere";
 
@@ -103,13 +103,25 @@ export class Departures {
     return { ...goer, waits: false, isCutOff: false, rises: free, setsOff: free, arrives: free, leaves: null, rests: goer.performer.from(free, ...getsUp, stays(place, 0)) + COMES_TO_REST };
   }
 
-  /** Has somebody go this way as soon as it is their turn; null where whoever walks already can't turn to it, as they would meet somebody. Whoever's way was cut off can't go on as they were, so they go slower to let others by, or among them where that doesn't help. */
+  /** Has somebody go this way as soon as it is their turn; null where whoever walks already can't turn to it, as they would meet somebody. Whoever's way was cut off can't go on as they were, so they go slower or quicker to keep clear of others, or are among them for as short as they can where that doesn't help. Those whose way is cut off as well keep clear of them in turn. */
   private setOff(goer: Goer, leaving: Leaving): Goer | null {
-    const { isWalking, free, way } = leaving;
+    const { isWalking, way } = leaving;
     if (!isWalking) return this.goes(goer, leaving);
-    const paces = (goer.isCutOff ? PACES : [1]).map((pace) => ({ ...leaving, way: { ...way, footings: slowed(way.footings, pace) } }));
-    const clear = paces.find((each) => this.needs.turns.isClearFor(free, this.partsOf(goer, each).trip));
-    return clear || goer.isCutOff ? this.goes(goer, clear ?? leaving) : null;
+    if (!goer.isCutOff) return this.nearOthersFor(goer, leaving) > 0 ? null : this.goes(goer, leaving);
+    let [best, least] = [leaving, Infinity];
+    for (const pace of PACES) {
+      const paced = { ...leaving, way: { ...way, footings: atPace(way.footings, pace) } };
+      const near = this.nearOthersFor(goer, paced);
+      if (near < least) [best, least] = [paced, near];
+      if (least === 0) break;
+    }
+    return this.goes(goer, best);
+  }
+
+  /** For how long, in seconds, somebody who walks already would be too near to others if they turned to this way. */
+  private nearOthersFor(goer: Goer, leaving: Leaving): number {
+    const { turns, surroundings } = this.needs;
+    return turns.nearOthersFor(leaving.free, this.partsOf(goer, leaving).trip, surroundings.yetToTurnOff);
   }
 
   /** Has somebody go this way, from their turn on. */

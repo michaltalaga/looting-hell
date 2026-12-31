@@ -1,10 +1,10 @@
 import type { Footing } from "../../../figures/footwork";
 
-/** Whoever can't wait for others to be out of their way lets them by as they walk, by going so much slower, as a share of how they usually go: the first at which they meet nobody. */
-export const PACES = [1, 0.9, 0.8, 0.7] as const;
+/** Whoever can't wait for others to be out of their way lets them by as they walk, or goes before them, by so much of how fast they usually go: the first at which they meet nobody, so rather a little slower than quicker, and hardly ever at a crawl. */
+export const PACES = [1, 0.9, 0.8, 0.7, 1.1, 1.2, 1.3, 0.6, 0.5] as const;
 
-/** The same steps taken slower, at a share of their pace: each foot still stands where it stood, only for longer. */
-export function slowed(footings: readonly Footing[], pace: number): readonly Footing[] {
+/** The same steps taken at a share of their pace: each foot still stands where it stood, only for longer, or shorter. */
+export function atPace(footings: readonly Footing[], pace: number): readonly Footing[] {
   if (pace === 1 || footings.length === 0) return footings;
   const last = footings.length - 1;
   return Array.from({ length: Math.ceil(last / pace) + 1 }, (_, index) => {

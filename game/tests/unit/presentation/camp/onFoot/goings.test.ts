@@ -707,6 +707,27 @@ describe("going to another place in the camp", () => {
     expect(Math.min(...nearest)).toBeGreaterThan(NEAREST);
   });
 
+  it("has several who must go round it at once keep clear of the others' new ways, not of the old ones that nobody goes any more", () => {
+    // They walk in pairs, and all have to come round the one end of it.
+    const cart = [-3, -2.4, -1.8, -1.2, -0.6, 0].flatMap((x) => roomThere(SLIM, { x, z: 9, turn: 0 }));
+    const nearest = [2, 3, 4].map((seconds) => {
+      let things: readonly Room[] = [];
+      const goings = camp({ things: () => things });
+      const ids = ["a", "b", "c", "d"];
+      const inPairs = (z: number) => ({ villagers: [], fighters: ids.map((id, index) => at(id, "stand", (index % 2) * -0.8, z - Math.floor(index / 2) * 1.6 - (index % 2) * 1.4)), beds: [] });
+      goings.settle(inPairs(0), null);
+      goings.settle(inPairs(20), COMES_IN);
+      watch(goings, ids, seconds);
+      things = [cart];
+      goings.standsInTheWay(cart);
+      const { looks } = watch(goings, ids);
+      expect(ids.every((id) => goings.isInPlace(id))).toBe(true);
+      return Math.min(...looks.flatMap((all) => all.flatMap((one, index) => all.slice(index + 1).map((other) => apart(one, other)))));
+    });
+    // Without that they come round it right beside each other, all but touching.
+    expect(Math.min(...nearest)).toBeGreaterThan(1.5 * NEAREST);
+  });
+
   it("has whoever is called elsewhere halfway go on as they were until they would meet nobody on their new way", () => {
     const goings = camp();
     const people = (a: { readonly x: number; readonly z: number }, b: number) => ({ villagers: [], fighters: [at("a", "stand", a.x, a.z), at("b", "stand", b, 0)], beds: [] });
