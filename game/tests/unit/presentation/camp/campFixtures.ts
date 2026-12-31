@@ -70,7 +70,7 @@ export const LOOK: CampLook = {
 };
 
 /** Something the camp's stray may bring, as the camp is told of it. */
-export const find = (kind: string): FindModel => ({ id: kind, kind, name: `The ${kind}`, story: `The story of the ${kind}`, opens: "", whose: null });
+export const find = (kind: string): FindModel => ({ id: kind, kind, name: `The ${kind}`, story: `The story of the ${kind}`, opens: "", whose: null, isWanted: true });
 
 /** What a stray may steal in the made-up camp: this at its table, and these from every grave. */
 const [AT_THE_TABLE, IN_GRAVES] = [["ham", "goose", "undrawn"], ["boot"]];

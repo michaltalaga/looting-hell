@@ -111,7 +111,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      { styles, standIns: PLAIN_VIEWS, hear: allHear(buildingSounds(sounds, () => performance.now() / 1000), lootSounds(sounds)), hint: new SteeringHint(settings), dice: showDice(window.navigator), leisure, seen: new KeptSeenBand(tabSettings(window), gameId), stray: new KeptHoard(tabSettings(window), gameId), ...editing },
+      { styles, standIns: PLAIN_VIEWS, hear: allHear(buildingSounds(sounds, () => performance.now() / 1000), lootSounds(sounds)), hint: new SteeringHint(settings), dice: showDice(window.navigator), leisure, seen: new KeptSeenBand(tabSettings(window), gameId), stray: new KeptHoard(settings, gameId), ...editing },
       { missions, map: new MapOver(new PaintedMap(RAID_MAP, drawing, missions, ...mapMaker(window, paints, sounds))) },
       CAMPAIGN_KITS,
       { options: [optionsTray(options, links)], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },

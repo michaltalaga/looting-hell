@@ -8,7 +8,7 @@ import finds from "../../../src/themes/lootingHell/content/finds.json";
 /** The one whose grave is dug at. */
 export const DEAD = "dead";
 
-const FINDS: readonly FindModel[] = finds.map(({ id, name, story, ofTheDead = false }) => ({ id, kind: id, name, story, opens: "", whose: ofTheDead ? DEAD : null }));
+const FINDS: readonly FindModel[] = finds.map(({ id, name, story, ofTheDead = false }) => ({ id, kind: id, name, story, opens: "", whose: ofTheDead ? DEAD : null, isWanted: true }));
 
 /** What the game's stray may bring, by its id. */
 export function strayFind(id: string): FindModel {

@@ -719,12 +719,15 @@ test("what the camp's dog has stolen, once an admin has switched that on, lies b
   const [dog, brought] = [villager(page, "stray"), scene(page).locator("[data-find]")];
   await expect(dog).toHaveCount(1);
   await expect(brought, "by himself he may have been anywhere, but for a program he never has").toHaveCount(0);
-  await page.getByTestId("debug").getByRole("button", { name: "Debug" }).click();
-  const tray = page.getByTestId("debug").getByRole("group", { name: "Debug" });
-  await tray.getByRole("button", { name: "The dog steals from the stalls" }).click();
-  const saved = page.waitForResponse(isSave);
-  await tray.getByRole("button", { name: "Save" }).click();
-  await saved;
+  const switchErrand = async () => {
+    await page.getByTestId("debug").getByRole("button", { name: "Debug" }).click();
+    const tray = page.getByTestId("debug").getByRole("group", { name: "Debug" });
+    await tray.getByRole("button", { name: "The dog steals from the stalls" }).click();
+    const saved = page.waitForResponse(isSave);
+    await tray.getByRole("button", { name: "Save" }).click();
+    await saved;
+  };
+  await switchErrand();
 
   // Whoever comes in finds something there that he brought meanwhile.
   await page.reload();
@@ -742,6 +745,14 @@ test("what the camp's dog has stolen, once an admin has switched that on, lies b
   await page.setViewportSize(WINDOW);
   await page.keyboard.press("Escape");
   await expect(story).toHaveCount(0);
+
+  // It stays there once he steals no more, even when the player comes back another day, in a new tab.
+  await switchErrand();
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+  await expect(brought).toHaveCount(1);
+  await expect(brought).toContainText(name);
 });
 
 test("whoever a card is about is turned round by a drag, and is seen from another side the further it goes", async ({ page }) => {

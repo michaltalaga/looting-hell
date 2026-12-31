@@ -31,7 +31,7 @@ function thiefWith({ brought = [] as readonly string[], dead = [] as readonly st
     boundsOf: () => ({ min: Vector3.Zero(), max: Vector3.One() }),
   };
   let stance: Stance | null = null;
-  const hoard = new Hoard({ brought: { ids: brought, lying: brought.length } }, 0);
+  const hoard = new Hoard({ brought: { ids: brought, lying: brought.map((id, place) => ({ id, place })) } }, 0);
   const places = { buildings: [], cemetery: layCemetery(dead.length), drolleries: [], bedsides: [] };
   const bearers = new CampBearers();
   bearers.settle(thingsWithComponents(look, { ...places, dead }));
@@ -132,5 +132,16 @@ describe("a camp's thief", () => {
     expect(seen()).toEqual(["ham"]);
     settle([]);
     expect(there.size).toBe(0);
+  });
+
+  it("leaves what he has brought where it lies once he is no longer after such things, and stays at home", () => {
+    const { settle, seen, there, residents, hoard } = thiefWith({ brought: ["ham"] });
+    const settled = settle([find("ham"), find("goose")].map((one) => ({ ...one, isWanted: false })));
+    expect(seen()).toEqual(["ham"]);
+    expect([...there.values()], "nothing else stands ready").toEqual([true]);
+    expect(hoard.next).toBeNull();
+    const [him, before] = [settled, residents].map((all) => all.find(({ id }) => id === "stray")!) as [Placement, Placement];
+    expect(him.doing, "he is at it, and then about as ever").toBe("gnaw");
+    expect(him.round?.map(({ doing }) => doing)).toEqual([before.doing, ...(before.round ?? []).map(({ doing }) => doing)]);
   });
 });

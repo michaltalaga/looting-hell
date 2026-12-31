@@ -64,7 +64,7 @@ export function picturedCards(model: CampScreenModel, { sheets, hiring }: Pick<C
     ...roster.map((row) => (setting: CampSetting) => fighterCard(row, setting, { actions: actionsOf(row, NOTHING) })),
     ...hires.map((hire) => (setting: CampSetting) => hiring.oneOf(hire, setting, NOTHING)),
     ...improvements.flatMap(({ relics }) => relics).map((relic) => (setting: CampSetting) => relicSheet(relic, sheets, setting)),
-    ...finds.map((find) => (setting: CampSetting) => findSheet(find, sheets, setting)),
+    ...finds.filter(({ kind }, index) => finds.findIndex((other) => other.kind === kind) === index).map((find) => (setting: CampSetting) => findSheet(find, sheets, setting)),
     ...dead.map((row) => (setting: CampSetting) => fighterCard(row, setting, { actions: actionsOf(row, NOTHING) })),
   ];
 }

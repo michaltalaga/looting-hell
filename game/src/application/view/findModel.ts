@@ -10,4 +10,6 @@ export interface FindModel {
   readonly opens: string;
   /** Whose grave it comes from, by their id; null for what was no dead one's. */
   readonly whose: string | null;
+  /** Whether he is after such things now; what he has brought before stays where he put it. */
+  readonly isWanted: boolean;
 }
