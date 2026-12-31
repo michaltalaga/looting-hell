@@ -43,6 +43,29 @@ async function makeDressed(spec: string, folder: string): Promise<void> {
   await writeFile(note, JSON.stringify({ ...(JSON.parse(await readFile(note, "utf8")) as object), [id]: outfit }, null, 2));
 }
 
+/** A GLB file: how long its header is, that of its JSON with it, where the lengths stand in it, and what its parts are filled up to. */
+const GLB_HEADER = 20;
+const [WHOLE_LENGTH_AT, JSON_LENGTH_AT] = [8, 12];
+const GLB_ALIGNED = 4;
+
+/**
+ * Gives a draft every move it is asked for, as draft.py does: one that the copied model lacks is its first move under
+ * another name. So a test sees the moves of what a figure holds however soon its draft is there.
+ */
+async function giveMoves(spec: string, draft: string): Promise<void> {
+  const { moves } = JSON.parse(await readFile(spec, "utf8")) as { moves: readonly { id: string }[] };
+  const glb = await readFile(draft);
+  const jsonEnd = GLB_HEADER + glb.readUInt32LE(JSON_LENGTH_AT);
+  const model = JSON.parse(glb.toString("utf8", GLB_HEADER, jsonEnd)) as { animations: readonly { name: string }[] };
+  const animations = moves.map(({ id }) => ({ ...(model.animations.find(({ name }) => name === id) ?? model.animations[0]), name: id }));
+  const json = Buffer.from(JSON.stringify({ ...model, animations }));
+  const padded = Buffer.concat([json, Buffer.alloc(-json.length & (GLB_ALIGNED - 1), " ")]);
+  const header = Buffer.from(glb.subarray(0, GLB_HEADER));
+  header.writeUInt32LE(glb.length - jsonEnd + GLB_HEADER + padded.length, WHOLE_LENGTH_AT);
+  header.writeUInt32LE(padded.length, JSON_LENGTH_AT);
+  await writeFile(draft, Buffer.concat([header, padded, glb.subarray(jsonEnd)]));
+}
+
 const [script = "", ...args] = process.argv.slice(2);
 const out = args.at(-1);
 const isDressed = basename(script) === "make_one.py";
@@ -58,4 +81,5 @@ else if (pictures) {
   }
 } else if (copied) {
   await copyFile(copied, out);
+  if (basename(script) === "draft.py") await giveMoves(args[0] ?? "", out);
 }
