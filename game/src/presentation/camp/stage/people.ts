@@ -8,6 +8,7 @@ import { isLow } from "../onFoot/upAndDown";
 import type { CastMember } from "../people/cast";
 import { castAs } from "../people/cast";
 import type { CampCreature } from "../road/campLook";
+import type { GroundPoint } from "../road/ground";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
 import { pointAt } from "../road/thing";
@@ -30,6 +31,8 @@ export interface PersonsPlace {
   /** In metres, and as a share of that. */
   readonly tall: number;
   readonly wide: number;
+  /** Where they belong now, whether or not they are there yet: of whoever goes round, the place they have got to. Nothing for whoever is only carried through. */
+  readonly belongs?: GroundPoint;
 }
 
 export function placeAt({ id, x, z, pose, loft, isHung = false }: Stance & { readonly id: string }, plan: RoadPlan, creature?: CampCreature): PersonsPlace {
@@ -103,8 +106,8 @@ export class People {
 
   private placesOf(ids: readonly string[]): readonly PersonsPlace[] {
     return ids.flatMap((id) => {
-      const stance = this.stanceOf(id);
-      return stance ? [placeAt({ ...stance, id }, this.plan, this.figures.of(id)?.creature)] : [];
+      const [stance, belongs] = [this.stanceOf(id), this.goings.ownPlaceOf(id)];
+      return stance ? [{ ...placeAt({ ...stance, id }, this.plan, this.figures.of(id)?.creature), ...(belongs && { belongs }) }] : [];
     });
   }
 }

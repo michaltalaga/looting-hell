@@ -13,10 +13,12 @@ import type { RoadPlan } from "../road/roadPlan";
 import { layRoad } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
 import { CampStage } from "../stage/campStage";
+import type { GravePlace } from "../stage/cemetery";
 import { BoardVisit } from "./boardVisit";
 import { CampButtons } from "./campButtons";
 import { Curtain } from "./curtain";
 import { Following } from "./following";
+import type { Place } from "./following";
 import { GateVisit } from "./gateVisit";
 import { GoodsTags } from "./goodsTags";
 import { NailedMissions } from "./nailedMissions";
@@ -84,6 +86,7 @@ class RoadCampScene implements CampScene {
   private readonly hear: CampListener;
   private stage: CampStage | null = null;
   private stageKey = "";
+  private graves: readonly GravePlace[] = [];
   private model: CampSceneModel | null = null;
   /** Whether the player has seen the camp since they last came to it: only then does anybody walk. */
   private isLookedAt = false;
@@ -176,16 +179,17 @@ class RoadCampScene implements CampScene {
 
   show(model: CampSceneModel): void {
     this.model = model;
+    const before = this.everybody;
     const stage = this.stageFor(model.buildings);
     stage.build(model.buildings);
-    const bound = stage.settle(model, this.isLookedAt && !this.still());
+    stage.settle(model, this.isLookedAt && !this.still());
     if (!this.isLookedAt) this.gateVisit.begin(stage);
-    const graves = stage.bury();
-    this.buttons.show(model, stage, graves);
+    this.graves = stage.bury();
+    this.buttons.show(model, stage, this.graves);
     if (stage.sheets) this.missions.show(this.stageKey, model.missions);
     this.pickables.mark();
     if (model.selected === null) stage.onlooker.leave();
-    this.following.belong(stage, model.selected, new Map([...bound, ...graves.map(({ id, ground }) => [id, ground] as const)]), [...stage.places, ...graves]);
+    this.following.changed(stage, model.selected, { before, now: this.everybody });
     this.stale = true;
     this.sayState();
   }
@@ -208,6 +212,11 @@ class RoadCampScene implements CampScene {
     this.overlay.clear();
     this.view.remove();
     this.canvas.dispose();
+  }
+
+  /** Where everybody is and belongs at this moment, the dead in their graves. */
+  private get everybody(): readonly Place[] {
+    return [...(this.stage?.places ?? []), ...this.graves.map(({ id, ground }) => ({ id, ground, belongs: ground }))];
   }
 
   /** The stage of the camp, the same as long as its buildings are: raising one leaves the rest where they were. */
