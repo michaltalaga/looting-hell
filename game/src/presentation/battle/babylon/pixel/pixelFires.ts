@@ -3,6 +3,7 @@ import { Color3, Mesh, VertexData } from "@babylonjs/core";
 import { Matrix } from "../../../space/matrix";
 import type { Vector3 } from "../../../space/vector3";
 import type { BoardFire, GlowingPiece } from "../../stage/scenery/glowingPieces";
+import { isAblaze } from "../../stage/scenery/glowingPieces";
 import { InstanceBatch } from "../instanceBatch";
 import { hueOf } from "./oklab";
 import type { PixelCamera } from "./pixelCamera";
@@ -11,12 +12,8 @@ import type { PixelMaterials } from "./pixelMaterials";
 import type { PixelBoardFires } from "./pixelSetting";
 import { alphaOf, INKED_VERTEX, KIND, NOISE_GLSL, OKLAB_GLSL } from "./pixelShaders";
 
-/** A fire narrower than this, in metres, such as a lantern's, would be a speck: only its light is drawn. */
-const LEAST_DRAWN = 0.4;
 /** A flame next to its fire: how much wider it is, and how tall for its width. */
 const FLAME = { wider: 1.25, taller: 1.5 };
-/** How far a lamp's light reaches, in metres: a fire's by whether it is drawn, a shining thing's past its own edge. */
-const REACH = { fire: 6.5, lantern: 4.5, pastEdge: 3 };
 /** A flame's colours from its cool edge to its hot middle (Oklab): from how much heat on, how light, how strong, and how far round the colour wheel from its glow, in radians. */
 const FLAME_COLOURS = [
   [0, 0.47, 0.17, -0.1],
@@ -46,10 +43,8 @@ void main() {
   gl_FragColor = vec4(fromLab(vec3(colour.x, colour.y * cos(hue), colour.y * sin(hue))), ${alphaOf(KIND.glow)});
 }`;
 
-/** Something that burns or shines: its colour, where its light comes from, how far that reaches, in metres, and its fires. */
-export interface PixelGlow extends Pick<GlowingPiece, "colour" | "light" | "fires"> {
-  readonly reach: number;
-}
+/** Something that burns or shines: its colour, where its light comes from, how far that reaches, in metres, and its fires; and how far round it the air glows, where that is drawn. */
+export interface PixelGlow extends Pick<GlowingPiece, "colour" | "light" | "fires" | "reach">, Partial<Pick<GlowingPiece, "halo">> {}
 
 /** The fires on the board: flames that always face the viewer, and the lamps that light what is near them. */
 export class PixelFires implements PixelBoardFires {
@@ -79,15 +74,10 @@ export class PixelFires implements PixelBoardFires {
     return this.shining;
   }
 
-  /** Lights a board's glowing pieces. */
-  show(glowing: readonly GlowingPiece[]): void {
-    this.light(glowing.map((piece) => ({ ...piece, reach: reachOf(piece) })));
-  }
-
   /** Lights these, and puts out the rest. */
-  light(glows: readonly PixelGlow[]): void {
-    this.shining = glows.map(({ light, reach, colour }) => ({ at: light, reach, colour }));
-    this.fires = glows.flatMap(({ colour, fires }) => fires.filter(isDrawn).map((fire) => ({ ...fire, hue: hueOf(colour) })));
+  show(glows: readonly PixelGlow[]): void {
+    this.shining = glows.map(({ light, reach, colour, halo }) => ({ at: light, reach, colour, halo }));
+    this.fires = glows.flatMap(({ colour, fires }) => fires.filter(isAblaze).map((fire) => ({ ...fire, hue: hueOf(colour) })));
   }
 
   /** Turns the flames to the viewer, those that are in view. */
@@ -105,11 +95,4 @@ export class PixelFires implements PixelBoardFires {
   dispose(): void {
     this.batch.mesh.dispose();
   }
-}
-
-const isDrawn = ({ width }: BoardFire): boolean => width >= LEAST_DRAWN;
-
-function reachOf({ prop, fires }: GlowingPiece): number {
-  if (fires.length === 0) return Math.max(REACH.lantern, Math.max(prop.size.width, prop.size.depth) / 2 + REACH.pastEdge);
-  return fires.some(isDrawn) ? REACH.fire : REACH.lantern;
 }

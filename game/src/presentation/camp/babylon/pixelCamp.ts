@@ -100,7 +100,7 @@ class PixelCamp implements CampDrawing {
     const isHeld = light !== null && share > HELD_LIGHT.from;
     this.canvas.light.night = this.dusk + (HELD_LIGHT.dark - this.dusk) * (light?.dark ?? 0) * share;
     const glow = { colour: LAMP.colour, light: isHeld ? light.on : lamp, reach: isHeld ? HELD_LIGHT.reach * Math.sqrt(light.strength) : LAMP.reach, fires: [] };
-    this.fires.light([{ colour: GATE_GLOW.colour, light: throat.add(GATE_GLOW.from), reach: GATE_GLOW.reach, fires: [] }, glow]);
+    this.fires.show([{ colour: GATE_GLOW.colour, light: throat.add(GATE_GLOW.from), reach: GATE_GLOW.reach, fires: [] }, glow]);
     this.canvas.light.shine(this.fires.lamps);
   }
 

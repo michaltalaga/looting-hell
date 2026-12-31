@@ -226,6 +226,17 @@ describe("the pixel camera", () => {
     }
   });
 
+  it("tells the lines it looks along, by which a spot in the picture and its depth say where in the world it is", () => {
+    for (const seen of [camera, seenThrough(PERSPECTIVE)]) {
+      const at = new Vector3(9, 1.5, 12);
+      const { x, y, depth } = seen.spotOf(at);
+      const { eye, right, up, forward, still, deeper } = seen.lines;
+      const covers = still + deeper * depth;
+      const found = eye.add(forward.scale(depth)).add(right.scale((x - PICTURE.columns / 2) * covers)).add(up.scale((y - PICTURE.rows / 2) * covers));
+      expect(found.subtract(at).length()).toBeLessThan(0.01);
+    }
+  });
+
   it("sees what is as near as its lens lets it, as a thing in a hand is, and nothing nearer", () => {
     const depthOf = (seen: PixelCamera, metresAway: number) => {
       const { position } = seen.camera;

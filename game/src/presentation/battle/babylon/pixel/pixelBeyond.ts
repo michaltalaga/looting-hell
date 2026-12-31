@@ -1,8 +1,7 @@
 import { Color3 } from "@babylonjs/core";
 import { glslColour } from "../glsl";
-import { NOISE_GLSL } from "./pixelShaders";
 
-/** What the picture shows where nothing stands: GLSL that may use the picture's time and drift, and whether it is of a place on earth, by `night`. */
+/** What the picture shows where nothing stands: GLSL that may use the picture's time and drift, its noise, and whether it is of a place on earth, by `night`. */
 export interface PixelBeyond {
   /** Defines `vec4 beyond(ivec2 p, bool slab)`: the colour of an art pixel with nothing in it, and how opaque it is; `slab`: it lies along the board's edge. */
   readonly colourGlsl: string;
@@ -11,7 +10,6 @@ export interface PixelBeyond {
 /** Hell: slow smoke lit from far below, in five flat colours, its bands broken into a checker, and an ember rising in it here and there, never over the board: embers belong to a fire. On earth the same smoke is fog by night, with no fire under it. */
 export const HELL_BEYOND: PixelBeyond = {
   colourGlsl: `
-${NOISE_GLSL}
 /** Whether an ember is here: one in a few squares of the smoke has one, now and then. */
 bool ember(ivec2 p) {
   vec2 square = floor(vec2(p) / 48.0);

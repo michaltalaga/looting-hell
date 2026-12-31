@@ -13,6 +13,7 @@ import { PixelLight } from "./pixelLight";
 import { PixelMaterials } from "./pixelMaterials";
 import { PixelPicture } from "./pixelPicture";
 import { keepsPicture, PixelSurfaces } from "./pixelSurfaces";
+import type { PixelTouch } from "./touches/pixelTouch";
 
 /** How a scene shows in pixels: how many page pixels wide each is, asked anew for each size of the canvas, and how the camera sees depth. */
 export interface PixelView {
@@ -49,8 +50,8 @@ export class PixelCanvas {
   private readonly view: PixelView;
   private listed = 0;
 
-  /** `toSun`: the way to the sun, which stays where it is however the camera turns, and so do the shadows. */
-  constructor(scene: Scene, view: PixelView, beyond: PixelBeyond, toSun: Vector3) {
+  /** `toSun`: the way to the sun, which stays where it is however the camera turns, and so do the shadows. `touches`: what is laid over the finished picture, such as mist. */
+  constructor(scene: Scene, view: PixelView, beyond: PixelBeyond, toSun: Vector3, touches: readonly PixelTouch[] = []) {
     this.engine = scene.getEngine();
     this.light = new PixelLight(toSun);
     this.view = view;
@@ -62,7 +63,7 @@ export class PixelCanvas {
     scene.activeCamera = this.camera.camera;
     this.camera.camera.layerMask = 0;
     this.materials = new PixelMaterials(scene, this.light);
-    this.picture = new PixelPicture(scene, this.camera.camera, lens, this.materials.pressed, beyond);
+    this.picture = new PixelPicture(scene, this, { lens, pressed: this.materials.pressed, beyond, touches });
     this.eyes = new PixelEyes(scene, this.materials);
     this.fighters = dressedBy(this.materials);
     this.scenery = new PixelSurfaces(this.materials);
@@ -117,7 +118,7 @@ export class PixelCanvas {
   render(): void {
     this.materials.pointsAcross = this.picture.across;
     this.materials.update();
-    this.picture.draw({ time: this.light.time, drift: this.camera.drift, isUnderground: this.isUnderground, isNightAround: this.isNightAround });
+    this.picture.draw({ isUnderground: this.isUnderground, isNightAround: this.isNightAround });
   }
 
   dispose(): void {

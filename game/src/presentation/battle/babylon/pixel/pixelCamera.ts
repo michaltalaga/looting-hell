@@ -26,6 +26,22 @@ export interface Standpoint {
 }
 
 /**
+ * How a viewer sees, for a shader that works out where in the world an art pixel lies: their eye, the picture's own axes
+ * (right, up and away from them), and how many metres an art pixel covers: `still`, and `deeper` more with each metre of depth.
+ */
+export interface ViewLines {
+  readonly eye: Vector3;
+  readonly right: Vector3;
+  readonly up: Vector3;
+  readonly forward: Vector3;
+  readonly still: number;
+  readonly deeper: number;
+}
+
+/** Two depths, in metres, that tell how much more an art pixel covers the deeper it lies: it grows evenly past the nearest there is to see. */
+const TOLD_BY = [10, 20] as const;
+
+/**
  * The pixel board's camera. Through a lens with parallel rays it moves by whole art pixels, so still things keep the
  * same pixels while it pans; through any other it moves evenly, as such steps would have the whole picture jump.
  */
@@ -71,6 +87,15 @@ export class PixelCamera {
   /** Art pixels to a metre this deep. */
   densityAt(depth: number): number {
     return this.perMetre / this.lens.spread(depth, this.distance);
+  }
+
+  /** How it sees at this moment. */
+  get lines(): ViewLines {
+    const { right, up, forward, middle, distance } = this;
+    const [near, far] = TOLD_BY;
+    const [covers, coversFurther] = [1 / this.densityAt(near), 1 / this.densityAt(far)];
+    const deeper = (coversFurther - covers) / (far - near);
+    return { eye: middle.subtract(forward.scale(distance)), right, up, forward, still: covers - deeper * near, deeper };
   }
 
   /** How far the board has moved in the picture, in whole art pixels: what lies far beyond it moves along. */

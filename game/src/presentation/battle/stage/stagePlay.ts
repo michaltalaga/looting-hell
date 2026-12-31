@@ -5,8 +5,11 @@ import { Vector3 } from "../../space/vector3";
 import type { Spattered } from "../blood/spatter";
 import { Spatter } from "../blood/spatter";
 import { spillOf } from "../blood/spill";
+import type { BoardPicture } from "../../../application/view/battle/boardPicture";
 import type { BoardEngine } from "../boardEngine";
 import type { BodyPart, StageFrame } from "../boardStage";
+import { BoardSystems } from "../components/boardSystems";
+import type { BattleComponents } from "../components/components";
 import type { FighterCrowd, FighterPose } from "../crowd/fighterCrowd";
 import type { Puff } from "../crowd/shots/powder";
 import { Powder } from "../crowd/shots/powder";
@@ -18,6 +21,7 @@ import { PART_HEIGHTS } from "../pickOnBoard";
 import type { StoreysInView } from "../storeysInView";
 import { GROUND_IN_VIEW } from "../storeysInView";
 import type { SeenThing } from "../thingUnder";
+import type { GlowingPiece } from "./scenery/glowingPieces";
 import { lyingPlace } from "./scenery/lyingPlace";
 import type { MovingParts } from "./scenery/movingParts";
 import { boardSeen } from "./scenery/movingParts";
@@ -53,7 +57,8 @@ export class StagePlay {
   private readonly parts: StageParts;
   private readonly footLights = new FootLights();
   private readonly powder = new Powder();
-  private lit: readonly FootLight[] = [];
+  private readonly systems = new BoardSystems();
+  private underfoot: readonly FootLight[] = [];
   private lastFrame: StageFrame | null = null;
   private expected: readonly FighterFigure[] = [];
   private boardIsComing = true;
@@ -67,8 +72,8 @@ export class StagePlay {
   }
 
   /** How many seconds this frame moves things on by. */
-  get step(): number {
-    return Math.min(this.parts.engine.sinceLast, LONGEST_STEP);
+  stepOf({ stoodStill = 0 }: Pick<StageFrame, "stoodStill">): number {
+    return Math.min(Math.max(0, this.parts.engine.sinceLast - stoodStill), LONGEST_STEP);
   }
 
   /** Whether the board and every fighter's models are in the last picture drawn, with nothing still loading. */
@@ -104,8 +109,13 @@ export class StagePlay {
     return field.things.filter(({ at }) => this.shows(at)).flatMap((thing) => props.filter(({ id }) => id === thing.propId).map(({ size }) => ({ at: thing.at, seen: lyingPlace(thing, props).at, size })));
   }
 
-  /** Shows the battle as it is now, this many seconds after the last frame; `boardIsComing` while the models of its board load. */
-  follow(frame: StageFrame, seconds: number, boardIsComing: boolean): void {
+  /** All that glows on this board is lit now. */
+  kindle(board: BoardPicture, glowing: readonly GlowingPiece[]): void {
+    this.systems.kindle(board, glowing);
+  }
+
+  /** Shows the battle as it is now, this many seconds after the last frame; `boardIsComing` while the models of its board load, and `aim` is what the viewer looks at. */
+  follow(frame: StageFrame, seconds: number, { boardIsComing, aim }: { readonly boardIsComing: boolean; readonly aim: Point }): void {
     const { field, figureOf } = frame;
     const { crowd, moving } = this.parts;
     this.lastFrame = frame;
@@ -114,15 +124,21 @@ export class StagePlay {
     const { shows } = this;
     moving.follow(boardSeen(frame), seconds);
     crowd.draw(field.fighters, figureOf, field.clock, { ...field, shows });
-    this.lit = this.footLights.follow(frame, seconds).filter(({ at }) => shows(at));
+    this.underfoot = this.footLights.follow(frame, seconds).filter(({ at }) => shows(at));
     this.spatter.step(seconds, field.board);
     this.powder.step(seconds);
     this.powder.fire(crowd.loosed);
+    this.systems.follow(frame, { blood: this.spatter.lying, aim, shows }, seconds);
   }
 
   /** The light at the feet of those in view. */
   get feet(): readonly FootLight[] {
-    return this.lit;
+    return this.underfoot;
+  }
+
+  /** The light of lamps and fires on those in view. */
+  get lit(): readonly BattleComponents["lit"][] {
+    return this.systems.lit;
   }
 
   /** How everybody in view holds themselves now. */
@@ -131,16 +147,16 @@ export class StagePlay {
     return lastFrame?.field.fighters.filter(({ at }) => shows(at)).flatMap((fighter) => crowd.poseOf(fighter.id, lastFrame.figureOf(fighter)) ?? []) ?? [];
   }
 
-  /** The blood in view, as it flies and lies now. */
+  /** The blood in view, as it flies and lies now, and the prints of whoever has walked through it. */
   get blood(): Spattered {
-    const { spatter: { flying, lying }, storeys } = this;
-    return { flying: storeys.among(flying), lying: storeys.among(lying) };
+    const { spatter: { flying, lying }, systems: { prints }, storeys } = this;
+    return { flying: storeys.among(flying), lying: storeys.among([...lying, ...prints]) };
   }
 
-  /** The smoke of shots and the streaks behind arrows in view, as they hang in the air now. */
+  /** The smoke of shots, the sparks and smoke of fires and the streaks behind arrows in view, as they hang in the air now. */
   get smoke(): readonly Puff[] {
     const wakes = this.lastFrame ? this.parts.crowd.wakes(this.lastFrame.field.clock) : [];
-    return [...this.powder.puffs, ...wakes].filter(({ at }) => this.storeys.shows(at));
+    return [...this.systems.smoke, ...this.powder.puffs, ...wakes].filter(({ at }) => this.storeys.shows(at));
   }
 
   /** Where spots all over a fighter as it is drawn now are in the picture, found there by `onPage`: none for what is behind the viewer. */
@@ -158,6 +174,7 @@ export class StagePlay {
     if (spill) this.spatter.spill(spill);
     if (event.type !== "wentBack") return;
     this.spatter.clean();
+    this.systems.clean();
     this.powder.clear();
   }
 

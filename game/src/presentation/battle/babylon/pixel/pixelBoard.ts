@@ -25,6 +25,7 @@ import { NEAREST } from "./pixelLens";
 import { PixelPowder } from "./pixelPowder";
 import type { PixelBoardFires, PixelBoardGround, PixelSetting } from "./pixelSetting";
 import { ringedPools } from "./ringedPools";
+import { BoardTouches } from "./touches/boardTouches";
 
 /** On a board not seen before: page pixels to a metre at the start, how far ahead of the middle of the ground the band comes in on the camera aims, in metres, and which way and how steeply down it looks: up the board, a little across, so hexes and houses show two sides. */
 const OPENING = { density: 26, ahead: 3.25, yaw: -0.42, pitch: 0.62 } as const;
@@ -45,6 +46,7 @@ export class PixelBoard implements BoardEngine {
   private readonly fires: PixelBoardFires;
   private readonly blood: PixelBlood;
   private readonly powder: PixelPowder;
+  private readonly touches = new BoardTouches();
   /** The board that stands there, null while another is on its way, and the cells its ground was last drawn for. */
   private laid: { readonly board: BoardPicture; readonly props: readonly PropLook[] } | null = null;
   private space: BoardCells | null = null;
@@ -53,7 +55,7 @@ export class PixelBoard implements BoardEngine {
 
   constructor(engine: AbstractEngine, { read, moves }: ModelSource, looks: PixelBoardLooks) {
     this.scene = new Scene(engine);
-    this.canvas = new PixelCanvas(this.scene, looks, looks.beyond, looks.sunFor(OPENING.yaw));
+    this.canvas = new PixelCanvas(this.scene, looks, looks.beyond, looks.sunFor(OPENING.yaw), this.touches.all);
     const { materials } = this.canvas;
     this.ground = looks.ground(this.scene, materials);
     this.marks = new GroundMarksView(this.scene, flatMarks(materials));
@@ -80,6 +82,7 @@ export class PixelBoard implements BoardEngine {
     this.laid = null;
     this.canvas.light.night = board.mood.darkness / 100;
     this.canvas.isNightAround = board.mood.around === "night";
+    this.touches.showPlace(board.mood);
   }
 
   lay(board: BoardPicture, props: readonly PropLook[]): void {
@@ -115,11 +118,13 @@ export class PixelBoard implements BoardEngine {
     this.canvas.place();
   }
 
-  draw({ seconds, storeys, feet, blood, smoke, poses }: BoardMoment): void {
+  draw(moment: BoardMoment): void {
+    const { seconds, storeys, feet, blood, smoke, poses } = moment;
     const { camera, light, eyes } = this.canvas;
     light.time += seconds;
     this.canvas.isUnderground = storeys.isUnderground;
     light.lightNear(camera.target, storeys.shows);
+    this.touches.follow(moment);
     this.footPools.draw(feet);
     this.fires.draw(camera, storeys.shows);
     this.blood.draw(blood, camera);

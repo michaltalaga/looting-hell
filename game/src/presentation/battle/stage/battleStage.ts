@@ -22,6 +22,9 @@ import { BoardScenery } from "./scenery/boardScenery";
 import { glowingPieces } from "./scenery/glowingPieces";
 import { over, partAt, StagePlay } from "./stagePlay";
 
+/** What is looked at before anything is. */
+const BOARD_CORNER: Point = { x: 0, z: 0 };
+
 /**
  * A battlefield on whatever draws it: the board with all that stands on it, the fighters, who looks at them from where,
  * and what a click landed on. The engine is only told what there is to draw, and in whatever look it draws it.
@@ -65,13 +68,13 @@ export class BattleStage implements GridStage {
 
   draw(frame: StageFrame): void {
     const { play } = this;
-    const seconds = play.step;
+    const seconds = play.stepOf(frame);
     if (frame.field.board !== this.board) this.showBoard(frame.field.board, frame);
     // The canvas may have another size than before.
     this.lookAgain();
-    play.follow(frame, seconds, this.boardIsComing);
-    const { storeys, feet, blood, smoke } = play;
-    this.engine.draw({ seconds, storeys, feet, blood, smoke, poses: () => play.poses });
+    play.follow(frame, seconds, { boardIsComing: this.boardIsComing, aim: this.sight?.aim ?? BOARD_CORNER });
+    const { storeys, feet, lit, blood, smoke } = play;
+    this.engine.draw({ seconds, storeys, feet, lit, blood, smoke, poses: () => play.poses });
     play.makeReady(this.isReady);
   }
 
@@ -166,7 +169,9 @@ export class BattleStage implements GridStage {
     this.boardIsComing = true;
     this.boardShown = this.scenery.show({ board, props, things }, () => this.engine.lay(board, props)).then((stands) => {
       if (!stands) return;
-      this.engine.kindle(board, glowingPieces(board, props));
+      const glowing = glowingPieces(board, props);
+      this.engine.kindle(board, glowing);
+      this.play.kindle(board, glowing);
       this.boardIsComing = false;
     });
   }

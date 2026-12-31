@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glowingPieces } from "../../../../src/presentation/battle/stage/scenery/glowingPieces";
+import { glowingPieces, isAblaze } from "../../../../src/presentation/battle/stage/scenery/glowingPieces";
 import { propOf } from "../../support/battleFixtures";
 import { shownBoard } from "../../support/battleShown";
 
@@ -13,6 +13,14 @@ describe("the glowing pieces of a board", () => {
     const pieces = glowingPieces(shownBoard({ pieces: [{ propId: "tomb", at, turn: 0 }, { propId: "pool", at: { x: 3, z: 3 }, turn: 0 }, { propId: "crate", at: { x: 5, z: 5 }, turn: 0 }] }), [TOMB, POOL, CRATE]);
     expect(pieces.map(({ prop, colour, fires }) => [prop.id, colour, fires.length])).toEqual([["tomb", "#ff8a24", 2], ["pool", "#ff7a20", 0]]);
     expect(pieces[1]?.light).toMatchObject({ x: 3, z: 3 });
+  });
+
+  it("light the ground some way round them, and burn where a flame is as large as a fire's, not a candle's", () => {
+    const [tomb] = glowingPieces(shownBoard({ pieces: [{ propId: "tomb", at, turn: 0 }] }), [TOMB]);
+    expect(tomb!.reach).toBeGreaterThan(tomb!.halo);
+    expect(tomb!.halo).toBeGreaterThan(0);
+    expect(tomb!.fires.map((fire) => isAblaze(fire))).toEqual([true, true]);
+    expect(isAblaze({ ...tomb!.fires[0]!, width: 0.15 })).toBe(false);
   });
 
   it("carry their fires round with them as they are turned, the light in the middle of them", () => {
