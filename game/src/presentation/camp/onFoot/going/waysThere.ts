@@ -65,7 +65,7 @@ export class WaysThere {
     let touched: readonly GroundPoint[] = [];
     for (const ends of this.endsTried(goer.bound, from, place, past, by !== null)) {
       if (best && !mayHelp(ends, best, touched)) continue;
-      const ways = this.waysTried(goer, ends, past);
+      const ways = this.waysTried(goer, ends, past, best?.keeps);
       if (!best) {
         let likeliest = ways.next().value;
         while (likeliest === null) {
@@ -93,16 +93,17 @@ export class WaysThere {
     const [leaves, comes] = [postureOf(from.pose), postureOf(place.pose)];
     const turnsOnTheSpot = (!isUnderWay && leaves.isBeside) || comes.isBeside;
     // Whoever has got up turns to where they go, and to where they sit down once they have come there.
-    const toTurn = turnsOnTheSpot ? SHUFFLES.map((shuffles) => this.physique.roomTurning(bound.id, shuffles)) : [this.physique.roomWalking(bound)];
+    const walking = this.physique.roomWalking(bound);
+    const toTurn = turnsOnTheSpot ? SHUFFLES.map((shuffles) => this.physique.roomTurning(bound.id, shuffles)) : [walking];
     const [taken, fences, gait] = [this.surroundings.roundSomebody(bound.id), this.surroundings.fences, this.physique.gaitOf(bound)];
-    const around = toTurn.map((room) => ({ room, taken, fences, gait }));
+    const around = toTurn.map((room) => ({ room, walking, taken, fences, gait }));
     const ups = isUnderWay || past.length > 0 ? [{ by: from, acts: [] }] : around.flatMap((each) => leaves.getsUp(from, place, each));
     const downs = around.flatMap((each) => comes.goesDown(place, past.at(-1) ?? from, each));
     return downs.filter(isFirst(isSameEnd)).flatMap((down) => ups.filter(isFirst(isSameStart)).map((up) => ({ up, down })));
   }
 
-  /** Ways from where somebody has got to their feet, `past` these places, to where they go down, the likeliest first; null each time none has been found yet. */
-  private *waysTried(goer: Goer, ends: Ends, past: readonly GroundPoint[]): Generator<WayThere | null, undefined> {
+  /** Ways from where somebody has got to their feet, `past` these places, to where they go down, the likeliest first, which is one as far off everything as the best so far `keeps`; null each time none has been found yet. */
+  private *waysTried(goer: Goer, ends: Ends, past: readonly GroundPoint[], keeps: number | undefined): Generator<WayThere | null, undefined> {
     const { walker } = this;
     const { id } = goer.bound;
     const gait = this.physique.gaitOf(goer.bound);
@@ -111,7 +112,7 @@ export class WaysThere {
     // Those steps were work enough for one picture.
     if (up.stepsBack) yield null;
     const last = (from: Standing) => (down.stepsUpTo ? stepsUp(walker, id, from, down.stepsUpTo, gait) : []);
-    const steps = stepsTried(walker, { id, room: this.physique.roomWalking(goer.bound), gait }, up.by, down.by, this.surroundings.metBy(goer), { fences: this.surroundings.fences, past, first, last });
+    const steps = stepsTried(walker, { id, room: this.physique.roomWalking(goer.bound), gait }, up.by, down.by, this.surroundings.metBy(goer), { fences: this.surroundings.fences, past, first, last, keeps });
     for (const tried of steps) yield tried && { ...ends, ...tried };
   }
 }

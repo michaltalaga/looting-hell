@@ -45,11 +45,12 @@ export interface Goer {
   readonly gait: Gait;
 }
 
-/** Steps somebody may take, and how deep they walk into anything, in metres, at every look together, `since` that footing: up to there they are the same whatever is tried, so no other try is any better for them. */
+/** Steps somebody may take, and how deep they walk into anything, in metres, at every look together, `since` that footing: up to there they are the same whatever is tried, so no other try is any better for them; and how much further off everything their way `keeps` than it must (`FURTHER_OFF`). */
 export interface Tried {
   readonly footings: readonly Footing[];
   readonly since: number;
   readonly touches: number;
+  readonly keeps: number;
 }
 
 /** Somebody's steps to a place, clear of everything that takes these rooms: straight there, or else a step back first, from what they stand right before. Where there is no such way, those that come through the least. */
@@ -87,22 +88,23 @@ export function* bestOf<T extends Tried>(all: Iterable<T | null>, likeliest: T |
 
 const badOf = ({ footings, touches }: Tried): number => touches + (A_SECOND_LONGER * footings.length) / FOOTINGS_A_SECOND;
 
-/** What is known of the way somebody is to go: what nobody walks through, however much room they take; places with nothing in the way between them, to be passed first; steps that come before all others, such as back from where they stand; and those that come after, from wherever the others end, such as up to what they are to stand right before. */
+/** What is known of the way somebody is to go: what nobody walks through, however much room they take; places with nothing in the way between them, to be passed first; steps that come before all others, such as back from where they stand; those that come after, from wherever the others end, such as up to what they are to stand right before; and how much further off everything than it must a way there from somewhere near `keeps`, the best so far: that is tried first, as most of the way is the same. */
 interface OnTheWay {
   readonly fences?: readonly Obstacle[] | undefined;
   readonly past?: readonly GroundPoint[];
   readonly first?: readonly Footing[];
   readonly last?: (from: Standing) => readonly Footing[];
+  readonly keeps?: number | undefined;
 }
 
 /** Steps to a place that are worth a try, the likeliest first, each worked out as it is asked for, as that takes a while; null each time none has been found yet. */
-export function* stepsTried(walker: Walker, { id, room, gait }: Goer, stands: Standing, to: Standing, taken: readonly Room[], { fences = [], past = [], first = [], last = () => [] }: OnTheWay = {}): Generator<Tried | null, void> {
+export function* stepsTried(walker: Walker, { id, room, gait }: Goer, stands: Standing, to: Standing, taken: readonly Room[], { fences = [], past = [], first = [], last = () => [], keeps = FURTHER_OFF[0] }: OnTheWay = {}): Generator<Tried | null, void> {
   const from = endOf(first, stands);
   // A fence has no shape to come nearer to.
   const ways = waysRound(past.at(-1) ?? from, to, [...fences.map((fence) => ({ ...fence, clear: fence.clear + NEAREST_TRIED })), ...taken.flatMap((each) => inTheWayOf(room, each))]);
   let before: readonly GroundPoint[] = [];
   let touchedBefore = Infinity;
-  for (const more of FURTHER_OFF) {
+  for (const more of new Set([keeps, ...FURTHER_OFF])) {
     const way = ways(more);
     if (isAlike(way, before)) continue;
     before = way;
@@ -111,7 +113,7 @@ export function* stepsTried(walker: Walker, { id, room, gait }: Goer, stands: St
       const footings = steps && [...first, ...steps, ...last(endOf(steps, to))];
       const since = footings ? whereTheyPass(footings, past.at(-1)) : 0;
       const touches = footings ? touchesOn(footings, room, taken, since, fences) : 0;
-      yield footings && { footings, since, touches };
+      yield footings && { footings, since, touches, keeps: more };
       if (!footings) continue;
       tried += 1;
       // Two ways hardly apart are stepped along alike, and nothing is gained by going through all of that again.

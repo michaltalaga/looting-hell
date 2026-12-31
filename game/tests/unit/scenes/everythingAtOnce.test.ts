@@ -13,8 +13,8 @@ import { playedWarband } from "../support/warbands";
 /** How often everybody is looked at, in seconds. */
 const LOOK = 0.2;
 const ASPECT = 1;
-/** All of them together go at least so far, in metres. */
-const GO_FAR = 80;
+/** All of them together go at least so far, in metres: how far comes of what happens when, as everybody waits for whoever is new to have their moves ready. */
+const GO_FAR = 60;
 /** Something happens at least and at most so many seconds after what happened before: long before everybody is back in their place. */
 const NEXT = { least: 1, most: 15 } as const;
 /** How many there are at first, at most, and at least, and how many are hurt at once at most. */

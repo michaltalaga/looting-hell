@@ -16,7 +16,7 @@ import { POSES } from "../../../../../../src/presentation/camp/road/poses";
 const SLIM = roundRoom(0.22, 1.8);
 const HERE = { x: 2, z: 5, turn: 30 };
 const FAR_OFF = { x: 12, z: 5 };
-const around = (...taken: Around["taken"]): Around => ({ room: SLIM, taken, gait: STROLL });
+const around = (...taken: Around["taken"]): Around => ({ room: SLIM, walking: SLIM, taken, gait: STROLL });
 const doing = (what: Doing): Stance => standing(HERE, POSES[what]);
 /** A post right before whoever stands here, so near that nobody can turn there. */
 const POST = roomThere(roundRoom(0.1, 2), besideOf(HERE, { x: 0, out: 0.35, turn: 0 }));
@@ -67,10 +67,24 @@ describe("a way to be somewhere", () => {
   });
 
   it("has whoever sits get up right beside their seat, in nothing", () => {
-    const [up] = NEAR_THE_GROUND.getsUp(doing("sit"), FAR_OFF, around(POST));
+    const [up, ...others] = NEAR_THE_GROUND.getsUp(doing("sit"), FAR_OFF, around(POST));
     expect(apart(up!.by, HERE)).toBeLessThan(1.5);
     expect(between(roomThere(SLIM, up!.by), POST)).toBeGreaterThanOrEqual(0);
     expect(up!.acts).toHaveLength(1);
+    expect(others).toEqual([]);
+  });
+
+  it("offers whoever gets up a step back too, where what they take up as they go would swing into something, but not into what is behind them", () => {
+    const armed = roundRoom(0.6, 1.8);
+    const across = (out: number) => roomThere(roundRoom(0.1, 2), besideOf(HERE, { x: 0, out, turn: 0 }));
+    const ways = (...taken: Around["taken"]) => NEAR_THE_GROUND.getsUp(doing("pray"), FAR_OFF, { ...around(...taken), walking: armed });
+    expect(ways().map(({ stepsBack }) => stepsBack)).toEqual([undefined]);
+    const [atOnce, back, ...others] = ways(across(0.5));
+    expect(atOnce!.stepsBack).toBeUndefined();
+    expect(back!.stepsBack).toBeGreaterThan(0.2);
+    expect(back!.by).toMatchObject(HERE);
+    expect(others).toEqual([]);
+    expect(ways(across(0.5), across(-0.45))).toHaveLength(1);
   });
 
   it("offers both sides of a bed, the one with room first, however near the other is to where somebody comes from", () => {

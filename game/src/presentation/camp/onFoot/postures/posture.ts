@@ -21,9 +21,10 @@ export interface GoesDown {
   readonly stepsUpTo?: Standing;
 }
 
-/** What getting up somewhere, or going down there, has to reckon with: the room somebody needs to turn, what takes room there already, where nobody walks, and how they go about. */
+/** What getting up somewhere, or going down there, has to reckon with: the room somebody needs to turn, and as they walk, with all they hold, what takes room there already, where nobody walks, and how they go about. */
 export interface Around {
   readonly room: Room;
+  readonly walking: Room;
   readonly taken: readonly Room[];
   readonly fences?: readonly Obstacle[] | undefined;
   readonly gait: Gait;

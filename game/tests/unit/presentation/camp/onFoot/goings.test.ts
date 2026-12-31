@@ -791,6 +791,26 @@ describe("going to another place in the camp", () => {
     expect(leaves(across(-0.45), across(1))).toBeCloseTo(0.3, 1);
   });
 
+  it("has whoever knelt before a thing step back from it once they are up, where what they take up would swing into it as they turn", () => {
+    const armed: Room = [...SLIM, { band: 2, from: { x: -0.45, z: 0.4 }, to: { x: 0.45, z: 0.4 }, reach: 0.05 }];
+    const wall = roundRoom(0.1, 1).map((slice) => ({ ...slice, from: { x: -2, z: -0.65 }, to: { x: 2, z: -0.65 } }));
+    const leaves = (...things: readonly Room[]) => {
+      const goings = camp({ rooms: (_id, poses) => (poses.some(({ holds }) => holds) ? armed : SLIM), things: () => things });
+      goings.settle({ villagers: [], fighters: [at("a", "pray", 0, 0)], beds: [] }, null);
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 8, 0.3)], beds: [] }, COMES_IN);
+      const seen = watch(goings, ["a"]).of("a");
+      expect(goings.isInPlace("a")).toBe(true);
+      expect(jumps(seen)).toBeLessThan(JUMP);
+      const free = Math.min(...seen.filter(({ pose }) => pose.holds).map((stance) => between(roomThere(armed, stance), wall)));
+      return { free, back: seen.slice(0, seen.findIndex(({ turn }) => Math.abs(turn) > 10)).at(-1)!.z };
+    };
+    const [unhindered, hindered] = [leaves(), leaves(wall)];
+    expect(unhindered.back).toBeCloseTo(0, 1);
+    expect(unhindered.free).toBeLessThan(0);
+    expect(hindered.back).toBeGreaterThan(0.1);
+    expect(hindered.free).toBeGreaterThanOrEqual(0);
+  });
+
   it("has whoever is to stand right before a thing turn a step behind that place where turning in it leaves no room, and step up to it straight ahead", () => {
     const wide = roundRoom(0.15, 1.8).map((slice) => ({ ...slice, from: { x: -0.4, z: 0 }, to: { x: 0.4, z: 0 } }));
     const across = roundRoom(0.1, 1).map((slice) => ({ ...slice, from: { x: -0.6, z: -0.3 }, to: { x: 0.6, z: -0.3 } }));
