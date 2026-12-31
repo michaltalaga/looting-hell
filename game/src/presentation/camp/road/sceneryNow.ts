@@ -10,6 +10,9 @@ export const namedScenery = (look: Parameters<typeof namedSpots>[0]): readonly (
 
 export const allScenery = (look: Parameters<typeof namedSpots>[0]): readonly Scenery[] => namedScenery(look).map(([, thing]) => thing);
 
+/** The board that missions without a death are counted on, where the camp may have one. */
+export const tallyBoardOf = (look: Parameters<typeof namedSpots>[0]): Scenery | undefined => allScenery(look).find(({ opens }) => opens === "tally");
+
 /** Whether a thing may stand there at all while there are no drolleries but these, by id. */
 export const isEverThereWith = ({ during }: Pick<Spot, "during">, drolleries: readonly string[]): boolean => during === undefined || drolleries.includes(during);
 

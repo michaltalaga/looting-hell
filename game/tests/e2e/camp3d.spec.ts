@@ -501,7 +501,7 @@ test("a band comes home from a battle out of the gate of Hell, also when the pag
   expect(await downTheScreen(first)).toBeGreaterThan(setOut + BACK_IN_CAMP);
 });
 
-test("an admin has the missions without a death counted on a coffin lid in the camp, which stands there at once and tells of them at a click", async ({ page }) => {
+test("an admin has the missions without a death counted on a coffin lid by the cemetery's entrance, which stands there at once, in sight of whoever goes to the cemetery, and tells of them at a click", async ({ page }) => {
   await signInAs(page);
   await openCamp(page);
   const lid = scene(page).getByRole("button", { name: /^Missions without a death/ });
@@ -509,6 +509,9 @@ test("an admin has the missions without a death counted on a coffin lid in the c
   await switchDrollery(page, "Missions without a death");
   await expect(lid).toHaveCount(1);
   await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+  await scene(page).getByRole("button", { name: "Go to the cemetery" }).click();
+  await expect(lid).toBeInViewport({ ...WHOLE, ...WALKED });
+  await atRest(lid);
   await lid.click();
   const told = page.getByRole("article", { name: "Missions without a death" });
   await expect(told).toContainText("0");

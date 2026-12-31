@@ -3,12 +3,12 @@ import { thingOf } from "../onFoot/inTheWay";
 import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE } from "../road/cemetery";
 import type { Scenery } from "../road/gathering";
-import { missionBoardOf, tallyBoardOf } from "../road/gathering";
+import { missionBoardOf } from "../road/gathering";
 import type { TallThing } from "../road/headroom";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
 import { GATE_FOOT } from "../road/roadPlan";
-import { isThereWith, namedScenery } from "../road/sceneryNow";
+import { isThereWith, namedScenery, tallyBoardOf } from "../road/sceneryNow";
 import type { CampModels } from "./campModels";
 import { Notices } from "./notices";
 
@@ -44,7 +44,7 @@ export class Furnishings {
     this.scenery = namedScenery(look);
     const nameOf = (one: Scenery | undefined) => this.scenery.find(([, thing]) => thing === one)?.[0] ?? null;
     this.board = nameOf(missionBoardOf(look.gathering));
-    this.tally = nameOf(tallyBoardOf(look.gathering));
+    this.tally = nameOf(tallyBoardOf(look));
   }
 
   /** What the face on the gate of Hell covers; nothing until it is drawn. */
