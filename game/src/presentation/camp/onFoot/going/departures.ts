@@ -11,7 +11,7 @@ import { isSamePlace } from "../samePlace";
 import type { Trip, Turns } from "../takingTurns";
 import type { Walker } from "../walking";
 import { endOf, standing, stays, walks } from "../walking";
-import { atPace, PACES } from "./atPace";
+import { atPace, PACINGS } from "./atPace";
 import type { Clock } from "./clock";
 import type { Errands } from "./errands";
 import type { Bound, Goer } from "./goer";
@@ -22,6 +22,9 @@ import type { WaysThere, WayThere } from "./waysThere";
 
 /** Whoever has come to their place is counted as on the move for this much longer, in seconds: until their last move has flowed into what they do there. */
 const COMES_TO_REST = 0.5;
+
+/** Whoever meets somebody on their way however they go looks for a better one after so many seconds. */
+const LOOKS_AGAIN_AFTER = 5;
 
 /** How somebody goes about who has been sent off; null where they let others go first, or "again" where something has come to stand in their way meanwhile. */
 export type SentOff = Goer | null | "again";
@@ -75,7 +78,7 @@ export class Departures {
       if (isWalking) return "again";
       way = yield* find();
     }
-    return way && this.setOff({ ...goer, bound }, { stance, place, way, getsDown, getsOnto, free, isWalking });
+    return way && (yield* this.setOff({ ...goer, bound }, { stance, place, way, getsDown, getsOnto, free, isWalking }));
   }
 
   /** Has somebody make room for whoever is to stand where they do, and wait there for their own place to be free; null where there is no room to. */
@@ -100,22 +103,23 @@ export class Departures {
   private doneThere(goer: Goer, stance: Stance, place: Stance, free: number): Goer {
     const [leaves, comes] = [postureOf(stance.pose), postureOf(place.pose)];
     const getsUp = leaves === comes ? [] : leaves.standsUpThere(stance, goer.bound);
-    return { ...goer, waits: false, isCutOff: false, rises: free, setsOff: free, arrives: free, leaves: null, rests: goer.performer.from(free, ...getsUp, stays(place, 0)) + COMES_TO_REST };
+    return { ...goer, waits: false, isCutOff: false, looksAgain: Infinity, rises: free, setsOff: free, arrives: free, leaves: null, rests: goer.performer.from(free, ...getsUp, stays(place, 0)) + COMES_TO_REST };
   }
 
-  /** Has somebody go this way as soon as it is their turn; null where whoever walks already can't turn to it, as they would meet somebody. Whoever's way was cut off can't go on as they were, so they go slower or quicker to keep clear of others, or are among them for as short as they can where that doesn't help. Those whose way is cut off as well keep clear of them in turn. */
-  private setOff(goer: Goer, leaving: Leaving): Goer | null {
+  /** Has somebody go this way as soon as it is their turn; null where whoever walks already can't turn to it, as they would meet somebody. Whoever's way was cut off can't go on as they were, so they go slower or quicker to keep clear of others, or are among them for as short as they can where that doesn't help, and look again a little later. Those whose way is cut off as well keep clear of them in turn. */
+  private *setOff(goer: Goer, leaving: Leaving): Steps<Goer | null> {
     const { isWalking, way } = leaving;
     if (!isWalking) return this.goes(goer, leaving);
     if (!goer.isCutOff) return this.nearOthersFor(goer, leaving) > 0 ? null : this.goes(goer, leaving);
     let [best, least] = [leaving, Infinity];
-    for (const pace of PACES) {
-      const paced = { ...leaving, way: { ...way, footings: atPace(way.footings, pace) } };
+    for (const pacing of PACINGS) {
+      const paced = { ...leaving, way: { ...way, footings: atPace(way.footings, pacing) } };
       const near = this.nearOthersFor(goer, paced);
       if (near < least) [best, least] = [paced, near];
       if (least === 0) break;
+      yield;
     }
-    return this.goes(goer, best);
+    return { ...this.goes(goer, best), looksAgain: least === 0 ? Infinity : this.needs.clock.now + LOOKS_AGAIN_AFTER };
   }
 
   /** For how long, in seconds, somebody who walks already would be too near to others if they turned to this way. */
@@ -139,7 +143,7 @@ export class Departures {
     // Whoever walks already has set off long ago, though they turn off only then.
     const began = isWalking ? { rises: goer.rises, setsOff: goer.setsOff } : turn;
     const leaves = postureOf(stance.pose).on ? { x: stance.x, z: stance.z, turn: stance.turn } : null;
-    return { ...goer, waits: false, isCutOff: false, ...began, arrives: setsOff + walk.lasts, rests, appears: isYetToCome(goer, this.needs.clock.now) ? setsOff : goer.appears, leaves };
+    return { ...goer, waits: false, isCutOff: false, looksAgain: Infinity, ...began, arrives: setsOff + walk.lasts, rests, appears: isYetToCome(goer, this.needs.clock.now) ? setsOff : goer.appears, leaves };
   }
 
   /** What somebody does before they walk and after it, where their steps end, and what others need to know of all that to keep clear of them. */

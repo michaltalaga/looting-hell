@@ -1057,10 +1057,10 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     /** Waits until they have gone on to the next place of their round. */
     const goesOn = async (id: string) => {
       const begun = whereabouts.rounds.get(id);
-      await vi.waitUntil(async () => {
+      await expect.poll(async () => {
         await draw(10);
-        return whereabouts.rounds.get(id) !== begun;
-      });
+        return whereabouts.rounds.get(id);
+      }).not.toBe(begun);
     };
 
     it.each(["porter", "bonesetter"])("moves the viewer nowhere at a click, however far on they are since the camp last changed (%s)", async (id) => {

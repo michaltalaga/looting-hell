@@ -9,6 +9,7 @@ import { beforeLadder, highUp, LADDER_MOVES } from "../../../../../src/presentat
 import type { Gait } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { roomThere, STROLL } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { isLow, isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
+import { LOOKS } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { apart, distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
@@ -726,6 +727,55 @@ describe("going to another place in the camp", () => {
       return Math.min(...looks.map(([a, b]) => apart(a!, b!)));
     });
     expect(Math.min(...nearest)).toBeGreaterThan(NEAREST);
+  });
+
+  it("has whoever would walk into something that can't give way go otherwise, and nobody else", () => {
+    const people = (z: number) => ({ villagers: [], fighters: [at("a", "stand", 0, z), at("b", "stand", 9, z)], beds: [] });
+    const [CROSSING, SECONDS] = [6, 12];
+    const setOut = () => {
+      const goings = camp();
+      goings.settle(people(0), null);
+      goings.settle(people(12), COMES_IN);
+      watch(goings, ["a"], 2);
+      return goings;
+    };
+    const crossesAfter = watch(setOut(), ["a"]).of("a").findIndex(({ z }) => z > CROSSING) * LOOK;
+    const crosses = (seconds: number) => ({ x: seconds - crossesAfter, z: CROSSING });
+    const nearest = (goings: Goings) => Math.min(...watch(goings, ["a"], SECONDS).of("a").map((stance, look) => apart(stance, crosses((look + 1) * LOOK))));
+    expect(nearest(setOut())).toBeLessThan(NEAREST / 2);
+    const goings = setOut();
+    const track = Array.from({ length: SECONDS * LOOKS }, (_, look) => crosses(look / LOOKS));
+    goings.giveWayTo("stretcher", [track], SLIM);
+    goings.cannotGiveWay([track], SLIM);
+    expect([goings.isToBeSent("a"), goings.isToBeSent("b")]).toEqual([true, false]);
+    expect(nearest(goings)).toBeGreaterThan(NEAREST);
+  });
+
+  it("has whoever would meet somebody however they go look again for as long as they would", () => {
+    let things: readonly Room[] = [];
+    const goings = camp({ things: () => things });
+    const people = (z: number) => ({ villagers: [], fighters: [at("a", "stand", 0, z)], beds: [] });
+    goings.settle(people(0), null);
+    goings.settle(people(30), COMES_IN);
+    watch(goings, ["a"], 1);
+    // It stays there for good, for all that anybody knows.
+    goings.giveWayTo("stretcher", [Array.from({ length: 100 * LOOKS }, () => ({ x: 0, z: 24 }))], SLIM);
+    const cart = roomThere(SLIM, { x: 0, z: 4, turn: 0 });
+    things = [cart];
+    goings.standsInTheWay(cart);
+    const timesSent = (seconds: number) => {
+      const isSent = Array.from({ length: seconds / LOOK }, () => {
+        goings.pass(LOOK);
+        return goings.isToBeSent("a");
+      });
+      return isSent.filter((is, look) => is && !isSent[look - 1]).length;
+    };
+    watch(goings, ["a"], 2);
+    expect(timesSent(6)).toBeGreaterThan(0);
+    goings.giveWayTo("stretcher", [], SLIM);
+    // They look once more, as they were to, and find their way free.
+    expect(timesSent(6)).toBeLessThanOrEqual(1);
+    expect(timesSent(3)).toBe(0);
   });
 
   it("has several who must go round it at once keep clear of the others' new ways, not of the old ones that nobody goes any more", () => {

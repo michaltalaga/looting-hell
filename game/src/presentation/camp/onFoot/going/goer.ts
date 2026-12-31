@@ -36,6 +36,8 @@ export interface Goer {
   /** Whether they still have to be sent there, and whether something has come to stand in the way they go meanwhile. */
   readonly waits: boolean;
   readonly isCutOff: boolean;
+  /** When whoever will still meet somebody on the way they go looks for a better one: others may go otherwise by then. */
+  readonly looksAgain: number;
   /** When they leave what they were at, when they are on their feet and walk, when they come to their place, and when they have come to rest there. */
   readonly rises: number;
   readonly setsOff: number;
@@ -59,7 +61,7 @@ export function inPlace(at: Bound): Stance {
 }
 
 /** Somebody who is where they belong, and has been all along. */
-export const atRest = (bound: Bound): Goer => ({ bound, performer: new Performer(inPlace(bound)), waits: false, isCutOff: false, rises: -Infinity, setsOff: -Infinity, arrives: -Infinity, rests: -Infinity, leaves: null, comesBy: null, appears: -Infinity, lent: null });
+export const atRest = (bound: Bound): Goer => ({ bound, performer: new Performer(inPlace(bound)), waits: false, isCutOff: false, looksAgain: Infinity, rises: -Infinity, setsOff: -Infinity, arrives: -Infinity, rests: -Infinity, leaves: null, comesBy: null, appears: -Infinity, lent: null });
 /** Somebody who is here now, and has still to be sent to where they belong. */
 export const comingFrom = (start: Standing, bound: Bound): Goer => ({ ...atRest(bound), performer: new Performer(standing(start)), waits: true });
 /** Somebody who is to be sent off anew: they come into the camp only then, if they haven't yet. */

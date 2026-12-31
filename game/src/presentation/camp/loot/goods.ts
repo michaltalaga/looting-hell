@@ -3,7 +3,7 @@ import { Agenda } from "../onFoot/going/agenda";
 import type { Clock } from "../onFoot/going/clock";
 import type { Act } from "../onFoot/performer";
 import type { Gait } from "../onFoot/rooms";
-import { briskly, LADEN, STROLL } from "../onFoot/rooms";
+import { BRISK } from "../onFoot/rooms";
 import { HANDS_COME_DOWN } from "../onFoot/walking";
 import type { Standing } from "../road/ground";
 import { LANDS, SOLD } from "./courses";
@@ -145,7 +145,7 @@ export class Goods {
 
   /** How somebody goes about with what they have, until they are rid of it. */
   gaitOf(id: string): Gait {
-    return briskly(this.isLaden(id) ? LADEN : STROLL);
+    return this.isLaden(id) ? BRISK.laden : BRISK.stroll;
   }
 
   /** Has something happen at a moment of the camp's time. */

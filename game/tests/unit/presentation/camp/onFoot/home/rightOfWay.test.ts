@@ -11,7 +11,8 @@ import type { StretcherWays } from "../../../../../../src/presentation/camp/onFo
 import { RoundedWay } from "../../../../../../src/presentation/camp/onFoot/roundedWay";
 import { ON_THE_GROUND } from "../../../../../../src/presentation/camp/onFoot/settingDown/onTheGround";
 import { APART, FROM_ITS_MIDDLE } from "../../../../../../src/presentation/camp/onFoot/stretcher";
-import { takesAlong } from "../../../../../../src/presentation/camp/onFoot/takingTurns";
+import type { Track } from "../../../../../../src/presentation/camp/onFoot/takingTurns";
+import { LOOKS, takesAlong } from "../../../../../../src/presentation/camp/onFoot/takingTurns";
 import { glidesOn } from "../../../../support/glides";
 
 const { front, rear } = FROM_ITS_MIDDLE;
@@ -70,5 +71,52 @@ describe("two with a stretcher who are to wait on their way", () => {
     expect(comers.every(({ carrying }) => carrying.isHeldUp)).toBe(true);
     expect(asked).toHaveLength(new Set(asked).size);
     expect(asked.length).toBeLessThan(3);
+  });
+});
+
+describe("two with a stretcher on their way whom somebody comes too near to", () => {
+  const STEPS = { stride: 1.4, settles: 0.2, goes: glidesOn };
+  const STRAIGHT: Route = { way: new RoundedWay([{ x: 0, z: 40 }, { x: 0, z: 0 }], 2), from: APART, waitsAt: null, aside: 0, setDown: ON_THE_GROUND, takesUp: false };
+  const SECONDS = 2;
+  /** They have gone for a while; then somebody walks who `is` there so many seconds later, beside where the one behind is now. */
+  function met(is: (seconds: number, rear: { readonly z: number }) => { readonly x: number; readonly z: number }) {
+    const carrying = new Carrying({ id: "c", isDead: true }, { front: "f", rear: "r" }, STRAIGHT, { front: STEPS, rear: STEPS });
+    for (let look = 0; look < SECONDS * LOOKS; look += 1) carrying.pass(1 / LOOKS);
+    const comer = { place: { isReady: true }, carrying, doing: "carried" } as unknown as Homecomer;
+    const behind = carrying.stanceOf("r")!;
+    const asked: (readonly Track[])[] = [];
+    const goings = {
+      takesAhead: (looks: number) => [takesAlong(Array.from({ length: looks }, (_, look) => is(look / LOOKS, behind)), roundRoom(0.3, 1.8))],
+      cannotGiveWay: (tracks: readonly Track[]) => asked.push(tracks),
+      standsInTheWay: () => undefined,
+      giveWayTo: () => undefined,
+    } as unknown as Goings;
+    const rightOfWay = new RightOfWay(new Comers(), { routeOf: () => STRAIGHT } as unknown as StretcherWays, goings, () => false);
+    const looksOut = () => {
+      rightOfWay.pass(1);
+      rightOfWay.lookOut(comer, carrying, 0);
+    };
+    looksOut();
+    return { carrying, asked, looksOut };
+  }
+
+  it("go on at their pace before whoever walks right behind them a little faster, and have them go otherwise, asked but once", () => {
+    const { carrying, asked, looksOut } = met((seconds, { z }) => ({ x: 0, z: z + 1.3 - seconds * 1.7 }));
+    expect(carrying.isYielding).toBe(false);
+    expect(carrying.pace).toBe(1);
+    expect(asked).toHaveLength(1);
+    looksOut();
+    expect(asked).toHaveLength(1);
+  });
+
+  it("stop for whoever crosses right before them, and ask nothing of them", () => {
+    const { carrying, asked } = met((seconds, { z }) => ({ x: seconds < 3.9 ? 0.3 - seconds * 0.2 : -4, z: z - APART - 1.6 }));
+    expect(carrying.isYielding).toBe(true);
+    expect(asked).toEqual([]);
+  });
+
+  it("go on as they were where nobody comes near", () => {
+    const { carrying, asked } = met(() => ({ x: 5, z: 0 }));
+    expect([carrying.isYielding, carrying.pace, asked.length]).toEqual([false, 1, 0]);
   });
 });

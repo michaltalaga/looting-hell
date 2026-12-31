@@ -206,6 +206,16 @@ export function willMeetAny(together: readonly Takes[], spread: number, other: T
   return first !== undefined && everSo(first, other, late, (mine, theirs) => theirs.isNear(mine, spread)) && together.some((one) => willMeet(one, other, late));
 }
 
+/** After how many looks from now on any of several that go along together comes too near to this other one, whoever is done staying where they are; Infinity where none does within so many. */
+export function firstMeeting(together: readonly Takes[], other: Takes, within: number): number {
+  const meets = (one: Takes, look: number): boolean => {
+    const [mine, theirs] = [one[look] ?? one.at(-1), other[look] ?? other.at(-1)];
+    return mine !== undefined && theirs !== undefined && theirs.meets(mine);
+  };
+  for (let look = 0; look < within; look++) if (together.some((one) => meets(one, look))) return look;
+  return Infinity;
+}
+
 /** Whether something is ever so of two at the same moment, or if one of them were so many looks early or late. */
 function everSo(one: Takes, other: Takes, late: number, isSo: (mine: Taken, theirs: Taken) => boolean): boolean {
   const last = other.at(-1);
