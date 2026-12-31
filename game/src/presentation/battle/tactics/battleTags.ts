@@ -42,7 +42,7 @@ export function battleTags({ fighters, lookedAt, active, turn, asks }: BattlePic
       const [left, refusal, also] = [turnOf(fighter), whyNot(fighter), alsoHit(fighter)];
       const ails = ailments(ailsOf(fighter));
       if (!isMeant(fighter)) return [...arrow, isElsewhere(fighter) && fighter.name, ails];
-      return [...arrow, `${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? oddsOf(aim) : []), refusal !== null && line({ name: "tag-refused", marks: { testid: "why-not" } }, refusal), also !== null && line({ name: "tag-also", marks: { testid: "also-hit" } }, also), left && pointsMeter(left, spends), ails, askingsOver(asksOf(fighter), emit)];
+      return [...arrow, line({ name: "tag-name" }, `${fighter.name} `), woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? oddsOf(aim) : []), refusal !== null && line({ name: "tag-refused", marks: { testid: "why-not" } }, refusal), also !== null && line({ name: "tag-also", marks: { testid: "also-hit" } }, also), left && pointsMeter(left, spends), ails, askingsOver(asksOf(fighter), emit)];
     },
     active: ({ id, side }) => (active.has(id) ? SIDE_LIGHTS[side] : null),
     isPointedAt: ({ id }) => id === pointed?.id,

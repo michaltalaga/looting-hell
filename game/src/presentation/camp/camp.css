@@ -506,7 +506,7 @@
     right: 8px;
     bottom: 8px;
     width: calc(100% - 16px);
-    max-height: 62%;
+    max-height: var(--card-covers, 62%);
   }
   .hires {
     grid-template-columns: repeat(3, minmax(0, 1fr));

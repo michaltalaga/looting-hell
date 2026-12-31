@@ -7,6 +7,10 @@
   --stage-high: clamp(260px, 100cqh - 480px - var(--to-do, 0px), 400px);
   --between-numbers: clamp(4px, (100cqh - 762px - var(--to-do, 0px)) / 12, 14px);
 }
+/* On a narrow screen, where cards come up from the bottom, there is more to tell of a fighter than half of it has room for. */
+.camp-card-slot:has(.fighter-card) {
+  --card-covers: calc(100% - var(--hud-room));
+}
 .fighter-card-figure {
   display: grid;
   place-items: end center;
@@ -67,12 +71,20 @@
   .fighter-card.with-facts:has(.fighter-actions) {
     --to-do: 79px;
   }
-  /* Seven numbers under each other would be higher than the figure beside them. */
-  .fighter-card.with-facts .in-a-column .stat-row {
+  /* Seven numbers under each other would be higher than the figure beside them, so they stand in two columns, and how far the fighter has come stands in the same two. */
+  .fighter-card.with-facts .fighter-numbers {
+    grid-template-columns: repeat(2, auto);
+    column-gap: 10px;
+  }
+  .fighter-card.with-facts .fighter-numbers :is(.stat-row, .in-a-column) {
     display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    column-gap: inherit;
+  }
+  .fighter-card.with-facts .in-a-column .stat-row {
     grid-template-rows: repeat(4, auto);
     grid-auto-flow: column;
-    column-gap: 10px;
   }
   .fighter-card.with-facts .fighter-card-figure {
     left: 124px;
