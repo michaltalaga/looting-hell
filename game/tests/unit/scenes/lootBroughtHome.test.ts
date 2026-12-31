@@ -71,8 +71,8 @@ describe("what a battle brought, on its way home", () => {
     const laden = things.flatMap((thing) => [bringing(everybody[0]!, thing), bringingHome(everybody[0]!, thing)]);
     await watch.takeIn([...cast().map(({ figure }) => figure), ...everybody, ...laden, wearingPack(everybody[0]!, look.pack!)], (name) => name.startsWith("grave"));
 
-    const isOver = () => !stage.isBandMet && stage.goodsHome.seen.isSettled && stage.walkers.every(({ id }) => whereabouts.rounds.has(id)) && !model.dead.some(({ id }) => stage.isCarried(id));
-    expect(stage.isBandMet).toBe(after.client !== null || after.drolleries.length > 0);
+    const isOver = () => !stage.goodsHome.walkHome.isMet && stage.goodsHome.seen.isSettled && stage.walkers.every(({ id }) => whereabouts.rounds.has(id)) && !model.dead.some(({ id }) => stage.isCarried(id));
+    expect(stage.goodsHome.walkHome.isMet).toBe(after.client !== null || after.drolleries.length > 0);
     // Those who live there on their own rounds are looked at elsewhere, but for whoever waited for the band.
     const busy = () => stage.walkers.map(({ id }) => id).filter((id) => id === after.client?.villagerId || !whereabouts.rounds.has(id));
     let now = 0;

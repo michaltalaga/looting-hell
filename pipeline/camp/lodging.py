@@ -1,23 +1,18 @@
-"""The hanging cage by the gate of Hell as somebody lives in it who could leave whenever he liked."""
-import numpy as np
-
+"""The hanging cage by the gate of Hell as somebody lives in it who won't have its door opened."""
 import remains
 from infernal.bits import bones, spikes
 from infernal.torment import BARS, gibbet, hoop, in_the_air, upright
-from part import Part, Prop, Stain, all_moved, pole, turned
+from part import Part, Prop, Stain, pole
 from things import lantern
 
 CAGE = (-0.55, 0.0)
 """The middle of the cage, from its post."""
 DOOR = (6, 7)
-"""The bars that are its door, to the front and the road; whoever lives there sits in it (`roadside.json`)."""
-HINGE = DOOR[-1] + 1
-OPENED = 158
-"""How far the door is swung open, in degrees: clear of whoever sits in it, short of the post."""
+"""The bars that are its door, to the front and the road; whoever lives there stands behind it (`roadside.json`)."""
 LEAF = 0.085
 """The door is so much narrower than its opening on either side, as an angle round the cage."""
-LINE = ((0.42, 2.30), (-1.62, 2.56))
-"""The washing pole, thrust out between the bars from the one behind: how far to the right of the cage's middle, and how high, each end is."""
+LINE = ((-0.36, 2.40), (-1.62, 2.56))
+"""The washing pole, tied to a bar and thrust out, with hardly any of it inside, where he stands: how far to the right of the cage's middle, and how high, each end is."""
 
 
 def tenants_cage() -> Prop:
@@ -30,12 +25,10 @@ def tenants_cage() -> Prop:
 
 
 def door(seed: int) -> list[Part]:
-    """The bars that make way for whoever goes in and out, with hoops of their own, swung out on the bar beside them."""
-    first, last = BARS[DOOR[0] - 1] + LEAF, BARS[HINGE] - LEAF
+    """The bars that make way for whoever goes in and out, in a frame with hoops of its own: shut, as he likes it."""
+    first, last = BARS[DOOR[0] - 1] + LEAF, BARS[DOOR[-1] + 1] - LEAF
     leaf = [upright(CAGE, turn, seed + index) for index, turn in enumerate((first, *(BARS[bar] for bar in DOOR), last))]
-    leaf += [hoop((*CAGE, high), (first, last), seed + 10 + index) for index, high in enumerate((1.14, 1.62, 2.50, 3.04))]
-    hinge = (CAGE[0] + 0.47 * np.cos(BARS[HINGE]), CAGE[1] + 0.47 * np.sin(BARS[HINGE]), 0)
-    return all_moved(leaf, turn=turned((0, 0, OPENED)), about=hinge)
+    return leaf + [hoop((*CAGE, high), (first, last), seed + 10 + index) for index, high in enumerate((1.14, 1.62, 2.50, 3.04))]
 
 
 def washing(seed: int) -> list[Part]:
@@ -52,4 +45,4 @@ def washing(seed: int) -> list[Part]:
     shirt = [hung(0.80, 1.16, 0.58, "bandage", 1, 5, 0.10), hung(0.66, 0.80, 0.42, "bandage", 2), hung(1.16, 1.30, 0.44, "bandage", 3)]
     hose = [hung(1.36, 1.47, 0.66, "red_cloth", 4), hung(1.47, 1.58, 0.72, "red_cloth", 5)]
     tied = remains.lashing((CAGE[0] - 0.455, 0, on(0.455)[2]), (1, 0, 0), 0.030, 0.10, seed + 6)
-    return [pole([(CAGE[0] + start, 0, low), (CAGE[0] - 0.4, 0, (low + high) / 2 - 0.02), (CAGE[0] + end, 0, high)], [0.024, 0.022, 0.018], "pale_wood", 6, 2, seed, 0.10), tied, *shirt, *hose]
+    return [pole([(CAGE[0] + start, 0, low), (CAGE[0] + (start + end) / 2, 0, (low + high) / 2 - 0.02), (CAGE[0] + end, 0, high)], [0.024, 0.022, 0.018], "pale_wood", 6, 2, seed, 0.10), tied, *shirt, *hose]

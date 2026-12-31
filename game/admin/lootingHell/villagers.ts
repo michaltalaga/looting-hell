@@ -24,6 +24,7 @@ export const VILLAGERS: Collection = {
       figureField(),
       { kind: "group", key: "components", label: "What they are to others", hidden: true, optional: true, fields: [] },
       { kind: "boolean", key: "lendsAHand", label: "Carries the dead and wounded when nobody in the band can", advanced: true },
+      { kind: "group", key: "components", label: "What goes on between them and others in the camp", hidden: true, optional: true, fields: [] },
     ],
     blank: (_existing, name) => ({ id: name, name, trade: "", sayings: [] }),
   },

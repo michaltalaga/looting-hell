@@ -12,14 +12,14 @@ export class GateVisit {
 
   /** The camp is about to open. */
   begin(stage: CampStage): void {
-    if (!stage.isBandMet) return;
+    if (!stage.goodsHome.walkHome.isMet) return;
     stage.camera.cutTo(AT_THE_GATE);
     this.taken = stage.camera.bound;
   }
 
   /** Keeps them there for as long as there is something to see. */
   update(stage: CampStage): void {
-    if (this.taken && !stage.isBandMet) this.leave(stage);
+    if (this.taken && !stage.goodsHome.walkHome.isMet) this.leave(stage);
   }
 
   /** The player has seen enough; says whether they were there at all, and hadn't gone elsewhere by hand. */

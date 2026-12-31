@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 import { band, building, chooseMission, coffer, funds, hellMap, KIT_CARD_LAYOUT, learnAll, lineUp, mapInFront, missions, takeMission } from "./campPage.ts";
-import { switchDrollery } from "./drolleries.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
@@ -194,7 +193,7 @@ test("an admin gives the band relics, with which it opens levels of hell, and mi
   await expect(districts).toHaveCount(5);
 });
 
-test("an admin has how the dead really died written on their cards, and has it gone again", async ({ page }) => {
+test("how the dead really died stands on their cards", async ({ page }) => {
   await signInAs(page);
   await startGame(page);
   await chooseMission(page, "Plunder the sunken farm");
@@ -205,12 +204,8 @@ test("an admin has how the dead really died written on their cards, and has it g
   const epitaph = card.getByTestId("epitaph");
   await afterBattle.locator("[data-fighter]").first().click();
   await expect(card).toBeVisible();
-  await expect(epitaph).toHaveCount(0);
-  await switchDrollery(page, "Epitaphs");
   await expect(epitaph).toHaveText(/^[A-Z].+\.$/);
   await expect(card).toHaveScreenshot("epitaph.png", KIT_CARD_LAYOUT);
-  await switchDrollery(page, "Epitaphs");
-  await expect(epitaph).toHaveCount(0);
 });
 
 test("an admin has something funny there for good, until switched off, and is told what there is to see of it", async ({ page }) => {

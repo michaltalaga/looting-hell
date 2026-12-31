@@ -3,12 +3,15 @@
   "name": "Joost Pauwels",
   "trade": "Tenant",
   "sayings": [
+    "Hands off that door! I live here.",
     "Out? And live where? Have you seen the rents?",
+    "This one is taken. Find a cage of your own.",
     "The last tenant left in pieces. That is why it was cheap.",
+    "Leave it shut! I have only just got it warm.",
     "They opened it at Easter and told me I was free. I asked if I might stay on.",
-    "It turns with the wind, so I have the sun on both sides.",
     "They have put the rent up again. For the view."
   ],
+  "components": { "staysIn": { "within": 1 } },
   "figure": {
     "id": "tenant",
     "body": {

@@ -3,15 +3,11 @@ import type { Death } from "../../domain/model/death";
 import { AT_HOME, filledIn, UNWRITTEN } from "../../domain/model/death";
 import type { DeadFighter } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
-import { isDrolleryNow } from "../drolleries/drolleries";
 import { capitalised, inWords, uncapitalised } from "./words";
 
-const EPITAPHS = "epitaphs";
-
-/** What is written on the graves of the band's dead, by their ids: how each of them really died. Those who died alike take its lines in turn. Nothing before somebody has begun to write it down. */
-export function epitaphsOf(state: CampaignState, context: CampaignContext): ReadonlyMap<string, string> {
-  const { epitaphs } = context.theme;
-  if (!epitaphs || !isDrolleryNow(EPITAPHS, state, context)) return new Map();
+/** What is written on the graves of the band's dead, by their ids: how each of them really died. Those who died alike take its lines in turn. */
+export function epitaphsOf(state: CampaignState, { theme: { epitaphs } }: CampaignContext): ReadonlyMap<string, string> {
+  if (!epitaphs) return new Map();
   const deaths = (state.warband.dead ?? []).map((fighter) => ({ id: fighter.id, death: deathOf(fighter) }));
   return new Map(deaths.flatMap(({ id, death }, index) => {
     const lines = epitaphs[death.kind] ?? [];

@@ -6,6 +6,7 @@ import { buildingOf } from "../campScene";
 import type { CampSceneModel, CampTarget, SceneBuilding } from "../campScene";
 import { CampBearers } from "../components/bearers";
 import { thingsWithComponents, villagersWithComponents } from "../components/bearersInCamp";
+import { Protests } from "../components/protests";
 import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
 import type { BroughtHome } from "../onFoot/home/broughtHome";
@@ -152,7 +153,7 @@ export class CampStage implements Curtained {
     const buyers = () => this.bearers.with("buys");
     this.goodsHome = new GoodsHome({ engine: engine.loose, plan, look, band: this.band, figures: this.figures, hear, buyers, onFoot: (rest) => this.paths.homeOnFoot(this.goings, homecoming, burials, rest), relics: () => this.relics, shovels: () => this.shovels });
     this.returns = new Returns({ plan, look, buyers, bearers: this.bearers, speech: this.speech, hear, figures: this.figures, goings: this.goings, homecoming, whereabouts, still, goods: this.goodsHome.goods, walkHome: this.goodsHome.walkHome });
-    this.people = new People(plan, this.figures, this.goings, homecoming, burials);
+    this.people = new People(plan, this.figures, this.goings, homecoming, burials, new Protests(this.bearers, this.speech, (id, clips) => this.paths.hasReady(id, clips, false)));
     this.dug = new OpenGraves(models, look.cemetery, { strike: (strike) => this.strike(strike), stir: () => engine.stir(), filled: rested });
     this.furnishings = new Furnishings(models, plan, look);
     this.buildings = new Buildings(models, plan, look, this.sites);
@@ -224,11 +225,6 @@ export class CampStage implements Curtained {
     this.goodsHome.begin();
     this.stand();
     return new Map([...places.fighters, ...places.villagers].map(({ id, x, z }) => [id, { x, z }]));
-  }
-
-  /** Whether somebody waits for the band at the gate of Hell, or all of them still stand round there. */
-  get isBandMet(): boolean {
-    return this.goodsHome.walkHome.isMet;
   }
 
   /** What a villager can be asked to do: nothing of whoever digs the graves, as those stay. */

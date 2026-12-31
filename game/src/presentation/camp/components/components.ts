@@ -13,6 +13,10 @@ export interface ComponentKinds {
   readonly buys: { readonly wide: number };
   /** Whoever comes home from Hell on foot has to say before them whether there is anything to declare: what they ask, and what they say once they have stamped the answer. */
   readonly inspects: { readonly asks: string; readonly concludes: string };
+  /** Something shut that the player may try to open: what they are offered as they point at it. Only where somebody stays in it: nobody is offered an empty cage. */
+  readonly opens: { readonly offer: string };
+  /** Somebody who won't have what they are in opened, and says so to whoever tries: that is no further from them than this, in metres. */
+  readonly staysIn: { readonly within: number };
 }
 
 export type ComponentName = keyof ComponentKinds;
@@ -29,4 +33,4 @@ export type Component<Name extends ComponentName> = ComponentKinds[Name] & Place
 export type Components = { readonly [Name in ComponentName]?: Component<Name> | readonly Component<Name>[] };
 
 /** Every component there is: the content may name no other. */
-export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true, buys: true, inspects: true };
+export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true, buys: true, inspects: true, opens: true, staysIn: true };

@@ -17,7 +17,8 @@
     "turn": -20,
     "scale": 1.2,
     "during": "tenant",
-    "keepers": [{ "villager": "tenant", "x": -0.28, "out": 0.28, "turn": -19, "doing": "sit", "high": 0.76 }]
+    "keepers": [{ "villager": "tenant", "x": -0.16, "out": 0, "turn": -19, "doing": "fold-arms", "high": 0.995 }],
+    "components": { "opens": { "offer": "Open" } }
   },
   {
     "model": "camp/customs-desk",

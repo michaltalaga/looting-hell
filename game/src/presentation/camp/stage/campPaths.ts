@@ -112,7 +112,8 @@ export class CampPaths {
     };
   }
 
-  private hasReady(id: string, moves: readonly string[], isInSight: boolean): boolean {
+  /** Whether somebody has these moves at hand; they are made ready if not, in a hurry if the player sees somebody wait for them. */
+  hasReady(id: string, moves: readonly string[], isInSight: boolean): boolean {
     const figure = this.camp.figures.of(id);
     return this.isMeasured && (!figure || this.camp.band.hasReady(figure, moves, isInSight));
   }

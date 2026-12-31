@@ -5,6 +5,9 @@ import { hireMark, TO_HIRE } from "../../ui/parts/toHire";
 import type { PieceOf } from "../../ui/piece";
 import { pressable } from "../../ui/pieces";
 import type { CampSceneModel, CampTarget, SceneBuilding } from "../campScene";
+import { isSameTarget } from "../campScene";
+import type { ShutIn } from "../components/shutIn";
+import { shutIn } from "../components/shutIn";
 import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE } from "../road/cemetery";
 import { missionBoardOf } from "../road/gathering";
@@ -67,12 +70,12 @@ export class CampButtons {
   }
 
   /** Has a button for all that is in the camp now, and for nothing else. */
-  show(model: CampSceneModel, { plan, places }: CampStage, graves: readonly GravePlace[]): void {
+  show(model: CampSceneModel, { plan, places, bearers }: CampStage, graves: readonly GravePlace[]): void {
     this.model = model;
     const present = new Set(["missions", ...(model.gate ? ["hell"] : []), "hire", ...model.notices.map(({ id }) => `notice ${id}`), ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id)), ...graves.map(({ id }) => `grave ${id}`)]);
     this.showBuildings(model.buildings, plan);
     for (const grave of graves) this.showGrave(grave);
-    for (const place of places) this.showPerson(place);
+    for (const place of places) this.showPerson(place, shutIn(bearers, place.id));
     this.showSigns(plan);
     this.showHire(plan);
     this.showBoard(plan);
@@ -117,13 +120,24 @@ export class CampButtons {
     }
   }
 
-  /** Shows somebody where they are. */
-  private showPerson(place: PersonsPlace): void {
+  /** Shows somebody where they are. Whoever won't have what they are in opened is one with it to the pointer, and nobody knows of them before they are heard: until then there is only what is shut. */
+  private showPerson(place: PersonsPlace, within: ShutIn | null = null): void {
     const person = this.whoIs(place.id);
     if (!person) return;
     const { kind, id, name, role, isDead } = person;
     const as = isDead ? "body" : kind;
-    this.pickables.put(this.nameOf(id), { target: { kind, id }, look: "camp-figure-button", key: `${as}:${id}`, label: isDead ? `The body of ${name}, ${role}` : `${name}, ${role}`, at: place.ground, ring: RING.person, marks: { [as]: id }, face: [plate(name, kind === "villager" && trade(role))] });
+    const isShut = within !== null && !isSameTarget(this.model?.selected ?? null, { kind, id });
+    this.pickables.put(this.nameOf(id), {
+      target: { kind, id },
+      look: "camp-figure-button",
+      key: `${as}:${id}`,
+      label: isShut ? within.offer : isDead ? `The body of ${name}, ${role}` : `${name}, ${role}`,
+      at: place.ground,
+      ring: RING.person,
+      marks: { [as]: id },
+      face: [isShut ? plate(within.offer) : plate(name, kind === "villager" && trade(role))],
+      ...(within && { outline: ({ models }) => models.outlineOf(within.thing) }),
+    });
     this.layPerson(place);
   }
 
