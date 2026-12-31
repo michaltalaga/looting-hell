@@ -36,7 +36,7 @@ A mission is a place the band breaks into, as in Jagged Alliance, UFO and XCOM, 
 
 In a fight:
 
-- **Alternating activations**, paid for with **action points** (Michal, 29 December 2026, in place of one walk and one strike, for two actions a turn as in Warcry): Move says how far one point takes a fighter, each weapon what a blow costs.
+- **Alternating activations**, paid for with **action points** (Michal, 29 December 2026, in place of one walk and one strike, for two actions a turn as in Warcry): Move says how far one point takes a fighter, each weapon what a blow costs. Whoever has shot a crossbow or an arquebus has a button Load over their head, as Michal didn't find it on the button that ends the turn (31 December 2026).
 - **Ordering ahead** (Michal, 27 December 2026): while somebody walks or the enemy acts, the player already orders what comes next. Orders are called off when something happens that the player couldn't have reckoned with.
 - **Walking at the same time** only where nobody of the enemy can answer any more, never because none is *near*, as the player can't know that.
 - **Nothing gives away an enemy nobody sees**: what is lit, offered and refused goes by those in sight alone.
@@ -48,7 +48,7 @@ In a fight:
 
 Light at fighters' feet (Michal, 26 December 2026, choosing out of six ways): the coloured rings under fighters broke the immersion, and so would greying whoever has moved. The player's own stand in a soft yellow light, the enemy in a soft red one, low once they have acted. Since the light alone didn't tell who is active (27 December 2026), their name tag is filled with colour and points at their head; the tag holds their action points as pips, by the figure and not among the portraits (Michal, 30 December 2026).
 
-**Portraits** (Michal, 27 December 2026: all fighters as small icons to click through quickly; Baldur's Gate 3, XCOM 2, Jagged Alliance 3 and Wartales were looked at). A click picks, a double click goes there, Tab picks the next. The enemies in sight stand at the top right the same way (his request). Weapons on the portraits and larger heads (28 December 2026). A button or right click opens the camp's own card of a fighter over the board (27 December 2026).
+**Portraits** (Michal, 27 December 2026: all fighters as small icons to click through quickly; Baldur's Gate 3, XCOM 2, Jagged Alliance 3 and Wartales were looked at). A click picks, a double click goes there, Tab picks the next. The view goes to whoever has just shot and may go on, as they are often out of the picture that shows their target. The enemies in sight stand at the top right the same way (his request). Weapons on the portraits and larger heads (28 December 2026). A button or right click opens the camp's own card of a fighter over the board (27 December 2026).
 
 **Letting go** of a fighter (Michal, 28 December 2026): Escape and the right click, as Baldur's Gate 3 and Wartales have them; a plain second click on a portrait keeps them, as no game was found that does otherwise. Whoever has walked or struck can't be let go of.
 
@@ -70,7 +70,7 @@ Battles are pixel art, with pixels 2 page pixels wide, as is the whole game (`ca
 
 ## The trial battle (Michal, 23 December 2026)
 
-`/trial` is the same battle on a page of its own, apart from any campaign, in ordinary places and with figures sculpted in code, a frame rate shown and a map to walk about on ("Open country"; Michal, 26 December 2026). It was there to judge whether to go back from pixel art to ordinary 3D, which he decided against on 30 December 2026. It has no perspective: it was offered to compare, and Michal had it taken out (27 December 2026); with it about a tenth of the art pixels flicker at each step of a pan. Its places have a grimdark mood and a bright one, because details show better in the bright (Michal, 24 December 2026: keep both). Its figures' numbers and its places are its own, apart from the game's content.
+`/trial` is the same battle on a page of its own, apart from any campaign, in ordinary places and with figures sculpted in code, a frame rate shown and a map to walk about on ("Open country"; Michal, 26 December 2026). It was there to judge whether to go back from pixel art to ordinary 3D, which he decided against on 30 December 2026. It has no perspective: it was offered to compare, and Michal had it taken out (27 December 2026); with it about a tenth of the art pixels flicker at each step of a pan. Its places have a grimdark mood and a bright one, because details show better in the bright (Michal, 24 December 2026: keep both). Its figures' numbers and its places are its own, apart from the game's content. The address may ask for any fighter type to stand first (`?first=archer&fighters=1`), to try a weapon without playing a mission for it.
 
 ## Free movement (Michal, 28 December 2026)
 

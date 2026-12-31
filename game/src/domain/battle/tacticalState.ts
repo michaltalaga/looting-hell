@@ -13,6 +13,7 @@ export type Deed =
   | { readonly type: "walk"; readonly steps: number }
   | { readonly type: "strike"; readonly points: number; readonly trait?: string }
   | { readonly type: "call"; readonly points: number; readonly trait: string }
+  | { readonly type: "load"; readonly points: number }
   | { readonly type: "useDoor" | "putDown" };
 
 /** The fighter acting now, and what it has done so far, in order. */
@@ -94,7 +95,7 @@ export function stepsWalked({ did }: Pick<Activation, "did">): number {
   return did.reduce((sum, deed) => sum + (deed.type === "walk" ? deed.steps : 0), 0);
 }
 
-/** The action points that whoever acts has given to blows and calls in their turn. */
+/** The action points that whoever acts has given to blows, calls and loading in their turn. */
 export function pointsStruck({ did }: Pick<Activation, "did">): number {
   return did.reduce((sum, deed) => sum + ("points" in deed ? deed.points : 0), 0);
 }
@@ -104,9 +105,9 @@ export function hasAskedFor({ did }: Pick<Activation, "did">, traitId: string): 
   return did.some((deed) => "trait" in deed && deed.trait === traitId);
 }
 
-/** Whether whoever acts has called somebody in their turn. */
-export function hasCalled({ did }: Pick<Activation, "did">): boolean {
-  return did.some(({ type }) => type === "call");
+/** Whether whoever acts has called somebody or loaded a weapon in their turn. */
+export function hasCalledOrLoaded({ did }: Pick<Activation, "did">): boolean {
+  return did.some(({ type }) => type === "call" || type === "load");
 }
 
 /** The turn of whoever acts, once they have done this in it as well. */

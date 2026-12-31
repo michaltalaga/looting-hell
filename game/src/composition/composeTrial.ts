@@ -20,8 +20,8 @@ import { THEME, TRIAL_BANDS, TRIAL_TERRAINS, TRIAL_WEAPONS } from "./theme";
 export const TRIAL_BAND_SIZES = [14, 20] as const;
 /** The most a side may bring when the address asks for more than is on offer, as the performance check does. */
 export const MOST_A_SIDE = 50;
-/** What in the address picks the size of the bands, the place and its mood. */
-export const TRIAL_CHOICES = { size: "fighters", place: "place", mood: "mood" } as const;
+/** What in the address picks the size of the bands, the place and its mood, and who stands first in the player's band. */
+export const TRIAL_CHOICES = { size: "fighters", place: "place", mood: "mood", first: "first" } as const;
 
 /** The moods a place is offered in, the first unless another is asked for. */
 export const TRIAL_MOODS: readonly MoodChoice<Mood>[] = [{ id: "grimdark", name: "Grimdark" }, { id: "bright", name: "Bright" }];
@@ -31,12 +31,12 @@ export function trialPlaces(mood: Mood): readonly PlaceChoice[] {
   return TRIAL_TERRAINS.map(({ id, name }) => ({ id, name, picture: lookPicture(`places/${mood}/${id}`) }));
 }
 
-/** The trial battle's theme: the game's own scenery and weapons, with figures it picks for its bands, in one of its places. */
-const themeAt = (place: TerrainType): Theme => ({
+/** The trial battle's theme: the game's own scenery and weapons, with these bands, in one of its places. */
+const themeAt = (place: TerrainType, bands: readonly WarbandType[]): Theme => ({
   ...THEME,
   id: "trial-battle",
   name: "Trial battle",
-  warbandTypes: TRIAL_BANDS,
+  warbandTypes: bands,
   equipment: [...THEME.equipment, ...TRIAL_WEAPONS],
   battlefield: { props: THEME.battlefield?.props ?? [], terrains: [place] },
 });
@@ -44,6 +44,8 @@ const themeAt = (place: TerrainType): Theme => ({
 /** What only the host can give the trial battle: its size and place, how fighters move there, where the panels go, the dice, and what follows it. */
 export interface TrialHost {
   readonly fightersASide: number;
+  /** Who stands first in the player's band, before the figures picked for it, if somebody is asked for. */
+  readonly first?: RecruitType | null;
   readonly place: TerrainType;
   /** Anywhere, unless told otherwise. */
   readonly movement?: MovementId;
@@ -57,15 +59,23 @@ export interface TrialHost {
 }
 
 /** A battle between two bands picked for it, by the game's own rules; nothing of it reaches a campaign. */
-export function composeTrial({ fightersASide, place, movement = "free", ...host }: TrialHost): ComposedTactics {
-  const theme = themeAt(place);
-  return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), ...host, theme, fields: FIELDS_FOR[movement](theme), leaveLabels: { won: "Fight again", lost: "Fight again" } });
+export function composeTrial({ fightersASide, first = null, place, movement = "free", ...host }: TrialHost): ComposedTactics {
+  const [picked, ...rivals] = TRIAL_BANDS as readonly [WarbandType, ...WarbandType[]];
+  const own = first ? { ...picked, recruits: [first, ...picked.recruits] } : picked;
+  const theme = themeAt(place, [own, ...rivals]);
+  return composeTactics({ roster: rosterOf(own, fightersASide), ...host, theme, fields: FIELDS_FOR[movement](theme), leaveLabels: { won: "Fight again", lost: "Fight again" } });
 }
 
 /** The band size asked for in the address (`?fighters=12`), if a side may bring that many; else the smallest on offer. */
 export function bandSizeFrom(search: string): number {
   const asked = Number(new URLSearchParams(search).get(TRIAL_CHOICES.size));
   return Number.isInteger(asked) && asked >= 1 && asked <= MOST_A_SIDE ? asked : TRIAL_BAND_SIZES[0];
+}
+
+/** The fighter type asked for in the address (`?first=archer`), any of the game's, to try a weapon or what somebody can do; else nobody. */
+export function firstFrom(search: string): RecruitType | null {
+  const asked = new URLSearchParams(search).get(TRIAL_CHOICES.first);
+  return THEME.warbandTypes.flatMap(({ recruits }) => recruits).find(({ id }) => id === asked) ?? null;
 }
 
 /** The mood asked for in the address (`?mood=bright`), else the one last chosen, else the first. */

@@ -72,25 +72,23 @@ def mission_board() -> Prop:
     return Prop(parts, 1024, mud=0.35, moss=0.35, shade_reach=0.25, stains=(Stain("blood", (2.20, -0.12, 1.14), (0.08, 0.08, 0.12)), Stain("blood", (-2.03, -0.02, 2.95), (0.12, 0.12, 0.16))))
 
 
-LID = ((-0.27, 0.0), (0.27, 0.0), (0.53, 1.36), (0.30, 1.92), (-0.30, 1.92), (-0.53, 1.36))
+LID = ((-0.40, 0.0), (0.40, 0.0), (0.62, 1.45), (0.42, 2.12), (-0.42, 2.12), (-0.62, 1.45))
 """A coffin lid's outline from its foot to its head, in metres."""
 LEANS = 9
 """How far back it leans, in degrees; the game goes by the same as it chalks on it (`road/tallyBoard.ts`)."""
 
 
 def tally_board() -> Prop:
-    """A coffin lid left over, blackened and stood against a post: the game chalks on it for how many missions nobody has needed one. A rag hangs on a nail beside it."""
+    """A coffin lid left over, a large one, blackened, to be leant against whatever is there: the game chalks strokes on it for the missions nobody has needed one after."""
     face, rim = 0.045, 0.05
     corners = [np.array((x, 0, z), np.float32) for x, z in LID]
     edges = zip(corners, [*corners[1:], corners[0]], strict=True)
     parts = [panel(LID, face, "chalked", seed=1)]
     parts += [beam(tuple(start), tuple(end), 0.062, face + rim, "dark_wood", 2 + index, FRONT, cuts=1, bend=0.004, rough=0.04) for index, (start, end) in enumerate(edges)]
-    parts += [nail((x * 0.985, -face / 2 - rim / 2, z), FRONT, 0.014, 20 + index) for index, (x, z) in enumerate((x, z) for x, z in ((-0.53, 1.34), (0.53, 1.34), (-0.29, 1.90), (0.29, 1.90), (-0.27, 0.05), (0.27, 0.05)))]
-    # What it is written with lies on a ledge at its foot, and what wipes it off hangs from its shoulder.
-    parts += [beam((-0.36, -0.07, 0.36), (0.36, -0.07, 0.36), 0.11, 0.035, "wood", 30, (0, 0, 1), cuts=0), *(pole([(x, -0.09, 0.392), (x + long, -0.075, 0.392)], [0.013, 0.012], "bone", 5, seed=31 + index) for index, (x, long) in enumerate(((-0.10, 0.10), (0.13, 0.06))))]
-    lid = all_moved(parts, (0, 0, 0.10), turned((-LEANS, 0, 0)))
-    parts = [*lid, rag(((0.575, 0.235, 1.42), (0.71, 0.215, 1.43)), 0.52, "sacking", 40, 3, 4, 0.02)]
-    parts += [beam((0.0, 0.47, 0.0), (0.03, 0.40, 2.12), 0.13, 0.12, "dark_wood", 41, cuts=2, bend=0.02, ends=("sawn", "sharp")), beam((-0.30, 0.02, 0.05), (0.30, 0.02, 0.05), 0.12, 0.10, "dark_wood", 42, cuts=0)]
-    parts += [beam((0.74, 0.28, 1.45), (0.02, 0.45, 1.50), 0.055, 0.05, "wood", 43, cuts=0)]
-    parts += [skull((-0.44, -0.18, 0.11), 0.22, (-6, 0, 24), True, 200, seed=44)] + candles([(0.42, -0.16, 0.0), (0.54, -0.10, 0.0)], 46)
+    parts += [nail((x * 0.985, -face / 2 - rim / 2, z + (0.05 if z == 0 else -0.02)), FRONT, 0.014, 20 + index) for index, (x, z) in enumerate(LID)]
+    # What it is written with lies on a ledge near its foot, and what wipes it off hangs from its shoulder.
+    parts += [beam((-0.42, -0.07, 0.40), (0.42, -0.07, 0.40), 0.11, 0.035, "wood", 30, (0, 0, 1), cuts=0), *(pole([(x, -0.09, 0.432), (x + long, -0.075, 0.432)], [0.013, 0.012], "bone", 5, seed=31 + index) for index, (x, long) in enumerate(((-0.10, 0.10), (0.13, 0.06))))]
+    parts = all_moved(parts, (0, 0, 0.03), turned((-LEANS, 0, 0)))
+    parts += [rag(((-0.76, 0.12, 1.44), (-0.60, 0.10, 1.45)), 0.52, "sacking", 40, 3, 4, 0.02)]
+    parts += [skull((-0.52, -0.20, 0.11), 0.22, (-6, 0, 24), True, 200, seed=44)] + candles([(0.50, -0.18, 0.0), (0.62, -0.12, 0.0)], 46)
     return Prop(parts, 512, mud=0.30, moss=0.1, shade_reach=0.25, keeps_middle=True)

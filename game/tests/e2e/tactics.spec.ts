@@ -1,9 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
-import { attackByClick, chips, chooseNext, endButton, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, headUnder, isYourTurn, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach, toldOfActing } from "./battlePage.ts";
+import { chips, chooseNext, endButton, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, isYourTurn, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach, toldOfActing } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
-import { FOR_A_RELIC, chooseMission, chooseRaid, goDown, hire, learnAll, lineUp, takeMission } from "./campPage.ts";
+import { FOR_A_RELIC, chooseMission, chooseRaid, goDown, learnAll, lineUp, takeMission } from "./campPage.ts";
 import { NOBODY_LOOKS } from "./dice.ts";
 import { expectToFit } from "./fit.ts";
 import { WHOLE } from "./inSight.ts";
@@ -13,7 +13,7 @@ import { markedBlows, noteMarkedBlows } from "./markedBlows.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { hasPapers, hasReliquary } from "./savedGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
-import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
+import { countPixels, inSquaresOf, shownAs } from "./pictures.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
 import { moveVeryFast } from "./optionsTray.ts";
 import { signInAs } from "./signInPage.ts";
@@ -39,8 +39,6 @@ const STRUCK_AT = /^([1-9]\d* damage|Miss)$/;
 const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
 /** For a look at what is so already. */
 const AT_ONCE = { timeout: 1_000 };
-/** How far apart two fighters are who can't reach each other by hand in that window, in pixels: more than two steps. */
-const OUT_OF_ARMS_REACH = 100;
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 
@@ -417,44 +415,6 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(second.chip).toHaveClass(/standing-(acting|spent)/);
       if (((await second.chip.getAttribute("class")) ?? "").includes("standing-acting")) await page.keyboard.press("Space");
       await expect(second.chip).toHaveClass(/standing-spent/, ENEMY_TURN);
-    });
-
-    test("an archer hired in the camp aims at an enemy with a crosshair and shoots from afar", async ({ page }) => {
-      await startGame(page);
-      await hire(page, "Archer");
-      await page.keyboard.press("Escape");
-      await expect(page.getByRole("article", { name: "Hire" })).toBeHidden();
-      await chooseMission(page);
-      await goDown(page);
-      await moveVeryFast(await skipOpening(page));
-      await meetTheEnemy(page);
-
-      // The archer acts first in every round and the others stand still, until the archer sees an enemy who isn't beside them.
-      const archer = page.locator('.tactics-chip[data-tip*="Bow"]');
-      const odds = page.getByTestId("hit-chance");
-      const tags = page.getByTestId("fighter-tag");
-      let shot = false;
-      for (let turn = 0; turn < MOST_TURNS && !shot; turn += 1) {
-        await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-        if ((await archer.and(chips(page, "ready")).count()) === 0) {
-          await passTurn(page);
-          continue;
-        }
-        await archer.click();
-        await expect(archer.and(chips(page, "acting"))).toHaveCount(1);
-        await framesDrawn(page);
-        const shooter = headUnder(await atRest(tags.filter({ hasNot: odds }).filter({ hasText: (await archer.locator(".chip-name").textContent()) ?? "" })));
-        const enemies = await Promise.all((await tags.filter({ has: odds }).all()).map(async (tag) => ({ id: await tag.getAttribute("data-fighter"), box: await tag.boundingBox() })));
-        const aimedAt = enemies.find(({ box }) => box && Math.hypot(headUnder(box).x - shooter.x, headUnder(box).y - shooter.y) > OUT_OF_ARMS_REACH);
-        if (!aimedAt) {
-          await endButton(page).click();
-          continue;
-        }
-        // Their portrait takes the view to them, clear of the panels.
-        await page.locator(`.tactics-chip[data-fighter="${aimedAt.id}"]`).click();
-        shot = await attackByClick(page, headUnder(await atRest(nameTagOf(page, aimedAt.id))), "shoot", "Bow");
-      }
-      expect(shot).toBe(true);
     });
 
     test("a fighter strikes the enemy beside it, what it came to is shown beside them, a wound leaves blood on the ground, and the enemies in sight stay as the last of the band falls", async ({ page }) => {

@@ -22,8 +22,8 @@ export const turnTold = ({ left, whole }: TurnShown): string => `${left} of ${wh
 /** How somebody attacks who has these weapons. */
 export const attackWith = (arms: readonly Weapon[]): Attack => (arms.some(({ shoots }) => shoots) ? "shoot" : "strike");
 
-/** Whether somebody could still attack after a way, as it is said beside what the way costs. */
-export const leavesTold = (attack: Attack, isEnough: boolean): string => (isEnough ? `can still ${attack}` : `can't ${attack} after that`);
+/** Whether somebody could still attack after a way, or load what they have shot with, as it is said beside what the way costs. */
+export const leavesTold = (does: Attack | "load", isEnough: boolean): string => (isEnough ? `can still ${does}` : `can't ${does} after that`);
 
 /** Why an enemy can't be attacked now, as it is said over their head. */
 export function whyNotTold(refusal: TacticalRefusal): string {

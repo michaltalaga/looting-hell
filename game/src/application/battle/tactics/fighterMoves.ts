@@ -10,12 +10,13 @@ import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { Activation, TacticalState } from "../../../domain/battle/tacticalState";
 import { having } from "../../../domain/battle/tacticalState";
 import type { Effort } from "../../../domain/battle/ports/turnAllowance";
+import { toLoad } from "../../../domain/battle/toLoad";
 import { turnLeft } from "../../../domain/battle/turnLeft";
 import { enemiesToStrike, walksOf, wayTo } from "../../../domain/battle/walks";
 import type { Trait } from "../../../domain/battle/trait";
 import { othersStruck, withinOf } from "../../../domain/battle/traits";
 import type { Weapon } from "../../../domain/battle/weapon";
-import type { WayShown } from "../../view/battle/boardHighlights";
+import type { Attack, WayShown } from "../../view/battle/boardHighlights";
 import { lengthTold } from "./lengths";
 import { attackWith, leavesTold, pointsTold } from "./pointsTold";
 
@@ -44,6 +45,12 @@ export function aimsAt(fighterId: BattleFighterId, plan: StrikePlan | null | und
   return plan ? [{ fighterId, odds: plan.first, points: comingUp + plan.first.points, heardFrom: lengthTold(tactics.loudness(plan.first.weapon), space) }] : [];
 }
 
+/** What somebody walks no further for than they have to: an attack, or loading again, which they still have so many points for, or not. */
+interface Keeps {
+  readonly does: Attack | "load";
+  readonly isToBeHad: (effort: Effort) => boolean;
+}
+
 /** How far beside the ground they can get to the player may point for the nearest spot of it to be meant, in metres: right at a wall, or at somebody's feet. */
 const NEAR_ENOUGH = 0.7;
 
@@ -55,7 +62,7 @@ const NEAR_ENOUGH = 0.7;
 export class FighterMoves {
   readonly acting: Point;
   readonly walks: readonly Point[];
-  /** Those of them from where they could still attack with what they are here for. */
+  /** Those of them from where they could still do what they are here for (`keeps`). */
   readonly ready: readonly Point[];
   readonly targets: readonly Point[];
   readonly aims: readonly Aim[];
@@ -67,6 +74,8 @@ export class FighterMoves {
   private readonly asked: Trait | undefined;
   /** What they may still give to blows as they stand. */
   private readonly effort: Effort;
+  /** What they are here for and can do as they stand: to attack, or else to load what they have shot with; null: neither. */
+  private readonly keeps: Keeps | null;
   /** The walk to each cell. */
   private readonly ways: ReadonlyMap<Point, Walk>;
   /** The walk each enemy can be struck after who is out of reach yet. */
@@ -88,7 +97,8 @@ export class FighterMoves {
     const walks = stepsLeft > 0 ? walksOf(state.battle, fighter, stepsLeft, knowledge) : [];
     this.walks = walks.map(({ to }) => to);
     this.ways = new Map(walks.map((walk) => [walk.to, walk]));
-    this.ready = this.whileThereIs(this.mainArms, walks).map(({ to }) => to);
+    this.keeps = [this.attacking(this.mainArms), this.loading].find(({ isToBeHad: isLeft }) => isLeft(effort)) ?? null;
+    this.ready = this.keeps ? this.whileThereIs(this.keeps, walks).map(({ to }) => to) : [];
     const inReach = enemiesToStrike(state, fighter, effort, knowledge, asked);
     this.comingUpTo = space.isSeamless ? this.comeUpTo(walks, state.battle.fighters.filter((other) => other.sideId !== fighter.sideId && isStanding(other) && !inReach.includes(other))) : new Map();
     const comeUpTo = state.battle.fighters.filter(({ id }) => this.comingUpTo.has(id));
@@ -129,9 +139,19 @@ export class FighterMoves {
     return asked ? armsAsked(state, fighter, knowledge, asked) : mainArmsOf(state, fighter, knowledge);
   }
 
-  /** Those of these walks, which come the shortest first, that leave enough for a blow with one of these weapons: the further one walks, the less is left. */
-  private whileThereIs(arms: readonly Weapon[], walks: readonly Walk[]): readonly Walk[] {
-    return walks.slice(0, walks.findLastIndex((walk) => arms.some((weapon) => isToBeHad(weapon, this.fighter, this.effortAfter(walk), this.knowledge))) + 1);
+  /** A blow with any of these weapons. */
+  private attacking(arms: readonly Weapon[]): Keeps {
+    return { does: attackWith(arms), isToBeHad: (effort) => arms.some((weapon) => isToBeHad(weapon, this.fighter, effort, this.knowledge)) };
+  }
+
+  private get loading(): Keeps {
+    const empty = toLoad(this.state, this.fighter, this.knowledge);
+    return { does: "load", isToBeHad: ({ points }) => empty.some((each) => each.points <= points) };
+  }
+
+  /** Those of these walks, which come the shortest first, that leave enough for this: the further one walks, the less is left. */
+  private whileThereIs({ isToBeHad: isLeft }: Keeps, walks: readonly Walk[]): readonly Walk[] {
+    return walks.slice(0, walks.findLastIndex((walk) => isLeft(this.effortAfter(walk))) + 1);
   }
 
   /** What they may still give to blows once they have gone this way, or without going anywhere. */
@@ -171,11 +191,10 @@ export class FighterMoves {
     return { to: walk.to, route: walk.route, beyond, points, cost: pointsTold(points), leaves: this.leftAfter(walk) };
   }
 
-  /** What is to be said of an attack after this walk; null for whoever has none left as it is. */
+  /** What is to be said of an attack, or of loading, after this walk; null for whoever has neither left as it is. */
   private leftAfter(walk: Walk): string | null {
-    const { mainArms: arms } = this;
-    const isLeft = (after: Walk | null) => arms.some((weapon) => isToBeHad(weapon, this.fighter, this.effortAfter(after), this.knowledge));
-    return isLeft(null) ? leavesTold(attackWith(arms), isLeft(walk)) : null;
+    const { keeps } = this;
+    return keeps && leavesTold(keeps.does, keeps.isToBeHad(this.effortAfter(walk)));
   }
 
   /** The walk that ends nearest to a spot beside all of them, but near enough to be meant. */
@@ -194,7 +213,7 @@ export class FighterMoves {
     const { state, fighter, knowledge } = this;
     const { space, tactics } = knowledge;
     const furthest = Math.max(...armsOf(state, fighter, knowledge).map((weapon) => tactics.range(weapon)));
-    const mayStrikeAfter = this.whileThereIs(armsOf(state, fighter, knowledge), walks);
+    const mayStrikeAfter = this.whileThereIs(this.attacking(armsOf(state, fighter, knowledge)), walks);
     const reaches = ({ to: at, steps }: Walk, enemy: BattleFighter) => space.distance(at, enemy.at) <= furthest && weaponsFor(state, { ...fighter, at }, enemy, knowledge, this.asked).some((weapon) => isToBeHad(weapon, fighter, this.effortAfter({ steps }), knowledge));
     return new Map(enemies.flatMap((enemy) => {
       const walk = mayStrikeAfter.find((each) => reaches(each, enemy));

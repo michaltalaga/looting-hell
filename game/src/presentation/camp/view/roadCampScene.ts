@@ -43,7 +43,7 @@ export interface CampDrawnWith {
 
 /** What the camp is drawn with besides. */
 export interface RoadCampDrawnWith extends CampDrawnWith {
-  /** Writes the number on the board that counts missions without a death. */
+  /** Chalks the strokes on the board that counts missions without a death. */
   readonly chalk: ChalkMaker;
 }
 
@@ -163,7 +163,7 @@ class RoadCampScene implements CampScene {
     });
     const isWanted = () => !this.canvas.isGone;
     this.missions = new KeptDrawn({ name: "The missions' sheets", draw: sheets, hang: (strip) => this.stage?.boards.sheets?.nail(strip), isWanted });
-    this.tally = new KeptDrawn({ name: "The number in chalk", draw: async (count) => (count === null ? null : chalk(String(count))), hang: (picture) => this.stage?.boards.tally?.write(picture), isWanted });
+    this.tally = new KeptDrawn({ name: "The tally in chalk", draw: async (count) => (count === null ? null : chalk(count)), hang: (picture) => this.stage?.boards.tally?.write(picture), isWanted });
     this.board = new BoardVisit({
       view,
       gathering: look.gathering,

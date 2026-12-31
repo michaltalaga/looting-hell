@@ -53,10 +53,10 @@ const sheets: SheetMaker = (missions) => {
   return drawSheets(missions);
 };
 /** What was chalked on the board that counts missions without a death. */
-let written: string[];
-const chalk: ChalkMaker = (words) => {
-  written.push(words);
-  return Promise.resolve(document.createElement("canvas"));
+let written: number[];
+const chalk: ChalkMaker = (count) => {
+  written.push(count);
+  return document.createElement("canvas");
 };
 let whereabouts: Whereabouts;
 /** Whether the player asked to be spared what moves. */
@@ -1057,10 +1057,10 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     /** Waits until they have gone on to the next place of their round. */
     const goesOn = async (id: string) => {
       const begun = whereabouts.rounds.get(id);
-      await vi.waitUntil(async () => {
+      await expect.poll(async () => {
         await draw(10);
         return whereabouts.rounds.get(id) !== begun;
-      });
+      }).toBe(true);
     };
 
     it.each(["porter", "bonesetter"])("moves the viewer nowhere at a click, however far on they are since the camp last changed (%s)", async (id) => {
@@ -1368,28 +1368,28 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     const chalked = () => drawn().meshes.filter((mesh) => mesh.name === "tally");
     const lids = () => reads.filter((url) => url.includes("lid")).length;
 
-    it("stands there with its number only while there is that drollery, and is chalked on anew only when the number changes", async () => {
+    it("stands there with its strokes only while there is that drollery, and is chalked on anew only when there are more or fewer", async () => {
       scene.show(CAMP);
       await draw();
-      expect([lids(), chalked().length, page().querySelector(".tally")]).toEqual([0, 0, null]);
+      expect([lids(), chalked().length, page().querySelector(".coffin-lid")]).toEqual([0, 0, null]);
       scene.show(COUNTED);
       await draw();
       expect([lids(), chalked().length]).toEqual([1, 1]);
       scene.show({ ...COUNTED, selected: { kind: "hire" } });
       scene.show({ ...COUNTED, tally: { ...COUNTED.tally!, count: 0 } });
       await draw();
-      expect(written).toEqual(["3", "0"]);
+      expect(written).toEqual([3, 0]);
       expect(chalked()).toHaveLength(1);
       scene.show(CAMP);
       await draw();
-      expect([chalked().length, page().querySelector(".tally")]).toEqual([0, null]);
+      expect([chalked().length, page().querySelector(".coffin-lid")]).toEqual([0, null]);
     });
 
     it("says its number to whoever points at it, and is picked at a click", async () => {
       scene.show(COUNTED);
       await draw();
-      expect(at(".tally").textContent).toContain("3");
-      at(".tally").click();
+      expect(at(".coffin-lid").textContent).toContain("3");
+      at(".coffin-lid").click();
       expect(picks).toEqual([{ kind: "tally" }]);
     });
   });

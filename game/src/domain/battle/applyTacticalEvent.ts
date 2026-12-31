@@ -96,7 +96,7 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
     case "knockedBack":
       return withFighter(state, event.fighterId, (fighter) => ({ ...fighter, at: event.to, route: [], activity: "idle" }));
     case "loaded":
-      return withFighter(state, event.fighterId, (fighter) => loadedAgain(fighter, event.weaponId));
+      return loaded(state, event);
     case "called":
       return didSo(withFighter(state, event.fighterId, (fighter) => ({ ...fighter, route: [], activity: "idle" })), event.fighterId, { type: "call", points: event.points ?? 0, trait: event.trait });
     case "endedByHand":
@@ -245,6 +245,12 @@ function swung(state: TacticalState, { attackerId, defenderId, weaponId, points 
   const turned = attacker && defender ? { ...state, battle: replaceBattleFighter(replaceBattleFighter(battle, turnedTo(attacker, defender)), turnedTo(defender, attacker)) } : state;
   const shot = empties ? withFighter(turned, attackerId, (fighter) => ({ ...fighter, unloaded: [...(fighter.unloaded ?? []).filter((id) => id !== weaponId), weaponId] })) : turned;
   return didSo(shot, attackerId, { type: "strike", points, ...(trait !== undefined && { trait }) });
+}
+
+/** The battle with this one's weapon loaded again. Done with what was left of their turn it is no deed in it, as that is over. */
+function loaded(state: TacticalState, { fighterId, weaponId, points }: Extract<TacticalFact, { type: "loaded" }>): TacticalState {
+  const ready = withFighter(state, fighterId, (fighter) => loadedAgain(fighter, weaponId));
+  return points === undefined ? ready : didSo(ready, fighterId, { type: "load", points });
 }
 
 /** The fighter with this weapon ready to shoot. */

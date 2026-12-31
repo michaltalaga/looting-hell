@@ -63,8 +63,8 @@ const COMES_DOWN = 0.25;
 const LOOKED_AT_FROM = 13;
 /** Whoever watches a building stands near the road, so that no other is before it: this far from its middle at most, in metres, where they are among the band, and this far once they are over the stream. */
 const BY_THE_ROAD = { band: 10, hill: 3.5 } as const;
-/** The graves are looked at from higher, so that no row hides the next, and from further off, in radians and metres: all of a yard, or one grave. They lie from here on to the left, and a yard's middle is here along the road. */
-const GRAVES = { from: -16, middle: -2.4, tilt: 0.33, yard: 23.6, one: 19 } as const;
+/** The graves are looked at from higher, so that no row hides the next, and from further off, in radians and metres: all of a yard, or one grave. They lie from here on to the left. All of a yard is looked at so far along the road, before its middle, so that the entrance is in the picture as well, with what leans there. */
+const GRAVES = { from: -16, along: -6.6, tilt: 0.33, yard: 23.6, one: 19 } as const;
 
 /** The nearest view to one that the viewer may have, with the cemetery going so many metres to the left. */
 export function allowed(view: CampView, graves: number): CampView {
@@ -133,7 +133,7 @@ export function watching({ x, z, up }: SpotSeen, away: number): CampView {
 
 /** The cemetery, as far as it goes to the left: the graves dug last, in the middle of the picture. */
 export function overGraves(graves: number): CampView {
-  return { x: -graves, z: GRAVES.middle, up: USUAL_UP, away: GRAVES.yard, turn: 0, tilt: GRAVES.tilt };
+  return { x: -graves, z: GRAVES.along, up: USUAL_UP, away: GRAVES.yard, turn: 0, tilt: GRAVES.tilt };
 }
 
 /** A view on the way from one to another, 0 being the one and 1 the other. */

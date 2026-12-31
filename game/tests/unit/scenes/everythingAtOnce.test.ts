@@ -2,7 +2,7 @@ import { it, onTestFinished } from "vitest";
 import { fractionOf } from "../../../src/presentation/battle/fraction";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { DROLLERIES } from "../../../src/presentation/camp/onFoot/home/whatGoesWrong";
-import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
+import { building, fighter, PUT_DOWN, quietCamp } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
@@ -67,7 +67,7 @@ class Troubled {
   get model(): CampSceneModel {
     const band = this.everybody.filter(({ id }) => !this.died.includes(id));
     const dead = this.died.map((id) => this.everybody.find((one) => one.id === id)!);
-    return quietCamp({ buildings: this.buildings.map(({ id }) => building(id, this.built.has(id) ? 1 : 0)), band, dead, drolleries: this.drolleries });
+    return quietCamp({ buildings: this.buildings.map(({ id }) => building(id, this.built.has(id) ? 1 : 0)), band, dead, drolleries: [...PUT_DOWN, ...this.drolleries] });
   }
 
   /** Something happens. The leader stays as they are. */

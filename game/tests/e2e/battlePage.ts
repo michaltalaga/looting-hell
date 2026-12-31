@@ -146,13 +146,13 @@ async function headOfEnemy(page: Page, id: string): Promise<{ readonly x: number
   return headUnder(await atRest(page.locator(`[data-testid="fighter-tag"][data-fighter="${id}"]`)));
 }
 
-/** Has the one acting, of this name, strike an enemy in reach by a click on them, and waits until the blow has landed; says whether they struck; `told` is what the line of news then says. They may have the action points for another then. */
-export async function strikeInReach(page: Page, name: string, told = `${name} strikes`): Promise<boolean> {
+/** Has the one acting, of this name, strike an enemy in reach by a click on them, or shoot at one, and waits until the blow has landed; says whether they struck; `told` is what the line of news then says. They may have the action points for another then. */
+export async function strikeInReach(page: Page, name: string, told = `${name} strikes`, attack: "strike" | "shoot" = "strike"): Promise<boolean> {
   const odds = page.getByTestId("hit-chance");
   if ((await odds.count()) === 0) return false;
   await expect(odds.first()).toHaveText(/^\d+%$/);
   const id = (await page.getByTestId("fighter-tag").filter({ has: odds }).first().getAttribute("data-fighter")) ?? "";
-  const isStruck = await attackByClick(page, await headOfEnemy(page, id), "strike", told);
+  const isStruck = await attackByClick(page, await headOfEnemy(page, id), attack, told);
   // What else they may strike shows a frame later.
   await framesDrawn(page);
   return isStruck;

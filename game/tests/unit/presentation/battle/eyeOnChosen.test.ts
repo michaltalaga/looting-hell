@@ -20,8 +20,8 @@ let eye: EyeOnChosen;
 /** Nothing lies over the picture, unless a test says so. */
 const WHOLE: Box = { left: 0, top: 0, right: WIDTH, bottom: HEIGHT };
 
-const look = (chosen: readonly FighterShown[], seconds = STEP, clear = WHOLE) => {
-  const picture = { width: WIDTH, height: HEIGHT, over: () => [], clear: () => clear };
+const look = (chosen: readonly FighterShown[], seconds = STEP, clear = WHOLE, over: readonly Box[] = []) => {
+  const picture = { width: WIDTH, height: HEIGHT, over: () => over, clear: () => clear };
   for (let passed = 0; passed < seconds; passed += STEP) eye.frame(STEP, stage as unknown as BoardStage, chosen, picture);
 };
 
@@ -111,6 +111,82 @@ describe("the eye on whoever is chosen", () => {
     stage.lookFrom(moved);
     look([far], 3);
     expect(stage.sight).toBe(moved);
+  });
+
+  describe("after a blow of whoever is chosen", () => {
+    const BLOW = { targetId: foe.id, swungAt: 0, letsGoAt: 1, landsAt: 1, endsAt: 1.7, missile: "ball" } as const;
+    const shooting = { ...far, blow: BLOW };
+    /** The player has gone to look at the one shot at, far from the shooter. */
+    const atTarget: Sight = { ...OPENING, aim: { x: 60, z: 60 } };
+
+    beforeEach(() => {
+      look([far], 3);
+      stage.lookFrom(atTarget);
+      look([shooting], 1.7);
+    });
+
+    it("comes back to them, once what came of it has been seen", () => {
+      look([far], STEP);
+      expect(stage.sight).toBe(atTarget);
+      look([far], 3);
+      expectToLookAt(far);
+    });
+
+    it("stays where it is once they have nothing left to do, or the player looks elsewhere meanwhile", () => {
+      look([], 3);
+      expect(stage.sight).toBe(atTarget);
+      look([shooting], 1.7);
+      look([far], STEP);
+      const elsewhere = { ...atTarget, yaw: 1 };
+      stage.lookFrom(elsewhere);
+      look([far], 3);
+      expect(stage.sight).toBe(elsewhere);
+    });
+
+    it("stays with whoever the player asks for meanwhile", () => {
+      look([far], STEP);
+      eye.goTo(foe);
+      look([far], 3);
+      expectToLookAt(foe);
+    });
+  });
+
+  it("goes to one right under the picture's upper edge, as there is no room over their head for what is said and asked there", () => {
+    look([{ ...near, at: { x: 10, z: 14.5 } }], 3);
+    expect((stage.sight as Sight).aim.z).toBeGreaterThan(13);
+  });
+
+  describe("in a low window, with portraits in an upper corner", () => {
+    const PORTRAITS: Box = { left: 500, top: 0, right: WIDTH, bottom: 180 };
+    const LOW: Box = { ...WHOLE, top: 180, bottom: 430 };
+    const lookLow = (chosen: readonly FighterShown[]) => look(chosen, 3, LOW, [PORTRAITS]);
+    const isMovedBy = (fighter: FighterShown) => {
+      const before = stage.sight;
+      lookLow([fighter]);
+      return stage.sight !== before;
+    };
+
+    it("stays where it is as one after another of those who stand close together is chosen", () => {
+      lookLow([far]);
+      const { x, z } = far.at;
+      const behind = shownFighter("behind", "south", { at: { x: x - 1, z: z + 1.5 } });
+      const before = shownFighter("before", "south", { at: { x: x + 1, z: z - 1.5 } });
+      for (const next of [behind, before, far, behind]) expect(isMovedBy(next), next.id).toBe(false);
+    });
+
+    it("goes to one whose name and buttons the portraits would hide", () => {
+      lookLow([far]);
+      expect(isMovedBy(shownFighter("under", "south", { at: { x: far.at.x + 4, z: far.at.z + 1.5 } }))).toBe(true);
+    });
+
+    it("finds whoever it has just brought to the middle well in view, however little room there is, and one a little behind them too", () => {
+      const lower: Box = { ...LOW, bottom: 300 };
+      const across: Box = { ...WHOLE, bottom: LOW.top };
+      look([far], 3, lower, [across]);
+      const there = stage.sight;
+      for (const next of [shownFighter("behind", "south", { at: { x: far.at.x - 1, z: far.at.z + 0.2 } }), far]) look([next], 3, lower, [across]);
+      expect(stage.sight).toBe(there);
+    });
   });
 
   it("goes to whoever is asked for, though they are well in view, are chosen already or can't be", () => {
