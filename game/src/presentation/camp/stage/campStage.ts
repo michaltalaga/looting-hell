@@ -143,7 +143,7 @@ export class CampStage implements Curtained {
     const buyers = () => this.bearers.with("buys");
     this.goodsHome = new GoodsHome({ engine: engine.loose, plan, look, band: this.band, figures: this.figures, hear, buyers, onFoot: (rest) => this.paths.homeOnFoot(this.goings, homecoming, burials, rest), relics: () => this.relics, shovels: () => this.shovels });
     this.returns = new Returns({ plan, look, buyers, bearers: this.bearers, hasDrollery: this.hasDrollery, speech: this.speech, hear, figures: this.figures, goings: this.goings, homecoming, whereabouts, still, goods: this.goodsHome.goods, walkHome: this.goodsHome.walkHome });
-    this.people = new People(plan, this.figures, this.goings, homecoming, burials, new WhileTheySpeak(this.bearers, this.speech, (id, clips) => this.paths.hasReady(id, clips, false)));
+    this.people = new People(plan, this.figures, this.goings, homecoming, burials, this.goodsHome.walkHome, new WhileTheySpeak(this.bearers, this.speech, (id, clips) => this.paths.hasReady(id, clips, false)));
     this.dug = new OpenGraves(models, look.cemetery, { strike: (strike) => this.strike(strike), stir: () => engine.stir(), filled: rested });
     this.furnishings = new Furnishings(models, plan, look);
     this.buildings = new Buildings(models, plan, look, this.sites);

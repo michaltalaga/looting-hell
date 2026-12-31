@@ -12,7 +12,7 @@
     "Do not lean on the desk. It is evidence."
   ],
   "components": {
-    "inspects": { "asks": "Anything to declare?", "concludes": "Nothing to declare. Next!" },
+    "inspects": { "asks": "Anything to declare?", "answered": "No. Nothing to declare.", "concludes": "So noted. Next!" },
     "whenSpeaking": { "doing": "keep-desk" }
   },
   "figure": {

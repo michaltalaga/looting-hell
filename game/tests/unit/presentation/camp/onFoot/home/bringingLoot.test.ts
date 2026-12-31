@@ -14,6 +14,7 @@ import { GATE_STOPS } from "../../../../../../src/presentation/camp/onFoot/home/
 import type { Buyers } from "../../../../../../src/presentation/camp/onFoot/home/selling";
 import { DROLLERIES } from "../../../../../../src/presentation/camp/onFoot/home/whatGoesWrong";
 import { WalkHome } from "../../../../../../src/presentation/camp/onFoot/home/walkHome";
+import { LADEN } from "../../../../../../src/presentation/camp/onFoot/rooms";
 import { apart } from "../../../../../../src/presentation/camp/onFoot/wayRound";
 import { standing, stays } from "../../../../../../src/presentation/camp/onFoot/walking";
 import type { Placement } from "../../../../../../src/presentation/camp/road/arrangeBand";
@@ -29,7 +30,10 @@ const BAND = ["leader", "a", "b", "c"];
 const at = (id: string, x: number): Placement => ({ id, doing: "stand", x, z: -2, turn: 0 });
 /** Whoever sits at the desk of Hell's customs, asleep while nobody is to be asked anything, and what they say there. */
 const OFFICER: Placement = { id: "officer", doing: "nod-off", x: -3, z: 62, turn: 66 };
-const INSPECTS = { asks: "Anything?", concludes: "Nothing." } as const;
+const INSPECTS = { asks: "Anything?", answered: "No.", concludes: "Next." } as const;
+/** Whoever speaks for the band is asked no longer than this after they have come up, and all of it is over so long after that, in seconds. */
+const ASKED_SOON = 1;
+const SOON_OVER = 7;
 const PLACES = [...[...BAND, "client", "idler"].map((id, index) => at(id, 2 * index)), OFFICER];
 /** Somebody who buys beside the road, on ground this wide, and somebody else who does further on. */
 const STALL = { id: "stall", at: { x: 6, z: 30, turn: -90 }, says: { wide: 3 } } as const;
@@ -145,14 +149,13 @@ describe("what is carried out of Hell to be sold", () => {
 });
 
 describe("whoever had the mission done", () => {
-  it("waits at the gate, hears how it went, pays, takes the thing into their own arms and goes home with it, and only then does anybody go on", () => {
+  it("waits at the gate, hears how it went as soon as somebody stands before them, pays, takes the thing into their own arms and goes home with it, and only then does anybody go on", () => {
     bring({ client: client({ takes: { propId: "strongbox", broughtBy: "b" } }), finds: [find("a", true)] });
     expect(home.isMet).toBe(true);
     world.until(() => !isGone("client"));
     expect(goings.isInPlace("client")).toBe(true);
     expect([armsOf("b"), armsOf("client")]).toEqual(["prize", "prize"]);
     world.until(() => goods.payments.length > 0);
-    for (const id of ["leader", "a", "c"]) expect(goings.isInPlace(id)).toBe(true);
     expect(goods.payments[0]!.to).toBe("b");
     expect(apart(goings.stanceOf("b")!, goings.stanceOf("client")!)).toBeLessThan(1.8);
     world.until(() => goods.passed !== null);
@@ -195,27 +198,46 @@ describe("Hell's customs", () => {
   }
   const movesSeen = (id: string): readonly string[] => {
     const stance = goings.stanceOf(id);
-    return stance ? movesIn(stance.pose) : [];
+    const besides = home.doneBesides(id)?.clip;
+    return [...(stance ? movesIn(stance.pose) : []), ...(besides === undefined ? [] : [besides])];
   };
 
-  it("ask, whoever leads says no, everybody looks at the sky, whatever they carry, and that is stamped, before anything is sold", () => {
+  it("ask, whoever leads says no, all others look at the sky, whatever they carry, and that is stamped, before anything is sold", () => {
     const seen = inspected({ finds: [find("a", true), find("b", false)] });
-    expect(said).toEqual([INSPECTS.asks, INSPECTS.concludes].map((words) => ({ by: OFFICER.id, words })));
+    expect(said).toEqual([{ by: OFFICER.id, words: INSPECTS.asks }, { by: "leader", words: INSPECTS.answered }, { by: OFFICER.id, words: INSPECTS.concludes }]);
     expect(heardOf("declarationStamped")).toBe(1);
     expect(BAND.filter((id) => seen.get(id)!.has("refuse"))).toEqual(["leader"]);
-    for (const id of BAND) expect(seen.get(id), id).toContain(id === "a" ? "carry-look-up" : "look-up");
+    expect(BAND.filter((id) => seen.get(id)!.has("look-up"))).toEqual(BAND.filter((id) => id !== "leader"));
     expect(seen.get(OFFICER.id)).toEqual(new Set(["at-desk", "stamp"]));
     expect(goods.sales).toEqual([]);
     world.until(() => goods.isSold);
     world.until(world.isEverybodyHome);
   });
 
-  it("are spoken to by somebody with free arms, or by whoever leads, who then only looks at the sky", () => {
+  it("ask as soon as whoever leads stands before them, whoever is still on their way, and are done with it in a moment", () => {
+    drolleries = [DROLLERIES.stopped];
+    bring({ finds: [find("a", true)] });
+    world.until(() => goings.stanceOf("leader") !== null && goings.isInPlace("leader"));
+    // One of them comes no further, and nobody waits for them.
+    goings.lend("c", () => ({ ...at("c", 40), pose: POSES.stand }));
+    expect(world.until(() => said.length > 0)).toBeLessThan(ASKED_SOON);
+    // They look at the sky all the same, wherever they are, and nobody does any more once that is noted.
+    const looking = () => BAND.filter((id) => home.doneBesides(id) !== null);
+    const heardIt = world.until(() => looking().includes("c"));
+    expect(said).toHaveLength(1);
+    const noted = world.until(() => said.length === 3);
+    expect(looking()).toEqual([]);
+    expect(heardIt + noted + world.until(() => !home.isMet)).toBeLessThan(SOON_OVER);
+    expect(heardOf("declarationStamped")).toBe(1);
+  });
+
+  it("are spoken to by somebody with free arms, or by whoever leads, who then shakes their head over what they carry", () => {
     const freeArmed = inspected({ finds: [find("leader", true)] });
     expect(BAND.filter((id) => freeArmed.get(id)!.has("refuse"))).toEqual(["a"]);
     const laden = inspected({ finds: BAND.map((id) => find(id, true)) });
-    expect(BAND.filter((id) => laden.get(id)!.has("refuse"))).toEqual([]);
-    expect(laden.get("leader")).toContain("carry-look-up");
+    expect(BAND.filter((id) => laden.get(id)!.has("refuse"))).toEqual(["leader"]);
+    expect(laden.get("leader")).toContain(LADEN.stands.clip);
+    expect(said.filter(({ words }) => words === INSPECTS.answered).map(({ by }) => by)).toEqual(["a", "leader"]);
   });
 
   it("come before whoever had the mission done, and stay where they are", () => {

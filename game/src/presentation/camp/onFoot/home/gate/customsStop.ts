@@ -2,24 +2,24 @@ import { fractionOf } from "../../../../battle/fraction";
 import type { Found } from "../../../components/bearers";
 import { refuses } from "../../../loot/handing";
 import type { Placement } from "../../../road/arrangeBand";
+import type { PoseLayer } from "../../../road/poses";
 import { POSES } from "../../../road/poses";
-import type { Performer } from "../../performer";
 import { standing, stays } from "../../walking";
 import type { Places } from "../rows";
 import { inRows } from "../rows";
 import { DROLLERIES } from "../whatGoesWrong";
-import { AT_THE_DESK, ATTENDS, DECLARING_MOVES, looksUp, looksUpLaden, STAMP_FALLS, stamps } from "./declaring";
+import { AT_THE_DESK, ATTENDS, DECLARING_MOVES, looksUp, refusesLaden, STAMP_FALLS, stamps } from "./declaring";
 import type { Arriving, Caller, GateStop, Host, Playing, StopFor } from "./gateStop";
 import { upTo } from "./steppingUp";
 
 /** The others stand round it, up the road, where they come from: the nearest so far from whoever sits there, in metres, and from here to here round them, in degrees from the way they face. */
 const ROUND = { nearest: 2.6, ways: [-20, 115] } as const;
-/** The question has been read after so long, though it stays up for longer; once it is answered all look at the sky for so long before that is stamped, which is looked at for so long, in seconds. */
-const READ = 2;
-const SILENCE = 1.9;
-const LOOKED_AT = 1.6;
-/** The others begin to look at the sky once the answer has begun, each at a moment of their own within so long, in seconds. */
-const LOOK_AWAY = { after: 0.5, within: 0.7 } as const;
+/** The question has been read after so long, though it stays up for longer; it is stamped so long after the answer has been given, which is looked at for so long, in seconds. */
+const READ = 1.4;
+const SILENCE = 0.5;
+const LOOKED_AT = 1.2;
+/** The others look at the sky as soon as they hear the question, wherever they are by then, each at a moment of their own within so long, in seconds. */
+const LOOK_AWAY = { after: 0.3, within: 0.7 } as const;
 
 /** What the customs need of the camp: where whoever asks sits, what they say, and who of the band steps up to them. */
 interface Needs extends Pick<Arriving, "goings" | "goods" | "speech" | "hear" | "walkers"> {
@@ -28,12 +28,14 @@ interface Needs extends Pick<Arriving, "goings" | "goods" | "speech" | "hear" | 
   readonly caller: string;
 }
 
-/** Somebody asks whether the band has anything to declare. Whoever speaks for it says no, everybody looks at the sky, whatever they have in their arms, and that is stamped. */
+/** Somebody asks whether the band has anything to declare, as soon as whoever speaks for it stands before them. They say no, everybody else looks at the sky, whatever they have in their arms, and that is stamped. */
 export class CustomsStop implements GateStop {
   readonly hosts: readonly Host[];
   readonly caller: Caller;
   readonly round: Places;
   private readonly needs: Needs;
+  /** When they were asked; null before that. */
+  private asked: number | null = null;
 
   constructor(needs: Needs) {
     this.needs = needs;
@@ -46,25 +48,20 @@ export class CustomsStop implements GateStop {
   movesOf(id: string): readonly string[] {
     const { officer, caller, walkers } = this.needs;
     if (id === officer.id) return DECLARING_MOVES.stamps;
-    if (!walkers.includes(id)) return [];
-    if (this.isLaden(id)) return DECLARING_MOVES.laden;
-    return id === caller ? [...DECLARING_MOVES.free, ...DECLARING_MOVES.answers] : DECLARING_MOVES.free;
+    if (id === caller) return DECLARING_MOVES.answers;
+    return walkers.includes(id) ? DECLARING_MOVES.looksAway : [];
   }
 
   play({ now, ...there }: Playing): number {
-    const { officer, says, caller, walkers, goods, speech, hear } = this.needs;
+    const { officer, says, caller, goods, speech, hear } = this.needs;
     const [host, speaker] = [there.performerOf(officer.id), there.performerOf(caller)];
     if (!host || !speaker) return now;
+    this.asked = now;
     speech.say([{ by: officer.id, words: says.asks }]);
     const answers = now + READ;
-    // Nobody shakes their head over what they have in their arms: they don't even answer.
-    const answered = this.isLaden(caller) ? answers : speaker.thereafter(answers, refuses(speaker.at(now)));
-    this.looksAway(caller, speaker, answered);
-    for (const id of walkers) {
-      const performer = id === caller ? null : there.performerOf(id);
-      if (performer) this.looksAway(id, performer, answers + LOOK_AWAY.after + LOOK_AWAY.within * fractionOf(id));
-    }
-    const stamped = answered + SILENCE;
+    goods.at(answers, () => speech.say([{ by: caller, words: says.answered }]));
+    const stands = speaker.at(now);
+    const stamped = speaker.thereafter(answers, (this.isLaden(caller) ? refusesLaden : refuses)(stands), stays(standing(stands, goods.gaitOf(caller).stands), 0)) + SILENCE;
     host.thereafter(stamped - STAMP_FALLS, stamps(officer), stays(standing(officer, POSES[ATTENDS]), 0));
     goods.at(stamped, () => {
       hear({ type: "declarationStamped" });
@@ -73,14 +70,14 @@ export class CustomsStop implements GateStop {
     return stamped + LOOKED_AT;
   }
 
-  leave(): void {
-    this.needs.goings.send(this.needs.officer.id, null);
+  /** Whoever doesn't speak for them finds something to look at up there, as if none of it were theirs. */
+  besides(id: string, now: number): PoseLayer | null {
+    if (this.asked === null || id === this.needs.caller) return null;
+    return looksUp(now - this.asked - LOOK_AWAY.after - LOOK_AWAY.within * fractionOf(id));
   }
 
-  /** Finds something to look at up there, from then on. */
-  private looksAway(id: string, performer: Performer, from: number): void {
-    const at = performer.at(from);
-    performer.thereafter(from, (this.isLaden(id) ? looksUpLaden : looksUp)(at), stays(standing(at, this.needs.goods.gaitOf(id).stands), 0));
+  leave(): void {
+    this.needs.goings.send(this.needs.officer.id, null);
   }
 
   private isLaden(id: string): boolean {

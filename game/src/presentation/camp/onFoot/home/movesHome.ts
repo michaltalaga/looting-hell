@@ -14,7 +14,7 @@ import { DROLLERIES } from "./whatGoesWrong";
 /** What somebody may do on the way home besides walking: bring what they carried out, and carry whoever fell. */
 const BRINGING_LOOT: readonly string[] = [LADEN.stands.clip, LADEN.walk, ...movesOfThrowing({ inArms: 0, inPack: [0] })];
 const CARRYING_SOMEBODY: readonly string[] = [...movesOf("front").all, ...movesOf("rear").all];
-const DECLARING: readonly string[] = [...DECLARING_MOVES.free, ...DECLARING_MOVES.answers, ...DECLARING_MOVES.laden];
+const DECLARING: readonly string[] = [...DECLARING_MOVES.looksAway, ...DECLARING_MOVES.answers];
 
 /** What came of a battle, as far as it says who comes home how. */
 interface Outcome extends Pick<AftermathScreenModel, "brought" | "drolleries"> {

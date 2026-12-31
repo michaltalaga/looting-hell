@@ -13,8 +13,8 @@ export interface ComponentKinds {
   readonly distractible: { readonly carries: "the dead" | "the wounded"; readonly isFollowed: boolean };
   /** What is carried out of Hell is sold here: it is thrown down before whoever stands here, over so many metres from side to side. */
   readonly buys: { readonly wide: number };
-  /** Whoever comes home from Hell on foot has to say before them whether there is anything to declare: what they ask, and what they say once they have stamped the answer. */
-  readonly inspects: { readonly asks: string; readonly concludes: string };
+  /** Whoever comes home from Hell on foot has to say before them whether there is anything to declare: what they ask, what is answered by whoever speaks for the band, and what they say once they have stamped that. */
+  readonly inspects: { readonly asks: string; readonly answered: string; readonly concludes: string };
   /** Something shut that the player may try to open: what they are offered as they point at it. Only where somebody stays in it: nobody is offered an empty cage. */
   readonly opens: { readonly offer: string };
   /** Somebody who won't have what they are in opened, and says so to whoever tries: that is no further from them than this, in metres. */

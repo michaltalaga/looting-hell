@@ -4,7 +4,6 @@ from typing import Any
 
 import numpy as np
 
-import customs
 from body import Body
 from markers import LETS_GO, edges
 from motion import ARM, Moment, Move, arm_of
@@ -122,7 +121,6 @@ def moves(body: Body) -> dict[str, Move]:
             keeps_head=0.4,
             **how,
         ),
-        **customs.laden(carried, how),
         "carry-lift": Move(
             (
                 replace(held(0), **LETS_GO),
@@ -165,5 +163,5 @@ def moves(body: Body) -> dict[str, Move]:
 
 
 IN_BATTLE = ("carry", "carry-walk", "carry-run", "carry-hit")
-AFTERWARDS = ("carry", "carry-walk", "carry-throw", "carry-lift", "carry-lay", "carry-look-up", "set-in-low", "set-in-high")
+AFTERWARDS = ("carry", "carry-walk", "carry-throw", "carry-lift", "carry-lay", "set-in-low", "set-in-high")
 """Which of them are played where, as each file of moves holds only what is played there."""

@@ -1,5 +1,4 @@
 """What goes on at the desk of Hell's customs (`pipeline/camp/customs.py`): whoever sits there nods off or goes through their papers while nobody is to be asked anything, waits with the stamp in their hand and brings it down; those before the desk look at the sky, as they have nothing to declare, whatever they have in their arms."""
-from dataclasses import replace
 from typing import Any
 
 from motion import Moment, Move, Way
@@ -135,8 +134,8 @@ IDLE_MOVES = {
 
 
 def skyward(at: float, turn: float, back: float = 1.0, **body: Any) -> Moment:
-    """The head so far back, the hands left where they are."""
-    return Moment(at, grip=(0, 0, 0), along=(0, 1, 0), up=(0, 0, -1), right_on=0, left_on=0, head=(turn, -46 * back, 0), chest=(turn * 0.2, -9 * back, 0), **body)
+    """The head so far back, the hands left where they are. The game shows it in the head alone, whatever else somebody is at, so nothing else turns with it."""
+    return Moment(at, grip=(0, 0, 0), along=(0, 1, 0), up=(0, 0, -1), right_on=0, left_on=0, head=(turn, -46 * back, 0), **body)
 
 
 AT_THE_SKY = (skyward(0.0, 0, 0), skyward(0.5, 16), skyward(1.3, 18), skyward(2.0, -14), skyward(2.8, -17), skyward(3.4, 0, 0))
@@ -144,8 +143,3 @@ AT_THE_SKY = (skyward(0.0, 0, 0), skyward(0.5, 16), skyward(1.3, 18), skyward(2.
 LOOK_UP = {"look-up": Move(AT_THE_SKY, "idle", seconds=3.4, still=True, loops=False, one_hand=True)}
 
 MOVES = DESK_MOVES | IDLE_MOVES | LOOK_UP
-
-
-def laden(carried: Moment, how: dict[str, Any]) -> dict[str, Move]:
-    """The same of somebody who has something large in both arms: where, as `carried` says, and `how`."""
-    return {"carry-look-up": Move(tuple(replace(carried, at=sky.at, head=sky.head, chest=(0, carried.chest[1], 0)) for sky in AT_THE_SKY), "idle", seconds=3.4, still=True, loops=False, follows=0, **how)}

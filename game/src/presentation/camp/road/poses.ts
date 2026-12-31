@@ -40,6 +40,8 @@ export interface PoseLayer {
   readonly share: number;
   /** The one limb that goes on as it did under this move, such as an arm that holds something. */
   readonly keeps?: Limb;
+  /** The one limb this shows in, while all else goes on as it did, such as the head of whoever looks up as they walk. */
+  readonly only?: Limb;
 }
 
 /** A limb, by the names of the bone it begins with and of the one it hangs from. */
@@ -105,7 +107,7 @@ export const walking = (walked: number): Pose => ({ ...standing("walk"), walked 
 
 /** What is seen of a pose where moves can't be laid over each other: the last of them that covers more than half of the whole body, or else the pose without any. */
 export function plainly({ over, ...pose }: Pose): Pose {
-  const most = over?.findLast(({ share, keeps }) => !keeps && share > 0.5);
+  const most = over?.findLast(({ share, keeps, only }) => !keeps && !only && share > 0.5);
   return most ? { clip: most.clip, at: most.at, holds: pose.holds, raised: pose.raised } : pose;
 }
 

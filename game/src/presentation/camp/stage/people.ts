@@ -2,6 +2,7 @@ import type { Vector3 } from "../../space/vector3";
 import type { WhileTheySpeak } from "../components/whileTheySpeak";
 import type { Goings } from "../onFoot/goings";
 import type { Burials } from "../onFoot/home/burials";
+import type { WalkHome } from "../onFoot/home/walkHome";
 import type { Homecoming } from "../onFoot/homecoming";
 import type { Stance } from "../onFoot/performer";
 import { isLow } from "../onFoot/upAndDown";
@@ -48,16 +49,18 @@ export class People {
   private readonly goings: Goings;
   private readonly homecoming: Homecoming;
   private readonly burials: Pick<Burials, "digs" | "leftBy">;
+  private readonly walkHome: Pick<WalkHome, "doneBesides">;
   private readonly speaking: Pick<WhileTheySpeak, "mayBe" | "isNow" | "posed">;
   /** Who moved when last looked at. */
   private walking: readonly string[] = [];
 
-  constructor(plan: RoadPlan, figures: CampFigures, goings: Goings, homecoming: Homecoming, burials: Pick<Burials, "digs" | "leftBy">, speaking: People["speaking"]) {
+  constructor(plan: RoadPlan, figures: CampFigures, goings: Goings, homecoming: Homecoming, burials: Pick<Burials, "digs" | "leftBy">, walkHome: Pick<WalkHome, "doneBesides">, speaking: People["speaking"]) {
     this.plan = plan;
     this.figures = figures;
     this.goings = goings;
     this.homecoming = homecoming;
     this.burials = burials;
+    this.walkHome = walkHome;
     this.speaking = speaking;
   }
 
@@ -95,14 +98,15 @@ export class People {
   }
 
   private isOnTheMove(id: string): boolean {
-    return this.goings.isOnTheMove(id) || this.homecoming.stanceOf(id) !== null || this.burials.digs(id) !== null || this.burials.leftBy(id) !== null || this.speaking.isNow(id);
+    return this.goings.isOnTheMove(id) || this.homecoming.stanceOf(id) !== null || this.burials.digs(id) !== null || this.burials.leftBy(id) !== null || this.walkHome.doneBesides(id) !== null || this.speaking.isNow(id);
   }
 
   /** How somebody is now; the dead are only seen while they are carried. */
   stanceOf(id: string): Stance | null {
     const stance = this.goings.stanceOf(id) ?? this.homecoming.stanceOf(id);
-    const [digs, left] = [this.burials.digs(id), this.burials.leftBy(id)];
-    return stance && { ...stance, ...(digs && { pose: { ...stance.pose, ...digs } }), ...(left && { left }) };
+    if (!stance) return null;
+    const [digs, left, besides] = [this.burials.digs(id), this.burials.leftBy(id), this.walkHome.doneBesides(id)];
+    return { ...stance, pose: { ...stance.pose, ...digs, ...(besides && { over: [...(stance.pose.over ?? []), besides] }) }, ...(left && { left }) };
   }
 
   private placesOf(ids: readonly string[]): readonly PersonsPlace[] {

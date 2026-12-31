@@ -100,7 +100,7 @@ export class Goings {
   /** Has these come in to where they belong, one after another, each by the way given for how manieth they are; nobody sees them before they set off. */
   comeIn(ids: readonly string[], by: (nth: number) => Kept): void {
     const comers = ids.flatMap((id) => this.everybody.get(id) ?? []).filter(({ lent }) => !lent);
-    this.everybody.put(...comers.map(({ bound }, nth) => {
+    this.everybody.askAnew(...comers.map(({ bound }, nth) => {
       const comesBy = by(nth);
       return { ...comingFrom(comesBy.start, bound), comesBy, appears: Infinity };
     }));

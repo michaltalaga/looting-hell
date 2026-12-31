@@ -2,6 +2,7 @@ import type { RelicHome } from "../../../../application/view/viewModel";
 import type { Goods } from "../../loot/goods";
 import { movesOfThrowing } from "../../loot/handing";
 import { alongTheFence } from "../../road/cemetery";
+import type { PoseLayer } from "../../road/poses";
 import { POSES } from "../../road/poses";
 import type { RoadPlan } from "../../road/roadPlan";
 import type { Clock } from "../going/clock";
@@ -110,6 +111,11 @@ export class WalkHome {
     return this.gate.isGoingOn;
   }
 
+  /** What somebody does besides as they come up to the gate or stand there, laid over however they are; null for nothing. */
+  doneBesides(id: string): PoseLayer | null {
+    return this.gate.doneBesides(id);
+  }
+
   /** The relic that has yet to come to stand in its window; null: all of them stand in theirs. */
   get relicOut(): string | null {
     return this.brings && (!this.brings.hasSetOut || this.relic.isOut) ? this.brings.lootId : null;
@@ -164,7 +170,7 @@ export class WalkHome {
     } else if (this.placeNext(seconds)) return;
     for (const id of underWay.everybody) this.paths.goings.giveBack(id, true);
     this.underWay = { ...underWay, toPlace: [], isHidden: false };
-    this.comeIn(underWay.everybody);
+    this.comeIn(this.gate.isGoingOn ? this.gate.inOrder(this.paths.plan.throat) : underWay.everybody);
   }
 
   /** Whether all of them have the moves at hand that say how much room they take, on their way and there. */

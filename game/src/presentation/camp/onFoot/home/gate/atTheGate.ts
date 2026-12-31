@@ -1,15 +1,23 @@
 import type { Room } from "../../../../battle/room/room";
-import type { Standing } from "../../../road/ground";
+import type { GroundPoint, Standing } from "../../../road/ground";
+import type { PoseLayer } from "../../../road/poses";
 import type { Clock } from "../../going/clock";
 import type { Goings } from "../../goings";
 import { Performer } from "../../performer";
+import { apart } from "../../wayRound";
 import type { GaitOf, GateStop } from "./gateStop";
+
+/** Somebody who stands somewhere at the gate, or is on their way there. */
+interface Sent {
+  readonly id: string;
+  readonly place: Standing;
+}
 
 /** What is on at the gate: who still has to be told where to stand, who is there or on their way, and since when all of them are; and when it is over, once it has begun. */
 interface Stopping {
   readonly stop: GateStop;
   readonly toPlace: readonly string[];
-  readonly there: readonly string[];
+  readonly there: readonly Sent[];
   readonly since: number | null;
   readonly over: number | null;
 }
@@ -25,7 +33,10 @@ interface Needs {
   readonly isWithThem: (id: string) => boolean;
 }
 
-/** The band stops at the gate of Hell for one thing after another, all of them standing round it, until nothing keeps them there any more. */
+/**
+ * The band stops at the gate of Hell for one thing after another, all of them standing round it, until nothing keeps them
+ * there any more. Nobody who is there already waits for those behind them: it goes on as soon as whoever steps up is there.
+ */
 export class AtTheGate {
   private readonly needs: Needs;
   private stops: readonly GateStop[] = [];
@@ -66,29 +77,32 @@ export class AtTheGate {
     const { goings, gaitOf } = this.needs;
     // Whoever has no room there looks on from where they are, or come to by themselves.
     if (place) goings.send(next, { ...place, doing: "stand", goes: gaitOf(next) });
-    this.stopping = { ...stopping, toPlace: others, there: place ? [...stopping.there, next] : stopping.there };
+    this.stopping = { ...stopping, toPlace: others, there: place ? [...stopping.there, { id: next, place }] : stopping.there };
     return false;
+  }
+
+  /** All of them in the order they come in, from here: whoever steps up first, then whoever stands furthest, so that nobody has to come by those who stand there already. */
+  inOrder(from: GroundPoint): readonly string[] {
+    const { stop, there = [] } = this.stopping ?? {};
+    const isFar = (id: string) => (id === stop?.caller?.id ? Infinity : Math.max(0, ...there.filter((sent) => sent.id === id).map(({ place }) => apart(place, from))));
+    return this.who.map((id) => ({ id, far: isFar(id) })).toSorted((one, other) => (one.far === other.far ? 0 : other.far - one.far)).map(({ id }) => id);
+  }
+
+  /** What somebody does besides who comes up to what goes on there, or stands round it; null for nothing, and for anybody else. */
+  doneBesides(id: string): PoseLayer | null {
+    const { stop, over = null } = this.stopping ?? {};
+    return over !== null && this.who.includes(id) ? (stop?.besides?.(id, this.needs.clock.now) ?? null) : null;
   }
 
   /** Goes on with it, once they have come in. */
   pass(): void {
     this.seeHostsOff();
     if (!this.stopping || !this.areSent()) return;
-    const { clock: { now }, goings, isWithThem } = this.needs;
-    const { stop, there, over } = this.stopping;
-    if (over !== null) {
-      if (now >= over) this.leave(stop);
-      return;
-    }
-    const since = this.stopping.since ?? now;
-    if (now - since <= PATIENCE && !there.every((id) => !isWithThem(id) || goings.isInPlace(id))) {
-      this.stopping = { ...this.stopping, since };
-      return;
-    }
-    const isThere = (id: string) => goings.isInPlace(id);
-    const { caller, hosts } = stop;
-    const canBegin = hosts.every(({ id }) => isThere(id)) && (!caller || isThere(caller.id));
-    this.stopping = { ...this.stopping, over: canBegin ? stop.play({ now, performerOf: (id) => (this.performers.has(id) || isThere(id) ? this.performerOf(id) : null) }) : now };
+    const { now } = this.needs.clock;
+    if (this.stopping.over === null) this.stopping = this.begun(this.stopping, now);
+    const { stop, over } = this.stopping;
+    if (over === null) return;
+    if (now >= over) this.leave(stop);
   }
 
   /** All of it is over at once. */
@@ -97,6 +111,19 @@ export class AtTheGate {
     this.performers.clear();
     this.stopping = null;
     this.stops = this.over = this.hosts = [];
+  }
+
+  /** Has it begin once nobody has to be waited for any more. */
+  private begun(stopping: Stopping, now: number): Stopping {
+    const { goings, isWithThem } = this.needs;
+    const { stop, there } = stopping;
+    const { caller, hosts } = stop;
+    const isThere = (id: string) => goings.isInPlace(id);
+    const since = stopping.since ?? now;
+    const awaited = caller ? [caller] : there;
+    if (now - since <= PATIENCE && !awaited.every(({ id }) => !isWithThem(id) || isThere(id))) return { ...stopping, since };
+    const canBegin = [...hosts, ...(caller ? [caller] : [])].every(({ id }) => isThere(id));
+    return { ...stopping, since, over: canBegin ? stop.play({ now, performerOf: (id) => (this.performers.has(id) || isThere(id) ? this.performerOf(id) : null) }) : now };
   }
 
   private leave(stop: GateStop): void {

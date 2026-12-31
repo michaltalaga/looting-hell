@@ -17,7 +17,7 @@
   {
     "id": "customs",
     "name": "Anything to declare?",
-    "tells": "As the band comes home with something large in its arms, a devil of Hell's customs stops it at his desk before the gate. The leader says no, everybody looks at the sky, and the paper is stamped. He stays there from then on.",
+    "tells": "As the band comes home with something large in its arms, a devil of Hell's customs stops it at his desk before the gate. The leader says there is nothing to declare, all others look at the sky, and the paper is stamped. He stays there from then on.",
     "chance": 0.3,
     "needs": "laden",
     "suits": "nobody-died"
