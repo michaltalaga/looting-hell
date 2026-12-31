@@ -191,6 +191,10 @@
   .games {
     padding: 0 14px var(--ways-room);
   }
+  /* The choice of how a band starts lies across the foot, under the way back. */
+  .games:has(> .ways .start-choice) {
+    padding-bottom: calc(var(--ways-room) + 70px);
+  }
   .troops {
     flex: none;
     grid-auto-rows: 300px auto auto auto;
