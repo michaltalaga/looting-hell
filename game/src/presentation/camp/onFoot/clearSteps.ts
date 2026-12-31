@@ -32,7 +32,7 @@ const WHERE_THEY_STAND = 0.5;
 /** Whether somebody walks into something is looked at this many times a second; coming this near to it is walking into it, in metres, as they get a little nearer between two looks. */
 const LOOKS = 10;
 const BETWEEN_LOOKS = FOOTINGS_A_SECOND / LOOKS;
-const TOO_NEAR = 0.04;
+export const TOO_NEAR = 0.04;
 /** And in between in a quick turn, where they are the deepest, so that nothing of them swings further than this unseen, in metres: whoever has a chest before them comes a good part of the way round with it between two looks. */
 const SWINGS = 0.15;
 /** Feet stray a little from a way along a fence or the edge of a grave where they turn, and that is no harm up to here, in metres. */

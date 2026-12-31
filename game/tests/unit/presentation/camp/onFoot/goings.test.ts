@@ -838,6 +838,26 @@ describe("going to another place in the camp", () => {
     expect(of("a").at(-1)).toMatchObject(beyond);
   });
 
+  it("has whoever is called elsewhere halfway get to where they were bound first where they find no way in time but through something", () => {
+    const [start, bound, elsewhere] = [{ x: 0, z: 0 }, { x: 0, z: 9 }, { x: 6, z: 3 }];
+    const pillar = roomThere(roundRoom(0.6, 2), { x: 3, z: 3, turn: 0 });
+    // They think of no way round anything as they walk.
+    const walker: Paths["walker"] = (_id, from, way, { gait: { rounds }, turn, past }) => {
+      const isStanding = [start, bound].some((place) => apart(place, from) < 0.01);
+      return [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, isStanding ? way : way.slice(-1), { rounds, heading: radians(turn), past })];
+    };
+    const goings = camp({ walker, things: () => [pillar] });
+    const sendTo = ({ x, z }: typeof start) => goings.settle({ villagers: [], fighters: [at("a", "stand", x, z)], beds: [] }, COMES_IN);
+    goings.settle({ villagers: [], fighters: [at("a", "stand", start.x, start.z)], beds: [] }, null);
+    sendTo(bound);
+    watch(goings, ["a"], 2);
+    sendTo(elsewhere);
+    const stances = watch(goings, ["a"]).of("a");
+    expect(Math.min(...stances.map((stance) => apart(stance, bound)))).toBeLessThan(0.1);
+    expect(Math.min(...stances.map((stance) => between(roomThere(SLIM, stance), pillar)))).toBeGreaterThan(-0.01);
+    expect(stances.at(-1)).toMatchObject(elsewhere);
+  });
+
   it("has others go round the bed somebody still goes to who was called back, but can't yet be where they are to", () => {
     const goings = camp();
     const home = at("a", "stand", 0, -3);

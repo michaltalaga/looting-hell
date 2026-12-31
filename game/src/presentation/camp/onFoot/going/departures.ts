@@ -56,7 +56,7 @@ export class Departures {
     this.needs = needs;
   }
 
-  /** Has somebody go to their place, once they are done with what they are at; one who walks already turns to it a little further on. Null where they `mayWait` and would brush against somebody who is about to leave, or would meet somebody halfway. */
+  /** Has somebody go to their place, once they are done with what they are at; one who walks already turns to it a little further on. Null where they `mayWait` and would brush against somebody who is about to leave, or would meet somebody halfway, or where whoever walks already has found no way in time but one through something: they go on to where they were bound, and there is time to look for one from there. */
   *send(goer: Goer, mayWait: boolean): Steps<SentOff> {
     const { performer } = goer;
     const { ways, surroundings, physique, clock: { now } } = this.needs;
@@ -78,6 +78,7 @@ export class Departures {
       if (isWalking) return "again";
       way = yield* find();
     }
+    if (way && isWalking && !goer.isCutOff && ways.leadsThroughSomething(way, goer)) return null;
     return way && (yield* this.setOff({ ...goer, bound }, { stance, place, way, getsDown, getsOnto, free, isWalking }));
   }
 
