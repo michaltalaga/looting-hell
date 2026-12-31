@@ -2312,7 +2312,7 @@ table.grid th .grid-head {
 
 /*
  * A record's main picture, such as a warband's concept art: big, first on its page, with the colours taken from it.
- * It takes what is left of the page by the lines of the items under it, six to nine of them, the same on every tab.
+ * It takes what is left of the page by the lines of the items under it, six to twelve of them, the same on every tab.
  */
 .cover {
   --lines: 6;
@@ -2334,6 +2334,18 @@ table.grid th .grid-head {
 
 .view:has(.items > .item.folded:nth-child(9)) .cover {
   --lines: 9;
+}
+
+.view:has(.items > .item.folded:nth-child(10)) .cover {
+  --lines: 10;
+}
+
+.view:has(.items > .item.folded:nth-child(11)) .cover {
+  --lines: 11;
+}
+
+.view:has(.items > .item.folded:nth-child(12)) .cover {
+  --lines: 12;
 }
 
 .cover-picture {
@@ -2380,6 +2392,23 @@ table.grid th .grid-head {
   .items:has(> .item.folded:nth-child(7)) > .item.folded > summary {
     min-height: 31px;
     padding-block: 0;
+  }
+
+  /* And more than nine closer still */
+  .view:has(.items > .item.folded:nth-child(10)) .cover {
+    --line-height: 31px;
+  }
+
+  .items:has(> .item.folded:nth-child(10)) {
+    gap: 2px;
+  }
+
+  .items:has(> .item.folded:nth-child(10)) > .item.folded > summary {
+    min-height: 26px;
+  }
+
+  .items:has(> .item.folded:nth-child(10)) > .item.folded .item-preview {
+    height: 24px;
   }
 
   .cover:not(:has(> .cover-change[open])) img {
