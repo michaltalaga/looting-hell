@@ -432,12 +432,11 @@ test.describe("on the computer that serves the game", () => {
     await expect(grave).toHaveCount(0);
   });
 
-  test("the priest says over whoever is buried that they were the best, once an admin has it so, before the eyes of the player, who is taken to the grave", async ({ page }) => {
+  test("the priest says over whoever is buried that they were the best, before the eyes of the player, who is taken to the grave", async ({ page }) => {
     // The grave is dug and they are carried there first, which takes minutes, and only the words are looked at.
     await goAt("quick", page);
     await hurry(page, 4);
     await openCamp(page);
-    await switchDrollery(page, "The same eulogy");
     const said = await noteWords(page);
     await scene(page).locator("[data-fighter]").last().click();
     const statuses = page.getByTestId("statuses");

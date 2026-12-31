@@ -94,7 +94,7 @@ export class CampPaths {
       },
       helpers: () => helpers,
       hasDrollery,
-      eulogize: sameForAll({ words: look.cemeteryLife.eulogy, figures, hasDrollery, speech }),
+      eulogize: sameForAll({ words: look.cemeteryLife.eulogy, figures, speech }),
       bearers,
     };
   }

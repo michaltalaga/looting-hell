@@ -1,7 +1,6 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { DROLLERIES } from "../../../src/presentation/camp/onFoot/home/whatGoesWrong";
-import { SAME_EULOGY } from "../../../src/presentation/camp/stage/sameEulogy";
 import { building, fighter, quietCamp, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
@@ -20,7 +19,7 @@ const GO_FAR = 100;
 /** Whoever has fallen off a stretcher is where they come to lie (`Spilled.loose`). */
 const LIES_THERE = 1;
 /** Somebody falls off the stretcher, and all the dead are tipped into their graves. */
-const FUNNY = [...Object.values(DROLLERIES), SAME_EULOGY];
+const FUNNY = Object.values(DROLLERIES);
 /**
  * So many lie in the cemetery at the end, so many of them have only just fallen, and so many are hurt: in a battle, from which all
  * but one walk home, or, by hand, in the camp before the player's eyes. Whether everything is built there or nothing yet, and
@@ -84,7 +83,7 @@ describe.each(PLAYED_WARBANDS)("as the dead of $id are buried, their graves mark
     expect(lost.size).toBe(isFunny ? 1 : 0);
     expect([...tipped].toSorted()).toEqual(isFunny ? ids("d", dead).slice(dead - fell) : []);
     // The one who was brought first was a woman, as all of the band.
-    expect([...said.values()]).toEqual(isFunny ? ["priest: She was the best of us.", "priest: They were both the best of us."].slice(0, fell) : []);
+    expect([...said.values()]).toEqual(["priest: She was the best of us.", "priest: They were both the best of us.", "priest: They were all the best of us."].slice(0, fell));
     watch.expectNothingAmiss(GO_FAR);
   });
 });

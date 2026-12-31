@@ -24,12 +24,5 @@
     "name": "Tipped into the grave",
     "tells": "The dead aren't let down on ropes: their bearers face each other over the grave, tip them in and throw the stretcher after them.",
     "chance": 0.3
-  },
-  {
-    "id": "same-eulogy",
-    "name": "The same eulogy",
-    "tells": "The priest has the same words over every grave: whoever is buried was the best of us. Of two on one day, both were.",
-    "chance": 0.3,
-    "lasts": "for-good"
   }
 ]
