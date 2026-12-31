@@ -1,9 +1,9 @@
 {
-  "drawCalls": 102,
-  "triangles": 518351,
-  "frameCpuMs": 10.5,
-  "makingReadyMs": 322.1,
-  "shaderPrograms": 23,
-  "bytesLoaded": 48483889,
-  "speedTestMs": 14.3
+  "drawCalls": 86,
+  "triangles": 429018,
+  "frameCpuMs": 7.79,
+  "makingReadyMs": 230,
+  "shaderPrograms": 14,
+  "bytesLoaded": 27429633,
+  "speedTestMs": 16.8
 }
