@@ -6,6 +6,8 @@ export interface Work {
   readonly takes: number;
   /** Where on the picture the tool is after so many seconds, and whether it is lifted there; null where that can't be told. */
   spotAt(seconds: number): WaySpot | null;
+  /** Has all of it done: called for work that a long frame passed over without ever asking where the tool was in it. */
+  finish?(): void;
 }
 
 /** One work after another with the same tool. */
@@ -16,6 +18,7 @@ export function oneAfterAnother(works: readonly Work[]): Work {
       let since = seconds;
       for (const work of works) {
         if (since < work.takes || work === works.at(-1)) return work.spotAt(since);
+        work.finish?.();
         since -= work.takes;
       }
       return null;
