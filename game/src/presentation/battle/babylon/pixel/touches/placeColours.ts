@@ -16,6 +16,9 @@ const FROM_DARK_TO_LIGHT = [0.18, 0.72] as const;
 const MIDDLE = 0.36;
 /** How much of it fighters take, so that they stand out from the place. */
 const ON_FIGHTERS = 0.55;
+/** A place may make reds redder, never duller, as blood is the one bright hue of the game: how red (Oklab) what is painted has to be for that, from a little to wholly, and how much of its red it would have to lose. */
+const REDS = [0.07, 0.1] as const;
+const DULLED = 0.015;
 /** How much of it the ground right at somebody's feet takes, and between how many metres of them that grows to all of it: the light there tells whose they are, so it keeps its colour. */
 const AT_FEET = 0.25;
 const CLEAR_OF_FEET = [0.75, 1.5] as const;
@@ -33,6 +36,7 @@ void placeColours(inout Shown here) {
   if (here.kind == ${KIND.ground}) share = mix(${AT_FEET.toFixed(2)}, 1.0, smoothstep(${CLEAR_OF_FEET.map((metres) => metres.toFixed(2)).join(", ")}, offFeet(placeOf(here.p, here.depth))));
   float light = smoothstep(${FROM_DARK_TO_LIGHT.map((lightness) => lightness.toFixed(2)).join(", ")}, here.lab.x);
   vec3 tinted = vec3((here.lab.x - ${MIDDLE}) * placeStrength.x + ${MIDDLE}, here.lab.yz * placeStrength.y + mix(placeTints.xy, placeTints.zw, light));
+  share *= 1.0 - smoothstep(${REDS.map((red) => red.toFixed(2)).join(", ")}, here.lab.y) * smoothstep(0.0, ${DULLED}, here.lab.y - tinted.y);
   here.lab = mix(here.lab, tinted, share);
 }`;
   private colours = AS_PAINTED;
