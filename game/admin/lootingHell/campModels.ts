@@ -20,7 +20,7 @@ const THINGS: Readonly<Record<Exclude<CampKind, "building">, Readonly<Record<str
   gathering: { "tap-house": "Tap house", "long-table": "Long table", bench: "Bench", kegs: "Kegs", "dice-barrel": "Dice barrel", plunder: "Plunder", whetstone: "Whetstone", "mission-board": "Mission board", sickbed: "Sickbed", stretcher: "Stretcher" },
   anvil: { ...ANVIL_WORK.hot, ...Object.fromEntries(Object.entries(ANVIL_WORK.cold).map(([model, name]) => [model, `${name}, cold`])) },
   cemetery: { "cemetery-gate": "Cemetery gate", "cemetery-fence": "Cemetery fence", "grave-pit": "Hole of a grave", "grave-heap": "Earth beside an open grave", "grave-earth": "Earth in a grave", "gravediggers-hut": "Gravedigger's hut", rope: "Rope a stretcher goes down by" },
-  spoils: { "war-chest": "War chest", peel: "Shovel for relics", "peel-board": "Board of the shovel for relics", ...Object.fromEntries(Object.entries(LOOT_MODELS).map(([lootId, model]) => [model, LOOTING_HELL.loot.find(({ id }) => id === lootId)?.name ?? lootId])) },
+  spoils: { peel: "Shovel for relics", "peel-board": "Board of the shovel for relics", ...Object.fromEntries(Object.entries(LOOT_MODELS).map(([lootId, model]) => [model, LOOTING_HELL.loot.find(({ id }) => id === lootId)?.name ?? lootId])) },
 };
 
 /** The kinds of grave: each a page with its mound, and what The Undertaker brings to mark it, by the end of both models' names. */

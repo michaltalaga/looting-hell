@@ -4,11 +4,10 @@ import { ChoiceOption } from "../../../../src/application/options/choiceOption";
 import { figureOf } from "../../../../src/application/presenters/figures";
 import type { Intent } from "../../../../src/application/view/intent";
 import type { MissionNameModel } from "../../../../src/application/view/missionCardModel";
-import type { CustomsModel, ClientModel } from "../../../../src/application/view/awaitingModel";
-import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, LootLineModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
+import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";
-import type { AfterBattleViewMaker, Fought, Haul, LootTold } from "../../../../src/presentation/afterBattle/afterBattleView";
+import type { AfterBattleViewMaker, Fought } from "../../../../src/presentation/afterBattle/afterBattleView";
 import { bandInPictures } from "../../../../src/presentation/afterBattle/bandInPictures";
 import type { TellingPace } from "../../../../src/presentation/afterBattle/tellingPaces";
 import { TELLING_PACES } from "../../../../src/presentation/afterBattle/tellingPaces";
@@ -25,7 +24,6 @@ const A_MOMENT = 300;
 
 const learnt = (levels: GrowthModel["levels"] = []): GrowthModel => ({ learnt: "+2", of: "experience", fills: [{ from: 0, to: 0.5 }, ...levels.map(() => ({ from: 0, to: 0.2 }))], levels });
 const veteran = (id: string, growth: GrowthModel | null = learnt()): VeteranModel => ({ fighterId: id, recruitId: "rioter", lastingInjuries: [], name: `Fighter ${id}`, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), growth });
-const line = (lootId: string, funds: number, pieces = 1): LootLineModel => ({ lootId, isCoin: lootId === "coin", pieces, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: `${lootId} detail`, funds, amount: `+${funds}` });
 const fallen = (id: string, fate: Fate): FallenModel => ({ ...veteran(id), fate, verdict: `${fate} verdict`, consequence: `${fate} consequence`, scar: fate === "scarred" ? "lost-eye" : null });
 /** As the camp tells of them. */
 const row = (fighter: VeteranModel): RosterRowModel => ({ ...fighter, level: "", advances: 0, recovering: false, wounds: [], wage: "", owed: false, detail: "", progress: [], badge: null, action: null, statuses: [], dead: fighter.fighterId === "c", epitaph: null, facts: null });
@@ -46,10 +44,8 @@ const MODEL: AftermathScreenModel = {
   succession: "Fighter e takes over",
   fallen: [{ ...fallen("c", "dead"), growth: null }, fallen("b", "wounded"), fallen("a", "recovered")],
   standing: [veteran("d"), veteran("e", learnt([{ label: "Level 2", gain: "+1 Toughness" }]))],
-  loot: [line("coin", 60, 60), line("toe", 90)],
-  client: null,
-  customs: null,
-  total: { label: "Gained", funds: 170, currency: "gold", ifNothing: "Nothing was carried off" },
+  loot: [],
+  brought: "Brought home: Painting, 170 gold in all",
   upkeepNote: "",
   details: { open: { label: "Details", intent: { type: "showDetails" }, enabled: true, reason: null }, close: { label: "Close", intent: { type: "closeDetails" }, enabled: true, reason: null }, isOpen: false },
   statistics: { label: "Statistics", intent: { type: "showStatistics", of: "last" }, enabled: true, reason: null },
@@ -57,21 +53,8 @@ const MODEL: AftermathScreenModel = {
   drolleries: [],
 };
 
-/** Whoever had a mission done that is paid with coin and a relic; and what the band carried out besides, which it sells. */
-const CLIENT: ClientModel = { villagerId: "fence", name: "Lambrecht", trade: "Fence", waits: "Waits for the strongbox", verdict: "Takes the strongbox and pays", isServed: true, takes: { propId: "strongbox", broughtBy: "d" } };
-/** Whoever sits at the desk of Hell's customs. */
-const CUSTOMS: CustomsModel = { villagerId: "customs-devil", name: "Balthasar", trade: "Customs", waits: "Waits", asks: "Anything?", verdict: "Stamped" };
-const SPECIAL: AftermathScreenModel = {
-  ...MODEL,
-  fallen: [],
-  client: CLIENT,
-  loot: [{ ...line("coin", 60, 60), isPay: true }, { ...line("toe", 90), isPay: true }, { ...line("painting", 120), by: "e", inBothArms: true }],
-  total: { ...MODEL.total, funds: 270 },
-};
-
 let told: string[];
 let shown: readonly Fought[];
-let hauled: Haul;
 let moments: AfterBattleMoment[];
 /** What the player asked for on it. */
 let asked: Intent[];
@@ -82,11 +65,9 @@ let screen: AfterBattleScreen;
 let page: HTMLElement;
 
 /** A view that writes down what it is told, and lays out the tags; what it acts out takes it no time. */
-const written: AfterBattleViewMaker = (_setting, fought, haul) => {
+const written: AfterBattleViewMaker = (_setting, fought) => {
   shown = fought;
-  hauled = haul;
-  const parts = [...haul.pay, ...haul.finds];
-  const piece = box({}, parts.length > 0 && haul.sum, haul.client?.tag, haul.customs?.tag, ...fought.flatMap(({ over }) => [over.tag, over.covering]));
+  const piece = box({}, ...fought.flatMap(({ over }) => [over.tag, over.covering]));
   const tell = (what: string) => {
     told.push(what);
     return Promise.resolve();
@@ -98,16 +79,7 @@ const written: AfterBattleViewMaker = (_setting, fought, haul) => {
     beat: () => undefined,
     showFate: (id, fate) => ({ worded: tell(`${id} ${fate}`), over: Promise.resolve() }),
     lookAtAll: () => void tell("all"),
-    declare: (stamped) => {
-      stamped();
-      return tell("declared");
-    },
-    bringLoot: (loot) => {
-      if (haul.client) loot.answered();
-      for (const find of haul.finds) loot.thrownDown(find);
-      for (const { spoil, share } of parts) for (const half of [share / 2, share / 2]) loot.landed(spoil, half);
-      return tell("loot");
-    },
+    goBack: () => void tell("back"),
     raiseUp: (ids, rises) => {
       for (const id of ids) rises(id);
       return tell(`rise ${ids.join(" ")}`);
@@ -142,9 +114,6 @@ const button = (words: string) => [...page.querySelectorAll<HTMLButtonElement>("
 const phase = () => page.querySelector<HTMLElement>("[data-phase]")?.dataset["phase"];
 /** What covers somebody in the picture, to be pointed at. */
 const covering = (id: string) => page.querySelector<HTMLElement>(`[data-covers="fighter ${id}"]`) as HTMLElement;
-/** The relic seen over the sum, by its picture. */
-const relicSeen = () => page.querySelector(".takings-relic.landed img")?.getAttribute("src") ?? null;
-const total = () => page.querySelector('[data-testid="aftermath-total"]')?.textContent;
 /** The mission's sheet. */
 const sheet = () => page.querySelector(".sheet") as HTMLElement;
 const revealed = () => [...page.querySelectorAll<HTMLElement>("[data-fate]")].map(({ dataset }) => `${dataset["fighter"]} ${dataset["fate"]}`);
@@ -171,7 +140,7 @@ describe("the screen after a battle", () => {
     await open();
     expect(shown.map(({ id, fell }) => `${id}${fell ? " fell" : ""}`)).toEqual(["a fell", "b fell", "c fell", "d", "e"]);
     expect(revealed()).toEqual([]);
-    for (const secret of ["verdict", "consequence", "takes over", "dead", "Level 2", "170"]) expect(page.innerHTML).not.toContain(secret);
+    for (const secret of ["verdict", "consequence", "takes over", "dead", "Level 2"]) expect(page.innerHTML).not.toContain(secret);
     expect(button("Back")).toBeUndefined();
     expect(told).toEqual([]);
     expect(moments).toEqual([{ type: "opened" }]);
@@ -298,7 +267,7 @@ describe("the screen after a battle", () => {
 
   it("writes what came of the mission on its sheet from the beginning, and who leads now once all is known", async () => {
     await open();
-    for (const said of ["Rob the mill", "Victory", "after 3 rounds", "3 of 5 fell"]) expect(sheet().textContent).toContain(said);
+    for (const said of ["Rob the mill", "Victory", "after 3 rounds", "3 of 5 fell", MODEL.brought!]) expect(sheet().textContent).toContain(said);
     expect(sheet().textContent).not.toContain("takes over");
     button("Skip")?.click();
     expect(sheet().textContent).toContain("Fighter e takes over");
@@ -314,116 +283,16 @@ describe("the screen after a battle", () => {
     expect(told).toEqual(["await a", "a recovered", "await b", "b wounded", "all"]);
   });
 
-  it("goes on, once every fate is known, to the loot, what everybody learnt and who rose a level, and only then to the way back", async () => {
+  it("goes on, once every fate is known, to what everybody learnt, back in their places, and who rose a level, and only then to the way back", async () => {
     await open();
     await askAll(["a", "b", "c"]);
-    expect(told.slice(-3)).toEqual(["all", "loot", "rise e"]);
-    expect(moments.map(({ type }) => type).slice(-7)).toEqual(["findThrownDown", "findThrownDown", "lootLands", "lootLands", "lootLands", "lootLands", "levelReached"]);
-    expect(moments.filter((moment) => moment.type === "lootLands").map(({ isCoin }) => isCoin)).toEqual([true, true, false, false]);
+    expect(told.slice(-3)).toEqual(["all", "back", "rise e"]);
+    expect(moments.at(-1)).toEqual({ type: "levelReached" });
     expect(phase()).toBe("known");
     expect(page.textContent).toContain("Fighter e takes over");
     expect(page.querySelector('[data-fighter="e"]')?.textContent).toContain("Level 2");
-    expect(total()).toBe("170");
     button("Back")?.click();
     expect(asked).toEqual([MODEL.continue.intent]);
-  });
-
-  it("counts the loot as it lands, with what else the battle brought only once all of it has", async () => {
-    let land: LootTold["landed"] = () => undefined;
-    let landedAll: () => void = () => undefined;
-    const slow: AfterBattleViewMaker = (...given) => ({
-      ...written(...given),
-      bringLoot: (loot) => {
-        land = (spoil, share) => loot.landed(spoil, share);
-        return new Promise((resolve) => (landedAll = resolve));
-      },
-    });
-    await open({ ...SPECIAL, total: MODEL.total }, () => Promise.resolve(slow));
-    expect(phase()).toBe("looting");
-    expect(total()).toBe("0");
-    land(0, 0.5);
-    expect(total()).toBe("30");
-    expect(relicSeen()).toBeNull();
-    land(1, 1);
-    expect(total()).toBe("120");
-    // A relic they were paid with is seen, not named; nor is coin, which the sum's own sign says.
-    expect(relicSeen()).toBe("toe.png");
-    expect(page.querySelector('[data-testid="takings"]')?.textContent).toBe("120");
-    landedAll();
-    await vi.advanceTimersByTimeAsync(A_WHILE);
-    expect(total()).toBe("170");
-    expect(relicSeen()).toBeNull();
-    // Told late of something that landed, it counts nothing twice.
-    land(0, 0.5);
-    expect(total()).toBe("170");
-  });
-
-  const client = () => page.querySelector<HTMLElement>('[data-testid="client"]');
-
-  it("has whoever wanted the mission done wait there from the beginning, and say whether they pay only once they have heard of it", async () => {
-    let hears: () => void = () => undefined;
-    const slow: AfterBattleViewMaker = (...given) => ({
-      ...written(...given),
-      bringLoot: (loot) => {
-        hears = () => loot.answered();
-        return new Promise(() => undefined);
-      },
-    });
-    await open(SPECIAL, () => Promise.resolve(slow));
-    expect(client()?.textContent).toContain("Lambrecht");
-    expect(client()?.textContent).toContain(CLIENT.waits);
-    expect(client()?.textContent).not.toContain(CLIENT.verdict);
-    hears();
-    expect(client()?.textContent).toContain(CLIENT.verdict);
-    expect(client()?.classList.contains("served")).toBe(true);
-  });
-
-  it("tells a player who won't wait what whoever wanted the mission done says, such as that they don't pay", async () => {
-    await open({ ...SPECIAL, fallen: MODEL.fallen, client: { ...CLIENT, isServed: false, verdict: "Without the strongbox, no pay", takes: null } });
-    button("Skip")?.click();
-    expect(client()?.textContent).toContain("no pay");
-    expect(client()?.classList.contains("refuses")).toBe(true);
-  });
-
-  it("gives the view what the client pays with apart from what the band has to sell, and is heard where that lands on the pile", async () => {
-    await open(SPECIAL);
-    expect(hauled.pay.map(({ lootId }) => lootId)).toEqual(["coin", "toe"]);
-    expect(hauled.finds.map(({ lootId, by, inArms }) => ({ lootId, by, inArms }))).toEqual([{ lootId: "painting", by: "e", inArms: true }]);
-    await vi.advanceTimersByTimeAsync(A_WHILE);
-    expect(moments.filter(({ type }) => type === "findThrownDown")).toEqual([{ type: "findThrownDown", isLarge: true }]);
-    expect(total()).toBe("270");
-  });
-
-  const customs = () => page.querySelector<HTMLElement>('[data-testid="customs"]');
-
-  it("has nothing declared to Hell's customs before any of the loot is seen, and shows it stamped only once it is", async () => {
-    let stamps: () => void = () => undefined;
-    const slow: AfterBattleViewMaker = (...given) => ({
-      ...written(...given),
-      declare: (stamped) => new Promise((resolve) => (stamps = () => {
-        stamped();
-        resolve();
-      })),
-    });
-    await open({ ...SPECIAL, customs: CUSTOMS }, () => Promise.resolve(slow));
-    expect(customs()?.textContent).toContain(CUSTOMS.waits);
-    expect(told).not.toContain("loot");
-    stamps();
-    expect(customs()?.textContent).toContain(CUSTOMS.verdict);
-    expect(customs()?.classList.contains("stamped")).toBe(true);
-    await vi.advanceTimersByTimeAsync(A_WHILE);
-    expect(moments.map(({ type }) => type).indexOf("declarationStamped")).toBeLessThan(moments.map(({ type }) => type).indexOf("findThrownDown"));
-    expect(told).toContain("loot");
-  });
-
-  it("asks nobody anything where there are no customs, and has it stamped at once for a player who won't wait", async () => {
-    await open(SPECIAL);
-    expect(customs()).toBeNull();
-    expect(told).not.toContain("declared");
-    await open({ ...SPECIAL, fallen: MODEL.fallen, customs: CUSTOMS });
-    button("Skip")?.click();
-    expect(customs()?.textContent).toContain(CUSTOMS.verdict);
-    expect(moments.map(({ type }) => type)).not.toContain("declarationStamped");
   });
 
   it("tells all of it at once to a player who won't wait, whatever it was at", async () => {
@@ -433,7 +302,6 @@ describe("the screen after a battle", () => {
     button("Skip")?.click();
     expect(phase()).toBe("known");
     expect(revealed().toSorted()).toEqual(["a recovered", "b wounded", "c dead"]);
-    expect(total()).toBe("170");
     expect(page.querySelector('[data-fighter="e"]')?.textContent).toContain("Level 2");
     expect(told.at(-1)).toBe("finish a recovered, b wounded, c dead");
     // What was under way tells nothing more, and the heart is still.
@@ -485,26 +353,13 @@ describe("the screen after a battle", () => {
     expect(document.activeElement).toBe(button("Back"));
   });
 
-  it("goes straight to the loot when nobody fell, and says so where nothing was carried off", async () => {
-    await open({ ...MODEL, fallen: [], loot: [], underdog: null, total: { ...MODEL.total, funds: 0 }, succession: null });
+  it("goes straight to what everybody learnt when nobody fell, and says nothing of what they brought where that is nothing", async () => {
+    await open({ ...MODEL, fallen: [], brought: null, underdog: null, succession: null });
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(phase()).toBe("known");
-    expect(page.querySelector('[data-testid="takings"]')?.textContent).toContain("Nothing was carried off");
+    expect(page.querySelector('[data-testid="brought"]')).toBeNull();
     button("Back")?.click();
     expect(asked).toEqual([MODEL.continue.intent]);
-  });
-
-  it("neither counts anything nor calls it nothing where all that was won is a relic that somebody takes home", async () => {
-    await open({ ...MODEL, fallen: [], loot: [{ ...line("toe", 0), isPay: true, isTakenHome: true }], underdog: null, total: { ...MODEL.total, funds: 0 }, succession: null });
-    await vi.advanceTimersByTimeAsync(A_WHILE);
-    expect(phase()).toBe("known");
-    expect(page.querySelector('[data-testid="takings"]')).toBeNull();
-  });
-
-  it("counts a bonus that came with no loot, as there is no chest to count it over", async () => {
-    await open({ ...MODEL, fallen: [], loot: [], total: { ...MODEL.total, funds: 20 } });
-    await vi.advanceTimersByTimeAsync(A_WHILE);
-    expect(page.querySelector(".after-battle-foot [data-testid='aftermath-total']")?.textContent).toBe("20");
   });
 
   it("offers all else there is to know once every fate is known, and not before", async () => {
@@ -536,7 +391,6 @@ describe("the screen after a battle", () => {
     button("Skip")?.click();
     await vi.advanceTimersByTimeAsync(0);
     expect(picture("c")).toBe("rioter-hurt.png");
-    expect(total()).toBe("170");
   });
 
   it("draws everybody anew when the look changes, with what the player knows of them and whoever they wait to learn of", async () => {
@@ -559,10 +413,10 @@ describe("the screen after a battle", () => {
     expect(moments.map(({ type }) => type).filter((type) => type === "opened" || type === "closed")).toEqual(["opened"]);
   });
 
-  it("has all of it told when the look changes while the loot is brought, and shows it as it ended when it changes after that", async () => {
-    const endless: AfterBattleViewMaker = (...given) => ({ ...written(...given), bringLoot: () => new Promise(() => undefined) });
+  it("has all of it told when the look changes while somebody rises a level, and shows it as it ended when it changes after that", async () => {
+    const endless: AfterBattleViewMaker = (...given) => ({ ...written(...given), raiseUp: () => new Promise(() => undefined) });
     await open({ ...MODEL, fallen: [] }, () => Promise.resolve(endless));
-    expect(phase()).toBe("looting");
+    expect(phase()).toBe("learning");
     for (const id of ["pixel", "3d"]) {
       told = [];
       look.choose(id);
@@ -570,7 +424,6 @@ describe("the screen after a battle", () => {
       await vi.advanceTimersByTimeAsync(A_WHILE);
       expect(told).toEqual(["gone", "as always", "finish "]);
       expect(phase()).toBe("known");
-      expect(total()).toBe("170");
     }
     expect(moments.filter(({ type }) => type === "opened")).toHaveLength(1);
   });

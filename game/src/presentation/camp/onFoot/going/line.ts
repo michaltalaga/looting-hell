@@ -44,6 +44,12 @@ export class Line {
     return this.willing.length === 0 && this.leaving.length > 0;
   }
 
+  /** Whether somebody who has something to do could go now, in place of this one, who hasn't. */
+  isHoldingUp({ bound }: Goer): boolean {
+    const next = bound.atLeisure ? this.nextWilling : undefined;
+    return next !== undefined && !next.bound.atLeisure;
+  }
+
   /** From now on somebody lets those go first who are about to leave, or no longer. */
   letsGoFirst(id: string, isPolite: boolean): void {
     if (isPolite) this.letsOthersGo.add(id);
@@ -58,16 +64,15 @@ export class Line {
   }
 
   /**
-   * Who of the others is sent next: of those willing first, then of those who let others go before them. Where each stands
-   * in the place of another, one steps aside; where whoever stands there doesn't leave for a long while, they go all the
-   * same. Null while all wait for somebody to leave.
+   * Who of the others is sent next: of those willing first, then of those who let others go before them, whoever goes at
+   * leisure last of each. Where each stands in the place of another, one steps aside; where whoever stands there doesn't
+   * leave for a long while, they go all the same. Null while all wait for somebody to leave.
    */
   next(): Next | null {
     const { willing, clock: { now } } = this;
-    const waiting = this.waiting.filter((goer) => !isMoving(goer, now));
+    const waiting = this.standing;
     const areOthersLeaving = this.leaving.length > 0;
-    const free = waiting.filter((goer) => !this.isTaken(goer));
-    const next = free.find((goer) => willing.includes(goer)) ?? (areOthersLeaving ? undefined : free[0]);
+    const next = this.nextWilling ?? (areOthersLeaving ? undefined : waiting.find((goer) => !this.isTaken(goer)));
     if (next || waiting.length === 0 || areOthersLeaving) this.stuckSince = Infinity;
     if (next) return { goer: next, how: willing.includes(next) && (willing.length > 1 || areOthersLeaving) ? "may wait" : "goes" };
     if (waiting.length === 0 || areOthersLeaving) return null;
@@ -76,6 +81,17 @@ export class Line {
     if (longest && now - this.stuckSince > PATIENCE) return { goer: longest, how: "goes" };
     const inTurn = waiting.find((goer) => !isYetToCome(goer, now) && !this.isTaken(goer, waiting));
     return inTurn ? { goer: inTurn, how: "steps aside" } : null;
+  }
+
+  /** Those who aren't on the move already, whoever goes at leisure last. */
+  private get standing(): readonly Goer[] {
+    const standing = this.waiting.filter((goer) => !isMoving(goer, this.clock.now));
+    return [...standing.filter(({ bound }) => !bound.atLeisure), ...standing.filter(({ bound }) => bound.atLeisure)];
+  }
+
+  /** The first of them who is willing, and whose place is free. */
+  private get nextWilling(): Goer | undefined {
+    return this.standing.find((goer) => !this.letsOthersGo.has(goer.bound.id) && !this.isTaken(goer));
   }
 
   private get willing(): readonly Goer[] {

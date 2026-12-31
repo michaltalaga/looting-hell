@@ -1,0 +1,91 @@
+import { describe, expect, it, onTestFinished } from "vitest";
+import type { ClientModel, LootLineModel } from "../../../src/application/view/haulModel";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
+import { wearingPack } from "../../../src/presentation/battle/fighterFigure";
+import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
+import { bringing, bringingHome } from "../../../src/presentation/camp/road/campLook";
+import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
+import { arrived } from "../support/arrived";
+import { campStageOf } from "../support/campStages";
+import { CampWatch } from "../support/campWatch";
+import { Marching } from "../support/marching";
+import { sceneOfModels } from "../support/sceneOfModels";
+import { DrawnBand } from "../support/solids";
+
+/** So many are left of the band, all but the last of whom fought, the leader with them. */
+const BAND = 9;
+const STRONGBOX = "iron-strongbox";
+const line = (lootId: string, funds: number, by: string | null, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds, amount: `+${funds}`, ...more });
+const PAY = line("mammons-gold", 300, null, { isCoin: true, pieces: 300, isPay: true });
+const LOOT = [line("painting", 120, "f1", { inBothArms: true }), line("painting", 120, "f3", { inBothArms: true }), line("silver-chalice", 160, "f2", { pieces: 2 }), line("brass-candlestick", 40, "f3"), line("brass-candlestick", 80, "f5", { pieces: 2 })];
+const client = (villagerId: string, about: Partial<ClientModel> = {}): ClientModel => ({ villagerId, name: villagerId, trade: "Client", waits: "Waits", verdict: "Pays", isServed: true, takes: null, ...about });
+
+/** What a band may come home with, and to whom: a camp with a small Fence's Stall, a large one or none, by how many are hurt and dead. */
+const HOMECOMINGS = [
+  { what: "a strongbox for whoever wanted it, and loot to sell at a large stall", stall: 2, hurt: 0, fell: 0, loot: [...LOOT, PAY], client: client("goosewife", { takes: { propId: STRONGBOX, broughtBy: "f4" } }), drolleries: [] },
+  { what: "word that somebody is dead, loot for a small stall, one dead and one hurt", stall: 1, hurt: 1, fell: 1, loot: [...LOOT.slice(1), PAY], client: client("priest"), drolleries: [] },
+  { what: "loot from a raid, with no stall to sell it at", stall: 0, hurt: 1, fell: 0, loot: LOOT.slice(1), client: null, drolleries: [] },
+  { what: "nothing for whoever waits", stall: 2, hurt: 2, fell: 0, loot: [], client: client("goosewife", { isServed: false }), drolleries: [] },
+  { what: "a strongbox and more past Hell's customs", stall: 2, hurt: 1, fell: 0, loot: [...LOOT, PAY], client: client("goosewife", { takes: { propId: STRONGBOX, broughtBy: "f4" } }), drolleries: ["customs"] },
+  { what: "loot past Hell's customs, by a leader with their arms full, and nobody who waits for it", stall: 1, hurt: 0, fell: 0, loot: [line("painting", 120, "f0", { inBothArms: true }), ...LOOT], client: null, drolleries: ["customs"] },
+] as const;
+/** How often everybody is looked at, in seconds, and for how long at most. */
+const LOOK = Number(process.env["LOOK"] ?? 0.2);
+const LONG = 400;
+const LIMIT_MS = 300_000;
+const ASPECT = 1;
+/** All of them together go at least so far, in metres. */
+const GO_FAR = 150;
+
+const ids = (letter: string, count: number) => Array.from({ length: count }, (_, index) => `${letter}${index}`);
+
+/** A camp that a band comes home to with this. */
+function campAfter({ stall, hurt, fell, loot, client: wanted, drolleries }: (typeof HOMECOMINGS)[number], { recruits }: (typeof LOOTING_HELL.warbandTypes)[number], buildings: readonly string[]): CampSceneModel {
+  const one = (id: string, index: number, about = {}) => fighter(id, { recruitId: recruits[index % recruits.length]!.id, ...about });
+  return quietCamp({
+    drolleries,
+    buildings: buildings.map((id) => building(id, id === "fences-stall" ? stall : 2)),
+    band: ids("f", BAND).map((id, index) => one(id, index, { leader: index === 0, recovering: index >= BAND - 1 - hurt && index < BAND - 1 })),
+    dead: ids("d", fell).map((id, index) => one(id, index + 1)),
+    lastBattle: { id: "b1", team: [...ids("f", BAND - 1), ...ids("d", fell)], relic: null, haul: { loot, client: wanted, currency: "gold" } },
+  });
+}
+
+describe("what a battle brought, on its way home", () => {
+  it.each(HOMECOMINGS)("is handed over and sold: $what; and nobody goes through anybody or anything, slides, or marches in step", { timeout: LIMIT_MS }, async (after) => {
+    const warband = LOOTING_HELL.warbandTypes[0]!;
+    const models = sceneOfModels(onTestFinished);
+    const camp = campStageOf(warband.id, models, { still: () => false, seen: {}, figures: FIGURE_SETS.pixel });
+    const { stage, plan, look, improvements, whereabouts, cast, litters, drawn } = camp;
+    const model = campAfter(after, warband, improvements.map(({ id }) => id));
+    stage.build(model.buildings);
+    stage.settle(model, false);
+    stage.bury();
+    await drawn(false);
+    const inHand = new DrawnBand(models.library);
+    const watch = new CampWatch(camp, plan, look, inHand);
+    const marching = new Marching(1 / LOOK);
+    const everybody = [...model.band, ...model.dead].flatMap((each) => look.figureOf(each) ?? []);
+    const things = [look.lootModel("painting")!, look.sceneryModel(`props/${STRONGBOX}`)];
+    const laden = things.flatMap((thing) => [bringing(everybody[0]!, thing), bringingHome(everybody[0]!, thing)]);
+    await watch.takeIn([...cast().map(({ figure }) => figure), ...everybody, ...laden, wearingPack(everybody[0]!, look.pack!)], (name) => name.startsWith("grave"));
+
+    const isOver = () => !stage.isBandMet && stage.goodsHome.seen.isSettled && stage.walkers.every(({ id }) => whereabouts.rounds.has(id)) && !model.dead.some(({ id }) => stage.isCarried(id));
+    expect(stage.isBandMet).toBe(after.client !== null || after.drolleries.length > 0);
+    // Those who live there on their own rounds are looked at elsewhere, but for whoever waited for the band.
+    const busy = () => stage.walkers.map(({ id }) => id).filter((id) => id === after.client?.villagerId || !whereabouts.rounds.has(id));
+    let now = 0;
+    for (; now < LONG && !isOver(); now += LOOK) {
+      // Moves they still lack are made ready meanwhile.
+      await arrived(models.library);
+      stage.update(LOOK, ASPECT, true);
+      stage.bury();
+      watch.look(`after ${now.toFixed(1)} s`, cast(), busy(), litters());
+      marching.look(stage.band, cast());
+    }
+    expect.soft(isOver()).toBe(true);
+    watch.expectNothingAmiss(GO_FAR);
+    expect(marching.all).toEqual([]);
+  });
+});

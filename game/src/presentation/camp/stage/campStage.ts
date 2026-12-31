@@ -10,13 +10,13 @@ import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
 import type { BroughtHome } from "../onFoot/home/broughtHome";
 import { broughtHome } from "../onFoot/home/broughtHome";
-import { WalkHome } from "../onFoot/home/walkHome";
 import { theStream } from "../onFoot/inTheWay";
 import { Rounds } from "../onFoot/rounds";
 import { CampBand } from "../people/campBand";
 import { BuildingSites } from "../raising/buildingSites";
 import { OpenGraves } from "../raising/openGraves";
 import type { Strike } from "../raising/strike";
+import { raisesDust } from "../raising/strike";
 import { arrangeBand } from "../road/arrangeBand";
 import { arrangeOthers, arrangeVillagers } from "../road/arrangeVillagers";
 import type { CampLook } from "../road/campLook";
@@ -40,14 +40,13 @@ import { CampPaths } from "./campPaths";
 import type { GravePlace } from "./cemetery";
 import { Cemetery } from "./cemetery";
 import { Furnishings } from "./furnishings";
+import { GoodsHome } from "./goodsHome";
 import { HelpersThere } from "./helpersThere";
 import { MissionSheets } from "./missionSheets";
-import { Notices } from "./notices";
 import { Outlines } from "./outlines";
 import type { PersonsPlace } from "./people";
 import { People } from "./people";
 import { PlacesToVisit, planksOf, visitedAs } from "./placesToVisit";
-import { RelicInArms } from "./relicInArms";
 import { Relics } from "./relics";
 import { Returns } from "./returns";
 import { Shovels } from "./shovels";
@@ -69,10 +68,6 @@ export interface StageListener {
   /** Whether the player would rather see nothing move that needn't. */
   readonly still: () => boolean;
 }
-
-/** What is set down by hand, hung up or lit raises no dust; whatever falls does. */
-const DUSTY: ReadonlySet<Strike["way"]> = new Set(["rise", "stand", "lower"]);
-const raisesDust = ({ way, direction }: Strike) => (direction === "up" ? DUSTY.has(way) : way !== "kindle");
 
 /**
  * A camp laid out one way, put together from what each knows one thing about it: what stands there whatever happens
@@ -101,11 +96,9 @@ export class CampStage implements Curtained {
   /** Who and what has components here, for the systems that look for them. */
   readonly bearers = new CampBearers();
   private readonly furnishings: Furnishings;
-  private readonly notices: Notices;
   private readonly buildings: Buildings;
   readonly relics: Relics;
   private readonly shovels: Shovels;
-  private readonly relicInArms: RelicInArms;
   private readonly cemetery: Cemetery;
   private readonly dug: OpenGraves;
   private readonly figures: CampFigures;
@@ -113,7 +106,8 @@ export class CampStage implements Curtained {
   private readonly goings: Goings;
   private readonly homecoming: BroughtHome["homecoming"];
   private readonly sickbeds: BroughtHome["sickbeds"];
-  private readonly walkHome: WalkHome;
+  /** Those who walk home from a battle, with what it brought. */
+  readonly goodsHome: GoodsHome;
   private readonly rounds: Rounds;
   private readonly returns: Returns;
   private readonly people: People;
@@ -151,30 +145,29 @@ export class CampStage implements Curtained {
     this.helpers = new HelpersThere(look, this.figures);
     this.paths = this.pathsHere();
     this.goings = new Goings(this.paths.onFoot(() => this.homecoming.rooms));
-    const { homecoming, burials, sickbeds } = broughtHome(this.paths.withStretchers(this.goings, this.helpers, () => this.walkHome.isGathering));
+    const { homecoming, burials, sickbeds } = broughtHome(this.paths.withStretchers(this.goings, this.helpers, () => this.goodsHome.walkHome.isAtTheGate));
     this.homecoming = homecoming;
     this.sickbeds = sickbeds;
-    this.rounds = new Rounds(this.goings, whereabouts.rounds, whereabouts.chance, (id) => burials.isBurying && this.helpers.isNeededAtFunerals(id));
-    this.walkHome = new WalkHome(this.paths.homeOnFoot(this.goings, homecoming, burials, (lootId) => this.relics.windowOf(lootId)));
-    this.returns = new Returns({ look, walkHome: this.walkHome, figures: this.figures, goings: this.goings, homecoming, whereabouts, still });
+    this.rounds = new Rounds(this.goings, whereabouts.rounds, whereabouts.chance, (id) => burials.isBurying && this.helpers.isNeededAtFunerals(id), () => this.goodsHome.walkHome.isExpected);
+    const buyers = () => this.bearers.with("buys");
+    this.goodsHome = new GoodsHome({ engine: engine.loose, plan, look, band: this.band, figures: this.figures, hear, buyers, onFoot: (rest) => this.paths.homeOnFoot(this.goings, homecoming, burials, rest), relics: () => this.relics, shovels: () => this.shovels });
+    this.returns = new Returns({ plan, look, buyers, bearers: this.bearers, speech: this.speech, hear, figures: this.figures, goings: this.goings, homecoming, whereabouts, still, goods: this.goodsHome.goods, walkHome: this.goodsHome.walkHome });
     this.people = new People(plan, this.figures, this.goings, homecoming, burials);
     this.dug = new OpenGraves(models, look.cemetery, { strike: (strike) => this.strike(strike), stir: () => engine.stir(), filled: rested });
     this.furnishings = new Furnishings(models, plan, look);
-    this.notices = new Notices(models, plan, look);
     this.buildings = new Buildings(models, plan, look, this.sites);
     this.relics = new Relics(models, plan, look, this.buildings);
     this.shovels = new Shovels({ models, plan, look, buildings: this.buildings, relics: this.relics });
-    this.relicInArms = new RelicInArms({ look, walkHome: this.walkHome, figures: this.figures, relics: this.relics, shovels: this.shovels });
     this.cemetery = new Cemetery(models, plan, look, this.dug, burials);
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
     this.sheets = board ? new MissionSheets(engine.things, board, groundUnderfoot(plan, board), restood) : null;
-    this.outlines = new Outlines({ things: engine.things, camera: this.camera, models, sites: this.sites, band: this.band, furnishings: this.furnishings, notices: this.notices, cemetery: this.cemetery });
+    this.outlines = new Outlines({ things: engine.things, camera: this.camera, models, sites: this.sites, band: this.band, furnishings: this.furnishings, notices: this.furnishings.notices, cemetery: this.cemetery });
     this.furnishings.putDown(look);
     this.cemetery.putMarkersReady(look.cemeteryLife);
   }
 
   get loading(): boolean {
-    return this.models.loading || this.band.loading;
+    return this.models.loading || this.band.loading || this.goodsHome.seen.loading;
   }
 
   isReady(): boolean {
@@ -205,10 +198,9 @@ export class CampStage implements Curtained {
    */
   settle(model: CampSceneModel, isLookedAt: boolean): Bound {
     const { look, whereabouts, goings, returns } = this;
-    this.furnishings.settle(model.drolleries);
+    this.furnishings.settle(model.drolleries, model.notices.map(({ id }) => id));
     this.drolleries = model.drolleries;
     this.relics.settle(model.buildings);
-    this.notices.settle(model.notices.map(({ id }) => id));
     const lively = this.buildings.lively(model.buildings);
     const band = whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, whereabouts.band);
     const there = { buildings: lively, cemetery: layCemetery(model.dead.length), drolleries: model.drolleries };
@@ -219,7 +211,7 @@ export class CampStage implements Curtained {
     this.cemetery.settle(model.dead);
     this.spokenTo = model.selected?.kind === "villager" ? model.selected.id : null;
     const isInCamp = isLookedAt && this.isPeopled && !this.still();
-    if (!isInCamp) { for (const home of [this.homecoming, this.walkHome]) home.end(); }
+    if (!isInCamp) { for (const home of [this.homecoming, this.goodsHome]) home.end(); }
     const settled = { model, band, isInCamp };
     const were = isInCamp ? returns.lendingAHand : [];
     const others = returns.callOthers(settled, residents, were);
@@ -229,9 +221,14 @@ export class CampStage implements Curtained {
     for (const id of others) if (!were.includes(id)) goings.putInPlace(id);
     this.isPeopled = true;
     returns.bringHome(settled, villagers);
-    this.relicInArms.handOver();
+    this.goodsHome.begin();
     this.stand();
     return new Map([...places.fighters, ...places.villagers].map(({ id, x, z }) => [id, { x, z }]));
+  }
+
+  /** Whether somebody waits for the band at the gate of Hell, or all of them still stand round there. */
+  get isBandMet(): boolean {
+    return this.goodsHome.walkHome.isMet;
   }
 
   /** What a villager can be asked to do: nothing of whoever digs the graves, as those stay. */
@@ -247,6 +244,11 @@ export class CampStage implements Curtained {
   /** Where everybody is now, and how much of the picture they take there. */
   get places(): readonly PersonsPlace[] {
     return this.people.places;
+  }
+
+  /** Where one of them is; null for whoever isn't seen. */
+  placeOf(id: string): PersonsPlace | null {
+    return this.people.placeOf(id);
   }
 
   /** The same of those who moved in the last update. */
@@ -286,11 +288,12 @@ export class CampStage implements Curtained {
     if (this.people.lookWhoMoves()) this.stand();
     this.band.update(seconds, !seen);
     this.moveEarth();
+    this.goodsHome.seen.update();
     // Once for everything that came since the last frame: while the camp loads, that is many things.
     if (this.stale) {
       this.relics.put();
       this.shovels.put();
-      this.tall = [...this.furnishings.tall, ...this.notices.tall, ...this.buildings.tall];
+      this.tall = [...this.furnishings.tall, ...this.buildings.tall];
       this.camera.stand();
     }
     this.stale = false;
@@ -311,9 +314,9 @@ export class CampStage implements Curtained {
   /** Has those who are brought home, and the graves dug for them, go on by so many seconds. The player isn't kept from the camp for them: what they take is made ready once it is seen. */
   private goOnHome(seconds: number, seen: boolean): void {
     const wasGoingOn = this.homecoming.isGoingOn;
-    if (seen) { for (const home of [this.homecoming, this.walkHome]) home.pass(seconds); }
+    if (seen) { for (const home of [this.homecoming, this.goodsHome.walkHome]) home.pass(seconds); }
     if (wasGoingOn) this.cemetery.dig();
-    this.relicInArms.handOver();
+    this.goodsHome.handOver();
   }
 
   /** Moves the earth of the graves along with the spade, once whoever holds it is where they are now. */
@@ -362,7 +365,7 @@ export class CampStage implements Curtained {
       look,
       band,
       figures,
-      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.notices.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names]),
+      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names]),
       fences: () => [...stream, ...this.cemetery.inTheWay],
       onLoft: (ladder) => this.buildings.onLoft(ladder),
       hasDrollery: (id) => this.drolleries.includes(id),

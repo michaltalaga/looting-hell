@@ -14,7 +14,8 @@ The joke is the end: the player collects papers for a whole campaign, gets ready
 
 ## "Anything to declare?"
 
-- **When**: a band that carried something large out of Hell finds a customs devil at a desk before the gate, before its loot is thrown on the pile. By chance only after a battle that killed nobody, as a joke right after a death falls flat.
-- **What goes on**: the leader comes up to the desk, or whoever is nearest where the leader has their arms full, is asked, and shakes their head. Everybody looks at the sky, with paintings and chests in their arms. A long silence, then the stamp. It takes no more than 16 seconds, as any other step there, and Skip ends it as it ends the rest.
-- **The joke is told by what they do.** The only words said are the devil's question, in bare words over his head as everybody's are (`.claude/rules/speech.md`), while whoever is to answer comes up, so that it makes nobody wait.
+- **When**: a band that carried something large out of Hell is asked at the gate of Hell, on its way home, before whoever wanted something gets it and before anything is sold (`docs/design/camps.md`, "What the band brings home"). By chance only after a battle that killed nobody, as a joke right after a death falls flat.
+- **What goes on**: the leader comes up to the desk, or the first who has their arms free, is asked, and shakes their head. Everybody looks at the sky, with paintings and chests in their arms. A long silence, then the stamp. Nobody has to watch: a click or a key takes the viewer away, as from the rest at the gate.
+- **The joke is told by what they do.** The only words are the devil's, bare over his head as everybody's are (`.claude/rules/speech.md`): the question, and that there is nothing to declare, as the stamp falls.
 - **Nobody loses anything by it**: customs never take or cost anything, so the player isn't punished by a joke.
+- **The desk stands beside the road** with its devil for as long as the drollery is there, so that he has more to say at a click. Whoever has the component `inspects` is who the band is asked by: another camp puts somebody else there by its content alone.

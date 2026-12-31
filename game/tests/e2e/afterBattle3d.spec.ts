@@ -1,17 +1,17 @@
 import type { Locator, Page } from "@playwright/test";
 import { atRest } from "./atRest.ts";
 import { skipOpening } from "./battlePage.ts";
-import { KIT_LAYOUT, chooseMission, goDown } from "./campPage.ts";
+import { KIT_LAYOUT, brought, chooseMission, funds, goDown, learnAll } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
 import { hasDrolleries, hasLearnt } from "./savedGame.ts";
 
-// Everybody in 3D before the gate of Hell once a battle is over: fates learnt, the loot put into the chest. Drawn on the CPU, so it runs with the other heavy 3D specs.
+// Everybody before the gate of Hell once a battle is over, as they are drawn: their fates learnt there, and then what they brought home handed over and sold in the camp. Drawn on the CPU, so it runs with the other heavy 3D specs.
 // With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
 
-/** Somebody walks over to the fallen one first, and everybody to the chest. */
+/** Somebody walks over to the fallen one first; in the camp the whole band walks down the road. */
 const PLAYED_OUT = { timeout: 120_000 };
 /** The screenshots are taken in this window, and the rest is played in a small one, drawn several times faster on a CPU. */
 const WINDOW = { width: 960, height: 640 };
@@ -29,6 +29,16 @@ test.use({ viewport: WINDOW });
 const fallen = (page: Page, name: string) => page.getByTestId("after-battle").locator(".fate-tag").filter({ hasText: name });
 /** How tall somebody is on the screen, in pixels. */
 const tallness = async (page: Page, name: string) => (await fallen(page, name).boundingBox())?.height ?? Number.NaN;
+/** Waits until somebody says this, their words whole in the picture: they are there for a few seconds only. */
+const seenWhole = (page: Page, words: string) =>
+  page.waitForFunction(
+    (said) => {
+      const box = [...document.querySelectorAll(".spoken-words")].find(({ textContent }) => textContent === said)?.getBoundingClientRect();
+      return box !== undefined && box.width > 0 && box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+    },
+    words,
+    { polling: "raf", timeout: TEST_IN_3D_MS },
+  );
 /** Has the page itself note, picture by picture, how solid the words of a new level are at their faintest: they once faded in over the light behind them, too briefly to be seen from here. */
 const noteFaintestLevel = (screen: Locator) =>
   screen.evaluate((element) => {
@@ -45,7 +55,7 @@ const noteFaintestLevel = (screen: Locator) =>
     requestAnimationFrame(look);
   });
 
-test("after a battle the fallen lie before the gate, a click on one shows whether they get up, the gold goes into the chest, and who rises a level is told of it plainly", async ({ page }) => {
+test("after a battle the fallen lie before the gate, a click on one shows whether they get up, and whoever rises a level is told of it plainly", async ({ page }) => {
   await startGame(page);
   await hasLearnt(page, NEARLY_A_LEVEL);
   await chooseMission(page, "Plunder the sunken farm");
@@ -69,9 +79,6 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await expect(screen).toHaveAttribute("data-phase", "choosing", DRAWN);
   await noteFaintestLevel(screen);
   await screen.locator(".fate-tag:not([data-fate])").click();
-  await expect(screen).toHaveAttribute("data-phase", "looting", PLAYED_OUT);
-  await expect(page.getByTestId("aftermath-total")).toHaveText("0");
-  await expect(page.getByTestId("takings")).toHaveText(/^[1-9]\d*$/, PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-phase", "known", PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-faintest-level", "1");
   // Everybody is seen again as from the start, in the window of the start: the wounded one sits up, the dead one lies where they lay.
@@ -97,7 +104,7 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
 test.describe("on the computer that serves the game", () => {
   test.use({ ...OWN_COMPUTER, viewport: SMALL_WINDOW });
 
-  test("a band that comes back laden has nothing to declare to Hell's customs, whoever wanted the mission done pays for it, and then what the band found is sold off the pile, piece by piece", async ({ page }) => {
+  test("Hell's customs ask at its gate for anything to declare, whoever wanted the mission done pays there next, and then what the band found is sold in the camp, piece by piece", async ({ page }) => {
     await startGame(page);
     await hasDrolleries(page, ["customs"]);
     await chooseMission(page, "Plunder the sunken farm");
@@ -107,39 +114,28 @@ test.describe("on the computer that serves the game", () => {
     await page.getByTestId("end-battle").getByRole("button").click();
     await page.getByRole("group", { name: "End the battle" }).getByRole("button", { name: "End the battle" }).click();
     await page.getByRole("button", { name: "Count the losses" }).click(DRAWN);
-
-    const screen = page.getByTestId("after-battle");
-    const client = page.getByTestId("client");
-    const sold = page.waitForFunction(() => [...document.querySelectorAll(".find-price")].some((price) => price.classList.contains("told")), undefined, { polling: "raf", ...PLAYED_OUT });
-    // Said for a few seconds only, whole in the picture.
-    const asked = page.waitForFunction(
-      () => {
-        const words = [...document.querySelectorAll(".spoken-words")].find(({ textContent }) => textContent === "Anything to declare?")?.getBoundingClientRect();
-        return words !== undefined && words.width > 0 && words.left >= 0 && words.top >= 0 && words.right <= innerWidth && words.bottom <= innerHeight;
-      },
-      undefined,
-      { polling: "raf", ...PLAYED_OUT },
-    );
-    await expect(screen).toHaveAttribute("data-phase", "looting", DRAWN);
-    await screen.getByRole("button", { name: "Faster" }).click();
-    const customs = page.getByTestId("customs");
-    await expect(customs).toContainText("Waits for your declaration");
-    await expect(client).toBeHidden();
-    await asked;
-    await expect(customs).toContainText("Stamped: nothing to declare", PLAYED_OUT);
-    await expect(client).toContainText("Grete Huber", PLAYED_OUT);
-    const waiting = (await client.textContent()) ?? "";
-    await expect(client).not.toHaveText(waiting, PLAYED_OUT);
-    await sold;
-    await expect(screen).toHaveAttribute("data-phase", "known", PLAYED_OUT);
-    await expect(screen.locator(".find-price.told")).toHaveCount(0);
-    const total = Number(await page.getByTestId("aftermath-total").textContent());
+    await learnAll(page, DRAWN);
 
     // All of it is written down: what was promised, and what was found beside that.
-    await page.setViewportSize(WINDOW);
-    await screen.getByRole("button", { name: "Details" }).click();
-    const details = page.getByTestId("battle-details");
-    await expect(details).toContainText(/Painting|Silver chalice|Brass candlestick/);
-    expect(total).toBeGreaterThan(PROMISED_FOR_THE_FARM);
+    await expect(brought(page)).toContainText(/Painting|Silver chalice|Brass candlestick|\d things/);
+    expect(Number(/(\d+) gold( in all)?$/.exec((await brought(page).textContent()) ?? "")?.[1])).toBeGreaterThan(PROMISED_FOR_THE_FARM);
+    const sold = page.waitForFunction(() => document.querySelector(".find-price.told") !== null, undefined, { polling: "raf", timeout: TEST_IN_3D_MS });
+    const asked = seenWhole(page, "Anything to declare?");
+    const stamped = seenWhole(page, "Nothing to declare. Next!");
+    await page.getByRole("button", { name: "Back to camp" }).click();
+
+    const client = page.getByTestId("client");
+    await expect(client).toContainText("Grete Huber", DRAWN);
+    await expect(client).toBeInViewport();
+    // It is theirs from the start, whether or not anybody looks on.
+    const coffer = (await funds(page).textContent()) ?? "";
+    const waiting = (await client.textContent()) ?? "";
+    await asked;
+    await stamped;
+    await expect(client).toHaveText(waiting);
+    await expect(client).not.toHaveText(waiting, PLAYED_OUT);
+    await sold;
+    await expect(client).toHaveCount(0);
+    await expect(funds(page)).toHaveText(coffer);
   });
 });

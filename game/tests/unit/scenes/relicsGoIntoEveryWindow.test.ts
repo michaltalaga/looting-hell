@@ -64,7 +64,7 @@ describe("setting any relic into any window", () => {
             stage.update(0, ASPECT, true);
             return crowd.hasReady(figure, [...RelicOnItsWay.moves, ...WAYS_IN.flatMap(({ clip, goes }) => [clip, goes.stands.clip, goes.walk])]) && stage["paths"].measure() === null;
           }).toBe(true);
-          stage["figures"].bring({ id: KEEPER, model: look.relicModel(lootId)! });
+          stage["figures"].load(new Map([[KEEPER, { inArms: { model: look.relicModel(lootId)!, isShown: true }, pack: null }]]));
           const lookForWay = () => wayInto(window, (places, pose) => stage["goings"].firstClear(KEEPER, places, pose, "hands"));
           await expect.poll(lookForWay).not.toBe("not yet");
           const wayIn = lookForWay();

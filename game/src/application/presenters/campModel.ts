@@ -13,11 +13,12 @@ import { newFighter } from "../fighterFactory";
 import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
 import type { StatModel } from "../view/fighterFactsModel";
 import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, LastBattle, RosterRowModel, TearDownModel } from "../view/viewModel";
-import { relicHome } from "./clientModel";
+import { clientModel, relicHome } from "./clientModel";
 import { commandAction } from "./commandAction";
 import { epitaphsOf } from "./epitaphs";
 import { fighterFacts } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
+import { lootOf } from "./lootLine";
 import { missionCard } from "./missionModel";
 import { noticesUp } from "./noticesUp";
 import { relicsKept } from "./relicsKept";
@@ -60,7 +61,14 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
 }
 
 function lastBattleOf({ lastAftermath }: CampaignState, context: CampaignContext): LastBattle {
-  return lastAftermath ? { id: lastAftermath.reportId, team: lastAftermath.fighters.map(({ fighterId }) => fighterId), relic: relicHome(lastAftermath, context) } : { id: null, team: [], relic: null };
+  if (!lastAftermath) return { id: null, team: [], relic: null, haul: null };
+  const { reportId: id, fighters } = lastAftermath;
+  return {
+    id,
+    team: fighters.map(({ fighterId }) => fighterId),
+    relic: relicHome(lastAftermath, context),
+    haul: { loot: lootOf(lastAftermath, context), client: clientModel(lastAftermath, context), currency: context.theme.skin.currencyName },
+  };
 }
 
 /** All that is told of everybody in the band, and of its dead. */

@@ -20,7 +20,20 @@ export type CampMoment =
   | { readonly type: "pieceStrikes"; readonly way: Way; readonly direction: Direction }
   /** A building stands whole. */
   | { readonly type: "buildingRaised" }
+  /** The band comes home with something to be sold, or to be paid for. */
+  | { readonly type: "lootBrought" }
+  /** Something that was carried out of Hell is thrown down before somebody who buys it; `isLarge`: out of both arms. */
+  | { readonly type: "lootThrownDown"; readonly isLarge: boolean }
+  /** What the band had to declare has been stamped. */
+  | { readonly type: "declarationStamped" }
+  /** What is paid gets into somebody's hand. */
+  | { readonly type: "lootPaid"; readonly isCoin: boolean }
   /** The player moves the viewer. */
   | { readonly type: "steered"; readonly how: Steered };
 
 export type CampListener = (moment: CampMoment) => void;
+
+/** Several who go along with it, as one. */
+export const allHear = (...listeners: readonly CampListener[]): CampListener => (moment) => {
+  for (const hear of listeners) hear(moment);
+};

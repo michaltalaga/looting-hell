@@ -15,7 +15,7 @@ import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { pointAt } from "../../../src/presentation/camp/road/thing";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import type { PersonsPlace } from "../../../src/presentation/camp/stage/people";
-import { placeOf } from "../../../src/presentation/camp/stage/people";
+import { placeAt } from "../../../src/presentation/camp/stage/people";
 import { Overlay } from "../../../src/presentation/camp/view/overlay";
 import { RoadCamera } from "../../../src/presentation/camp/view/roadCamera";
 import { PageLayer } from "../../../src/presentation/dom/ui/pageLayer";
@@ -88,7 +88,7 @@ describe("picking fighters in the camp", () => {
             const band = Array.from({ length: size }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: warband.recruits[index % warband.recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= Math.min(hurt, size - 2), owed: false }));
             const { fighters, bedsides } = arrangeBand(band, look.gathering, places);
             const everybody = [...fighters, ...arrangeVillagers(look, { buildings: places, cemetery: layCemetery(0), bedsides, drolleries: DROLLERIES })];
-            const boxes = buttonsOf(everybody.map((person) => placeOf({ ...inPlace(person), id: person.id }, plan)), pointAt(look.gathering.hire, plan.heightAt(look.gathering.hire)), plan, screen);
+            const boxes = buttonsOf(everybody.map((person) => placeAt({ ...inPlace(person), id: person.id }, plan)), pointAt(look.gathering.hire, plan.heightAt(look.gathering.hire)), plan, screen);
             for (const box of boxes) {
               const clear = clearOf(box, boxes);
               const { doing = "" } = everybody.find(({ id }) => id === box.id) ?? {};
@@ -101,7 +101,7 @@ describe("picking fighters in the camp", () => {
   it("has somebody up on a loft picked and named up there, not on the ground under it", () => {
     const plan = layRoad([]);
     const [ladder, at] = [{ x: 4, z: -3, turn: 30, rungs: 14, scale: 1 }, { x: 4, z: -2, turn: 30 }];
-    const [above, below] = [upOn(ladder, at, POSES["keep-watch"]), standing(at, POSES.stand)].map((stance) => placeOf({ ...stance, id: "watchman" }, plan));
+    const [above, below] = [upOn(ladder, at, POSES["keep-watch"]), standing(at, POSES.stand)].map((stance) => placeAt({ ...stance, id: "watchman" }, plan));
     expect(above!.ground.y - below!.ground.y).toBeCloseTo(highUp(ladder));
     expect({ ...above, ground: null }).toEqual({ ...below, ground: null, climbed: highUp(ladder) });
   });

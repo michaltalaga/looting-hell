@@ -6,6 +6,7 @@ import type { AfterBattleListener } from "../afterBattle/afterBattleMoments";
 import { openingDark } from "../battle/opening/openingDark";
 import { AfterBattleScreen } from "../afterBattle/afterBattleScreen";
 import { movesOnceOver } from "../afterBattle/movesOnceOver";
+import { movesHome } from "../camp/onFoot/home/movesHome";
 import { detailsSheet } from "../afterBattle/detailsSheet";
 import type { PaceChoice } from "../afterBattle/tellingPaces";
 import { USUAL_PACE } from "../afterBattle/tellingPaces";
@@ -159,7 +160,10 @@ export class DomStrategicView implements StrategicView {
 
   /** What a battle led to is told once, from its beginning to its end, however often the screen is drawn meanwhile. */
   private aftermath(screen: AftermathScreenModel): Piece {
-    this.afterBattle ??= { battleId: screen.battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, standIn: this.standIns.afterBattle, quests: this.quests, announce: this.announce, pace: this.pace, keyboard: this.page }, this.emit) };
+    if (!this.afterBattle) {
+      this.afterBattle = { battleId: screen.battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, standIn: this.standIns.afterBattle, quests: this.quests, announce: this.announce, pace: this.pace, keyboard: this.page }, this.emit) };
+      this.styles.chosen.ahead(movesHome(this.styles.settingFor(screen.warbandType).look, screen));
+    }
     this.afterBattle.screen.renew(screen);
     return this.afterBattle.screen.piece;
   }

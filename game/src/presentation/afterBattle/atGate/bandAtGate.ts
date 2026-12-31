@@ -9,7 +9,7 @@ import { walkerOf } from "../../camp/people/bandWalker";
 import type { CastMember } from "../../camp/people/cast";
 import { castAs } from "../../camp/people/cast";
 import type { CampLook } from "../../camp/road/campLook";
-import type { GroundPoint, Standing } from "../../camp/road/ground";
+import type { Standing } from "../../camp/road/ground";
 import type { Overlay } from "../../camp/view/overlay";
 import type { CampDrawnWith } from "../../camp/view/roadCampScene";
 import type { Framing } from "../../gate/fieldCamera";
@@ -18,63 +18,40 @@ import type { GatePlay } from "../../gate/gateStage";
 import { GateStage } from "../../gate/gateStage";
 import { Vector3 } from "../../space/vector3";
 import type { Piece } from "../../ui/piece";
-import type { AfterBattleView, AfterBattleViewMaker, Befalling, Find, Fought, Haul, LootTold, PlaceAfterBattle } from "../afterBattleView";
+import type { AfterBattleView, AfterBattleViewMaker, Befalling, Fought, PlaceAfterBattle } from "../afterBattleView";
 import type { LineUp } from "../lineUp";
 import { lineUp } from "../lineUp";
-import type { BeforeBand } from "../pictured";
-import { beforeBand, deskPictured, everybodyPictured, lootPictured } from "../pictured";
-import type { Thrown } from "../troupe/bringing";
-import type { Deal } from "../troupe/dealing";
-import type { Loads } from "../troupe/loads";
-import { loadsOf } from "../troupe/loads";
-import { shareOut } from "../troupe/pockets";
-import { sellAll } from "../troupe/sale";
+import { everybodyPictured } from "../pictured";
+import { MOVES } from "../troupe/acts";
 import { Troupe } from "../troupe/troupe";
 import { wholeBand } from "../wholeBand";
-import { FALLS } from "./chestRoom";
-import { LANDS } from "./courses";
 import { DepartingSouls } from "./departingSouls";
 import { FieldClock } from "./fieldClock";
 import { FieldLight } from "./fieldLight";
-import { CLIENT, CUSTOMS, FiguresSeen } from "./figuresSeen";
+import { FiguresSeen } from "./figuresSeen";
 import { LevelShafts } from "./levelShafts";
-import { LootSeen, TURNS_INTO_GOLD } from "./lootSeen";
-import { movesReady } from "./movesReady";
 import { TagsOver } from "./tagsOver";
-import { ThingsBefore } from "./thingsBefore";
-import { WhoAwaits } from "./whoAwaits";
 
 /** Where the lamp over the fallen hangs, in metres: over their middle. */
 const LIGHT = { x: 0, z: FIRST_ROW - 3, high: 11 } as const;
-/** The chest is looked at for so long once the last of the loot is in it; all who rise a level do so within so long, and the last of them is looked at for so long, in seconds. */
-const CHEST_FULL = 1.1;
+/** All who rise a level do so within so long, and the last of them is looked at for so long, in seconds. */
 const RISE_WITHIN = 9;
 const RISEN_FOR = 2;
 const NOWHERE: Framing = { away: 1, raised: 0, over: 0 };
-/** What the loot came to hangs this high over the chest's foot, in metres: clear of its open lid and of what falls in. */
-const SUM_HIGH = 1;
-/** What had come about before anybody looked did so this long ago, in seconds. */
-const LONG_AGO = 60;
 
 /** Everybody in 3D on the road before the gate of Hell, in the style the camp is drawn in: the fallen lie in front, the others stand behind them. */
 export function bandAtGate(drawing: CampDrawnWith): AfterBattleViewMaker {
-  return ({ look }: CampSetting, fought, haul, place) => new BandAtGate(drawing, look, fought, haul, place);
+  return ({ look }: CampSetting, fought, place) => new BandAtGate(drawing, look, fought, place);
 }
 
 class BandAtGate implements AfterBattleView, GatePlay {
   readonly opened: Promise<void>;
   readonly onOpen: () => void;
   private readonly fought: readonly Fought[];
-  private readonly haul: Haul;
-  private readonly loads: Loads;
-  private readonly before: BeforeBand;
-  private readonly thingsThere: ThingsBefore;
-  private readonly awaiting: WhoAwaits;
   private readonly figures: FiguresSeen;
   private readonly place: PlaceAfterBattle;
   private readonly stage: GateStage;
   private readonly tags: TagsOver;
-  private readonly loot: LootSeen;
   private readonly souls: DepartingSouls;
   private readonly light: FieldLight;
   private readonly shafts: LevelShafts;
@@ -90,28 +67,22 @@ class BandAtGate implements AfterBattleView, GatePlay {
   private troupe: Troupe;
   private stances: ReadonlyMap<string, Stance> = new Map();
 
-  constructor(drawing: CampDrawnWith, look: CampLook, fought: readonly Fought[], haul: Haul, place: PlaceAfterBattle) {
+  constructor(drawing: CampDrawnWith, look: CampLook, fought: readonly Fought[], place: PlaceAfterBattle) {
     this.fought = fought;
-    this.haul = haul;
     this.place = place;
-    this.loads = loadsOf(haul.finds, fought.map((fighter) => ({ ...fighter, hasMoves: look.figureOf(fighter)?.campClips != null })), haul.client?.takes ?? null);
-    this.before = beforeBand(haul, this.loads.lying);
-    this.awaiting = new WhoAwaits(haul);
-    this.figures = new FiguresSeen(look, fought, haul, this.loads);
+    this.figures = new FiguresSeen(look, fought);
     let open = () => {};
     this.opened = new Promise((resolve) => {
       open = resolve;
     });
     this.onOpen = open;
     this.stage = new GateStage(drawing, { look, lamp: LIGHT, name: "after-battle-view", waiting: "Counting heads…" });
-    this.tags = new TagsOver(this.stage, fought, this.awaiting);
-    this.thingsThere = new ThingsBefore(this.stage, look, this.before);
+    this.tags = new TagsOver(this.stage, fought);
     this.rooms = roomsOf(this.stage.band, (id) => this.figures.of(id));
-    this.loot = new LootSeen(this.stage.engine.loose, this.stage.band, look, haul);
     this.souls = new DepartingSouls(this.stage.engine);
     this.light = new FieldLight(this.stage.engine);
     this.shafts = new LevelShafts(this.stage.engine);
-    movesReady(this.stage.band, this.figures, fought, haul, this.loads);
+    this.makeReady();
     this.line = this.linedUp();
     this.troupe = this.newTroupe();
     this.whole = this.framed();
@@ -122,11 +93,6 @@ class BandAtGate implements AfterBattleView, GatePlay {
 
   get piece(): Piece {
     return this.stage.piece;
-  }
-
-  /** What is thrown, sold and given away. */
-  get things(): { readonly loading: boolean } {
-    return this.loot;
   }
 
   awaitFate(fighterId: string): Promise<void> {
@@ -149,32 +115,12 @@ class BandAtGate implements AfterBattleView, GatePlay {
   }
 
   lookAtAll(): void {
-    this.awaiting.lookAt(null);
     this.light.over(null);
     this.stage.viewer.look(() => this.stage.footOf({ x: 0, z: FIRST_ROW }), () => this.whole);
   }
 
-  async declare(stamped: () => void): Promise<void> {
-    const question = this.haul.customs?.asks ?? "";
-    const declared = this.troupe.declare(this.clock.now);
-    if (!declared) return;
-    this.lookAt(deskPictured(this.line), CUSTOMS);
-    await Promise.all([
-      this.at(declared.asked, () => this.stage.speech.say([{ by: CUSTOMS, words: question }])),
-      this.at(declared.stamped, stamped),
-      this.at(declared.over, () => {}),
-    ]);
-  }
-
-  /** Whoever had the mission done hears how it went, and pays and takes what is theirs or doesn't; as soon as they have answered, the finds are thrown onto the pile, and then sold off it. */
-  async bringLoot(told: LootTold): Promise<void> {
-    const { now } = this.clock;
-    const { client } = this.haul;
-    const deal = client && this.troupe.deal({ isServed: client.isServed, pays: this.haul.pay.length > 0, brings: this.loads.brings }, now);
-    const thrown = this.troupe.bring(deal?.answers ?? now);
-    this.lookAt(lootPictured(this.line, this.before), CLIENT);
-    await Promise.all([deal && this.settleUp(deal, told), this.sellFinds(thrown, deal?.over ?? now, told)]);
-    if (!this.isOver) this.lookAtAll();
+  goBack(): void {
+    this.troupe.goBack(this.clock.now);
   }
 
   async raiseUp(fighterIds: readonly string[], rises: (fighterId: string) => void): Promise<void> {
@@ -195,15 +141,11 @@ class BandAtGate implements AfterBattleView, GatePlay {
 
   finish(fates: ReadonlyMap<string, Fate>): void {
     const { now } = this.clock;
-    const { client, pay, finds } = this.haul;
     this.isOver = true;
-    this.troupe.settle(fates, now, client?.takes != null);
+    this.troupe.settle(fates, now);
     for (const id of fates.keys()) this.figures.know(id);
     this.souls.clear();
     this.shafts.clear();
-    const then = now - LONG_AGO;
-    this.loot.throwDown([], [...finds.keys()].map((find) => ({ find, at: then })));
-    this.loot.settleUp(shareOut(pay, pay.map(() => ({ by: CLIENT, at: then }))), client?.takes ? { to: CLIENT, how: { from: "", at: then } } : null);
     this.lookAtAll();
     this.clock.finish();
   }
@@ -232,7 +174,6 @@ class BandAtGate implements AfterBattleView, GatePlay {
   }
 
   moved(seconds: number): void {
-    this.loot.update(this.clock.now);
     this.light.update(seconds);
     this.shafts.update(this.clock.now);
     this.souls.update(this.clock.now);
@@ -240,10 +181,6 @@ class BandAtGate implements AfterBattleView, GatePlay {
 
   layTags(overlay: Overlay): void {
     this.tags.lay(overlay, this.stances);
-    // At the customs' desk the chest is half out of the picture, whose edge would cut the sum over it in two.
-    if (this.before.chest && !this.awaiting.isLookedAt(CUSTOMS)) overlay.lay(this.haul.sum, this.stage.footOf(this.line.chest).add(new Vector3(0, SUM_HIGH, 0)), 0);
-    else overlay.take(this.haul.sum);
-    this.loot.layTags(overlay, this.clock.now);
   }
 
   nameOver(id: string): Piece | null {
@@ -256,31 +193,6 @@ class BandAtGate implements AfterBattleView, GatePlay {
     this.frame();
   }
 
-  /** The client answers, pays, and gets what they asked for. */
-  private async settleUp({ answers, pays, passes, over }: Deal, told: LootTold): Promise<void> {
-    const { pay } = this.haul;
-    const paid = shareOut(pay, pays);
-    this.loot.settleUp(paid, passes && { to: CLIENT, how: passes });
-    await Promise.all([
-      this.at(answers, () => told.answered()),
-      ...paid.map(({ payment, share, at }) => this.at(at + FALLS, () => told.landed(pay[payment]?.spoil ?? 0, share))),
-      this.at(over, () => {}),
-    ]);
-  }
-
-  /** The finds land on the pile as they are thrown, and are sold off it one after another, not before `from`. */
-  private async sellFinds(thrown: readonly Thrown[], from: number, told: LootTold): Promise<void> {
-    if (this.haul.finds.length === 0) return;
-    const sold = sellAll(this.loads.lying, thrown, from);
-    const found = (find: number) => this.haul.finds[find] as Find;
-    this.loot.throwDown(thrown, sold);
-    await Promise.all([
-      ...thrown.map(({ find, at }) => this.at(at + LANDS, () => told.thrownDown(found(find)))),
-      ...sold.map(({ find, at }) => this.at(at + TURNS_INTO_GOLD + FALLS, () => told.landed(found(find).spoil, found(find).share))),
-    ]);
-    await this.clock.after(CHEST_FULL);
-  }
-
   /** Does something at a time on the field, unless all is over by then. */
   private at(time: number, happens: () => void): Promise<void> {
     return this.clock.after(time - this.clock.now).then(() => {
@@ -288,20 +200,9 @@ class BandAtGate implements AfterBattleView, GatePlay {
     });
   }
 
-  /** Looks at a part of the ground, so wide in all, in metres, and at what goes on there with this one. */
-  private lookAt({ middle: at, across }: { readonly middle: GroundPoint; readonly across: number }, whom: string): void {
-    this.awaiting.lookAt(whom);
-    const middle = this.stage.footOf(at);
-    this.stage.viewer.lookAtGround(middle, across);
-    this.light.over(() => middle, "loot");
-  }
-
   private layOut(): void {
     this.line = this.linedUp();
     this.troupe = this.newTroupe();
-    const { chest, pile } = this.line;
-    this.thingsThere.place(this.line);
-    this.loot.layOut({ chest: this.stage.footOf(chest), pile: this.stage.footOf(pile) }, this.loads.lying);
   }
 
   private frame(): void {
@@ -314,7 +215,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
     // Not on the page yet, so nobody sees it.
     if (!picture) return NOWHERE;
     const [room, sheet] = [this.stage.boxOf(this.place.room), this.stage.boxOf(this.place.sheet)];
-    const seen = everybodyPictured(this.line, this.fought, this.before, this.troupe.halfWide);
+    const seen = everybodyPictured(this.line, this.fought, this.troupe.halfWide);
     return wholeBand(seen, { picture, right: room?.right ?? picture.wide, bottom: room?.bottom ?? picture.high, sheet });
   }
 
@@ -338,11 +239,16 @@ class BandAtGate implements AfterBattleView, GatePlay {
   }
 
   private newTroupe(): Troupe {
-    const { spots } = this.line;
-    const hasMoves = (id: string) => this.figures.of(id)?.campClips != null;
-    const isLaden = (id: string) => id === this.loads.brings || (this.loads.of.get(id)?.inArms ?? null) !== null;
-    const band = this.fought.map(({ id, fell, fate, figure }) => ({ id, fell, fate, leads: figure.leader, spot: spots.get(id) as Standing, hasMoves: hasMoves(id), isLaden: isLaden(id) }));
     const figureOf = (id: string) => this.figures.of(id);
-    return new Troupe([...band, ...this.awaiting.members(this.line, hasMoves)], this.thingsThere.inTheWay(this.line), this.loads.of, { walker: walkerOf(this.stage.band, figureOf), rooms: this.rooms, laid: laidOf(this.stage.band.laidDown, figureOf) });
+    const members = this.fought.map(({ id, fell, fate }) => ({ id, fell, fate, spot: this.line.spots.get(id) as Standing, hasMoves: figureOf(id)?.campClips != null }));
+    return new Troupe(members, { walker: walkerOf(this.stage.band, figureOf), rooms: this.rooms, laid: laidOf(this.stage.band.laidDown, figureOf) });
+  }
+
+  /** Has everybody ready to do all they may have to do, so that nobody stands waiting for a move. */
+  private makeReady(): void {
+    for (const { id, fell } of this.fought) {
+      const figure = this.figures.of(id);
+      if (figure) { for (const clip of [...MOVES.onFeet, ...(fell ? MOVES.fallen : [])]) this.stage.band.makeReady(figure, { clip, holds: true, raised: 0 }); }
+    }
   }
 }

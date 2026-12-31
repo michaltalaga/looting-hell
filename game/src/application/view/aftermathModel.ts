@@ -1,5 +1,5 @@
-import type { ClientModel, CustomsModel } from "./awaitingModel";
 import type { FigureModel } from "./figureModel";
+import type { LootLineModel } from "./haulModel";
 import type { MissionNameModel } from "./missionCardModel";
 import type { ActionModel, RosterRowModel } from "./viewModel";
 
@@ -32,29 +32,6 @@ export interface GrowthModel {
 export interface FillModel {
   readonly from: number;
   readonly to: number;
-}
-
-/** One kind of loot brought home. */
-export interface LootLineModel {
-  readonly lootId: string;
-  /** Whether it is coin, not things that can be told apart. */
-  readonly isCoin: boolean;
-  /** How many pieces of it, or how much coin. */
-  readonly pieces: number;
-  /** Which fighter carried it out of the battle, and whether that took both arms; nobody told of a mission's pay, or in an older save. */
-  readonly by: string | null;
-  readonly inBothArms: boolean;
-  /** Whether it is what the mission pays. */
-  readonly isPay: boolean;
-  /** Whether it is what the client was brought and takes home for the band, so that it is neither paid nor sold. */
-  readonly isTakenHome: boolean;
-  readonly name: string;
-  /** Where it came from and went. */
-  readonly detail: string;
-  /** What it brought into the coffer. */
-  readonly funds: number;
-  /** That in words, such as "+24". */
-  readonly amount: string;
 }
 
 /** What became of a fighter who fell: gone for good, marked for good, laid up for a while, or none the worse. */
@@ -100,22 +77,13 @@ export interface AftermathScreenModel {
   /** Those who stood to the end. */
   readonly standing: readonly VeteranModel[];
   readonly loot: readonly LootLineModel[];
-  readonly client: ClientModel | null;
-  /** All the funds gained, loot and bonuses alike. */
-  readonly total: {
-    readonly label: string;
-    readonly funds: number;
-    readonly currency: string;
-    /** What is said in place of a sum where nothing came of it. */
-    readonly ifNothing: string;
-  };
+  /** What was brought home and all the funds it came to, bonuses too, in a line, or what is theirs now where nothing was; null for neither. */
+  readonly brought: string | null;
   readonly upkeepNote: string;
   /** What opens and closes the sheet with all there is to know, and whether it is open. */
   readonly details: { readonly open: ActionModel; readonly close: ActionModel; readonly isOpen: boolean };
   readonly statistics: ActionModel;
   readonly continue: ActionModel;
-  /** Whoever of Hell's customs asks them whether they have anything to declare; null where nobody does. */
-  readonly customs: CustomsModel | null;
   /** The drolleries to be seen now, by id. */
   readonly drolleries: readonly string[];
 }

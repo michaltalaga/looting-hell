@@ -3,7 +3,6 @@ import { expect } from "vitest";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import type { Borne } from "../../../src/presentation/camp/onFoot/bearing";
 import { borneAs } from "../../../src/presentation/camp/onFoot/bearing";
-import { TAKES_UP } from "../../../src/presentation/camp/onFoot/mishaps/liftingBack";
 import type { Litter } from "../../../src/presentation/camp/onFoot/stretcher";
 import { BED_MOVES, isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
 import type { CastMember } from "../../../src/presentation/camp/people/cast";
@@ -23,6 +22,7 @@ import { Overlaps, present } from "./overlaps";
 import { Slides } from "./slides";
 import type { DrawnBand, Solid } from "./solids";
 import { solidOf, surfaceOf } from "./solids";
+import { StretcherBearers } from "./stretcherBearers";
 import type { ThingsThere } from "./thingsThere";
 import { Treads } from "./treads";
 
@@ -33,9 +33,6 @@ const RISING: ReadonlySet<string> = new Set(BED_MOVES);
 /** The bridge's deck is trodden on, and the edge of a grave's mound: only what stands higher over the ground there than this is in anybody's way, in metres. */
 const SOLES = 0.12;
 const TRODDEN_ON = ["bridge", ...MARKERS.map((marker) => `cemetery ${marker}`)];
-
-/** Whoever has fallen off a stretcher lies on the ground (`Spilled.loose`): those who carried them may tread on them no more than anybody else, and touch them only as they take them up. */
-const FALLEN_OFF = 1;
 
 /** Whoever is in the cemetery, or this near to its gate, in metres, is watched whatever they do. */
 const BY_THE_GATE = 4;
@@ -62,6 +59,7 @@ export class CampWatch {
   private readonly inHand: DrawnBand;
   private readonly borne: Borne;
   private readonly workplaces = new Workplaces();
+  private readonly bearers = new StretcherBearers();
   private things: readonly Present[] = [];
   /** What each thing is, by what it is drawn of: working that out takes a while, and most of them stay. */
   private readonly solids = new WeakMap<AbstractMesh, Solid>();
@@ -81,10 +79,10 @@ export class CampWatch {
     this.things = this.stage.models.names.filter((name) => !isLeftOut(name)).map((name) => ({ name, body: this.solidThing(name, things.get(name) ?? []) }));
   }
 
-  /** Looks at these now, and at whoever is near them; those who carry somebody touch them, but not once they have lost them, until they take them up again. */
+  /** Looks at these now, and at whoever is near them; those who carry somebody, or have just set them down, touch them. */
   look(when: string, cast: readonly CastMember[], of: Iterable<string>, litters: readonly Litter[] = []): void {
-    const areTakingUp = (front: string) => cast.some((one) => one.id === front && clipOf(one) === TAKES_UP.clip);
-    const together = litters.map(({ front, rear, carries, tips }) => [front, rear, ...(tips?.rider.loose === FALLEN_OFF && !areTakingUp(front) ? [] : [carries])]);
+    this.bearers.see(cast, litters);
+    const areBearers = (one: string, other: string) => litters.some(({ front, rear }) => [front, rear].includes(one) && [front, rear].includes(other));
     const movers = new Set([...of].filter((id) => !litters.some(({ carries }) => carries === id)));
     this.slides.look(when, this.stage.band, cast);
     for (const one of cast) this.workplaces.see(one, clipOf(one));
@@ -99,7 +97,7 @@ export class CampWatch {
     const left = cast.flatMap((one) => this.leftBy(one));
     for (const mover of people.filter(({ one }) => movers.has(one.id))) {
       const [x, z] = [mover.one.x.toFixed(1), mover.one.z.toFixed(1)];
-      const isLookedAt = (other: string) => other !== mover.one.id && !(movers.has(other) && other < mover.one.id) && !together.some((those) => those.includes(other) && those.includes(mover.one.id));
+      const isLookedAt = (other: string) => other !== mover.one.id && !(movers.has(other) && other < mover.one.id) && !areBearers(other, mover.one.id) && !this.bearers.mayTouch(other, mover.one.id);
       for (const other of people) if (isLookedAt(other.one.id)) this.overlaps.look(`${when} at ${x}, ${z}`, [mover, other], [], isTending);
       // Whoever gets up from something, or goes down on it, touches it, and so does whoever leaves something there or takes it up again.
       const isAtIt = mover.one.left && clipOf(mover.one) === mover.one.left.clip;
@@ -126,11 +124,13 @@ export class CampWatch {
     expect(this.slides.metres).toBeGreaterThan(goneFar);
   }
 
-  /** What somebody has in their hands: nothing they have put down or left somewhere, nor what they are just setting up, or down where it is to stand. What is on its way there is looked at where it is drawn. */
+  /** What somebody has in their hands: nothing they have put down or left somewhere, nor what they are just setting up, or down where it is to stand. What is on its way there is looked at where it is drawn, and so is what both arms are round, as it hangs from neither hand. */
   private inHandsOf({ figure, pose, left, setUp, setIn }: CastMember): readonly HeldPart[] | "as drawn" {
     if (setIn) return setIn.share < 1 ? "as drawn" : [];
     if (pose.bears === "peel") return setUp?.share ? [] : "as drawn";
-    return [...(left ? [] : inHands(figure, pose)), ...(pose.bears && !setUp?.share ? [this.borne[pose.bears]] : [])];
+    const held = left ? [] : inHands(figure, pose);
+    if (held.some(({ fitted }) => fitted === "hugged")) return "as drawn";
+    return [...held, ...(pose.bears && !setUp?.share ? [this.borne[pose.bears]] : [])];
   }
 
   /** What somebody left standing somewhere, such as a spade: it is there as it was in their hand then. */

@@ -4,8 +4,8 @@ import { clearSteps } from "../../camp/onFoot/clearSteps";
 import type { Laid } from "../../camp/onFoot/layingDown";
 import type { Stance } from "../../camp/onFoot/performer";
 import { Performer } from "../../camp/onFoot/performer";
-import type { Gait, Rooms } from "../../camp/onFoot/rooms";
-import { LADEN, roomThere, STROLL, walksWith } from "../../camp/onFoot/rooms";
+import type { Rooms } from "../../camp/onFoot/rooms";
+import { roomThere, STANDS, STROLL, WALKS } from "../../camp/onFoot/rooms";
 import { isSamePlace } from "../../camp/onFoot/samePlace";
 import type { Walker } from "../../camp/onFoot/walking";
 import { standing, walks } from "../../camp/onFoot/walking";
@@ -14,10 +14,10 @@ import type { GroundPoint, Standing } from "../../camp/road/ground";
 import type { Pose } from "../../camp/road/poses";
 import type { Footing } from "../../figures/footwork";
 import { isUpAfter } from "./acts";
-import type { Member, Thing } from "./member";
+import type { Member } from "./member";
 
-/** How many rounds of steps somebody takes a second: to a fallen comrade, to the pile or back from it, and where many wait for their turn there. */
-export const PACE = { worried: 1.25, usual: 1.05, queueing: 1.3 } as const;
+/** How many rounds of steps somebody takes a second: to a fallen comrade, and back to their place. */
+export const PACE = { worried: 1.25, usual: 1.05 } as const;
 
 /** What says how people walk there, how much room they take, and how much what they lay on the ground does. */
 export interface OnField {
@@ -32,19 +32,14 @@ export class Field {
   readonly rooms: Rooms;
   readonly laid: Laid;
   private readonly walker: Walker;
-  private readonly things: readonly Thing[];
   private readonly performers: Map<string, Performer>;
   private readonly fates = new Map<string, Fate>();
-  /** Those whose arms are still full. */
-  private readonly laden: Set<string>;
 
-  constructor(members: readonly Member[], things: readonly Thing[], { walker, rooms, laid }: OnField) {
+  constructor(members: readonly Member[], { walker, rooms, laid }: OnField) {
     this.members = new Map(members.map((member) => [member.id, member]));
-    this.things = things;
     this.walker = walker;
     this.rooms = rooms;
     this.laid = laid;
-    this.laden = new Set(members.filter(({ isLaden }) => isLaden).map(({ id }) => id));
     this.performers = new Map(members.map(({ id }) => [id, new Performer(this.atHome(id))]));
     for (const { id, fate } of members) if (fate) this.meets(id, fate);
   }
@@ -77,31 +72,12 @@ export class Field {
     this.fates.set(id, fate);
   }
 
-  /** Those of the band who can walk now. */
+  /** Those who can walk now. */
   get able(): readonly string[] {
-    return [...this.members.values()].filter(({ id, fell, awaits }) => {
+    return [...this.members.values()].filter(({ id, fell }) => {
       const fate = this.fates.get(id);
-      return awaits === undefined && (!fell || (fate !== undefined && isUpAfter(fate)));
+      return !fell || (fate !== undefined && isUpAfter(fate));
     }).map(({ id }) => id);
-  }
-
-  isLaden(id: string): boolean {
-    return this.laden.has(id);
-  }
-
-  /** Somebody has their arms free from now on. */
-  unburden(id: string): void {
-    this.laden.delete(id);
-  }
-
-  /** How somebody goes about now, by whether their arms are full. */
-  gaitOf(id: string): Gait {
-    return this.isLaden(id) ? LADEN : STROLL;
-  }
-
-  /** The poses somebody shows on their way now. */
-  walking(id: string): readonly Pose[] {
-    return walksWith(this.gaitOf(id));
   }
 
   spotOf(id: string): Standing {
@@ -116,12 +92,12 @@ export class Field {
 
   /** Somebody in their place with nothing to do. */
   atHome(id: string): Stance {
-    return standing(this.homeOf(id), this.members.get(id)?.pose ?? this.gaitOf(id).stands);
+    return standing(this.homeOf(id));
   }
 
   /** The room somebody takes in their place. */
   roomAtHome(id: string): Room {
-    return roomThere(this.rooms(id, [this.gaitOf(id).stands]), this.spotOf(id));
+    return roomThere(this.rooms(id, STANDS), this.spotOf(id));
   }
 
   /** The room somebody takes now, with what they have laid on the ground. */
@@ -130,14 +106,9 @@ export class Field {
     return at.putDown ? [...roomThere(this.rooms(id, [bare(at.pose)]), at), ...roomThere(this.laid(id), at.putDown)] : roomThere(this.rooms(id, [at.pose]), at);
   }
 
-  /** The room the things there take. */
-  get roomOfThings(): readonly Room[] {
-    return this.things.map(({ room }) => room());
-  }
-
-  /** The room that is taken by all but these: by the others and by the things there. */
+  /** The room that is taken by all but these. */
   takenBut(but: readonly string[], now: number): readonly Room[] {
-    return [...this.roomOfThings, ...[...this.members.keys()].filter((id) => !but.includes(id)).flatMap((id) => this.takenBy(id, now))];
+    return [...this.members.keys()].filter((id) => !but.includes(id)).flatMap((id) => this.takenBy(id, now));
   }
 
   /** The room somebody takes now, and the one they are going back to. */
@@ -151,17 +122,16 @@ export class Field {
     return apart(this.performerOf(id).at(now), place);
   }
 
-  /** Steps that take somebody there clear of everything, and of these `others` too, so many rounds of them a second. */
-  steps(id: string, from: Standing, to: Standing, rounds: number, now: number, others: readonly Room[] = []): readonly Footing[] {
-    const gait = this.gaitOf(id);
-    return clearSteps(this.walker, { id, room: this.rooms(id, walksWith(gait)), gait: { ...gait, rounds } }, from, to, [...this.takenBut([id], now), ...others]);
+  /** Steps that take somebody there clear of everybody, so many rounds of them a second. */
+  steps(id: string, from: Standing, to: Standing, rounds: number, now: number): readonly Footing[] {
+    return clearSteps(this.walker, { id, room: this.rooms(id, WALKS), gait: { ...STROLL, rounds } }, from, to, this.takenBut([id], now));
   }
 
   /** Has somebody go back to their place once they are done where they are. */
   goHome(id: string, now: number): void {
     const performer = this.performerOf(id);
     const from = Math.max(now, performer.freeAt);
-    performer.thereafter(from, walks(this.steps(id, performer.at(from), this.homeOf(id), PACE.usual, from), this.gaitOf(id)));
+    performer.thereafter(from, walks(this.steps(id, performer.at(from), this.homeOf(id), PACE.usual, from)));
   }
 }
 

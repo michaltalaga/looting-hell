@@ -475,6 +475,26 @@ describe("going to another place in the camp", () => {
       expect(looks.at(-1)).toMatchObject({ x: 0, z: 9 });
     });
 
+    it("leaves looking for a way for somebody at leisure as soon as somebody else is called, and waits for no move of theirs", () => {
+      const unready = new Set<string>();
+      const goings = camp({ walker, things: () => [penOf(0, 9, 3)], hasReady: (id) => !unready.has(id) });
+      goings.settle({ villagers: [at("strolls", "stand", 0, 0), at("dawdles", "stand", -9, 0)], fighters: [at("called", "stand", 9, 0)], beds: [] }, null);
+      const inThePen = { x: 0, z: 9, turn: 0, doing: "stand" as const };
+      goings.moveOn("strolls", { ...inThePen, atLeisure: true });
+      for (let picture = 0; picture < 5; picture += 1) goings.pass(PICTURE);
+      expect([goings.isAnybodyCalled, goings.isToBeSent("strolls")]).toEqual([false, true]);
+      unready.add("dawdles");
+      goings.moveOn("dawdles", { x: -9, z: 4, turn: 0, doing: "stand", atLeisure: true });
+      goings.send("called", { x: 9, z: 4, turn: 0, doing: "stand" });
+      expect(goings.isAnybodyCalled).toBe(true);
+      for (let picture = 0; picture < 5; picture += 1) goings.pass(PICTURE);
+      expect(["strolls", "dawdles", "called"].map((id) => goings.isToBeSent(id))).toEqual([true, true, false]);
+      unready.clear();
+      watch(goings, []);
+      expect(goings.stanceOf("strolls")).toMatchObject({ x: 0, z: 9 });
+      expect(goings.stanceOf("dawdles")).toMatchObject({ x: expect.closeTo(-9, 1), z: expect.closeTo(4, 1) });
+    });
+
     it("tries the other side of a bed only where it is near there that somebody would touch something", () => {
       const triedWith = (pen: Room) => {
         const goings = camp({ walker, things: () => [pen] });

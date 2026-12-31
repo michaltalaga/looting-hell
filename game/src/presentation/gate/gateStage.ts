@@ -53,10 +53,8 @@ export interface GatePlay {
   onOpen(): void;
   /** How many seconds pass there while so many pass for the viewer; as many when left out. */
   passing?(seconds: number): number;
-  /** Everybody is in place, this many seconds after the last time: for what goes by how they are held, such as things that fall from their hands. */
+  /** Everybody is in place, this many seconds after the last time: for what goes by where they are, such as the light on them. */
   moved?(seconds: number): void;
-  /** Things of its own that move. */
-  readonly things?: { readonly loading: boolean };
 }
 
 /**
@@ -163,7 +161,7 @@ export class GateStage {
     const passed = (now - this.last) / MS;
     this.last = now;
     for (const seen of this.pace(passed)) this.moveOn(play, play.passing?.(seen) ?? seen);
-    this.curtain.draw({ loading: this.models.loading || this.band.loading || play.things?.loading === true, isReady: () => this.engine.isReady(), draw: () => this.engine.draw(this.band.poses) }, passed);
+    this.curtain.draw({ loading: this.models.loading || this.band.loading, isReady: () => this.engine.isReady(), draw: () => this.engine.draw(this.band.poses) }, passed);
     if (this.curtain.isClosed) return;
     play.layTags(this.overlay);
     this.overlay.say(this.speech.spoken, { headOf: (id) => this.band.crownOf(id), nameOver: (id) => play.nameOver?.(id) ?? null });

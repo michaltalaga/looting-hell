@@ -50,7 +50,7 @@ function campAfter({ level, before, hurt, fell }: Omit<(typeof HOMECOMINGS)[numb
     buildings: buildings.map((id) => building(id, level, id === "reliquary" ? { relics: ids("", before + 1).map(() => relic(TOE)) } : {})),
     band: ids("f", BAND).map((id, index) => one(id, index, { leader: index === 0, recovering: index > 0 && index <= hurt })),
     dead: ids("d", fell).map((id, index) => one(id, index + 1)),
-    lastBattle: { id: "b1", team: [...ids("f", BAND - 1), ...ids("d", fell)], relic: { lootId: TOE, bearerId: KEEPER } },
+    lastBattle: { id: "b1", team: [...ids("f", BAND - 1), ...ids("d", fell)], relic: { lootId: TOE, bearerId: KEEPER }, haul: null },
   });
 }
 

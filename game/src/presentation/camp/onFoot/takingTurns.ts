@@ -31,8 +31,9 @@ const LONGEST = 120;
 /** Once their way is clear they may still wait for the moment when they come to be least in step with others: each so much later is tried, for as long as waiting isn't worse than the best one yet, up to a longest, in seconds. */
 const HESITATES = 0.1;
 const LONGEST_HESITATION = 3;
-/** Two are in step while their rounds of steps are less than this share of one apart: the nearer, the more. Whose steps show less than so much is about to stop, or has only just set off, and whoever is further off than this isn't seen with them, in metres. */
+/** Two are in step while their rounds of steps are less than this share of one apart: the nearer, the more, and wholly from so near on, where nobody sees a difference any more. Whose steps show less than so much is about to stop, or has only just set off, and whoever is further off than this isn't seen with them, in metres. */
 const IN_STEP = 0.2;
+const WHOLLY = 0.08;
 const STEPS_SHOW = 0.5;
 const SEEN_WITH = 5;
 /** To be in step with somebody for so many seconds on end is as bad as their cube, so rather with several for a moment than with one all along; each second of waiting is as bad as this. */
@@ -224,7 +225,7 @@ function roundBetween({ round: before = 0 }: Partial<Footing>, { round: after = 
 function alike(one: Placed & Partial<Footing>, other: Placed & Partial<Footing>, round: number): number {
   if (Math.min(one.share ?? 0, other.share ?? 0) < STEPS_SHOW || apart(one, other) > SEEN_WITH) return 0;
   const off = Math.abs((one.round ?? 0) - round);
-  return Math.max(0, 1 - Math.min(off, 1 - off) / IN_STEP);
+  return Math.min(1, Math.max(0, (IN_STEP - Math.min(off, 1 - off)) / (IN_STEP - WHOLLY)));
 }
 
 /** Whether somebody still comes too near to a place on their way from then on. */

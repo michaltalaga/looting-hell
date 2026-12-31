@@ -45,7 +45,7 @@ export class Comrades {
     this.fallen = fallen;
   }
 
-  /** The nearest one on their feet with nothing in their arms goes to a fallen fighter, who clings to life, and kneels; says when they are there. */
+  /** The nearest one on their feet goes to a fallen fighter, who clings to life, and kneels; says when they are there. */
   attend(fallenId: string, now: number): number {
     const fallen = this.fallen.of(fallenId);
     if (!fallen || this.field.isFateKnown(fallenId)) return 0;
@@ -107,7 +107,7 @@ export class Comrades {
 
   private nearest(place: GroundPoint, now: number): string | null {
     const far = (id: string) => this.field.far(id, place, now) + (this.beside.has(id) ? RATHER_NOT : 0);
-    return this.field.able.filter((id) => !this.field.isLaden(id)).toSorted((a, b) => far(a) - far(b))[0] ?? null;
+    return this.field.able.toSorted((a, b) => far(a) - far(b))[0] ?? null;
   }
 
   /** Where a comrade kneels by a fallen fighter, facing them, near enough to lay hands on them and yet in nobody's way, theirs neither if they get up; on the side away from the viewer if there is room. */

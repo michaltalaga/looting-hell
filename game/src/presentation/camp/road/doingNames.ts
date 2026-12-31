@@ -29,5 +29,6 @@ export const DOING_NAMES: Readonly<Record<Doing, string>> = {
   count: "Count",
   "look-out": "Look out",
   "keep-watch": "Climb up and watch",
+  "keep-desk": "Sit at a desk",
   lie: "Lie down",
 };

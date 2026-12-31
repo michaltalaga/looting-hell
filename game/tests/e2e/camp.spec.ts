@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { band, building, card, chooseMission, coffer, funds, hire, hires, hiring, KIT_CARD_LAYOUT, KIT_LAYOUT, learnAll, lineUp, missions, recruit, scene, takeMission } from "./campPage.ts";
+import { band, brought, building, card, chooseMission, coffer, funds, hire, hires, hiring, KIT_CARD_LAYOUT, KIT_LAYOUT, learnAll, lineUp, missions, recruit, scene, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
@@ -221,7 +221,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await afterBattle.getByRole("button", { name: "Details" }).click();
   await expect(page.getByTestId("battle-details")).toContainText("Upkeep for this mission, 92 gold (wages 72 gold, buildings 20 gold)");
   await page.keyboard.press("Escape");
-  const gained = Number((await page.getByTestId("aftermath-total").textContent())?.replace(/\D/g, ""));
+  const gained = Number(/(\d+) gold( in all)?$/.exec((await brought(page).textContent()) ?? "")?.[1]);
 
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();

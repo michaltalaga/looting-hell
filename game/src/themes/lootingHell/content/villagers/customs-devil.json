@@ -2,7 +2,14 @@
   "id": "customs-devil",
   "name": "Balthasar Tolhuis",
   "trade": "Customs of Hell",
-  "sayings": [],
+  "sayings": [
+    "Closed for lunch. Lunch is eternal.",
+    "One copy for you, one for us, one for the fire.",
+    "Four hundred years at this desk, and nobody has ever had anything to declare."
+  ],
+  "components": {
+    "inspects": { "asks": "Anything to declare?", "concludes": "Nothing to declare. Next!" }
+  },
   "figure": {
     "id": "customs-devil",
     "body": {

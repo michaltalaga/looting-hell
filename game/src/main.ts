@@ -22,6 +22,7 @@ import { PresenceTimer } from "./infrastructure/time/presenceTimer";
 import { SYSTEM_CLOCK } from "./infrastructure/time/systemClock";
 import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
 import { TELLING_PACES } from "./presentation/afterBattle/tellingPaces";
+import { allHear } from "./presentation/camp/campMoments";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { fighterCard } from "./presentation/camp/fighterCard";
 import { KeptSeenBand } from "./presentation/camp/road/seenBand";
@@ -37,6 +38,7 @@ import type { OptionsLink } from "./presentation/options/optionsTray";
 import { optionsTray } from "./presentation/options/optionsTray";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { buildingSounds } from "./presentation/sound/buildingSounds";
+import { lootSounds } from "./presentation/sound/lootSounds";
 import { servedAt, siteFiles } from "./siteFiles";
 import { siteMoves } from "./siteMoves";
 
@@ -108,7 +110,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      { styles, standIns: PLAIN_VIEWS, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), leisure, seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
+      { styles, standIns: PLAIN_VIEWS, hear: allHear(buildingSounds(sounds, () => performance.now() / 1000), lootSounds(sounds)), hint: new SteeringHint(settings), dice: showDice(window.navigator), leisure, seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
       { missions, map: new MapOver(new PaintedMap(RAID_MAP, drawing, missions, ...mapMaker(window, paints, sounds))) },
       CAMPAIGN_KITS,
       { options: [optionsTray(options, links)], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },

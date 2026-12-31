@@ -96,6 +96,17 @@ describe("the way of a stretcher", () => {
     expect(wayToBed(PLAN, BED, row, null).way.long).toBeLessThan(free + 6);
   });
 
+  it("never doubles back so sharply before a bed that the one behind is flung round", () => {
+    const STEP = 0.2;
+    // Somebody beside the bed's foot, so that one comes round them.
+    for (const [x, z] of [[-7, -3], [-6, -3], [-3, 1], [-3, 2]] as const) {
+      const { way } = wayToBed(PLAN, BED, [somebodyAt({ x, z })], null);
+      const behind = Array.from({ length: Math.floor((way.long - APART) / STEP) }, (_, step) => way.at(way.behind(APART + step * STEP, APART)));
+      const paces = behind.slice(1).map((at, before) => apart(at, behind[before]!) / STEP);
+      expect(Math.max(...paces)).toBeLessThan(4.5);
+    }
+  });
+
   it("ends lengthwise over the bed, coming from its foot", () => {
     const { way, waitsAt } = wayToBed(PLAN, BED, inTheWayOf(BY_STRETCHER, bedRoom({ ...BED, x: -9.5 })), null);
     expect(way.at(way.long).turn).toBeCloseTo(BED.turn - 180, 0);

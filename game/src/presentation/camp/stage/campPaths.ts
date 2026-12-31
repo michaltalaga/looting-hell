@@ -68,7 +68,7 @@ export class CampPaths {
   }
 
   /** For whoever is brought home, and those who see to them there. */
-  withStretchers(goings: Goings, helpers: Helpers, isAnybodyGathering: () => boolean): HomecomingPaths {
+  withStretchers(goings: Goings, helpers: Helpers, isAnybodyAtTheGate: () => boolean): HomecomingPaths {
     const { plan, look, band, figures, things, hasDrollery, speech, bearers } = this.camp;
     const walker = walkerOf(band, (id) => figures.of(id));
     return {
@@ -81,7 +81,7 @@ export class CampPaths {
         const strides = figure && bearersSteps(band, figure, bearer);
         return strides && { ...strides, goes: goesOf(walker, id) };
       },
-      isAnybodyToCome: () => isAnybodyGathering() || goings.isAnybodyToCome,
+      isAnybodyToCome: () => isAnybodyAtTheGate() || goings.isAnybodyToCome,
       // Those before them with a stretcher will have gone on by then.
       inTheWayOf: (id) => goings.inTheWayOf(id, BY_STRETCHER, things.all),
       markers: {
@@ -99,14 +99,14 @@ export class CampPaths {
     };
   }
 
-  /** For those who come home on their own feet, and a relic they bring. */
-  homeOnFoot(goings: Goings, homecoming: Homecoming, burials: Burials, windowOf: WalkHomePaths["windowOf"]): WalkHomePaths {
+  /** For those who come home on their own feet, and what they bring. */
+  homeOnFoot(goings: Goings, homecoming: Homecoming, burials: Burials, rest: Pick<WalkHomePaths, "goods" | "clock" | "buyers" | "windowOf">): WalkHomePaths {
     return {
+      ...rest,
       plan: this.camp.plan,
       goings,
       // The player looks at an empty road until they come.
       hasReady: (id, moves) => this.hasReady(id, moves, true),
-      windowOf,
       isBusy: (id) => homecoming.isBusy(id),
       isLayingToRest: () => burials.isLayingToRest,
     };

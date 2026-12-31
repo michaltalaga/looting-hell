@@ -150,121 +150,6 @@
   align-items: center;
   gap: 20px;
 }
-/* What the battle brought: bare over the chest it lands in, as the gold is in the corner. It is there from the start, so that the relics' pictures are taken before anybody throws one in. */
-.after-battle .takings {
-  position: relative;
-  color: var(--gold);
-  text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 12px #000, 0 0 24px #000;
-  cursor: var(--cursor, default);
-  pointer-events: none;
-}
-.after-battle .view-overlay > .takings {
-  position: absolute;
-}
-.after-battle:is([data-phase="opening"], [data-phase="choosing"], [data-phase="awaiting"], [data-phase="learnt"]) .takings {
-  visibility: hidden;
-}
-.takings-total {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  line-height: 1;
-}
-.takings-total .gold-icon {
-  filter: drop-shadow(0 1px 3px #000) drop-shadow(0 0 8px rgb(0 0 0 / 0.7));
-}
-.takings-amount {
-  font-size: 2.1rem;
-  font-weight: 600;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-/* Over a large band it is smaller, as everybody is, to hide less of them. */
-.crowded .takings-amount {
-  font-size: 1.5rem;
-}
-.crowded .takings-total .gold-icon {
-  zoom: 0.75;
-}
-/* One relic at a time, over the sum; an art pixel of it is two of the page's in every look in pixel art, or nobody could tell what it is. */
-.takings-relics {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  display: grid;
-  width: 64px;
-  height: 64px;
-  translate: -50% 0;
-}
-.takings-relic {
-  display: grid;
-  place-items: center;
-  grid-area: 1 / 1;
-  opacity: 0;
-  background: none;
-  /* A light rim for those as dark as the ground, then a dark one for those as light as whoever stands behind them. */
-  filter: drop-shadow(0 0 1px rgb(255 222 150)) drop-shadow(0 0 1px rgb(255 222 150)) drop-shadow(0 0 6px rgb(0 0 0 / 0.85));
-  transition: opacity 0.4s ease;
-}
-.takings-relic.landed {
-  opacity: 1;
-}
-.takings-relic img {
-  filter: brightness(1.3);
-}
-.takings-relic > * {
-  width: 100%;
-  height: 100%;
-}
-
-/* What a thing fetches rises from it as it is sold, and is gone again. */
-.find-price {
-  position: absolute;
-  color: var(--gold);
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1;
-  text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 12px #000;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
-}
-.find-price.told {
-  opacity: 1;
-}
-
-/* Whoever waits there for the band, as whoever had the mission done does: under their feet, where nobody else is, their name and what they wait for, then what comes of it. */
-.awaiting-tag {
-  pointer-events: none;
-}
-.awaiting-tag .plate {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  display: grid;
-  justify-items: center;
-  /* No wider than the view leaves room for (`TOLD` in wholeBand.ts), so that it lies over nobody's words beside it. */
-  width: max-content;
-  max-width: 150px;
-  margin-top: 2px;
-  transform: translateX(-50%);
-  transform-origin: 50% 0;
-  text-align: center;
-  text-wrap: balance;
-  white-space: normal;
-}
-.awaiting-says {
-  color: var(--muted);
-  font-size: 1rem;
-}
-.awaiting-tag.served .awaiting-says {
-  color: var(--gold);
-}
-.awaiting-tag.refuses .awaiting-says,
-.awaiting-tag.stamped .awaiting-says {
-  color: #e2806b;
-}
-
 /* Only one of the two titles is seen, and nothing asks for a click before there is something to click. What is told of one fighter is told alone. */
 .after-battle-splash,
 .after-battle-side,
@@ -277,7 +162,6 @@
 [data-phase="opening"] :is(.after-battle-side, .after-battle-foot, .after-battle-speed, .view-overlay),
 [data-phase="awaiting"] :is(.after-battle-side, .after-battle-foot),
 [data-phase="learnt"] :is(.after-battle-side, .after-battle-foot),
-[data-phase="looting"] .after-battle-side,
 [data-phase="learning"] .after-battle-side {
   opacity: 0;
 }
@@ -286,11 +170,6 @@
 [data-phase="learnt"] .after-battle-foot {
   visibility: hidden;
 }
-/* The gold in the corner would tell what is still in people's packs. */
-.app:has(> .after-battle:not([data-phase="known"])) [data-testid="coffer"] {
-  visibility: hidden;
-}
-
 /* What is laid over a fighter: their name, and for one who fell, what is known of their fate. */
 .fate-tag,
 .name-tag {
@@ -342,7 +221,6 @@
 }
 .fate-tag.awaited .plate,
 [data-phase="awaiting"] :is(.name-tag, .fate-tag) .plate,
-[data-phase="looting"] :is(.name-tag, .fate-tag) .plate,
 [data-phase="learnt"] .fate-tag:not(.looked-at) .plate {
   opacity: 0;
 }
@@ -508,16 +386,6 @@
   gap: 10px;
   overflow-y: auto;
 }
-/* The sum stands over the pictures, no part of their grid: spanning it, it would keep columns that nobody stands in. */
-.after-battle-view.in-pictures:has(> .takings) {
-  padding-top: 60px;
-}
-.in-pictures > .takings {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  translate: -50% 0;
-}
 .fought-place {
   position: relative;
   display: grid;
@@ -554,7 +422,7 @@
   max-height: none;
 }
 /* The whole picture is clicked, not the name alone. */
-.fought-place :is(.fate-tag, .name-tag, .awaiting-tag) {
+.fought-place :is(.fate-tag, .name-tag) {
   position: absolute;
   inset: 0;
   padding: 0;
@@ -564,7 +432,7 @@
   font: inherit;
   cursor: var(--cursor-lit, pointer);
 }
-.fought-place :is(.fate-tag, .name-tag, .awaiting-tag) .plate {
+.fought-place :is(.fate-tag, .name-tag) .plate {
   inset: auto 0 0;
   width: fit-content;
   margin: 0 auto;

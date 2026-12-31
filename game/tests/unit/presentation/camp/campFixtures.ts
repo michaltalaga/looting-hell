@@ -51,7 +51,7 @@ export const LOOK: CampLook = {
   gathering: YARD,
   roadside: [{ model: "props/rock", x: 8, z: 20, turn: 0 }],
   noticeAt: (id) => (id === "tolls" ? { model: "props/notice", x: 5, z: 45, turn: 0 } : null),
-  models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", stretcher: "/stretcher.glb", rope: "/rope.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb", chest: "/chest.glb", customsDesk: "/customs-desk.glb", peel: "/peel.glb", peelBoard: "/peel-board.glb" },
+  models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", stretcher: "/stretcher.glb", rope: "/rope.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb", peel: "/peel.glb", peelBoard: "/peel-board.glb" },
   pack: "/pack.glb",
   cemetery: { gate: "/lychgate.glb", fence: "/fence.glb", pit: "/pit.glb", heap: "/heap.glb", earth: "/earth.glb", cross: "/cross.glb", stake: "/stake.glb", board: "/board.glb", stone: "/stone.glb", tomb: "/tomb.glb" },
   anvilWork: { hot: ["/hot-blade.glb", "/hot-shoe.glb"], cold: ["/cold-blade.glb"] },
@@ -92,7 +92,7 @@ export const fighter = (id: string, more: Partial<SceneFighter> & { readonly lea
 export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" }, client: null, opens: null });
 
 /** The last battle of a band that has fought none. */
-export const YET_TO_FIGHT: CampSceneModel["lastBattle"] = { id: null, team: [], relic: null };
+export const YET_TO_FIGHT: CampSceneModel["lastBattle"] = { id: null, team: [], relic: null, haul: null };
 
 /** Buildings of a warband's camp raised to a level, or as far as each goes. */
 export const buildingsAt = (improvements: readonly { readonly id: string; readonly levels: readonly unknown[] }[], level: number): SceneBuilding[] => improvements.map(({ id, levels }) => building(id, Math.min(level, levels.length)));

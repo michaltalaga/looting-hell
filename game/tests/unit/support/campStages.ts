@@ -10,6 +10,7 @@ import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { NOTHING_SEEN } from "../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import { CampStage } from "../../../src/presentation/camp/stage/campStage";
+import type { MoveSource } from "../../../src/presentation/figures/moves/recordedMove";
 import type { PicturePart } from "../../../src/presentation/camp/view/roadCamera";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { arrived } from "./arrived";
@@ -39,16 +40,18 @@ interface Setting {
   readonly clear?: PicturePart;
   /** Told whenever something of a building moves. */
   readonly stir?: () => void;
+  /** Whoever has recorded how its people move; recorded in the scene itself, a little in each picture, unless told otherwise. */
+  readonly moves?: MoveSource;
 }
 
 /** A warband's camp as the game sets it up, only never drawn, and what may be built there. */
-export function campStageOf(warbandId: string, { scene, library }: ReturnType<typeof sceneOfModels>, { still = () => true, seen, chance, figures, figureOf, changed = () => ({}), clear = ALL_OF_IT, stir = NOTHING }: Setting = {}) {
+export function campStageOf(warbandId: string, { scene, library }: ReturnType<typeof sceneOfModels>, { still = () => true, seen, chance, figures, figureOf, changed = () => ({}), clear = ALL_OF_IT, stir = NOTHING, moves }: Setting = {}) {
   const usual = campLooks(figures).lookFor(warbandId);
   const look: CampLook = { ...usual, ...changed(usual), ...(figureOf && { figureOf }) };
   const { improvements } = homeForWarband(LOOTING_HELL.home, warbandId);
   const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
   const whereabouts = new Whereabouts(seen && { buildings: new Map(), seen: { band: { ...NOTHING_SEEN, fallen: { dead: new Set(seen.dead), hurt: new Set(seen.hurt) } } } }, chance);
-  const camp = new BabylonCamp(scene, library, { ...UNDRAWN, stir });
+  const camp = new BabylonCamp(scene, library, { ...UNDRAWN, stir }, moves);
   const stage = new CampStage(() => camp, plan, look, whereabouts, { changed: NOTHING, rested: NOTHING, hear: NOTHING, clear: () => clear, still });
   let [cast, litters]: Parameters<CampBand["show"]> = [[], []];
   const show = stage.band.show.bind(stage.band);

@@ -19,14 +19,14 @@ const stop = (x: number, z: number, doing: Stop["doing"] = "stand"): Stop => ({ 
 const goesRound = (id: string, x: number, places = 3): Placement => ({ id, ...stop(x, 0), round: Array.from({ length: places - 1 }, (_, index) => stop(x, (index + 1) * 4, "talk")) });
 
 /** Some people in a camp who go round their places, as they are when it opens. */
-function camp(people: readonly Placement[], { at = new Map<string, number>(), chance = 0, isKept = (_id: string): boolean => false } = {}) {
+function camp(people: readonly Placement[], { at = new Map<string, number>(), chance = 0, isKept = (_id: string): boolean => false, isBandExpected = (): boolean => false } = {}) {
   const goings = new Goings({
     walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, way, { rounds, heading: radians(turn), past })],
     hasReady: () => true,
     rooms: () => SLIM,
     things: () => [],
   });
-  const rounds = new Rounds(goings, at, chance, isKept);
+  const rounds = new Rounds(goings, at, chance, isKept, isBandExpected);
   const settle = (now: readonly Placement[], comesIn: typeof COMES_IN | null = COMES_IN) => goings.settle(rounds.settle({ fighters: [], villagers: now, beds: [] }), comesIn);
   settle(people, null);
   /** Lets time pass, and says who was on their way at each look. */
@@ -112,6 +112,16 @@ describe("going round the places somebody has to see to", () => {
     expect(walked).toContain("b");
     kept.clear();
     expect(pass(LONG).flat()).toContain("a");
+  });
+
+  it("doesn't begin while the band is about to come home, unless asked to go", () => {
+    let isExpected = true;
+    const { pass, rounds } = camp([goesRound("a", 0), goesRound("b", 5)], { isBandExpected: () => isExpected });
+    expect(pass(2 * LONG).flat()).toEqual([]);
+    rounds.ask("a", "talk");
+    expect(new Set(pass(LONG).flat())).toEqual(new Set(["a"]));
+    isExpected = false;
+    expect(pass(LONG).flat()).toContain("b");
   });
 
   it("goes to do a thing at once when asked to, even from somebody who speaks to them, and stays with them there", () => {

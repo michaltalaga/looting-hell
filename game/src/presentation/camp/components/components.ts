@@ -9,6 +9,10 @@ export interface ComponentKinds {
   readonly distracts: { readonly from: number };
   /** Two with somebody on a stretcher, who can't help looking at what distracts: whom they carry, and whether more of those are brought after them. */
   readonly distractible: { readonly carries: "the dead" | "the wounded"; readonly isFollowed: boolean };
+  /** What is carried out of Hell is sold here: it is thrown down before whoever stands here, over so many metres from side to side. */
+  readonly buys: { readonly wide: number };
+  /** Whoever comes home from Hell on foot has to say before them whether there is anything to declare: what they ask, and what they say once they have stamped the answer. */
+  readonly inspects: { readonly asks: string; readonly concludes: string };
 }
 
 export type ComponentName = keyof ComponentKinds;
@@ -25,4 +29,4 @@ export type Component<Name extends ComponentName> = ComponentKinds[Name] & Place
 export type Components = { readonly [Name in ComponentName]?: Component<Name> | readonly Component<Name>[] };
 
 /** Every component there is: the content may name no other. */
-export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true };
+export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true, buys: true, inspects: true };

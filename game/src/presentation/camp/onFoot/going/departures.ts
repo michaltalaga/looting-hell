@@ -55,15 +55,15 @@ export class Departures {
   /** Has somebody go to their place, once they are done with what they are at; one who walks already turns to it a little further on. Null where they `mayWait` and would brush against somebody who is about to leave, or would meet somebody halfway. */
   *send(goer: Goer, mayWait: boolean): Steps<SentOff> {
     const { performer } = goer;
-    const { ways, surroundings, clock: { now } } = this.needs;
+    const { ways, surroundings, physique, clock: { now } } = this.needs;
     const bound = this.withRoom(goer.bound);
     const isWalking = isUnderWay(goer, now);
     const free = isWalking ? now + WALKS_ON : Math.max(now, performer.freeAt);
     const [stance, place] = [performer.at(free), inPlace(bound)];
     if (!isWalking && isOnTheVerySpot(stance, place)) return this.doneThere({ ...goer, bound }, stance, place, free);
 
-    // Whoever has come in by a way keeps to it only until they are where they belong.
-    const past = isWalking || isYetToCome(goer, now) ? (goer.comesBy?.past(stance, bound) ?? []) : [];
+    // Whoever has come in by a way keeps to it only until they are where they belong, or somebody stands on it.
+    const past = isWalking || isYetToCome(goer, now) ? surroundings.openAlong(bound.id, physique.roomWalking(bound), stance, goer.comesBy?.past(stance, bound) ?? []) : [];
     const [from, to] = [floorOf(stance), floorOf(place)];
     const getsDown = yield* from.getsDown(stance, this.climber(bound.id));
     const getsOnto = yield* to.getsOnto(place, this.climber(bound.id));

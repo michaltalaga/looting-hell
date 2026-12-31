@@ -1,7 +1,6 @@
 import type { AftermathRecord, BattleOutcome, FighterAftermath } from "../../domain/model/aftermath";
 import type { CampaignContext } from "../campaignContext";
-import { clientModel } from "../presenters/clientModel";
-import { lootLine } from "../presenters/lootLine";
+import { lootOf } from "../presenters/lootLine";
 import { duration, injuryName, missionName, money, plural, signed, signedMoney, statLabel, uncapitalised } from "../presenters/words";
 import type { DeedsRowModel, StatisticsPartModel, StatisticsSheetModel, SumRowModel, TallyModel } from "../view/statisticsViewModel";
 import type { Enemy } from "./battleDeeds";
@@ -101,15 +100,11 @@ function several(name: string, count: number): string {
 }
 
 function brought(aftermath: AftermathRecord, context: CampaignContext): StatisticsPartModel {
-  const { loot, underdog } = aftermath;
-  const client = clientModel(aftermath, context);
+  const { underdog } = aftermath;
   return {
     label: "What it brought",
     rows: [
-      ...loot.map((line) => {
-        const { isCoin, by, name, detail, amount } = lootLine(line, aftermath, client, context);
-        return isCoin && by === null ? { label: line.reward ? "The mission's prize" : "Taken in battle", detail: "", amount } : { label: name, detail, amount };
-      }),
+      ...lootOf(aftermath, context).map(({ isCoin, by, isPay, name, detail, amount }) => isCoin && by === null ? { label: isPay ? "The mission's prize" : "Taken in battle", detail: "", amount } : { label: name, detail, amount }),
       ...(underdog ? [{ label: "Against the odds", detail: `Weaker by ${underdog.ratingGap} rating`, amount: signedMoney(underdog.funds, context) }] : []),
     ],
   };

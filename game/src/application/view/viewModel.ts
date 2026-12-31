@@ -1,6 +1,7 @@
 import type { AftermathScreenModel } from "./aftermathModel";
 import type { FighterFactsModel, StatModel } from "./fighterFactsModel";
 import type { FigureModel } from "./figureModel";
+import type { HaulModel } from "./haulModel";
 import type { Intent } from "./intent";
 import type { MapScreenModel } from "./mapScreenModel";
 import type { MissionCardModel, MissionOfferModel } from "./missionCardModel";
@@ -8,7 +9,7 @@ import type { NoticeModel } from "./noticeModel";
 import type { RelicModel } from "./relicModel";
 import type { StatisticsModel } from "./statisticsViewModel";
 
-export type { AftermathScreenModel, BattleOutcome, FallenModel, Fate, FillModel, GrowthModel, LootLineModel, VeteranModel } from "./aftermathModel";
+export type { AftermathScreenModel, BattleOutcome, FallenModel, Fate, FillModel, GrowthModel, VeteranModel } from "./aftermathModel";
 
 /** Plain, display-ready data. Views draw it and send intents back; they decide nothing. */
 export type Tone = "plain" | "muted" | "gold" | "ember" | "green";
@@ -167,6 +168,8 @@ export interface LastBattle {
   readonly team: readonly string[];
   /** The relic it was fought for and won; null where there was none, or nobody came for it. */
   readonly relic: RelicHome | null;
+  /** What it brought, which they come home with; null for a band that has yet to fight. */
+  readonly haul: HaulModel | null;
 }
 
 export interface CampScreenModel {

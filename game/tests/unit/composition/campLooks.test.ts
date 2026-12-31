@@ -86,8 +86,8 @@ describe("what each warband's camp is made of", () => {
     expect(look.figureOf({ villagerId: "nobody" })).toBeNull();
   });
 
-  it("has a place in some camp for every villager there is, but for whoever sits at the desk of Hell's customs", () => {
-    const seen = new Set([...warbands.flatMap(({ look, buildings }) => villagersOf(look, buildings.map(({ id }) => id), DROLLERIES)), LOOTING_HELL.customs?.officer]);
+  it("has a place in some camp for every villager there is", () => {
+    const seen = new Set([...warbands.flatMap(({ look, buildings }) => villagersOf(look, buildings.map(({ id }) => id), DROLLERIES))]);
     expect([...VILLAGERS.keys()].filter((id) => !seen.has(id))).toEqual([]);
   });
 

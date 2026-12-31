@@ -8,8 +8,10 @@ import type { CampMoment } from "../../../../src/presentation/camp/campMoments";
 import type { CampScene, CampSceneModel, CampTarget, SheetMaker, SheetsOver } from "../../../../src/presentation/camp/campScene";
 import type { FramePace } from "../../../../src/presentation/camp/framePace";
 import { keepsTime, neverJumps } from "../../../../src/presentation/camp/framePace";
+import { HANDING_MOVES, movesOfThrowing } from "../../../../src/presentation/camp/loot/handing";
 import { movesOf } from "../../../../src/presentation/camp/onFoot/carrying/moves";
 import { liesIn } from "../../../../src/presentation/camp/onFoot/stretcher";
+import { LADEN } from "../../../../src/presentation/camp/onFoot/rooms";
 import { BED_MOVES } from "../../../../src/presentation/camp/onFoot/upAndDown";
 import { aboveOf } from "../../../../src/presentation/camp/road/campView";
 import { graveOf } from "../../../../src/presentation/camp/road/cemetery";
@@ -19,6 +21,7 @@ import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import { NOTHING_SEEN } from "../../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import { roadCampScene } from "../../../../src/presentation/camp/view/roadCampScene";
+import type { ClientModel, HaulModel, LootLineModel } from "../../../../src/application/view/haulModel";
 import type { SheetSight } from "../../../../src/presentation/board/missionBoardView";
 import { pageView } from "../../../../src/presentation/dom/ui/pageView";
 import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
@@ -29,7 +32,7 @@ import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, S
 import { NullStage } from "./nullStage";
 
 const SIZE = { width: 1200, height: 800 };
-const CLIPS = [...Object.values(POSES).map(({ clip }) => clip), ...BED_MOVES, ...[true, false].flatMap(liesIn), ...movesOf("front").all, ...movesOf("rear").all];
+const CLIPS = [...Object.values(POSES).map(({ clip }) => clip), ...BED_MOVES, ...[true, false].flatMap(liesIn), ...movesOf("front").all, ...movesOf("rear").all, ...HANDING_MOVES.receives, ...movesOfThrowing({ inArms: 0, inPack: [1] }), LADEN.stands.clip, LADEN.walk];
 /** So many frames let everything that stands in the camp be measured, and then every figure be made ready, one a frame. */
 const FRAMES = 24;
 
@@ -137,6 +140,12 @@ const spotOf = ({ style }: HTMLElement) => {
 /** How high in the page each button over the picture lies that is seen now. */
 const layersOfButtons = () => [...page().querySelectorAll<HTMLElement>("button")].filter(({ style }) => style.display !== "none").map(({ style }) => Number(style.zIndex));
 const key = (type: "keydown" | "keyup", code: string) => document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+/** The mouse does something to the picture itself, so far from its left. */
+const pointer = (type: string, x: number) => at("canvas").dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 700 }), { pointerId: 1, isPrimary: true }));
+/** A click beside everything that can be picked. */
+const clickBeside = () => {
+  for (const type of ["pointerdown", "pointerup", "click"]) pointer(type, 600);
+};
 /** Where a fighter's button stands in the window. */
 const buttonOf = (id: string) => at(`[data-fighter="${id}"]`).style.transform;
 
@@ -356,15 +365,12 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   it("reports a click beside everything that can be picked, but not the end of a drag there", async () => {
     scene.show(CAMP);
     await draw(1);
-    const pointer = (type: string, x: number) => at("canvas").dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 700 }), { pointerId: 1, isPrimary: true }));
     pointer("pointerdown", 600);
     pointer("pointermove", 400);
     pointer("pointerup", 400);
     pointer("click", 400);
     expect(picks).toEqual([]);
-    pointer("pointerdown", 600);
-    pointer("pointerup", 600);
-    pointer("click", 600);
+    clickBeside();
     expect(picks).toEqual([null]);
   });
 
@@ -531,7 +537,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   });
 
   describe("the band the player comes back with from a battle", () => {
-    const FELL = { ...CAMP, band: [...CAMP.band, fighter("d"), fighter("e")], dead: [fighter("x", { advances: 4 })], lastBattle: { id: "b1", team: ["a", "b", "c", "d", "x"], relic: null } };
+    const FELL = { ...CAMP, band: [...CAMP.band, fighter("d"), fighter("e")], dead: [fighter("x", { advances: 4 })], lastBattle: { id: "b1", team: ["a", "b", "c", "d", "x"], relic: null, haul: null } };
     const UNHURT = { ...FELL, band: FELL.band.filter(({ recovering }) => !recovering), dead: [] };
     /** Where each of the band belongs, once a camp nobody comes home to shows them. */
     const placesOf = (ids: readonly string[]) => ids.map((id) => whereabouts.band.fighters.find((fighter) => fighter.id === id)!).map(({ x, z }) => new Vector3(x, 0, z));
@@ -631,7 +637,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     });
 
     it("has a grave dug for each who fell, and nothing put up on any before they lie there", async () => {
-      scene.show({ ...FELL, band: [...UNHURT.band, fighter("f")], dead: ["x", "y", "z"].map((id) => fighter(id, { advances: 4 })), lastBattle: { id: "b1", team: ["a", "x", "y", "z"], relic: null } });
+      scene.show({ ...FELL, band: [...UNHURT.band, fighter("f")], dead: ["x", "y", "z"].map((id) => fighter(id, { advances: 4 })), lastBattle: { id: "b1", team: ["a", "x", "y", "z"], relic: null, haul: null } });
       await draw(20);
       const across = (graves: readonly { readonly x: number }[]) => graves.map(({ x }) => x).toSorted((one, other) => one - other);
       expect(across(placed(/^grave \d+ pit$/))).toEqual(across([0, 1, 2].map(graveOf)).map((x) => expect.closeTo(x)));
@@ -678,6 +684,59 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       const hurt = buttonOf("b");
       await draw(30);
       expect(buttonOf("b")).toBe(hurt);
+    });
+  });
+
+  describe("the band as somebody waits for it at the gate of Hell", () => {
+    const line = (lootId: string, more: Partial<LootLineModel>): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds: 40, amount: "+40", ...more });
+    const CLIENT: ClientModel = { villagerId: "porter", name: "Old porter", trade: "Porter", waits: "Waits for the strongbox", verdict: "Pays 60 gold", isServed: true, takes: { propId: "strongbox", broughtBy: "c" } };
+    const PAY = line("gold", { isCoin: true, isPay: true, pieces: 60, funds: 60 });
+    const UNHURT = [fighter("a", { leader: true }), fighter("c"), fighter("d")];
+    const met = (haul: Partial<HaulModel>): CampSceneModel => ({ ...CAMP, band: UNHURT, lastBattle: { id: "b1", team: ["a", "c", "d"], relic: null, haul: { loot: [], client: null, currency: "gold", ...haul } } });
+    /** Whoever looks from further up the road than this, in metres, has been taken to the gate. */
+    const isAtTheGate = () => camera().position.z > 35;
+    const client = () => page().querySelector<HTMLElement>('[data-testid="client"]');
+    const until = async (isSo: () => boolean) => {
+      for (let look = 0; look < 80 && !isSo(); look += 1) await draw(10);
+      expect(isSo()).toBe(true);
+    };
+
+    beforeEach(() => {
+      whereabouts.seen.band = NOTHING_SEEN;
+    });
+
+    it("is seen from near there as the camp opens, until they have been paid, and then the camp as ever", async () => {
+      scene.show(met({ client: CLIENT, loot: [PAY] }));
+      await draw();
+      expect(page().dataset["state"]).toBe("ready");
+      expect(isAtTheGate()).toBe(true);
+      await until(() => client() !== null);
+      expect(client()!.textContent).toContain(CLIENT.waits);
+      await until(() => client()!.textContent!.includes(CLIENT.verdict));
+      expect(isAtTheGate()).toBe(true);
+      await until(() => client() === null);
+      await until(() => !isAtTheGate());
+      expect(moments.map(({ type }) => type)).toEqual(expect.arrayContaining(["lootBrought", "lootPaid"]));
+    });
+
+    it.each([
+      ["a click", clickBeside],
+      ["a key", () => key("keydown", "Space")],
+    ])("is left by %s, and all of it goes on without the player", async (_by, leave) => {
+      scene.show(met({ client: CLIENT, loot: [PAY] }));
+      await draw();
+      expect(isAtTheGate()).toBe(true);
+      leave();
+      await draw(30);
+      expect(isAtTheGate()).toBe(false);
+      await until(() => moments.some(({ type }) => type === "lootPaid"));
+      expect(isAtTheGate()).toBe(false);
+    });
+
+    it("isn't gone to where nobody waits: what they found is taken through the camp as the player does what they like", async () => {
+      scene.show(met({ loot: [line("painting", { by: "c", inBothArms: true })] }));
+      await draw();
+      expect(isAtTheGate()).toBe(false);
     });
   });
 

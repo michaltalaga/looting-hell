@@ -1,7 +1,6 @@
 import type { AbilityDefinition } from "./abilities";
 import type { BattlefieldContent } from "./battlefield";
 import type { ClientDefinition } from "./client";
-import type { CustomsDefinition } from "./customs";
 import type { Epitaphs } from "./death";
 import type { Drollery } from "./drollery";
 import type { EquipmentDefinition } from "./equipment";
@@ -68,8 +67,6 @@ export interface Theme {
   readonly loot: readonly LootDefinition[];
   /** What a band may be asked for a permit for. */
   readonly permits?: readonly PermitDefinition[];
-  /** Hell's customs; none: nobody is ever asked. */
-  readonly customs?: CustomsDefinition;
   /** The prop that whoever has carried off something small has it in, seen on their back; none: it is seen nowhere. */
   readonly pack?: string;
   /** Names for opponents in battles fought without a real opponent. */

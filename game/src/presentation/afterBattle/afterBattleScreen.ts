@@ -12,15 +12,10 @@ import type { Phase } from "./afterBattleLaidOut";
 import { laidOut } from "./afterBattleLaidOut";
 import type { AfterBattleListener } from "./afterBattleMoments";
 import type { AfterBattleView, AfterBattleViewMaker } from "./afterBattleView";
-import type { AwaitingTag } from "./awaitingTag";
-import { clientTag, customsTag } from "./awaitingTag";
 import type { FateTag } from "./fighterTag";
-import type { AwaitingTags } from "./haulOf";
-import { haulOf } from "./haulOf";
 import { Heart } from "./heart";
 import { PickedCard } from "./pickedCard";
 import { speedsOf } from "./speeds";
-import { Takings } from "./takings";
 import type { PaceChoice } from "./tellingPaces";
 import { USUAL_PACE } from "./tellingPaces";
 import { Waits } from "./waits";
@@ -46,8 +41,8 @@ export interface AfterBattleParts {
 
 /**
  * All that is told after a battle, on the field itself: everybody who fought, the fallen on the ground, and nobody's
- * fate told until the player asks for it, one fighter at a time; then what the mission pays and the loot fetches, what everybody learnt and who rose a
- * level. The rules have long decided all of it; only the telling is here.
+ * fate told until the player asks for it, one fighter at a time; then what everybody learnt and who rose a level. What they
+ * carried out stands on the mission's sheet, and is sold in the camp. The rules have long decided all of it; only the telling is here.
  */
 export class AfterBattleScreen {
   /** All of the screen, which goes on changing by itself. */
@@ -61,8 +56,6 @@ export class AfterBattleScreen {
   private readonly room = new Place();
   private readonly sheet = new Place();
   private readonly fighters: WhoFought;
-  private readonly takings: Takings;
-  private readonly awaiting: AwaitingTags;
   private readonly card: PickedCard;
   private readonly waits = new Waits();
   private readonly heart = new Heart(() => {
@@ -84,8 +77,6 @@ export class AfterBattleScreen {
     this.parts = parts;
     this.emit = emit;
     this.fighters = new WhoFought(model, (fighterId) => this.click(fighterId));
-    this.takings = new Takings(model);
-    this.awaiting = { client: model.client && clientTag(model.client), customs: model.customs && customsTag(model.customs) };
     this.card = new PickedCard(model.cards, (picked) => {
       this.fighters.mark(picked);
       this.changes.tell();
@@ -134,7 +125,7 @@ export class AfterBattleScreen {
   }
 
   private shown(make: AfterBattleViewMaker): void {
-    const view = make(this.setting, this.fighters.shown, haulOf(this.model, this.takings.sum, this.awaiting), { room: this.room, sheet: this.sheet });
+    const view = make(this.setting, this.fighters.shown, { room: this.room, sheet: this.sheet });
     this.view = view;
     this.hurry();
     void this.begin(view);
@@ -143,7 +134,6 @@ export class AfterBattleScreen {
   private async begin(view: AfterBattleView): Promise<void> {
     await view.opened;
     if (this.isGone || this.view !== view) return;
-    this.takings.dress(this.setting);
     await (this.phase === "opening" ? this.open(view) : this.goOn(view));
   }
 
@@ -153,15 +143,15 @@ export class AfterBattleScreen {
     this.changes.tell();
     await this.unlessOver(this.waits.after(RISING));
     if (this.model.fallen.length > 0) this.turnTo("choosing");
-    else await this.tellWhatTheyGot(view);
+    else await this.tellWhatTheyLearnt(view);
   }
 
   /** Goes on in a new view from where the last one was left. */
   private async goOn(view: AfterBattleView): Promise<void> {
     const { awaited } = this;
     if (this.phase === "known") view.finish(this.fighters.fates);
-    else if (this.phase === "looting" || this.phase === "learning") this.skip();
-    else if (this.fighters.unknown.length === 0) await this.tellWhatTheyGot(view);
+    else if (this.phase === "learning") this.skip();
+    else if (this.fighters.unknown.length === 0) await this.tellWhatTheyLearnt(view);
     else {
       this.turnTo("choosing");
       if (awaited) await this.ask(awaited);
@@ -210,7 +200,7 @@ export class AfterBattleScreen {
     tag.lookAway();
     const [next] = this.fighters.unknown;
     if (!next) {
-      await this.tellWhatTheyGot(view);
+      await this.tellWhatTheyLearnt(view);
       return;
     }
     this.turnTo("choosing");
@@ -218,21 +208,9 @@ export class AfterBattleScreen {
     if (keyboard.focused === tag.key) keyboard.focusOn(this.fighters.tagOf(next.fighterId)?.key ?? tag.key);
   }
 
-  /** Hell's customs are told that there is nothing to declare, whoever had the mission done pays, what was carried out is sold, what everybody learnt is seen, and whoever rises a level does. */
-  private async tellWhatTheyGot(view: AfterBattleView): Promise<void> {
-    const { client, customs } = this.awaiting;
-    this.turnTo("looting");
-    if (customs) await this.unlessOver(view.declare(() => this.stamp(customs)));
-    await this.unlessOver(view.bringLoot({
-      answered: () => {
-        if (!this.isOver) client?.answer();
-      },
-      thrownDown: ({ inArms }) => {
-        if (!this.isOver) this.parts.announce({ type: "findThrownDown", isLarge: inArms });
-      },
-      landed: (spoil, share) => this.land(spoil, share),
-    }));
-    this.takings.countAll();
+  /** What everybody learnt is seen, and whoever rises a level does. */
+  private async tellWhatTheyLearnt(view: AfterBattleView): Promise<void> {
+    view.goBack();
     const learnt = this.fighters.veterans.filter(({ growth }) => growth !== null);
     if (learnt.length > 0) {
       this.turnTo("learning");
@@ -242,18 +220,6 @@ export class AfterBattleScreen {
       if (risen.length > 0) await this.unlessOver(view.raiseUp(risen, (fighterId) => this.rise(fighterId)));
     }
     this.end();
-  }
-
-  private stamp(customs: AwaitingTag): void {
-    if (this.isOver) return;
-    customs.answer();
-    this.parts.announce({ type: "declarationStamped" });
-  }
-
-  private land(spoil: number, share: number): void {
-    if (this.isOver) return;
-    this.takings.land(spoil, share);
-    this.parts.announce({ type: "lootLands", isCoin: this.model.loot[spoil]?.isCoin ?? true });
   }
 
   private rise(fighterId: string): void {
@@ -267,9 +233,6 @@ export class AfterBattleScreen {
     const { view } = this;
     if (!view || this.isOver) return;
     for (const { fighterId } of this.fighters.unknown) this.tell(fighterId);
-    this.awaiting.customs?.answer();
-    this.awaiting.client?.answer();
-    this.takings.countAll();
     this.fighters.tellWhatTheyLearnt();
     this.fighters.lookAway();
     this.isSkipped = true;
@@ -339,7 +302,6 @@ export class AfterBattleScreen {
       isHurried: pace.chosen.times > USUAL_PACE.times,
       fighters: this.fighters.size,
       view: this.view?.piece ?? null,
-      unchested: this.takings.unchested,
       card: this.card.pieceIn(this.setting),
       speeds: speedsOf(pace, { chosen: () => this.hurry(), skip: () => this.skip() }),
       close: this.card.close,

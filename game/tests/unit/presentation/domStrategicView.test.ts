@@ -10,6 +10,7 @@ import type { StatisticsModel, StatisticsSheetModel } from "../../../src/applica
 import type { HistoryModel, StrategicViewModel } from "../../../src/application/view/viewModel";
 import { PLAIN_VIEWS } from "../../../src/composition/plainViews";
 import type { CampaignState } from "../../../src/domain/model/campaign";
+import { movesHome } from "../../../src/presentation/camp/onFoot/home/movesHome";
 import { movesOnceOver } from "../../../src/presentation/afterBattle/movesOnceOver";
 import type { CampSceneMaker } from "../../../src/presentation/camp/campScene";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
@@ -366,6 +367,20 @@ describe("DOM strategic view: aftermath", () => {
     expect(isKnown()).toBe(false);
   });
 
+  it("has the moves of the way home worked out meanwhile, once", async () => {
+    const ahead = vi.fn();
+    const styles = new CampStyles(["3d", "pixel"].map((id) => ({ ...style(id, PICTURES, plainly), ahead })), twoLooks());
+    view = new DomStrategicView(root, { ...CAMP, styles }, QUESTS);
+    const state = mustered(ctx, camp);
+    const fought = run(state, { type: "recordBattle", report: report(state, { takenOut: [matriarch.id] }) }, ctx);
+    await showAfterBattle(fought);
+    view.render(modelOf(withFunds(fought, 1000)));
+    const { screen } = modelOf(fought);
+    if (screen.kind !== "aftermath") throw new Error("No battle to come home from");
+    expect(ahead).toHaveBeenCalledTimes(1);
+    expect(ahead.mock.calls[0]?.[0]).toEqual(movesHome(styles.settingFor(state.warband.typeId).look, screen));
+  });
+
   it("says what happens there to whoever listens, and that it is over once another screen opens", async () => {
     const heard: string[] = [];
     view = new DomStrategicView(root, CAMP, QUESTS, undefined, { announce: ({ type }) => heard.push(type) });
@@ -376,7 +391,7 @@ describe("DOM strategic view: aftermath", () => {
     expect(heard).toEqual(["opened", "closed"]);
   });
 
-  it("tells what the battle brought once the loot is in, and goes back to camp", async () => {
+  it("tells what the battle brought, and goes back to camp", async () => {
     const state = mustered(ctx, camp);
     const battle = report(state, {
       loot: [{ lootId: "mammons-gold", amount: 15 }],
@@ -390,7 +405,7 @@ describe("DOM strategic view: aftermath", () => {
     expect(testId("after-battle").textContent).toContain("Victory");
     expect(testId("after-battle").textContent).toContain("Silence the cantor");
     // One sum, the bonus in it; what it is made of is in the details.
-    expect(testId("takings").textContent).toBe(String(fought.lastAftermath?.fundsGained ?? 0));
+    expect(testId("brought").textContent).toContain(String(fought.lastAftermath?.fundsGained ?? 0));
     expect(fought.lastAftermath?.fundsGained).toBeGreaterThan(50);
     button("Back to camp").click();
     expect(intents).toEqual([{ type: "enterCamp" }]);
@@ -427,12 +442,11 @@ describe("DOM strategic view: aftermath", () => {
     expect(intents).toEqual([{ type: "showDetails" }, { type: "showStatistics", of: "last" }, { type: "closeDetails" }]);
   });
 
-  it("says when nothing was carried off", async () => {
+  it("says nothing of what was brought where nothing was", async () => {
     const state = mustered(ctx, camp);
     await showAfterBattle(run(state, { type: "recordBattle", report: report(state, { winner: "them" }) }, ctx));
     button("Skip").click();
-    expect(root.textContent).toContain("Nothing was carried off");
-    expect(root.querySelector('[data-testid="aftermath-total"]')).toBeNull();
+    expect(root.querySelector('[data-testid="brought"]')).toBeNull();
   });
 });
 

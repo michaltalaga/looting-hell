@@ -27,6 +27,8 @@ export interface SteeringHost {
   readonly isUpClose: () => boolean;
   /** Called once the player has moved the viewer by hand. */
   readonly steered: () => void;
+  /** Any key was pressed that steers nothing; says whether something came of that. */
+  readonly keyed: () => boolean;
   readonly hear: CampListener;
 }
 
@@ -54,7 +56,7 @@ export class Steering {
       look: (turn, tilt) => this.steer("looksRound", ({ camera }) => camera.look(turn, tilt)),
     };
     this.steerOver(view);
-    this.stopKeys = view.hearKeys(this.keys, { holdable: () => [SHOWS_MORE] });
+    this.stopKeys = view.hearKeys(this.keys, { holdable: () => [SHOWS_MORE], pressed: () => host.keyed() });
   }
 
   /** Has the mouse steer over this from now on too, such as over something laid over the picture. */
