@@ -185,6 +185,14 @@ export class Goings {
     return found && found.free >= FREE ? found.place : null;
   }
 
+  /** The same for a place to stay at for a while: one with room to turn round and go again, clear of where others belong too who are elsewhere now, as they may be back before that. Where there is none, one that is clear for now will do. */
+  firstToStayAt(id: string, places: readonly Standing[], pose: Pose): Standing | "not yet" | null {
+    const turning = this.physique.roomToTurn(id);
+    if (turning === "not yet" || !this.physique.knowsRoomOf(id, pose)) return "not yet";
+    const found = firstFree(places, [...turning, ...this.physique.roomOf(id, pose)], [...this.surroundings.roundSomebody(id), ...this.roomOfThoseElsewhere(id)], this.surroundings.fences);
+    return found && found.free >= FREE ? found.place : this.firstClear(id, places, pose);
+  }
+
   /** The same for somebody who does all of this there, one thing after another, and keeps clear of these rooms too. */
   firstClearFor(id: string, places: readonly Standing[], poses: readonly Pose[], besides: readonly Room[] = []): Standing | "not yet" | null {
     const room = this.physique.roomDoing(id, poses);
@@ -281,6 +289,12 @@ export class Goings {
 
   private known(id: string): { readonly goer: Goer | undefined; readonly own: Placement | null } {
     return { goer: this.everybody.get(id), own: this.ownPlaceOf(id) };
+  }
+
+  /** The room that all others take where they belong who are sent elsewhere for now. */
+  private roomOfThoseElsewhere(id: string): readonly Room[] {
+    const others = this.everybody.all.map(({ bound }) => bound.id).filter((other) => other !== id && this.errands.isElsewhere(other));
+    return others.flatMap((other) => this.ownPlaceOf(other) ?? []).flatMap((own) => this.physique.roomIn(own.id, inPlace(own)));
   }
 
   /** Where somebody new waits to come in. Whoever came in before may have hardly set off. */

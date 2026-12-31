@@ -15,6 +15,7 @@ import type { Placement } from "../../../../../src/presentation/camp/road/arrang
 import type { Doing } from "../../../../../src/presentation/camp/road/gathering";
 import { besideOf } from "../../../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../../../src/presentation/camp/road/poses";
+import type { Pose } from "../../../../../src/presentation/camp/road/poses";
 import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 
 const LOOK = 0.05;
@@ -108,6 +109,19 @@ describe("going to another place in the camp", () => {
     // Whoever is to touch it with their hands comes nearer.
     expect(goings.firstClear("a", places, POSES.stand, "hands")).toEqual(places[1]);
     expect(goings.firstClear("a", places.slice(0, 3), POSES.stand)).toBeNull();
+  });
+
+  it("finds a place to stay at where there is room to turn round and go again, off where others belong who are elsewhere, or else one that is clear for now", () => {
+    // They take little room as they stand there, and a stride's as they turn.
+    const strides = (_id: string, [pose]: readonly Pose[]) => (pose?.holds ? SLIM : roundRoom(0.6, 1.8));
+    const goings = camp({ rooms: strides });
+    goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 0), at("b", "stand", 5, 0), at("c", "stand", 9, 0)], beds: [] }, null);
+    goings.waitAt("b", { x: 5, z: 9, turn: 0, doing: "stand" });
+    const places = [8.4, 5, 5.6, 7].map((x) => ({ x, z: 0, turn: 0 }));
+    expect(goings.firstClear("a", places, POSES.stand)).toEqual(places[0]);
+    expect(goings.firstToStayAt("a", places, POSES.stand)).toEqual(places[3]);
+    expect(goings.firstToStayAt("a", places.slice(0, 3), POSES.stand)).toEqual(places[0]);
+    expect(goings.firstToStayAt("a", [{ x: 9, z: 0, turn: 0 }], POSES.stand)).toBeNull();
   });
 
   it("lets another go first who is about to leave a passage and stands in the way until then", () => {

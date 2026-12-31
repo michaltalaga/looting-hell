@@ -11,13 +11,14 @@ import { backwards, stepsUp } from "../walking";
 import { apart } from "../wayRound";
 import type { Clock } from "./clock";
 import type { Bound, Goer } from "./goer";
+import { HARDLY_SHUFFLES } from "./physique";
 import type { Physique } from "./physique";
 import type { Surroundings } from "./surroundings";
 
 /** After so many ways tried in vain from or to one more spot beside the likeliest, the next is tried: there are ten of them, and others wait to be sent meanwhile. */
 const ELSEWHERE_IN_VAIN = 5;
 /** The feet of whoever turns on the spot come so far out of where they stand, in metres: hardly, or further, if they walk into something from there otherwise. */
-const SHUFFLES = [0.05, 0.25, 0.4] as const;
+const SHUFFLES = [HARDLY_SHUFFLES, 0.25, 0.4] as const;
 /** What somebody brushes so near to where they get up or go down may be clear from another side of there, in metres. */
 const NEAR_AN_END = 3;
 
