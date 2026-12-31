@@ -6,6 +6,7 @@ import { buildingOf } from "../campScene";
 import type { CampSceneModel, CampTarget, SceneBuilding } from "../campScene";
 import { CampBearers } from "../components/bearers";
 import { thingsWithComponents, villagersWithComponents } from "../components/bearersInCamp";
+import { Protests } from "../components/protests";
 import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
 import type { BroughtHome } from "../onFoot/home/broughtHome";
@@ -17,6 +18,7 @@ import { CampBand } from "../people/campBand";
 import { BuildingSites } from "../raising/buildingSites";
 import { OpenGraves } from "../raising/openGraves";
 import type { Strike } from "../raising/strike";
+import { raisesDust } from "../raising/strike";
 import { arrangeBand } from "../road/arrangeBand";
 import { arrangeOthers, arrangeVillagers } from "../road/arrangeVillagers";
 import type { CampLook } from "../road/campLook";
@@ -69,10 +71,6 @@ export interface StageListener {
   /** Whether the player would rather see nothing move that needn't. */
   readonly still: () => boolean;
 }
-
-/** What is set down by hand, hung up or lit raises no dust; whatever falls does. */
-const DUSTY: ReadonlySet<Strike["way"]> = new Set(["rise", "stand", "lower"]);
-const raisesDust = ({ way, direction }: Strike) => (direction === "up" ? DUSTY.has(way) : way !== "kindle");
 
 /**
  * A camp laid out one way, put together from what each knows one thing about it: what stands there whatever happens
@@ -157,7 +155,7 @@ export class CampStage implements Curtained {
     this.rounds = new Rounds(this.goings, whereabouts.rounds, whereabouts.chance, (id) => burials.isBurying && this.helpers.isNeededAtFunerals(id));
     this.walkHome = new WalkHome(this.paths.homeOnFoot(this.goings, homecoming, burials, (lootId) => this.relics.windowOf(lootId)));
     this.returns = new Returns({ look, walkHome: this.walkHome, figures: this.figures, goings: this.goings, homecoming, whereabouts, still });
-    this.people = new People(plan, this.figures, this.goings, homecoming, burials);
+    this.people = new People(plan, this.figures, this.goings, homecoming, burials, new Protests(this.bearers, this.speech, (id, clips) => this.paths.hasReady(id, clips, false)));
     this.dug = new OpenGraves(models, look.cemetery, { strike: (strike) => this.strike(strike), stir: () => engine.stir(), filled: rested });
     this.furnishings = new Furnishings(models, plan, look);
     this.notices = new Notices(models, plan, look);

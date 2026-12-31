@@ -359,7 +359,7 @@ test("for an admin of the site a villager goes and does at a click what else the
 test.describe("on the computer that serves the game", () => {
   test.use(OWN_COMPUTER);
 
-  test("somebody lives in the hanging cage only while an admin has it so: they are there at once, and tell why at a click", async ({ page }) => {
+  test("somebody lives in the hanging cage only while an admin has it so: whoever points at it is offered to open it, and is told off for trying", async ({ page }) => {
     await openCamp(page);
     const tenant = villager(page, "tenant");
     await expect(tenant).toHaveCount(0);
@@ -368,11 +368,16 @@ test.describe("on the computer that serves the game", () => {
     // They never walk in, as a cage has no way up, so they are at rest from the first.
     await atRest(tenant);
     const said = await noteWords(page);
+    const offered = tenant.getByText("Open", { exact: true });
+    await expectToLightUp(page, "villager tenant");
+    await expect(offered).toBeVisible();
     await tenant.click();
     await expect(tenant.locator(".plate-trade")).toHaveText("Tenant");
     // From inside the cage, over his head as with everybody.
     await expect.poll(said, DRAWN).toMatchObject([{ by: "tenant", isWhole: true, isOverThem: true }]);
     await expect(page.getByTestId("spoken")).toHaveCount(0, DRAWN);
+    // It is as shut as it was, so they may try again.
+    await expect(offered).toBeVisible();
     await switchDrollery(page, "The tenant");
     await expect(tenant).toHaveCount(0);
   });
@@ -403,7 +408,7 @@ test.describe("on the computer that serves the game", () => {
     expect(Math.max(...back.map((away, index) => away - (back[index - 1] ?? inBed)))).toBeLessThan((before - inBed) * A_STEP);
   });
 
-  test("a fighter given death by hand is buried in the cemetery, where the grave tells how they died, once an admin has it so, and opens their card, and rises from it once brought back", async ({ page }) => {
+  test("a fighter given death by hand is buried in the cemetery, where the grave tells how they died and opens their card, and rises from it once brought back", async ({ page }) => {
     // They lie in their grave at once: how they are carried there the test below watches.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openCamp(page);
@@ -433,10 +438,7 @@ test.describe("on the computer that serves the game", () => {
     await page.mouse.move(CORNER.x, CORNER.y);
     await atRest(grave);
     await expect(page).toHaveScreenshot("cemetery-3d.png", { ...KIT_LAYOUT, ...DRAWN });
-    await expectToLightUp(page, `grave ${id}`);
     const written = grave.locator(".plate-trade");
-    await expect(written).toHaveCount(0);
-    await switchDrollery(page, "Epitaphs");
     await expectToLightUp(page, `grave ${id}`);
     await expect(written).toBeVisible();
     const epitaph = (await written.textContent()) ?? "";

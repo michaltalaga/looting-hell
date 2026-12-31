@@ -11,6 +11,10 @@ export interface Strike {
   readonly wide: number;
 }
 
+/** What is set down by hand, hung up or lit raises no dust; whatever falls does. */
+const DUSTY: ReadonlySet<Way> = new Set(["rise", "stand", "lower"]);
+export const raisesDust = ({ way, direction }: Pick<Strike, "way" | "direction">): boolean => (direction === "up" ? DUSTY.has(way) : way !== "kindle");
+
 /** What a piece struck as it went on from being there so much of its way, `before`, to `now`, from 0 to 1; null while it strikes nothing. */
 export function strikeBetween(part: PiecedPart, index: number, before: number, now: number): Strike | null {
   if (before === now) return null;

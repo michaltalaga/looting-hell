@@ -1,4 +1,5 @@
 import type { Vector3 } from "../../space/vector3";
+import type { Protests } from "../components/protests";
 import type { Goings } from "../onFoot/goings";
 import type { Burials } from "../onFoot/home/burials";
 import type { Homecoming } from "../onFoot/homecoming";
@@ -41,15 +42,17 @@ export class People {
   private readonly goings: Goings;
   private readonly homecoming: Homecoming;
   private readonly burials: Pick<Burials, "digs" | "leftBy">;
+  private readonly protests: Pick<Protests, "mayBeBy" | "isBy" | "posed">;
   /** Who moved when last looked at. */
   private walking: readonly string[] = [];
 
-  constructor(plan: RoadPlan, figures: CampFigures, goings: Goings, homecoming: Homecoming, burials: Pick<Burials, "digs" | "leftBy">) {
+  constructor(plan: RoadPlan, figures: CampFigures, goings: Goings, homecoming: Homecoming, burials: Pick<Burials, "digs" | "leftBy">, protests: People["protests"]) {
     this.plan = plan;
     this.figures = figures;
     this.goings = goings;
     this.homecoming = homecoming;
     this.burials = burials;
+    this.protests = protests;
   }
 
   /** Where everybody is now, and how much of the picture they take there. */
@@ -73,12 +76,15 @@ export class People {
   get cast(): readonly CastMember[] {
     return this.figures.ids.flatMap((id) => {
       const [figure, stance] = [this.figures.of(id), this.stanceOf(id)];
-      return figure && stance ? [{ id, figure, ...castAs(stance, (at) => groundUnderfoot(this.plan, at)), flows: this.isOnTheMove(id) }] : [];
+      if (!figure || !stance) return [];
+      const mayProtest = this.protests.mayBeBy(id);
+      const pose = mayProtest ? this.protests.posed(id, stance.pose) : stance.pose;
+      return [{ id, figure, ...castAs({ ...stance, pose }, (at) => groundUnderfoot(this.plan, at)), flows: mayProtest || this.isOnTheMove(id) }];
     });
   }
 
   private isOnTheMove(id: string): boolean {
-    return this.goings.isOnTheMove(id) || this.homecoming.stanceOf(id) !== null || this.burials.digs(id) !== null || this.burials.leftBy(id) !== null;
+    return this.goings.isOnTheMove(id) || this.homecoming.stanceOf(id) !== null || this.burials.digs(id) !== null || this.burials.leftBy(id) !== null || this.protests.isBy(id);
   }
 
   /** How somebody is now; the dead are only seen while they are carried. */
