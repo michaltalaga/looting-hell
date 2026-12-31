@@ -769,6 +769,13 @@ test.describe("on a phone", () => {
     await chips(page, "ready").first().tap();
     await expect(chips(page, "acting")).toHaveCount(1);
     await expect.poll(() => clashes(page)).toEqual([]);
+    // Names over heads and long advice would hide the fight: over whoever acts stand their points alone, and of what to do only the first thing is told.
+    const acting = page.getByTestId("fighter-tag").filter({ has: page.getByTestId("points-left") });
+    await expect(acting).toBeVisible();
+    await expect(acting.locator(".tag-name")).toHaveCount(1);
+    await expect(acting.locator(".tag-name")).toBeHidden();
+    await expect(page.locator(".hint-more")).toHaveCount(1);
+    await expect(page.locator(".hint-more")).toBeHidden();
 
     // Whoever of the enemies is pointed at stays where they are, though what is said over them takes more or less room then.
     const enemy = page.locator(".enemies .tactics-chip").first();

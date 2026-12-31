@@ -28,6 +28,8 @@ const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 70, width: 670, height: 380 };
 /** The part of that board looked at for its pixels: whole art pixels, clear of the panels. */
 const PATCH = { x: 300, y: 96, width: 480, height: 360 };
+/** A phone's window, less its browser's address bar. */
+const PHONE = { width: 411, height: 794 };
 /** Turns the player takes at most until the sides have met and drawn blood. */
 const MOST_TURNS = 40;
 /** What is shown beside whoever a blow is struck at: how much damage it did, or that it missed. */
@@ -318,6 +320,15 @@ test.describe("in a small window, which is drawn faster", () => {
     await meetTheEnemy(page);
     await expect(battle.getByTestId("fight-sign")).toBeHidden(DRAWN);
     await expectOverLayout(battle);
+    // On a phone they stand in the bar, and what one opens stays within the screen.
+    const window = page.viewportSize()!;
+    await page.setViewportSize(PHONE);
+    await expectOverLayout(battle);
+    for (const tool of await battle.locator(".battle-admin .tray-menu > .admin-tool").all()) await expect(tool).toBeInViewport(WHOLE);
+    await goBack.getByRole("button", { name: "Go back", exact: true }).click();
+    await expect(earlier).toBeInViewport(WHOLE);
+    await goBack.getByRole("button", { name: "Go back", exact: true }).click();
+    await page.setViewportSize(window);
     const first = await passTurn(page);
     const second = await passTurn(page);
     await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);

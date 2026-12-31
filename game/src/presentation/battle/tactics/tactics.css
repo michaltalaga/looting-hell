@@ -251,9 +251,9 @@
     min-height: 32px;
     font-size: 0.85rem;
   }
-  /* The enemies in sight stand in a row at the right, under the frame rate, how many there are over them. */
+  /* The enemies in sight stand in a row at the right, how many there are over them. */
   .tactics .side-slot.last {
-    top: 92px;
+    top: 66px;
     right: 8px;
     width: auto;
     max-width: calc(100% - 16px);
@@ -290,14 +290,64 @@
     text-align: center;
     white-space: normal;
   }
+  .tactics .hint-more {
+    display: none;
+  }
   .tactics .tactics-news {
     font-size: 0.8rem;
     text-align: center;
     white-space: normal;
   }
+  /* The names over heads would hide whoever stands there. Who acts is lit among the portraits, and all wounds are told there: over a head stands only what the next click goes by. */
+  .tactics .fighter-tag {
+    padding: 0 6px;
+    font-size: 0.75rem;
+  }
+  .tactics .fighter-tag:is(.active, :has(> .tag-odds)) > :is(.tag-name, .wound-dots),
+  .tactics .fighter-tag .point-pip {
+    display: none;
+  }
+  /* The strip of a button is painted a little past it, more than so small a tag is high. */
+  .tactics .tag-asks {
+    bottom: calc(100% + 8px);
+  }
+  .tactics .fighter-tag:has(> .tag-odds) {
+    padding: 0 6px 0 0;
+  }
+  .tactics .fighter-tag > .tag-odds {
+    margin: 0;
+  }
+  .tactics .fighter-tag > .tag-cost {
+    margin-left: 4px;
+  }
+  .tactics .board-sign {
+    padding: 0 7px 1px;
+    font-size: 0.75rem;
+  }
+  /* How fast pictures come matters only to whoever tries things out in the trial battle, where it stands under the bar. */
   .tactics .frame-rate {
     top: 58px;
     bottom: auto;
+  }
+  .tactics:not(:has(~ .trial-choices)) .frame-rate {
+    display: none;
+  }
+  /* An admin's tools have room in the bar itself, beside the options and the way off the field; their trays open from the screen's edge. */
+  .tactics .battle-admin {
+    --bar-corner: 148px;
+    top: 50%;
+    right: calc(var(--bar-corner) + 8px);
+    left: auto;
+    translate: 0 -50%;
+  }
+  .tactics .battle-admin .tray-menu > .tray {
+    right: calc(-1 * var(--bar-corner));
+    left: auto;
+    max-width: calc(100vw - 16px);
+  }
+  /* What stands under the bar gives way to a tray that opens there. */
+  .tactics:has(.battle-bar .tray:not([hidden])) :is(.side-slot.last, .storey-picker) {
+    visibility: hidden;
   }
   /* The looks and the options open from the screen's edge, wherever their button is. */
   .tactics :is(.battle-options-slot, .battle-look-slot) .tray-menu {

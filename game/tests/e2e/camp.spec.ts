@@ -157,6 +157,17 @@ test("on a phone the camp fits the screen across, and a card covers it until it 
   await expect(page.getByTestId("board-screen")).toBeVisible();
 });
 
+test("on a phone a fighter's card shows all that is told of them, their level and experience in the columns of their other numbers", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await band(page).first().click();
+  const told = page.locator("[data-fighter-card]");
+  await expect(told).toBeInViewport(WHOLE);
+  const numbers = told.locator(".fighter-numbers .stat-row > span");
+  await expect(numbers).not.toHaveCount(0);
+  const leftEdges = await numbers.evaluateAll((all) => all.map((number) => Math.round(number.getBoundingClientRect().left)));
+  expect(new Set(leftEdges).size, `in two columns: ${leftEdges.join()}`).toBe(2);
+});
+
 test("each band has its own buildings beside the shared ones", async ({ page }) => {
   await expect(scene(page).locator('[data-plot="gaping-jaw"]')).toBeVisible();
   await expect(scene(page).locator('[data-plot="bell-of-alarms"]')).toBeVisible();

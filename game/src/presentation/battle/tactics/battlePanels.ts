@@ -1,7 +1,7 @@
 import type { TacticalViewModel } from "../../../application/view/battle/tacticalViewModel";
 import { ways } from "../../ui/parts/ways";
 import type { Child, PieceOf } from "../../ui/piece";
-import { actionButton, box, log, status } from "../../ui/pieces";
+import { actionButton, box, line, log, status } from "../../ui/pieces";
 import { Place } from "../../ui/place";
 import type { BannerHost } from "./battleBanner";
 import { battleBanner } from "./battleBanner";
@@ -97,6 +97,15 @@ export class BattlePanels {
 
   /** What has just happened, and what clicking does now, or why it did nothing. */
   private lines({ newsLine, notice, hint }: TacticalViewModel): PieceOf<"part"> {
-    return box({ name: "tactics-lines" }, newsLine && log({ name: "tactics-news", marks: { testid: "news-line" } }, newsLine), status({ name: `battle-hint${notice ? " notice" : ""}`, marks: { testid: "hint" } }, notice ?? hint));
+    return box({ name: "tactics-lines" }, newsLine && log({ name: "tactics-news", marks: { testid: "news-line" } }, newsLine), status({ name: `battle-hint${notice ? " notice" : ""}`, marks: { testid: "hint" } }, ...(notice ? [notice] : inShort(hint))));
   }
+}
+
+/** The first sentence of a text, and whatever comes after it. */
+const FIRST_SENTENCE = /^(.+?\.)(\s.+)$/s;
+
+/** What clicking does, with all but the first thing told of it apart, as a phone has room for that alone. */
+function inShort(hint: string): readonly Child[] {
+  const [, first, more] = FIRST_SENTENCE.exec(hint) ?? [];
+  return first && more ? [first, line({ name: "hint-more" }, more)] : [hint];
 }
