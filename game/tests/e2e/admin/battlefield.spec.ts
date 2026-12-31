@@ -84,3 +84,26 @@ test("a battlefield gets a new prop, seen on it at once and checked before it is
   await expect(page.getByTestId("unsaved")).toHaveText("All saved");
   expect(((await savedContent("terrains/cave.json")) as { props: unknown[] }).props.at(-1)).toEqual({ prop: "barrel", count: { min: 5, max: 5 }, place: "rows" });
 });
+
+test("a place's colours and mist are changed on its page, and seen on it at once", async ({ page }) => {
+  await open(page, "cave", "Cave");
+  const own = page.locator("[data-group=mood]").first();
+  const drawn = async () => {
+    await shown(page);
+    return picture(page);
+  };
+  const before = await drawn();
+  await own.locator("summary").click();
+  await own.getByLabel("Light leans to").fill("#2040ff");
+  await expect.poll(async () => (await drawn()).equals(before), DRAWN).toBe(false);
+  const blue = await drawn();
+  await own.getByLabel("Mist over the ground").check();
+  await expect(own.getByLabel("How high it reaches (m)")).toBeVisible();
+  await expect.poll(async () => (await drawn()).equals(blue), DRAWN).toBe(false);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByTestId("unsaved")).toHaveText("All saved");
+  const { mood } = (await savedContent("terrains/cave.json")) as { mood: { sky: string; colours: { lights: string }; mist: { thickness: number } } };
+  expect(mood.colours.lights).toBe("#2040ff");
+  expect(mood.mist.thickness).toBeGreaterThan(0);
+  expect(mood.sky).toMatch(/^#/u);
+});

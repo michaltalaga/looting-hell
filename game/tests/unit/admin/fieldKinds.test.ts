@@ -10,6 +10,10 @@ it("a new group's numbers are nothing, or as near to it as they may be", () => {
   expect(blankValue({ kind: "group", key: "place", label: "Place", fields: [number("wide", 0.5, 9), number("right", -9, 9), number("deep", -9, -2)] })).toEqual({ wide: 0.5, right: 0, deep: -2 });
 });
 
+it("a new group begins as it says, where its plainest values would make nothing of it", () => {
+  expect(blankValue({ kind: "group", key: "mist", label: "Mist", startsAs: { thickness: 40 }, fields: [number("thickness", 0, 100)] })).toEqual({ thickness: 40 });
+});
+
 it("knows the plainest value of every kind of field, those inside a group too, and which of them one input sets", () => {
   const plainest: readonly (readonly [Field, Json, boolean])[] = [
     [{ kind: "text", ...named("name") }, "", true],

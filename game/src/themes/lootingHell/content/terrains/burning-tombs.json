@@ -11,7 +11,18 @@
   "mood": {
     "sky": "#070405",
     "fog": "#1a0f10",
-    "darkness": 80
+    "darkness": 80,
+    "colours": {
+      "shadows": "#3e524b",
+      "lights": "#bec1a6",
+      "contrast": 112,
+      "vividness": 90
+    },
+    "mist": {
+      "colour": "#808c9e",
+      "thickness": 45,
+      "height": 0.6
+    }
   },
   "props": [
     {
