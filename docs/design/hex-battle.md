@@ -164,7 +164,7 @@ Settled anew by Michal on 30 December 2026, after a night of talking it through 
 - **Toughness takes nothing off a blow**, as HP does that work already: it is for getting over having been struck down.
 - **The weapon is picked for the player**, together with how the points left are shared out among blows: whatever does the most on average.
 
-Not talked over yet: what each weapon does of its own, such as a pan that stuns, and a blow for whoever has points left as the enemy comes near. Criticals are left for last, as the easiest to add. All numbers, the 7 in 10 among them, are Claude's placeholders in the rules and the content.
+What weapons and people do of their own is in "Traits" below. Not talked over yet: a blow for whoever has points left as the enemy comes near. Criticals are left for last, as the easiest to add. All numbers, the 7 in 10 among them, are Claude's placeholders in the rules and the content.
 
 The tag over each enemy whom the fighter may strike shows the chance to hit and what it costs in points, with the way there; what else there is to know is told when it is pointed at. Over an enemy who can't be attacked the tag says why instead: out of reach, hands full, or how many points it would take.
 
@@ -172,7 +172,7 @@ However a strike is animated, it lands on its target and never goes through it: 
 
 A strike's wounds are taken when its blow lands, a moment the rules set (`BLOW_LANDS_AFTER`). Every attack clip is played so that the weapon is at its furthest at that moment, however long the clip is.
 
-A weapon may shoot (Michal, 27 December 2026: a bow and a crossbow, "so that I can see how the arrow flies", and an explosion from the arquebus). What it shoots is content (`shoots`), and the rules give each kind the moment it leaves the weapon and its speed, so a blow from afar lands later the further it goes; arrows and bolts fly far slower than real ones, or nobody would see them. The view does the rest from the models: the shot leaves the end of the weapon that points at the target, a gun's with fire and a cloud of smoke that drifts off, an arrow or a bolt off the string that has pulled the bow's limbs back. Those bend along their whole length as they are drawn (Michal, the same day), by as much as the string, which never grows longer, asks for, and spring back with the shot; a crossbow is carried spanned. Whoever shoots does so from where they stand, however near the target is (Michal, the same day): only a blow has a step in it. One that wounds is gone into whom it hit; one that misses springs off and stays lying by the target. A crossbow or a gun is loaded again right after, if its fighter has nothing else to do. It is only for show: loading costs nothing. The pale streak behind an arrow, that it takes a second longer to draw a bow than to pull a trigger, and that a miss always lies near the target are Claude's calls.
+A weapon may shoot (Michal, 27 December 2026: a bow and a crossbow, "so that I can see how the arrow flies", and an explosion from the arquebus). What it shoots is content (`shoots`), and the rules give each kind the moment it leaves the weapon and its speed, so a blow from afar lands later the further it goes; arrows and bolts fly far slower than real ones, or nobody would see them. The view does the rest from the models: the shot leaves the end of the weapon that points at the target, a gun's with fire and a cloud of smoke that drifts off, an arrow or a bolt off the string that has pulled the bow's limbs back. Those bend along their whole length as they are drawn (Michal, the same day), by as much as the string, which never grows longer, asks for, and spring back with the shot; a crossbow is carried spanned. Whoever shoots does so from where they stand, however near the target is (Michal, the same day): only a blow has a step in it. One that wounds is gone into whom it hit; one that misses springs off and stays lying by the target. A crossbow or a gun is loaded again for action points ("Traits"), and whoever loads is seen to. The pale streak behind an arrow, that it takes a second longer to draw a bow than to pull a trigger, and that a miss always lies near the target are Claude's calls.
 
 The board's view hears the battle's events beside its state, and shows a wound as blood thrown away from the striker, more of it the worse the wound, which stays on the ground for the rest of the battle; what has no blood (skeletons) sheds splinters of bone. Every look draws it its own way, pixel art in whole art pixels. It is only for show: no rule reads it, and a miss spills nothing.
 
@@ -183,6 +183,20 @@ How many wounds a blow took is written in a splash of blood beside the fighter h
 Two who died on one spot lay in the same pose, one hidden in the other (Michal, 26 December 2026). So whoever can has four ways to fall, each onto another side of where they stood, and turns as they fall: each takes the way that lays them best clear of those who lie there already, of whoever struck them down and of what stands on the board. It is only for show. The battle says no more than who fell in which order, so that it lays them the same way when it is drawn anew.
 
 What a falling fighter holds leaves their hands on the way down and comes to rest flat on the ground beside them, clear of bodies and of what lies there already (Michal, 27 December 2026: a bow in a lying hand stood in the ground). Where that is follows from the thing's own model, so a new weapon needs nothing said about it.
+
+## Traits (Michal, 31 December 2026)
+
+He wanted each weapon to do something of its own, a pan with its boing above all, and then people too, so that a thief is worth having. His thought, that traits belong more to people than to weapons, was worked out into this, to which he said go; he will want changes once he has played it.
+
+- **What happens whoever swings it is the weapon's; what takes skill is the person's** and comes alive only with the right weapon in hand. A few need no weapon. A weapon has one, a person one or two, no more: this is to be no full RPG.
+- **Plain recruits have only their weapon's** and learn one of their own with a level. People with names have theirs from the start. Devils with the same weapon do the same with it.
+- **A plain click stays the plain blow.** What has to be asked for is a small button over the fighter's head, once a turn: the same action points, half the damage and something else instead. So it is another choice and not a better blow, and nobody has to think of it.
+- **Nobody is stunned twice in a row**, not before they have acted, or a few pans would hold the largest devil for good.
+- **A crossbow and an arquebus come loaded**, so that the first shot is cheap and the next one is dear. What is left of a turn goes into loading by itself.
+- **The bell is a lure, not a taunt.** Michal turned a taunt down, as Mad Meg stands in front anyway.
+- **One mechanism**, whoever has it from wherever: an ability of the content may name a kind of trait and its numbers. A kind (`rules/battle/traits/`) says at which steps of a battle it has a say, a step asks all kinds alike, and nothing that asks knows which there are. The computer and the simulated player weigh them by what each kind says it is worth, so a new one needs nothing said to either.
+
+All numbers, which weapon does what, the names and the sounds are Claude's, open to Michal. That an archer can hardly walk before a shot is left for when the points of everything are tuned.
 
 ## A battle told in events, and going back (Michal, 25 December 2026)
 

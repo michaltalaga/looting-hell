@@ -289,7 +289,7 @@ export class TacticsScreen implements TacticalView {
     for (const does of ["walk", "strike", "shoot"] as const) viewport.mark(`would-${does}`, highlights.pointed?.does === does);
     viewport.lightUp(fighter?.id ?? null, fighter ? SIDE_LIGHTS[fighter.side] : "");
     viewport.stage.drawCells(space, highlights);
-    const tags = battleTags(picture, pointed, inView);
+    const tags = battleTags(picture, pointed, { inView, emit: this.emit });
     viewport.placeTags(tags.fighters, tags);
     viewport.placeMarks(picture.fighters.filter((each) => picture.active.has(each.id) && !tags.fighters.includes(each)));
     viewport.placeSigns(battleSigns(picture, pointed, inView), this.overBoard);

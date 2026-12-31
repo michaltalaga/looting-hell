@@ -3,10 +3,10 @@ import type { FighterLook } from "../../../domain/model/look";
 import type { Missile } from "../../../domain/model/missile";
 import type { BoardPicture, PieceShown } from "./boardPicture";
 import type { BoardIntent } from "./tacticalIntent";
-import type { BattlePhase } from "./tacticalViewModel";
+import type { BattlePhase, TacticalAction } from "./tacticalViewModel";
 
 /** What a fighter is doing this moment. Whatever draws it picks its move from it. One who is reading has a paper in hand, and one who reads along looks at it over their shoulder. */
-export type Activity = "idle" | "reading" | "readingAlong" | "walking" | "running" | "striking" | "down";
+export type Activity = "idle" | "reading" | "readingAlong" | "walking" | "running" | "striking" | "reeling" | "down";
 
 /** A blow a fighter strikes. Its moments are on the battle's clock, in seconds: whatever draws it fits its moves to them. */
 export interface BlowShown {
@@ -41,6 +41,16 @@ export interface GuiseShown {
   readonly lastingInjuries: readonly string[];
 }
 
+/** Something wrong with a fighter in a fight, such as "Stunned", and what comes of it, in a sentence. */
+export interface AilShown {
+  /** Which it is, for its looks to go by. */
+  readonly kind: "stunned" | "bleeding" | "lamed" | "numb" | "unloaded";
+  readonly name: string;
+  readonly tells: string;
+  /** Whether it is to be seen at once, without pointing at whoever has it. */
+  readonly isPlain: boolean;
+}
+
 /** Whose somebody is, as the player sees it. */
 export type SideShown = "own" | "enemy";
 
@@ -57,6 +67,10 @@ export interface FighterShown {
   readonly activity: Activity;
   /** The blow it is striking, from its swing until it has followed through; null while it does anything else. */
   readonly blow: BlowShown | null;
+  /** What is wrong with it just now. */
+  readonly ails: readonly AilShown[];
+  /** Whether what it shoots with has yet to be loaded again: it is seen to do so once it hasn't. */
+  readonly isUnloaded: boolean;
   readonly guise: GuiseShown;
   readonly load: LoadShown;
   /** Whether it may ever have both arms full in this battle, so that whatever draws it has the moves for that at hand. */
@@ -119,6 +133,15 @@ export interface TurnShown {
   readonly whole: number;
 }
 
+/** Something of their own that whoever the player gives orders to does only when told to: a blow in place of a plain one, or a call. Offered over their head. */
+export interface AskShown extends TacticalAction {
+  readonly fighterId: string;
+  /** What it does and takes, in a sentence or two. */
+  readonly tells: string;
+  /** Whether their next blow is to be this one. */
+  readonly isAsked: boolean;
+}
+
 /** A battle at one moment, as the player may see it: its field, and what is said over it and asked of the player there. */
 export interface BattlePicture extends FieldPicture {
   readonly phase: BattlePhase;
@@ -129,6 +152,8 @@ export interface BattlePicture extends FieldPicture {
   readonly picked: ReadonlySet<string>;
   /** The turn of whoever the player gives orders to in a fight; null while there is nobody. */
   readonly turn: TurnShown | null;
+  /** What else they can be told to do, and whoever is picked alone while nobody fights. */
+  readonly asks: readonly AskShown[];
   /** Those to look at now. */
   readonly lookedAt: ReadonlySet<string>;
   /** Those whose floor of a house is to be seen. */

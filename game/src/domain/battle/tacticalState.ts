@@ -8,8 +8,12 @@ import type { Weapon } from "./weapon";
 /** Where a battle is: the first side walking about freely, as nobody knows of it, a fight in turns, or over. */
 export type TacticalPhase = "walking" | "fighting" | "over";
 
-/** Something that whoever acts has done in their turn. */
-export type Deed = { readonly type: "walk"; readonly steps: number } | { readonly type: "strike"; readonly points: number } | { readonly type: "useDoor" | "putDown" };
+/** Something that whoever acts has done in their turn; `trait` is the one they asked for in it, by id, if any. */
+export type Deed =
+  | { readonly type: "walk"; readonly steps: number }
+  | { readonly type: "strike"; readonly points: number; readonly trait?: string }
+  | { readonly type: "call"; readonly points: number; readonly trait: string }
+  | { readonly type: "useDoor" | "putDown" };
 
 /** The fighter acting now, and what it has done so far, in order. */
 export interface Activation {
@@ -90,9 +94,19 @@ export function stepsWalked({ did }: Pick<Activation, "did">): number {
   return did.reduce((sum, deed) => sum + (deed.type === "walk" ? deed.steps : 0), 0);
 }
 
-/** The action points that whoever acts has given to blows in their turn. */
+/** The action points that whoever acts has given to blows and calls in their turn. */
 export function pointsStruck({ did }: Pick<Activation, "did">): number {
-  return did.reduce((sum, deed) => sum + (deed.type === "strike" ? deed.points : 0), 0);
+  return did.reduce((sum, deed) => sum + ("points" in deed ? deed.points : 0), 0);
+}
+
+/** Whether whoever acts has asked for this trait in their turn already: once is all there is of each. */
+export function hasAskedFor({ did }: Pick<Activation, "did">, traitId: string): boolean {
+  return did.some((deed) => "trait" in deed && deed.trait === traitId);
+}
+
+/** Whether whoever acts has called somebody in their turn. */
+export function hasCalled({ did }: Pick<Activation, "did">): boolean {
+  return did.some(({ type }) => type === "call");
 }
 
 /** The turn of whoever acts, once they have done this in it as well. */

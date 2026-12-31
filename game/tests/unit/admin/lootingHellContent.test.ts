@@ -99,7 +99,7 @@ describe("Looting Hell's content in the editor", () => {
 
   it("takes its stats from the ruleset, so another ruleset gets other fields and columns", async () => {
     const stats: StatDefinition[] = [{ id: "nerve", label: "Nerve", min: 0, max: 3 }];
-    const other = lootingHellContent({ stats, weaponStats: [], armourStats: [], ordinary: { nerve: 1 }, pricing: ruleset.pricing, injuries: [] }, { problems: () => [] }, fighters, []);
+    const other = lootingHellContent({ stats, weaponStats: [], armourStats: [], ordinary: { nerve: 1 }, pricing: ruleset.pricing, injuries: [], traits: [] }, { problems: () => [] }, fighters, []);
     const workspace = new Workspace(other, new MemoryStore({}));
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).toContain("stats.nerve");
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).not.toContain("stats.move");
@@ -379,7 +379,7 @@ describe("Looting Hell's content in the editor", () => {
     const rioter: JsonObject = { stats: { points: 6, move: 2, fight: 4, shoot: 4, strength: 4, toughness: 4, wounds: 30 }, equipment: ["bread-knife"], abilities: [] };
     expect(price({ ...rioter, stats: { ...rioter["stats"] as JsonObject, toughness: 6, wounds: 40 } })).toBeGreaterThan(price(rioter));
     expect(price({ ...rioter, equipment: ["sword"] })).toBeGreaterThan(price(rioter));
-    expect(price({ ...rioter, abilities: ["mob-rush", "riot"].map((id) => ({ id })) })).toBeGreaterThan(price(rioter));
+    expect(price({ ...rioter, abilities: ["light-fingers", "riot"].map((id) => ({ id })) })).toBeGreaterThan(price(rioter));
     expect(price({ ...rioter, equipment: ["bread-knife", "no-such-thing"], abilities: [{ id: "no-such-thing" }] })).toBe(price(rioter));
     const added = recruits.item.blank([], "Recruit");
     expect(added["cost"]).toBe(price(added));

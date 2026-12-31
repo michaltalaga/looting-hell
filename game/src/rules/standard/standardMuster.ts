@@ -1,15 +1,15 @@
 import type { SourcedAbility } from "../../domain/model/abilities";
-import { fighterScope, referenceFrom, warbandScope } from "../../domain/model/abilities";
+import { fighterScope, referenceFrom, referencesOf, warbandScope } from "../../domain/model/abilities";
 import type { EquipmentDefinition } from "../../domain/model/equipment";
 import type { Fighter } from "../../domain/model/fighter";
-import { isRecovering } from "../../domain/model/fighter";
+import { isRecovering, levelOf } from "../../domain/model/fighter";
 import type { Warband, WarbandType } from "../../domain/model/warband";
 import type { DraftFighter, MusterDraft } from "../../domain/rules/effects";
 import type { MusterRules } from "../../domain/rules/ruleset";
 
 /**
  * Only fighters who aren't recovering may fight, and who are at home at all. The base roster gathers abilities
- * from the warband type, the fighters and their gear; home effects come after.
+ * from the warband type, the fighters at the level they are and their gear; home effects come after.
  */
 export class StandardMuster implements MusterRules {
   isEligible(fighter: Fighter): boolean {
@@ -41,8 +41,8 @@ function draftFighter(fighter: Fighter): DraftFighter {
 }
 
 function fighterAbilities(fighter: Fighter, catalogue: readonly EquipmentDefinition[]): SourcedAbility[] {
-  const own: SourcedAbility[] = fighter.abilities.map((grant) => ({
-    reference: referenceFrom(grant, fighterScope(fighter.id)),
+  const own: SourcedAbility[] = referencesOf(fighter.id, levelOf(fighter), fighter.abilities).map((reference) => ({
+    reference,
     source: { kind: "fighter", fighterId: fighter.id },
   }));
   const fromGear: SourcedAbility[] = fighter.equipment.flatMap((equipmentId) =>

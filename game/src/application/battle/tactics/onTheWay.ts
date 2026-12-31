@@ -18,7 +18,7 @@ import { afterActivation, isUsedUp } from "./turns";
  */
 export function stoppingShort(state: TacticalState, context: TacticalContext): TacticalStep | null {
   const { space, walk, playback } = context;
-  const walking = state.battle.fighters.filter((fighter) => isStanding(fighter) && fighter.route.length > 0);
+  const walking = state.battle.fighters.filter((fighter) => isStanding(fighter) && fighter.route.length > 0 && fighter.activity !== "reeling");
   const first = walking.find((fighter) => stopOf(fighter, state.battle, context));
   const beside = first && stopOf(first, state.battle, context);
   if (!first || !beside) return null;
@@ -61,6 +61,6 @@ export function walkedOut(state: TacticalState, context: TacticalContext): Tacti
   const { activation, battle } = state;
   const fighter = activation && findBattleFighter(battle, activation.fighterId);
   if (!fighter || fighter.route.length > 0 || fighter.blow || !isUsedUp(state, context)) return null;
-  const events = afterActivation(state, fighter.id, context.turns);
+  const events = afterActivation(state, fighter.id, context);
   return { state: applyTacticalEvents(state, events), events };
 }

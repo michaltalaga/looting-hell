@@ -1,8 +1,9 @@
+import { ailmentOf } from "../../../../domain/battle/ailments";
 import type { BattleFighter } from "../../../../domain/battle/battleState";
 import { isStanding } from "../../../../domain/battle/battleState";
 import type { Point } from "../../../../domain/battle/point";
 import type { TacticalKnowledge } from "../../../../domain/battle/ports/tacticalRules";
-import { armsOf, expectedWounds } from "../../../../domain/battle/strikes";
+import { armsOf, expectedWounds, pointsOf } from "../../../../domain/battle/strikes";
 import type { Deed, TacticalState } from "../../../../domain/battle/tacticalState";
 import { turnLeft } from "../../../../domain/battle/turnLeft";
 import type { Weapon } from "../../../../domain/battle/weapon";
@@ -16,12 +17,12 @@ interface Threat {
 
 /**
  * How dangerous a place is for somebody: the share of their wounds these enemies may take there on average before they act again,
- * as far as walking and striking gets them, who strikes more often having walked less. Each strikes only one, so whoever else of the band they could strike shares it.
+ * as far as walking and striking gets them, who strikes more often having walked less; whoever is stunned does nothing. Each strikes only one, so whoever else of the band they could strike shares it.
  */
 export function dangerFrom(state: TacticalState, acting: BattleFighter, enemies: readonly BattleFighter[], knowledge: TacticalKnowledge): (at: Point) => number {
   const { space } = knowledge;
   const friends = state.battle.fighters.filter((other) => other.sideId === acting.sideId && other.id !== acting.id && isStanding(other));
-  const threats = enemies.map((enemy) => {
+  const threats = enemies.filter((enemy) => !ailmentOf(enemy, "stunned")).map((enemy) => {
     const blows = armsOf(state, enemy, knowledge).flatMap((weapon) => threatsWith(weapon, state, enemy, acting, knowledge));
     const furthest = Math.max(...blows.map(({ reach }) => reach));
     return { enemy, blows, others: friends.filter(({ at }) => space.distance(at, enemy.at) <= furthest).length };
@@ -43,8 +44,9 @@ function threatsWith(weapon: Weapon, state: TacticalState, enemy: BattleFighter,
   const threats: Threat[] = [];
   const did: Deed[] = [];
   let left = turnLeft(state.battle, enemy, { fighterId: enemy.id, did }, knowledge);
-  while (left.effort.blows > 0 && left.effort.points >= tactics.cost(weapon)) {
-    did.push({ type: "strike", points: tactics.cost(weapon) });
+  const { points: first, again = first } = pointsOf(weapon, enemy, knowledge);
+  for (let points = first; left.effort.blows > 0 && left.effort.points >= points; points = again) {
+    did.push({ type: "strike", points });
     left = turnLeft(state.battle, enemy, { fighterId: enemy.id, did }, knowledge);
     threats.push({ reach: left.steps + tactics.range(weapon), wounds: wounds * did.length });
   }

@@ -1,10 +1,17 @@
 import type { AbilityDefinition } from "../model/abilities";
+import type { EquipmentDefinition } from "../model/equipment";
 import type { Stats } from "../model/stats";
 
-/** What a fighter type is worth: its own numbers, the numbers of each weapon it carries, and every ability it brings, its gear's included. */
+/** A weapon somebody carries: its numbers, and what it does whoever strikes with it. */
+export interface PricedWeapon {
+  readonly stats: Stats;
+  readonly abilities: readonly AbilityDefinition[];
+}
+
+/** What a fighter type is worth: its own numbers, each weapon it carries, and every ability it brings, its gear's included. */
 export interface PricedFighter {
   readonly stats: Stats;
-  readonly weapons: readonly Stats[];
+  readonly weapons: readonly PricedWeapon[];
   readonly abilities: readonly AbilityDefinition[];
 }
 
@@ -14,4 +21,9 @@ export interface PricedFighter {
  */
 export interface FighterPricing {
   price(fighter: PricedFighter): number;
+}
+
+/** The weapons among these things, as they are priced. */
+export function weaponsPriced(gear: readonly EquipmentDefinition[], known: readonly AbilityDefinition[]): readonly PricedWeapon[] {
+  return gear.flatMap(({ weapon, abilities = [] }) => (weapon ? [{ stats: weapon, abilities: known.filter(({ id }) => abilities.some((grant) => grant.id === id)) }] : []));
 }

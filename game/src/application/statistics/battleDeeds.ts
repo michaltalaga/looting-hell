@@ -86,6 +86,12 @@ function doneIn(event: TacticalFact, { battle }: TacticalState): readonly (reado
       const wounds = Math.min(event.wounds, findBattleFighter(battle, event.defenderId)?.woundsLeft ?? 0);
       return [[event.attackerId, { damage: wounds }], [event.defenderId, { suffered: wounds }]];
     }
+    case "hurt": {
+      const [hurt, by] = [event.fighterId, event.by].map((id) => findBattleFighter(battle, id));
+      const wounds = Math.min(event.wounds, hurt?.woundsLeft ?? 0);
+      // Whoever sends an enemy into a friend does no damage by what that costs the friend.
+      return [...(hurt?.sideId === by?.sideId ? [] : [[event.by, { damage: wounds }] as const]), [event.fighterId, { suffered: wounds }]];
+    }
     case "fighterDown":
       return event.by === null ? [] : [[event.by, { felled: 1 }]];
     default:

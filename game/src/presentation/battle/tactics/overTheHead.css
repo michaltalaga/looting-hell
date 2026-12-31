@@ -1,0 +1,39 @@
+/* What is wrong with a fighter, under their name, in the one word that says it. */
+.tag-ails {
+  display: flex;
+  justify-content: center;
+  gap: 0.6em;
+  font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+.tag-ail {
+  color: #e6c069;
+}
+.tag-ail.bleeding {
+  color: #f0776a;
+}
+.fighter-tag.active .tag-ail {
+  color: #5d1208;
+}
+/* What a fighter can be told to do besides a plain blow: small buttons over their tag, as near to them as their points. The board is under all of it, so only they hear the mouse. */
+.tag-asks {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  display: flex;
+  gap: 3px;
+  translate: -50% 0;
+  pointer-events: auto;
+}
+.tag-asks .button {
+  min-width: 0;
+  min-height: 26px;
+  padding: 0 14px;
+  font-size: 0.85rem;
+}
+/* The next blow is to be this one. */
+.tag-asks .button[aria-pressed="true"] {
+  outline: 2px solid #ffdc80;
+  color: #ffdc80;
+}

@@ -28,5 +28,6 @@ export const leavesTold = (attack: Attack, isEnough: boolean): string => (isEnou
 /** Why an enemy can't be attacked now, as it is said over their head. */
 export function whyNotTold(refusal: TacticalRefusal): string {
   if (refusal.code === "tooFewPoints") return `Needs ${pointsTold(refusal.needs)}`;
+  if (refusal.code === "stunnedLately") return "Not twice in a row";
   return refusal.code === "handsFull" ? "Hands full" : "Out of reach";
 }

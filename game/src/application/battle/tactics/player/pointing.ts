@@ -13,6 +13,7 @@ import type { Aim } from "../fighterMoves";
 import type { OrdersAhead } from "../ordersAhead";
 import type { TacticalHighlights } from "../tacticalHighlights";
 import type { TacticalSession } from "../tacticalSession";
+import type { Asked } from "./asked";
 import type { Chosen } from "./chosen";
 import type { Sight } from "./sight";
 
@@ -23,15 +24,17 @@ export class Pointing {
   private readonly sight: Sight;
   private readonly chosen: Chosen;
   private readonly orders: OrdersAhead;
+  private readonly asked: Pick<Asked, "of"> | undefined;
   /** What the player points at without clicking. */
   private considered: BoardIntent | null = null;
 
-  constructor(session: TacticalSession, sideId: SideId, { sight, chosen, orders }: { readonly sight: Sight; readonly chosen: Chosen; readonly orders: OrdersAhead }) {
+  constructor(session: TacticalSession, sideId: SideId, { sight, chosen, orders, asked }: { readonly sight: Sight; readonly chosen: Chosen; readonly orders: OrdersAhead; readonly asked?: Pick<Asked, "of"> }) {
     this.session = session;
     this.sideId = sideId;
     this.sight = sight;
     this.chosen = chosen;
     this.orders = orders;
+    this.asked = asked;
   }
 
   /** What the player points at without clicking, or that they point at nothing. */
@@ -63,7 +66,7 @@ export class Pointing {
   isAtGroundOf(watcher: BattleFighter): boolean {
     const { considered, session: { context: { space, tactics } } } = this;
     if (this.fighter) return this.fighter.id === watcher.id;
-    return considered?.type === "pointAtCell" && tactics.notices(watcher, space.cellAt(considered.at) ?? considered.at, space) !== null;
+    return considered?.type === "pointAtCell" && tactics.notices(watcher, space.cellAt(considered.at) ?? considered.at, space, this.chosen.noticedShare) !== null;
   }
 
   /** What a click where the player points would ask. */
@@ -88,7 +91,8 @@ export class Pointing {
     if (there) {
       if (there.sideId === sideId) return null;
       if (isWalking) return { type: "attack", sideId, fighterIds, targetId: there.id };
-      return acting && { type: "strike", sideId, fighterId: acting.id, targetId: there.id };
+      const trait = acting && this.asked?.of(acting.id)?.id;
+      return acting && { type: "strike", sideId, fighterId: acting.id, targetId: there.id, ...(trait && { trait }) };
     }
     if (pointing.type !== "pointAtCell") return null;
     if (isWalking) return this.sends(fighterIds, pointing.at);

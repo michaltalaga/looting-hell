@@ -28,6 +28,7 @@ import { BattleStage } from "../../../../src/presentation/battle/stage/battleSta
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
 import { PageBlows } from "../../../../src/presentation/dom/battle/blows/pageBlows";
 import { hearStrayEscape } from "../../../../src/presentation/dom/strayEscape";
+import { tipOf } from "../../../../src/presentation/dom/tooltip/tip";
 import { PageSurface } from "../../../../src/presentation/dom/ui/pageSurface";
 import { pageView } from "../../../../src/presentation/dom/ui/pageView";
 import { box, card } from "../../../../src/presentation/ui/pieces";
@@ -183,6 +184,18 @@ function onScreen(at: Point): { x: number; y: number } {
     if (ground && grid().sameCell(ground, at)) return { x: head.x, y };
   }
   throw new Error("The spot isn't on the screen");
+}
+
+/** The last of these that is in sight, on the canvas. */
+function farthestOnScreen(spots: readonly Point[]): CanvasSpot {
+  for (const at of spots.toReversed()) {
+    try {
+      return onScreen(at);
+    } catch {
+      // The one before it, then.
+    }
+  }
+  throw new Error("None of the spots is on the screen");
 }
 
 /** Has the next fighter do nothing, and what follows play out until it is the player's turn again; tells who it was. */
@@ -801,7 +814,7 @@ describe("the battle's screen", () => {
     const { left, whole } = battle.turn!;
     expect(meter().getAttribute("aria-label")).toBe(`${left} of ${whole} action points`);
     expect(meter().dataset["spends"]).toBe("0");
-    pointAt(onScreen(battle.highlights.walks.at(-1)!));
+    pointAt(farthestOnScreen(battle.highlights.walks));
     const way = battle.highlights.way!;
     expect(meter().dataset["spends"]).toBe(String(way.points));
     expect(text("way-leaves")).toBe(way.leaves);
@@ -809,6 +822,26 @@ describe("the battle's screen", () => {
     pointAt(chestOf(enemy));
     expect(root.querySelector(`[data-testid="fighter-tag"][data-fighter="${enemy.id}"] [data-testid="why-not"]`)?.textContent).toMatch(/\w/u);
     expect(meter().dataset["spends"]).toBe("0");
+  });
+
+  it("has a button over whoever acts for each thing of their own they can do, pressed while their next blow is to be that, which tells what it does", () => {
+    begin(tactics.battle);
+    const { battle } = tactics;
+    const isAbleTo = ({ id }: BattleFighter) => {
+      (root.querySelector(`.tactics-chip[data-fighter="${id}"]`) as HTMLButtonElement).click();
+      screen.frame(0.016);
+      return battle.asks.length > 0;
+    };
+    const able = own().find(isAbleTo) ?? expect.fail("Nobody of the band can do anything of their own");
+    const asks = () => [...root.querySelectorAll<HTMLButtonElement>(`[data-testid="fighter-tag"][data-fighter="${able.id}"] [data-testid="asks"] button`)];
+    expect(asks().map(({ textContent }) => textContent)).toEqual(battle.asks.map(({ label }) => label));
+    expect(root.querySelectorAll('[data-testid="asks"]')).toHaveLength(1);
+    expect(asks()[0]?.getAttribute("aria-pressed")).toBe("false");
+    asks()[0]?.click();
+    screen.frame(0.016);
+    expect(battle.asks[0]?.isAsked).toBe(true);
+    expect(asks()[0]?.getAttribute("aria-pressed")).toBe("true");
+    expect(tipOf(asks()[0]!)).toContain(battle.asks[0]?.tells);
   });
 
   it("changes how the battle is drawn from the bar while it goes on, and remembers the look chosen", async () => {

@@ -27,6 +27,13 @@ describe("what fighters did in a battle", () => {
     expect(deeds.get("a")).toMatchObject({ damage: 5, felled: 1 });
   });
 
+  it("counts what bleeding and being sent into something cost, as far as they had it left, but no damage done to a friend", () => {
+    const hurt = (fighterId: string, wounds: number, how: "bleeding" | "crashed"): TacticalFact => ({ type: "hurt", fighterId, by: "a", wounds, how });
+    const deeds = deedsOf(...strike("a", "x", 1), hurt("x", 2, "crashed"), hurt("b", 1, "crashed"), hurt("x", 40, "bleeding"));
+    expect(deeds.get("a")).toMatchObject({ damage: 5, suffered: 0 });
+    expect(deeds.get("b")).toMatchObject({ damage: 0, suffered: 1 });
+  });
+
   it("counts nobody's fall to whoever fought in a battle ended by hand", () => {
     expect(deedsOf({ type: "endedByHand", injuries: {} }, { type: "fighterDown", fighterId: "x", by: null }, { type: "battleWon", sideId: "south" }).size).toBe(0);
   });

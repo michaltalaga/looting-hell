@@ -60,13 +60,10 @@
       ],
       "abilities": [
         {
-          "id": "battle-cry"
+          "id": "in-the-thick-of-it"
         },
         {
-          "id": "shrill-scolding"
-        },
-        {
-          "id": "megs-charge"
+          "id": "megs-boing"
         }
       ],
       "hireable": false,
@@ -170,14 +167,7 @@
       "equipment": [
         "frying-pan"
       ],
-      "abilities": [
-        {
-          "id": "mob-rush"
-        },
-        {
-          "id": "grab-and-run"
-        }
-      ],
+      "abilities": [],
       "hireable": true,
       "figure": {
         "id": "rioter",
@@ -282,10 +272,8 @@
       ],
       "abilities": [
         {
-          "id": "mob-rush"
-        },
-        {
-          "id": "grab-and-run"
+          "id": "stab-in-the-back",
+          "fromLevel": 2
         }
       ],
       "hireable": true,
@@ -391,13 +379,8 @@
       ],
       "abilities": [
         {
-          "id": "evil-eye"
-        },
-        {
-          "id": "mob-rush"
-        },
-        {
-          "id": "shrill-scolding"
+          "id": "on-the-knuckles",
+          "fromLevel": 2
         }
       ],
       "hireable": true,
@@ -501,11 +484,7 @@
       "equipment": [
         "handbell"
       ],
-      "abilities": [
-        {
-          "id": "mob-rush"
-        }
-      ],
+      "abilities": [],
       "hireable": true,
       "figure": {
         "id": "ringer",
@@ -608,11 +587,7 @@
         "mallet",
         "cleaver"
       ],
-      "abilities": [
-        {
-          "id": "mob-rush"
-        }
-      ],
+      "abilities": [],
       "hireable": true,
       "figure": {
         "id": "brute",
@@ -716,7 +691,8 @@
       ],
       "abilities": [
         {
-          "id": "mob-rush"
+          "id": "handful-of-nails",
+          "fromLevel": 2
         }
       ],
       "hireable": true,
@@ -799,7 +775,8 @@
       ],
       "abilities": [
         {
-          "id": "mob-rush"
+          "id": "in-the-leg",
+          "fromLevel": 2
         }
       ],
       "hireable": true,
@@ -881,11 +858,7 @@
         "crossbow",
         "breastplate"
       ],
-      "abilities": [
-        {
-          "id": "mob-rush"
-        }
-      ],
+      "abilities": [],
       "hireable": true,
       "figure": {
         "id": "mob-crossbower",

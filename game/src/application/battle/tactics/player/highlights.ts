@@ -53,7 +53,7 @@ export class Highlights {
     const moves = { ...NOTHING_LIT, aims: [], ...(isWalking ? { aims: this.surprise } : this.moves) };
     const { targets } = this.orders;
     const { space } = this.session.context;
-    const watched = this.sight.watchedBy((watcher) => this.isLookedOver || this.pointing.isAtGroundOf(watcher));
+    const watched = this.sight.watchedBy((watcher) => this.isLookedOver || this.pointing.isAtGroundOf(watcher), this.chosen.noticedShare);
     // Only on cells one can see is there any telling them apart, those free to walk on from those closed.
     const under = this.isLookedOver && !space.isSeamless ? { ...this.ground, watched } : { watched };
     return { ...moves, targets: targets.length > 0 ? [...moves.targets, ...targets] : moves.targets, ...under, reach: this.reach, hasLines: this.isLookedOver || !isWalking, wayOut: wayOutFor(state, this.sideId, this.session.context.goals), pointed: this.pointing.cellAmong(moves) };

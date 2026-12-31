@@ -6,6 +6,7 @@ import { goesByPermit } from "../../../domain/battle/permit";
 import { isSameSpot } from "../../../domain/battle/point";
 import type { StrikeOdds } from "../../../domain/battle/ports/tacticalRules";
 import { bestStrike } from "../../../domain/battle/strikes";
+import { loadingOf } from "../../../domain/battle/traits";
 import type { FightCause, Place, TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { freeEffort } from "../../../domain/battle/turnLeft";
@@ -56,7 +57,7 @@ function firstBlow(state: TacticalState, context: TacticalContext): FirstBlow | 
 function struckFirst(state: TacticalState, { attacker, target, odds }: FirstBlow, context: TacticalContext): TacticalStep {
   const begun = met(state, { type: "attacked", by: attacker.id, whom: target.id }, [
     { type: "activated", fighterId: attacker.id, isFree: true },
-    { type: "swung", attackerId: attacker.id, defenderId: target.id, weaponId: odds.weapon.id, points: odds.points },
+    { type: "swung", attackerId: attacker.id, defenderId: target.id, weaponId: odds.weapon.id, points: odds.points, ...(loadingOf(attacker, odds.weapon, context) > 0 && { empties: true }) },
   ], context);
   return { ...begun, state: { ...begun.state, battle: replaceBattleFighter(begun.state.battle, striking(attacker, target, odds.weapon, state, context.playback)) } };
 }

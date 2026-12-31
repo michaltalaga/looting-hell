@@ -1,5 +1,6 @@
 import type { WentBack } from "../steps";
 import type { BattleFighterId, SideId } from "./battleState";
+import type { Ailment } from "./ailments";
 import type { DoorId } from "./board";
 import type { Point } from "./point";
 import type { TacticalRefusal } from "./tacticalRefusal";
@@ -95,7 +96,8 @@ export type TacticalFact =
   /** The battle is over, and this is what those who came for it bring home: these things, and what they had come for or not. */
   | { readonly type: "broughtHome"; readonly findIds: readonly string[]; readonly withPrize: boolean }
   // A strike began, for this many action points; saved before 30 December 2026, it says none, as there were none. What it came to is announced as `struck` once its blow lands.
-  | { readonly type: "swung"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string; readonly points?: number }
+  // `trait` is the one asked for, by id; `empties`: the weapon has to be loaded again after it.
+  | { readonly type: "swung"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string; readonly points?: number; readonly trait?: string; readonly empties?: boolean }
   | { readonly type: "struck"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string; readonly result: StrikeResult; readonly wounds: number }
   /** The dice of a strike. Since 30 December 2026 it is one attack, which hits or not, and none is critical; those saved before had several. */
   | {
@@ -103,11 +105,23 @@ export type TacticalFact =
     readonly attackerId: BattleFighterId;
     readonly defenderId: BattleFighterId;
     readonly weaponName: string;
+    /** The name of the trait asked for, where it was no plain blow. */
+    readonly traitName?: string;
     readonly attacks: number;
     readonly hits: number;
     readonly criticals: number;
     readonly wounds: number;
   }
+  /** A blow left this one with something that lasts. */
+  | { readonly type: "ailed"; readonly fighterId: BattleFighterId; readonly ailment: Ailment }
+  /** This one lost wounds to no blow, but to what one of this fighter's did: they bled, or were sent into something, or somebody. */
+  | { readonly type: "hurt"; readonly fighterId: BattleFighterId; readonly by: BattleFighterId; readonly wounds: number; readonly how: "bleeding" | "crashed" }
+  /** A blow sent this one back to here, and into this other one, if into anybody; null: into something that stands there. */
+  | { readonly type: "knockedBack"; readonly fighterId: BattleFighterId; readonly by: BattleFighterId; readonly to: Point; readonly into?: BattleFighterId | null }
+  /** This one has loaded a weapon again. */
+  | { readonly type: "loaded"; readonly fighterId: BattleFighterId; readonly weaponId: string }
+  /** This one called with a weapon, as by ringing a bell, for so many action points in a fight. */
+  | { readonly type: "called"; readonly fighterId: BattleFighterId; readonly weaponId: string; readonly trait: string; readonly points?: number }
   /** Whoever makes the game ended the battle as they liked: blows on their way are called off, and these injuries await those who fall now, or fell before. Who falls and who wins follows as events of its own. */
   | { readonly type: "endedByHand"; readonly injuries: Readonly<Record<BattleFighterId, string>> }
   /** A fighter fell, to nobody where the battle was ended by hand. */
@@ -124,7 +138,10 @@ export type TacticalEvent = TacticalFact | WentBack;
 export type StrikeRolled = Extract<TacticalFact, { type: "strikeRolled" }>;
 
 /** What the player is told of as it happens. */
-export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "sighted" | "permitAsked" | "permitAccepted" | "fightBegan" | "joinedFight" | "prizeTaken" | "prizeDropped" | "findsSeen" | "findTaken" | "findsDropped" }>;
+export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "hurt" | "called" | "sighted" | "permitAsked" | "permitAccepted" | "fightBegan" | "joinedFight" | "prizeTaken" | "prizeDropped" | "findsSeen" | "findTaken" | "findsDropped" }>;
+
+/** What else came of a blow as it landed, besides its wounds: what it left somebody with, and whom running into something hurt. */
+export type BlowsAftermath = Extract<TacticalFact, { type: "ailed" | "hurt" }>;
 
 /** Everything a turn-based battle announces: its facts, and the commands it turned down. */
 export type TacticalSessionEvent = TacticalEvent | { readonly type: "tacticalRefused"; readonly refusal: TacticalRefusal };

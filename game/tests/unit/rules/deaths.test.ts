@@ -89,6 +89,7 @@ describe("how somebody died in a battle", () => {
   });
 
   it("is to somebody they had nearly beaten", () => {
+    expect(deathAfter([...strike("tanneke", "imp", 2), { type: "hurt", fighterId: "imp", by: "tanneke", wounds: 1, how: "bleeding" }])?.kind).toBe("was-winning");
     expect(deathAfter(strike("tanneke", "imp", 3))).toEqual({ kind: "was-winning", of: { foe: "Imp" } });
     expect(deathAfter(strike("tanneke", "imp", 2))?.kind).toBe("by-a-foe");
   });
@@ -119,6 +120,9 @@ describe("how somebody died in a battle", () => {
 
   it("is by one blow, of one who was unhurt", () => {
     expect(deathAfter([], {}, felled("tanneke", "imp"))?.kind).toBe("one-blow");
+    // The wall a blow sent them into is no blow of its own, nor is bleeding for a while.
+    const bled = (wounds: number): TacticalFact => ({ type: "hurt", fighterId: "tanneke", by: "imp", wounds, how: "bleeding" });
+    expect(deathAfter([], {}, [...strike("imp", "tanneke", 1), bled(3), { type: "fighterDown", fighterId: "tanneke", by: "imp" }])?.kind).toBe("by-a-foe");
   });
 
   it("is by nobody in a battle ended by hand, and isn't told of anybody else", () => {

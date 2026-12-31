@@ -1,3 +1,4 @@
+import { ailmentOf } from "../../../domain/battle/ailments";
 import type { BattleFighter, BattleFighterId, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter } from "../../../domain/battle/battleState";
 import type { NextTurn, TurnOrder } from "../../../domain/battle/ports/turnOrder";
@@ -28,8 +29,9 @@ export class AlternatingTurns implements TurnOrder {
     return { sideId: other, opensRound: true };
   }
 
+  /** The stunned let their turn go by. */
   isYetToAct(state: TacticalState, fighter: BattleFighter): boolean {
-    return isInFight(state, fighter) && !state.spent.includes(fighter.id);
+    return isInFight(state, fighter) && !state.spent.includes(fighter.id) && !ailmentOf(fighter, "stunned");
   }
 
   /** Once the enemy has no turn left this round, and has shown as much by letting the side's last turn go unanswered. A blow on its way is waited for all the same. */

@@ -137,8 +137,8 @@ describe("standard muster", () => {
     expect(muster.isEligible({ ...trui, condition: { kind: "recovering", injuryId: "x", battlesToMiss: 1 } })).toBe(false);
   });
 
-  it("drafts the chosen fighters with abilities from the warband, the fighter and their gear", () => {
-    const warband = { ...state.warband, fighters: [...state.warband.fighters, ringer] };
+  it("drafts the chosen fighters with abilities from the warband, the fighter, as many as their level brings, and their gear", () => {
+    const warband = { ...state.warband, fighters: [...state.warband.fighters.map((fighter) => (fighter.id === trui.id ? { ...fighter, advances: 1 } : fighter)), ringer] };
     const sick = updateFighter({ ...state, warband }, fighterNamed(state, "Mother Geertruy").id, {
       condition: { kind: "recovering", injuryId: "x", battlesToMiss: 1 },
     }).warband;
@@ -148,9 +148,7 @@ describe("standard muster", () => {
     expect(draft.abilities.map((a) => `${a.reference.id}/${a.source.kind}`)).toEqual([
       "riot/warband",
       "light-fingers/warband",
-      "evil-eye/fighter",
-      "mob-rush/fighter",
-      "shrill-scolding/fighter",
+      "on-the-knuckles/fighter",
       "ring-the-bell/equipment",
     ]);
     expect(draft.abilities.at(-1)?.reference.scope).toEqual({ kind: "fighters", fighterIds: ["ringer"] });

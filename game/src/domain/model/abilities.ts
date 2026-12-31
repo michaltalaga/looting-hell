@@ -7,6 +7,8 @@ export type Params = Readonly<Record<string, Param>>;
 export interface AbilityGrant {
   readonly id: string;
   readonly params?: Params;
+  /** The level from which on a fighter has it; none given: from the first. */
+  readonly fromLevel?: number;
 }
 
 /** Who an ability applies to in battle. */
@@ -42,13 +44,23 @@ export type AbilityCost = { readonly kind: "none" } | { readonly kind: "cooldown
 
 export const ABILITY_COST_KINDS: readonly AbilityCost["kind"][] = ["none", "cooldown"];
 
+/** What an ability does on the battlefield: which kind of trait it is there, with which weapons in hand, by their ids, and its numbers. None named: it works whatever is in hand. */
+export interface TraitDefinition {
+  readonly kind: string;
+  readonly with?: readonly string[];
+  readonly params?: Params;
+}
+
 /** An ability's words, and what using it costs. Part of a theme's content. */
 export interface AbilityDefinition {
   readonly id: string;
   readonly name: string;
+  /** What it does, for the player to read. A number of its trait stands in it by its name, as "{points}", so that the two never differ. */
   readonly rule: string;
   /** Nothing when not given. */
   readonly cost?: AbilityCost;
+  /** What it does in a battle on the board; none: nothing there yet. */
+  readonly trait?: TraitDefinition;
 }
 
 export function warbandScope(): AbilityScope {
@@ -61,6 +73,28 @@ export function fighterScope(fighterId: string): AbilityScope {
 
 export function referenceFrom(grant: AbilityGrant, scope: AbilityScope): AbilityReference {
   return { id: grant.id, params: grant.params ?? {}, scope };
+}
+
+/** Those of a fighter's abilities they have at this level, the first being 1. */
+export function abilitiesAt(level: number, grants: readonly AbilityGrant[]): readonly AbilityGrant[] {
+  return grants.filter(({ fromLevel = 1 }) => fromLevel <= level);
+}
+
+/** What a fighter of this level brings into battle of these abilities. */
+export function referencesOf(fighterId: string, level: number, grants: readonly AbilityGrant[]): readonly AbilityReference[] {
+  return abilitiesAt(level, grants).map((grant) => referenceFrom(grant, fighterScope(fighterId)));
+}
+
+/** An ability's rule with its numbers in it, as whoever was granted it with these has them. */
+export function ruleOf({ rule, trait }: Pick<AbilityDefinition, "rule" | "trait">, params: Params = {}): string {
+  const numbers: Params = { ...trait?.params, ...params };
+  return rule.replaceAll(/\{(\w+)\}/g, (as, name: string) => String(numbers[name] ?? as));
+}
+
+/** What a thing in hand adds to whoever's own these are: nothing that they do in a way of their own with it. */
+export function lentTo(own: readonly AbilityDefinition[], itemId: string, ofItem: readonly AbilityDefinition[]): readonly AbilityDefinition[] {
+  const outdone = (kind: string) => own.some(({ trait }) => trait?.kind === kind && (!trait.with || trait.with.includes(itemId)));
+  return ofItem.filter(({ trait }) => !trait || !outdone(trait.kind));
 }
 
 /** Those abilities on offer that aren't among one's own. */

@@ -1,4 +1,5 @@
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../../domain/battle/battleState";
+import { isStanding } from "../../../../domain/battle/battleState";
 import type { Blow } from "../../../../domain/battle/blow";
 import { letGoAt } from "../../../../domain/battle/blow";
 import type { PermitShown } from "../../../../domain/battle/permit";
@@ -7,6 +8,7 @@ import { carriedBy, inBothHands } from "../../../../domain/battle/plunder";
 import { hasPrize } from "../../../../domain/battle/prize";
 import type { FighterKind } from "../../../../domain/model/fighterKind";
 import type { Activity, BlowShown, FighterShown, GuiseShown, LoadShown } from "../../../view/battle/battlePicture";
+import { ailsShown } from "./ailsShown";
 
 /** What it takes to know how the people of a battle look. */
 export interface PeopleOfBattle {
@@ -79,6 +81,8 @@ export class FightersShown {
       woundsLeft,
       activity,
       blow: blow && blowShown(blow),
+      ails: isStanding(fighter) ? ailsShown(fighter) : [],
+      isUnloaded: fighter.unloaded !== undefined,
       guise: this.guiseOf(fighter, battle),
       load: this.loadOf(fighter, battle),
       mayFillArms: sideId === battle.plunder?.sideId && largeThings(battle).length > 0,

@@ -1,4 +1,5 @@
 import type { SideId } from "../../../../domain/battle/battleState";
+import type { Trait } from "../../../../domain/battle/trait";
 import type { FighterKinds } from "../../../../domain/model/fighterKind";
 import type { EndByHand } from "../../../debug/endByHand";
 import type { TacticalView } from "../../../view/battle/tacticalView";
@@ -8,6 +9,7 @@ import { turnTold } from "../pointsTold";
 import { tacticalModel } from "../tacticalModel";
 import type { LeaveLabels } from "../tacticalSnapshot";
 import type { TacticalSession } from "../tacticalSession";
+import type { Asked } from "./asked";
 import type { Chosen } from "./chosen";
 import type { Pause } from "./pause";
 import type { Sight } from "./sight";
@@ -39,6 +41,7 @@ interface ShownBy {
   readonly chosen: Chosen;
   readonly orders: OrdersAhead;
   readonly pause: Pause;
+  readonly asked: Pick<Asked, "of">;
   readonly told: Told;
 }
 
@@ -49,7 +52,7 @@ export class PlayersScreen {
   private isOutOfDate = true;
   /** Whether the screen last drawn showed fighters still moving: compared with the battle, not with the last frame, so no change goes undrawn. */
   private drawnBusy = false;
-  /** Whom the screen last drawn had in sight and on the way, and how many were marked as last seen somewhere, for the same reason. */
+  /** What the next blow was to be on the screen last drawn, whom it had in sight and on the way, and how many were marked as last seen somewhere, for the same reason. */
   private drawnAbout = "";
 
   constructor(deps: ScreenDeps, by: ShownBy) {
@@ -69,7 +72,7 @@ export class PlayersScreen {
 
   draw(): void {
     const { session, sideId, kinds, view, endByHand, goesBack, title, leaveLabels, currency } = this.deps;
-    const { sight, chosen, orders, pause, told: { notice, news, heardBy } } = this.by;
+    const { sight, chosen, orders, pause, told: { notice, news, cameOfIt, heardBy } } = this.by;
     const { state, busy, context } = session;
     this.isOutOfDate = false;
     this.drawnBusy = busy;
@@ -91,9 +94,11 @@ export class PlayersScreen {
       busy: busy && !goesAlongside,
       goesAlongside,
       turnLeft: turn ? turnTold(turn) : "",
+      asked: this.asked,
       kinds,
       notice,
       news,
+      cameOfIt,
       heardBy,
       endByHand: endByHand?.model(state, sideId) ?? null,
       history: goesBack ? battleHistory(session.steps, sideId) : null,
@@ -103,10 +108,16 @@ export class PlayersScreen {
     }));
   }
 
-  /** Whom the player sees, and who of theirs is on the way: both change with no event to tell of it. */
+  /** What the one acting is to do in place of a plain blow, if anything. */
+  private get asked(): Trait | undefined {
+    const { chosen: { acting }, asked } = this.by;
+    return acting ? asked.of(acting.id) : undefined;
+  }
+
+  /** What the next blow is to be, whom the player sees, and who of theirs is on the way: both change with no event to tell of it. */
   private get about(): string {
     const { sight, chosen } = this.by;
     if (this.deps.session.state.phase === "over") return "";
-    return [...sight.enemies, "|", ...chosen.underWay.map(({ id }) => id), "|", sight.lostAt.length].join(" ");
+    return [...sight.enemies, "|", ...chosen.underWay.map(({ id }) => id), "|", sight.lostAt.length, this.asked?.id].join(" ");
   }
 }

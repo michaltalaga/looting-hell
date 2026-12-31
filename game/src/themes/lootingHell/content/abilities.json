@@ -17,32 +17,6 @@
     }
   },
   {
-    "id": "battle-cry",
-    "name": "Battle cry",
-    "rule": "Fighters near the leader ignore fear.",
-    "cost": {
-      "kind": "none"
-    }
-  },
-  {
-    "id": "evil-eye",
-    "name": "Evil eye",
-    "rule": "One enemy in sight rerolls its next success.",
-    "cost": {
-      "kind": "cooldown",
-      "turns": 2
-    }
-  },
-  {
-    "id": "ring-the-bell",
-    "name": "Ring the bell",
-    "rule": "Raise or lower attention by one.",
-    "cost": {
-      "kind": "cooldown",
-      "turns": 3
-    }
-  },
-  {
     "id": "tocsin",
     "name": "Tocsin",
     "rule": "Reroll one deployment roll.",
@@ -108,40 +82,6 @@
     }
   },
   {
-    "id": "mob-rush",
-    "name": "Mob rush",
-    "rule": "+10% to hit for every friend next to the target.",
-    "cost": {
-      "kind": "none"
-    }
-  },
-  {
-    "id": "grab-and-run",
-    "name": "Grab and run",
-    "rule": "Pick up loot on the run, for no action points.",
-    "cost": {
-      "kind": "none"
-    }
-  },
-  {
-    "id": "shrill-scolding",
-    "name": "Shrill scolding",
-    "rule": "A nearby enemy has two action points fewer on its next turn.",
-    "cost": {
-      "kind": "cooldown",
-      "turns": 2
-    }
-  },
-  {
-    "id": "megs-charge",
-    "name": "Meg's charge",
-    "rule": "Every friend near Meg moves one step towards the enemy, for free.",
-    "cost": {
-      "kind": "cooldown",
-      "turns": 3
-    }
-  },
-  {
     "id": "doppelsold",
     "name": "Doppelsold",
     "rule": "One swing of the two-handed sword strikes two enemies next to him.",
@@ -166,6 +106,222 @@
     "cost": {
       "kind": "cooldown",
       "turns": 3
+    }
+  },
+  {
+    "id": "boing",
+    "name": "Boing",
+    "rule": "A blow with the pan for half the damage. Whoever it hits loses their next turn, but never twice in a row.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "stun",
+      "params": {
+        "share": 0.5
+      }
+    }
+  },
+  {
+    "id": "deep-cut",
+    "name": "Deep cut",
+    "rule": "Whoever the cleaver hits bleeds: {damage} HP as each of the next {rounds} rounds ends. Bones don't bleed.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "bleed",
+      "params": {
+        "damage": 4,
+        "rounds": 3
+      }
+    }
+  },
+  {
+    "id": "knock-back",
+    "name": "Knocks back",
+    "rule": "Whoever the mallet hits is sent {metres} m back. Into a wall, that costs them {crash} HP more; into somebody, both of them.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "knock-back",
+      "params": {
+        "metres": 2,
+        "crash": 5
+      }
+    }
+  },
+  {
+    "id": "slow-to-load",
+    "name": "Slow to load",
+    "rule": "Comes loaded. After a shot, loading it again takes {points} action points.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "loads",
+      "params": {
+        "points": 4
+      }
+    }
+  },
+  {
+    "id": "ring-the-bell",
+    "name": "Ring the bell",
+    "rule": "Guards who hear it come to where it rang. In a fight it takes {points} action points.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "ring",
+      "params": {
+        "points": 3
+      }
+    }
+  },
+  {
+    "id": "stab-in-the-back",
+    "name": "Stab in the back",
+    "rule": "Somebody stunned, or who hasn't noticed them, is never missed with the knife, and takes {times} times the damage.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "stab",
+      "with": [
+        "knife"
+      ],
+      "params": {
+        "times": 2
+      }
+    }
+  },
+  {
+    "id": "in-the-leg",
+    "name": "In the leg",
+    "rule": "A shot with the bow for half the damage. Whoever it hits gets only half as far in their next turn.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "lame",
+      "with": [
+        "bow"
+      ],
+      "params": {
+        "share": 0.5,
+        "steps": 0.5
+      }
+    }
+  },
+  {
+    "id": "handful-of-nails",
+    "name": "Handful of nails",
+    "rule": "A shot with the arquebus for half the damage, at everybody before them within {metres} m, friends too.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "nails",
+      "with": [
+        "arquebus"
+      ],
+      "params": {
+        "share": 0.5,
+        "metres": 6,
+        "degrees": 60
+      }
+    }
+  },
+  {
+    "id": "on-the-knuckles",
+    "name": "On the knuckles",
+    "rule": "Whoever the ladle hits has 20% less chance to hit in their next turn.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "numb",
+      "with": [
+        "ladle"
+      ],
+      "params": {
+        "skill": 2
+      }
+    }
+  },
+  {
+    "id": "megs-boing",
+    "name": "Meg's Boing",
+    "rule": "A blow with the pan at full damage. Whoever it hits loses their next turn, but never twice in a row.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "stun",
+      "with": [
+        "frying-pan"
+      ],
+      "params": {
+        "share": 1
+      }
+    }
+  },
+  {
+    "id": "in-the-thick-of-it",
+    "name": "In the thick of it",
+    "rule": "Blows do 20% more damage for each enemy beside them after the first.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "surround",
+      "params": {
+        "share": 0.2
+      }
+    }
+  },
+  {
+    "id": "quick-hands",
+    "name": "Quick hands",
+    "rule": "Loads the arquebus for {points} action points, one fewer than anybody else.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "loads",
+      "with": [
+        "arquebus"
+      ],
+      "params": {
+        "points": 3
+      }
+    }
+  },
+  {
+    "id": "soft-steps",
+    "name": "Soft steps",
+    "rule": "Guards notice them only from half as far.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "unseen",
+      "params": {
+        "share": 0.5
+      }
+    }
+  },
+  {
+    "id": "no-blood",
+    "name": "No blood",
+    "rule": "Never bleeds.",
+    "cost": {
+      "kind": "none"
+    },
+    "trait": {
+      "kind": "bloodless"
     }
   }
 ]

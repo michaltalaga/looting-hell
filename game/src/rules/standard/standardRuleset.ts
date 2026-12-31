@@ -1,4 +1,5 @@
 import type { Ruleset } from "../../domain/rules/ruleset";
+import { TRAIT_KINDS } from "../battle/traits/traitKinds";
 import { ADVANCE_THRESHOLDS, AutomaticChoice, GROWTHS, StatBranches, ThresholdAdvancement } from "./advancement";
 import { WAYS_TO_DIE } from "./deaths/waysToDie";
 import { AT_ONCE, FewAtATime } from "./drolleries";
@@ -40,6 +41,7 @@ export function standardRuleset(): Ruleset {
     armourStats: ARMOUR_STATS,
     ordinary: ORDINARY_HUMAN,
     pricing: new PointsPricing(),
+    traits: TRAIT_KINDS,
     injuries,
     deaths: WAYS_TO_DIE,
     advancement,

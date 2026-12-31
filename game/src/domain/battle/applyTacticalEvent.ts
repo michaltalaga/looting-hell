@@ -1,5 +1,6 @@
 import type { Step } from "../steps";
 import { wayTo } from "../steps";
+import { afterTheirTurn, comingTo, havingBled, recovered, withAilment } from "./ailments";
 import type { BattleFighter, BattleFighterId, SideId } from "./battleState";
 import { facingMiddle, facingTo, findBattleFighter, replaceBattleFighter, wounded } from "./battleState";
 import { notStriking, turnedTo } from "./blow";
@@ -51,9 +52,9 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
     case "foundNobody":
       return { ...state, alarms: alarmsWithout(state, event.who) };
     case "fightEnded":
-      return { ...state, phase: "walking", spent: [], activation: null };
+      return { ...withEverybody(state, recovered), phase: "walking", spent: [], activation: null };
     case "roundStarted":
-      return { ...state, round: event.round, opener: event.sideId, sideToAct: event.sideId, spent: [], activation: null };
+      return { ...withEverybody(state, comingTo), round: event.round, opener: event.sideId, sideToAct: event.sideId, spent: [], activation: null };
     case "activated":
       return activated(state, event);
     case "deactivated":
@@ -88,12 +89,22 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return withFighter(state, event.defenderId, (defender) => (event.wounds > 0 ? wounded(defender, event.wounds) : defender));
     case "strikeRolled":
       return state;
+    case "ailed":
+      return withFighter(state, event.fighterId, (fighter) => withAilment(fighter, event.ailment));
+    case "hurt":
+      return withFighter(state, event.fighterId, (fighter) => wounded(event.how === "bleeding" ? havingBled(fighter) : fighter, event.wounds));
+    case "knockedBack":
+      return withFighter(state, event.fighterId, (fighter) => ({ ...fighter, at: event.to, route: [], activity: "idle" }));
+    case "loaded":
+      return withFighter(state, event.fighterId, (fighter) => loadedAgain(fighter, event.weaponId));
+    case "called":
+      return didSo(withFighter(state, event.fighterId, (fighter) => ({ ...fighter, route: [], activity: "idle" })), event.fighterId, { type: "call", points: event.points ?? 0, trait: event.trait });
     case "endedByHand":
       return { ...state, injuries: event.injuries, battle: { ...state.battle, fighters: state.battle.fighters.map(notStriking) } };
     case "fighterDown":
       return down(state, event.fighterId, event.by);
     case "activationEnded":
-      return { ...state, spent: [...state.spent, event.fighterId], activation: null, sideToAct: event.next ?? state.sideToAct };
+      return { ...withFighter(state, event.fighterId, afterTheirTurn), spent: [...state.spent, event.fighterId], activation: null, sideToAct: event.next ?? state.sideToAct };
     case "retreated":
       return over({ ...state, retreated: event.sideId }, null);
     case "battleWon":
@@ -228,17 +239,25 @@ function withStepsSpared(did: readonly Deed[], spared: number): readonly Deed[] 
   });
 }
 
-function swung(state: TacticalState, { attackerId, defenderId, points = 0 }: Extract<TacticalFact, { type: "swung" }>): TacticalState {
+function swung(state: TacticalState, { attackerId, defenderId, weaponId, points = 0, trait, empties = false }: Extract<TacticalFact, { type: "swung" }>): TacticalState {
   const { battle } = state;
   const [attacker, defender] = [findBattleFighter(battle, attackerId), findBattleFighter(battle, defenderId)];
   const turned = attacker && defender ? { ...state, battle: replaceBattleFighter(replaceBattleFighter(battle, turnedTo(attacker, defender)), turnedTo(defender, attacker)) } : state;
-  return didSo(turned, attackerId, { type: "strike", points });
+  const shot = empties ? withFighter(turned, attackerId, (fighter) => ({ ...fighter, unloaded: [...(fighter.unloaded ?? []).filter((id) => id !== weaponId), weaponId] })) : turned;
+  return didSo(shot, attackerId, { type: "strike", points, ...(trait !== undefined && { trait }) });
 }
 
-/** One struck down has lost its last wound to the blow already; one who falls to nobody loses them all here. */
+/** The fighter with this weapon ready to shoot. */
+function loadedAgain({ unloaded = [], ...fighter }: BattleFighter, weaponId: string): BattleFighter {
+  const others = unloaded.filter((id) => id !== weaponId);
+  return others.length > 0 ? { ...fighter, unloaded: others } : fighter;
+}
+
+/** One struck down has lost its last wound to the blow already; one who falls to nobody loses them all here. Felling one's own is nothing to be counted. */
 function down(state: TacticalState, fighterId: BattleFighterId, by: BattleFighterId | null): TacticalState {
   const fallen = withFighter(state, fighterId, (fighter) => wounded(fighter, fighter.woundsLeft));
-  return by === null ? fallen : { ...fallen, takedowns: { ...state.takedowns, [by]: (state.takedowns[by] ?? 0) + 1 } };
+  const isFriend = by !== null && findBattleFighter(state.battle, by)?.sideId === findBattleFighter(state.battle, fighterId)?.sideId;
+  return by === null || isFriend ? fallen : { ...fallen, takedowns: { ...state.takedowns, [by]: (state.takedowns[by] ?? 0) + 1 } };
 }
 
 function over(state: TacticalState, winner: SideId | null): TacticalState {
@@ -257,6 +276,10 @@ function withPrize(state: TacticalState, change: Partial<Prize>): TacticalState 
 function withFinds(state: TacticalState, change: (find: Find) => Find): TacticalState {
   const { plunder } = state.battle;
   return plunder ? { ...state, battle: { ...state.battle, plunder: { ...plunder, finds: plunder.finds.map(change) } } } : state;
+}
+
+function withEverybody(state: TacticalState, change: (fighter: BattleFighter) => BattleFighter): TacticalState {
+  return { ...state, battle: { ...state.battle, fighters: state.battle.fighters.map(change) } };
 }
 
 function withFighter(state: TacticalState, id: BattleFighterId, change: (fighter: BattleFighter) => BattleFighter): TacticalState {

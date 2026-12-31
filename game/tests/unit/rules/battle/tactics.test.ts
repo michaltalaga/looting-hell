@@ -297,7 +297,7 @@ describe("noticing somebody who comes near", () => {
   it("happens wherever the ground is shown as watched, and nowhere else; whoever steals up on them isn't heard", () => {
     const other = at("y", "north", 6, 12, { facing: { x: 1, z: 0 } });
     const board = boardOf({ obstacles: [obstacleOn({ x0: 7, z0: 7, x1: 9, z1: 8 })] });
-    const context = { space: new HexSpace(board), tactics };
+    const context = { space: new HexSpace(board), tactics, traits: [] };
     const { seen, heard } = watchedTogether([guard, other].map((one) => groundWatchedBy(one, context)));
     expect(Math.min(seen.length, heard.length)).toBeGreaterThan(0);
     const there = (spot: Point, hunts: TacticalState["hunts"] = {}) => noticedIn(tacticalOf([guard, other, fighterOf("a", "south", { at: spot })], { phase: "walking", watches: [["x", "y"]], unaware: ["x", "y"], hunts }), context) !== null;

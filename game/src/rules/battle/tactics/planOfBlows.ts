@@ -12,11 +12,16 @@ export function planOfBlows(strikes: readonly StrikeOdds[], woundsLeft: number, 
   for (const first of strikes) {
     if (first.points > points) continue;
     const takes = Math.min(woundsLeft, expectedWounds(first));
-    const since = takes < woundsLeft ? planOfBlows(strikes, woundsLeft - takes, { points: points - first.points, blows: blows - 1 }) : null;
+    const since = takes < woundsLeft ? planOfBlows(strikes.map((strike) => afterThat(strike, first)), woundsLeft - takes, { points: points - first.points, blows: blows - 1 }) : null;
     const plan = { first, wounds: takes + (since?.wounds ?? 0), points: first.points + (since?.points ?? 0) };
     if (!best || isBetter(plan, best)) best = plan;
   }
   return best;
+}
+
+/** What a strike takes once this one has been struck: more, where the weapon has to be loaded again. */
+function afterThat(strike: StrikeOdds, { weapon }: StrikeOdds): StrikeOdds {
+  return strike.weapon.id === weapon.id && strike.again !== undefined ? { ...strike, points: strike.again } : strike;
 }
 
 function isBetter(plan: StrikePlan, than: StrikePlan): boolean {

@@ -13,6 +13,8 @@ export interface Shot {
 export interface Blow {
   readonly targetId: BattleFighterId;
   readonly weaponId: string;
+  /** The trait asked for, by id, where it is no plain blow. */
+  readonly traitId?: string;
   readonly swungAt: number;
   /** When it reaches its target: only then are the dice rolled and the wounds taken. */
   readonly landsAt: number;
@@ -34,10 +36,15 @@ export interface StrikeTiming {
   readonly shot?: { readonly missile: Missile; readonly leavesAfter: number };
 }
 
-/** The fighter as it starts a strike with this weapon at this moment, turned to its target. */
-export function swinging(fighter: BattleFighter, target: BattleFighter, { id: weaponId }: Pick<Weapon, "id">, clock: number, { landsAfter, endsAfter, shot }: StrikeTiming): BattleFighter {
-  const blow: Blow = { targetId: target.id, weaponId, swungAt: clock, landsAt: clock + landsAfter, endsAt: clock + endsAfter, landed: false, ...(shot && { shot: { missile: shot.missile, leavesAt: clock + shot.leavesAfter } }) };
+/** The fighter as it starts a strike with this weapon at this moment, turned to its target; `traitId` is the trait asked for, if one is. */
+export function swinging(fighter: BattleFighter, target: BattleFighter, { id: weaponId }: Pick<Weapon, "id">, clock: number, { landsAfter, endsAfter, shot }: StrikeTiming, traitId?: string): BattleFighter {
+  const blow: Blow = { targetId: target.id, weaponId, ...(traitId !== undefined && { traitId }), swungAt: clock, landsAt: clock + landsAfter, endsAt: clock + endsAfter, landed: false, ...(shot && { shot: { missile: shot.missile, leavesAt: clock + shot.leavesAfter } }) };
   return { ...turnedTo(fighter, target), activity: "striking", blow };
+}
+
+/** The fighter as they call somebody with a weapon, as by ringing a bell: they swing it, but at nobody, so there is nothing to land. */
+export function calling(fighter: BattleFighter, { id: weaponId }: Pick<Weapon, "id">, clock: number, { landsAfter, endsAfter }: StrikeTiming, traitId: string): BattleFighter {
+  return { ...fighter, route: [], activity: "striking", blow: { targetId: fighter.id, weaponId, traitId, swungAt: clock, landsAt: clock + landsAfter, endsAt: clock + endsAfter, landed: true } };
 }
 
 /** When the fighter's own part of a blow is done: its weapon lands, or what it shoots leaves. */

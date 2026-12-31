@@ -428,7 +428,7 @@ describe("the two sides meeting", () => {
     expect(battle.state.phase).toBe("walking");
     expect(battle.state.unaware.length).toBeGreaterThan(0);
     // Said by a sign of its own: the line goes on telling of the last blow.
-    expect(view.last.newsLine).toContain("strikes");
+    expect(view.last.newsLine).toMatch(/strikes|is sent|bleed/u);
     expect(view.last.fighters.filter(({ standing }) => standing !== "down").every(({ chosen }) => chosen)).toBe(true);
     expect(battle.highlights.hasLines).toBe(false);
   });

@@ -1,6 +1,7 @@
 import type { Fighter } from "../model/fighter";
 import type { HomeState } from "../model/home";
 import type { StatDefinition, Stats } from "../model/stats";
+import type { TraitKind } from "../battle/ports/traitKind";
 import type { AdvancementRule } from "./advancement";
 import type { DrolleryRule } from "./drolleries";
 import type { WayToDie } from "./deaths";
@@ -120,6 +121,8 @@ export interface Ruleset {
   readonly ordinary: Stats;
   /** What a fighter type is worth, suggested to whoever sets its price. */
   readonly pricing: FighterPricing;
+  /** What weapons and people may do of their own in a battle; which of them does what is content. */
+  readonly traits: readonly TraitKind[];
   readonly injuries: readonly InjuryDefinition[];
   /** The ways to die in battle that are told of the dead, the most telling first. */
   readonly deaths: readonly WayToDie[];

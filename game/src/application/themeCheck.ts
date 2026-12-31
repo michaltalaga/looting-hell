@@ -1,5 +1,6 @@
 import { ABILITY_COST_KINDS } from "../domain/model/abilities";
 import type { AbilityDefinition, AbilityGrant, Params } from "../domain/model/abilities";
+import type { TraitKind } from "../domain/battle/ports/traitKind";
 import type { EquipmentDefinition } from "../domain/model/equipment";
 import { MISSILES, SHOOTS_NOTHING } from "../domain/model/missile";
 import type { FoeType } from "../domain/model/foe";
@@ -50,7 +51,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...theme.warbandTypes.flatMap((type) => warbandTypeProblems(type, known, abilityProblems)),
     ...theme.warbandTypes.flatMap((type) => startingBuildingProblems(type, theme)),
     ...theme.equipment.flatMap((item) => [...abilityProblems(item.abilities ?? [], `equipment ${item.id}`), ...weaponProblems(item, known), ...armourProblems(item, known)]),
-    ...theme.abilities.flatMap(costProblems),
+    ...theme.abilities.flatMap((ability) => [...costProblems(ability), ...traitProblems(ability, ruleset.traits, known)]),
     ...theme.home.improvements.flatMap((improvement) => improvementProblems(improvement, known, effects)),
     ...theme.home.improvements.flatMap((improvement) => prerequisiteReachProblems(improvement, theme)),
     ...theme.foes.flatMap((foe) => foeProblems(foe, known)),
@@ -109,6 +110,17 @@ function costProblems(ability: AbilityDefinition): string[] {
   if (!cost) return [];
   if (!ABILITY_COST_KINDS.includes(cost.kind)) return [`ability ${ability.id}: unknown cost "${cost.kind}"`];
   return cost.kind === "cooldown" && !(cost.turns >= 1) ? [`ability ${ability.id}: a cooldown must last at least one turn`] : [];
+}
+
+/** What an ability does in battle must be something the game knows how to do, with weapons it has, and say all its numbers. */
+function traitProblems({ id, trait }: AbilityDefinition, kinds: readonly TraitKind[], known: KnownIds): string[] {
+  if (!trait) return [];
+  const kind = kinds.find((candidate) => candidate.id === trait.kind);
+  if (!kind) return [`ability ${id}: unknown kind of trait "${trait.kind}"`];
+  return [
+    ...gearProblems(trait.with ?? [], known, `ability ${id}`),
+    ...(kind.numbers ?? []).filter((name) => typeof trait.params?.[name] !== "number").map((name) => `ability ${id}: doesn't say its "${name}"`),
+  ];
 }
 
 interface KnownIds {

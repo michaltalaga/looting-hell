@@ -30,5 +30,11 @@ export type TacticalRefusal =
   | { readonly code: "tooFar" }
   /** Whoever acts has fewer action points left than the cheapest blow that would do, which takes so many. */
   | { readonly code: "tooFewPoints"; readonly needs: number }
+  /** They have no such trait, or none that is asked for so. */
+  | { readonly code: "unknownTrait"; readonly traitId: string }
+  /** They have been stunned, and can't be again before they have acted. */
+  | { readonly code: "stunnedLately"; readonly fighterId: string }
+  /** Whoever acts has asked for this trait in their turn already. */
+  | { readonly code: "alreadyUsed"; readonly traitId: string }
   /** Whoever acts has done all that a turn allows. */
   | { readonly code: "nothingLeft" };

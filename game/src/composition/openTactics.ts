@@ -38,6 +38,8 @@ import { PlunderedHouses } from "../rules/battle/tactics/plunderedHouses";
 import { stepByStep } from "../rules/battle/tactics/stepByStepPlayback";
 import { StandardTacticalRules } from "../rules/battle/tactics/standardTacticalRules";
 import { farOff, flanking } from "../rules/battle/tactics/strikeEdges";
+import { soreKnuckles } from "../rules/battle/traits/numb";
+import { TRAIT_KINDS } from "../rules/battle/traits/traitKinds";
 import { TacticalAi } from "../rules/battle/tactics/tacticalAi";
 import { atWhatTheyTakeUp, besideAnEnemy } from "../rules/battle/tactics/walkStops";
 import type { BattleFields } from "./battlefieldProviders";
@@ -54,7 +56,7 @@ const ID_RADIX = 36;
 const ID_RANGE = 1_000_000_000;
 
 /** All of a theme that a turn-based battle knows of, its warbands only to find a rival among where no mission says who that is. */
-export type FoughtOver = Pick<Theme, "id" | "warbandTypes" | "equipment" | "loot" | "battlefield">;
+export type FoughtOver = Pick<Theme, "id" | "warbandTypes" | "equipment" | "abilities" | "loot" | "battlefield">;
 
 /** What a turn-based battle is fought with, whoever watches it. */
 export interface TacticsTerms {
@@ -98,7 +100,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
     plan: encounter?.kept ? keepingWatchBefore(encounter.kept, posts) : posts,
     tactics,
     random,
-    intruders: { side: { id: PLAYER_SIDE, name: roster.warbandName, warbandTypeId: roster.warbandTypeId }, fighters: armed(roster.fighters, theme.equipment) },
+    intruders: { side: { id: PLAYER_SIDE, name: roster.warbandName, warbandTypeId: roster.warbandTypeId }, fighters: armed(roster.fighters, theme, roster.abilities) },
     guards: { side: { id: RIVAL_SIDE, name: enemy.name, warbandTypeId: enemy.kindsId }, fighters: enemy.fighters },
     plunder: allPlunder(
       ...(encounter?.emptyHouses ? [] : [new PlunderedHouses(battlefield.props, theme.loot)]),
@@ -109,7 +111,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const walk = new BandOnFoot(board, space, pace, tactics);
-  const context = { space, tactics, edges: [flanking, farOff], stops: [besideAnEnemy, atWhatTheyTakeUp], turns: new AlternatingTurns(), allowance: new ActionPoints(), goals: GOALS, playback: stepByStep(pace), walk, duty: new WalkingRounds(walk, pace), random };
+  const context = { space, tactics, edges: [flanking, farOff, soreKnuckles], traits: TRAIT_KINDS, stops: [besideAnEnemy, atWhatTheyTakeUp], turns: new AlternatingTurns(), allowance: new ActionPoints(), goals: GOALS, playback: stepByStep(pace), walk, duty: new WalkingRounds(walk, pace), random };
   const reportId = `board-${Math.floor(random.next() * ID_RANGE).toString(ID_RADIX)}`;
   const currency = theme.loot.find((loot) => loot.kind === "currency");
   return {

@@ -21,6 +21,8 @@ import { ActionPoints } from "../../../src/rules/battle/tactics/actionPoints";
 import { AlternatingTurns } from "../../../src/rules/battle/tactics/alternatingTurns";
 import { StandardTacticalRules } from "../../../src/rules/battle/tactics/standardTacticalRules";
 import { farOff, flanking } from "../../../src/rules/battle/tactics/strikeEdges";
+import { soreKnuckles } from "../../../src/rules/battle/traits/numb";
+import { TRAIT_KINDS } from "../../../src/rules/battle/traits/traitKinds";
 import { USUAL_PACE } from "../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../src/rules/battle/tactics/stepByStepPlayback";
 import { atWhatTheyTakeUp, besideAnEnemy } from "../../../src/rules/battle/tactics/walkStops";
@@ -119,5 +121,5 @@ export function tacticalContext(random: RandomSource, board: Board = boardOf()):
   const space = new HexSpace(board);
   const tactics = new StandardTacticalRules();
   const walk = new BandOnFoot(board, space, () => USUAL_PACE, tactics);
-  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics, edges: [flanking, farOff], stops: [besideAnEnemy, atWhatTheyTakeUp], turns: new AlternatingTurns(), allowance: new ActionPoints(), goals: GOALS, playback: USUAL_PLAYBACK, random };
+  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics, edges: [flanking, farOff, soreKnuckles], traits: TRAIT_KINDS, stops: [besideAnEnemy, atWhatTheyTakeUp], turns: new AlternatingTurns(), allowance: new ActionPoints(), goals: GOALS, playback: USUAL_PLAYBACK, random };
 }

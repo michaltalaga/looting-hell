@@ -60,6 +60,12 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return "That is out of reach.";
     case "tooFewPoints":
       return `That takes ${pointsTold(refusal.needs)}, and they have fewer left.`;
+    case "unknownTrait":
+      return "They can't do that.";
+    case "alreadyUsed":
+      return "They have done that once this turn already.";
+    case "stunnedLately":
+      return "They have been stunned, and can't be again before they have acted.";
     case "nothingLeft":
       return "That fighter can do nothing more this turn.";
     case "unknownSide":

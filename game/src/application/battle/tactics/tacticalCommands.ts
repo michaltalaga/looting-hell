@@ -1,6 +1,6 @@
 import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, SideId } from "../../../domain/battle/battleState";
-import { findBattleFighter, isStanding, lastSideStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
+import { findBattleFighter, isStanding, lastSideStanding } from "../../../domain/battle/battleState";
 import type { Door } from "../../../domain/battle/doors";
 import { findDoor, isAtDoor, isDoorOpen, isDoorwayFree, turning } from "../../../domain/battle/doors";
 import { passesClear } from "../../../domain/battle/passing";
@@ -12,19 +12,20 @@ import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRul
 import { isSameSpot, metresBetween } from "../../../domain/battle/point";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalFact, Way } from "../../../domain/battle/tacticalEvents";
-import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
-import type { Activation, Deed, DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
+import type { DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
 import { isInFight } from "../../../domain/battle/tacticalState";
-import { bestStrike, whyNoBlow } from "../../../domain/battle/strikes";
 import { takesUp } from "../../../domain/battle/thingsLying";
 import { turnLeft } from "../../../domain/battle/turnLeft";
 import { walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
+import { call, strike } from "./blows";
+import type { TacticalOutcome } from "./commandOutcome";
+import { accepted, refused, underWay } from "./commandOutcome";
 import { lettingGoOf } from "./lettingGo";
 import { landBlow } from "./landBlow";
 import { loadingUp } from "./loadingUp";
+import { actingFighter, turnProblem, walkingProblem } from "./mayAct";
 import { settingOut } from "./settingOut";
-import { striking } from "./striking";
 import { afterActivation } from "./turns";
 import { waysToStrike } from "./waysToStrike";
 import { mayFinish, mayRetreat } from "./winning";
@@ -36,19 +37,6 @@ export interface TacticalContext extends TacticalKnowledge {
   readonly duty: GuardDuty;
   readonly random: RandomSource;
 }
-
-export type TacticalOutcome =
-  | { readonly ok: true; readonly state: TacticalState; readonly events: readonly TacticalFact[] }
-  | { readonly ok: false; readonly refusal: TacticalRefusal };
-
-/** The battle with these things happened in it. */
-const accepted = (state: TacticalState, ...events: readonly TacticalFact[]): Extract<TacticalOutcome, { ok: true }> => ({ ok: true, state: applyTacticalEvents(state, events), events });
-/** The same, with this fighter still on its way to where the events have it: walking there, or swinging its weapon. */
-const underWay = (fighter: BattleFighter, state: TacticalState, ...events: readonly TacticalFact[]): TacticalOutcome => {
-  const outcome = accepted(state, ...events);
-  return { ...outcome, state: { ...outcome.state, battle: replaceBattleFighter(outcome.state.battle, fighter) } };
-};
-const refused = (refusal: TacticalRefusal): TacticalOutcome => ({ ok: false, refusal });
 
 /** Carries out one command of a turn-based battle. Pure: it reads the state and returns a new one, or says why not. */
 export function handleTacticalCommand(state: TacticalState, command: TacticalCommand, context: TacticalContext): TacticalOutcome {
@@ -71,6 +59,8 @@ export function handleTacticalCommand(state: TacticalState, command: TacticalCom
       return walk(state, command, context);
     case "strike":
       return strike(state, command, context);
+    case "call":
+      return call(state, command, context);
     case "endActivation":
       return endActivation(state, command, context);
     case "retreat":
@@ -153,20 +143,6 @@ function setOut(state: TacticalState, ways: readonly Way[], targetId: string | n
   return { ok: true, ...settingOut(state, { type: "sent", ways, targetId, ...(errand ? { errand } : {}) }) };
 }
 
-/** Why these can't be sent anywhere: their side doesn't walk about freely, or its permit is being read, or one of them can't go. */
-function walkingProblem(state: TacticalState, sideId: SideId, fighterIds: readonly string[]): TacticalRefusal | null {
-  if (state.phase !== "walking") return { code: "wrongPhase" };
-  if (state.permit?.shown) return { code: "permitShown" };
-  if (fighterIds.length === 0) return { code: "nobodySent" };
-  for (const fighterId of fighterIds) {
-    const fighter = findBattleFighter(state.battle, fighterId);
-    if (!fighter) return { code: "unknownFighter", fighterId };
-    if (fighter.sideId !== sideId) return { code: "notYourFighter", fighterId };
-    if (!isStanding(fighter)) return { code: "fighterDown", fighterId };
-  }
-  return null;
-}
-
 /** Makes one of the side's fighters that hasn't acted this round the one acting: in place of another only while that one has done nothing. */
 function activate(state: TacticalState, command: Extract<TacticalCommand, { type: "activate" }>, context: TacticalContext): TacticalOutcome {
   const blocked = turnProblem(state, command.sideId, context, context.turns.goesAlongside(state));
@@ -205,22 +181,7 @@ function walk(state: TacticalState, command: Extract<TacticalCommand, { type: "w
   const { steps, route } = found;
   const others = state.battle.fighters.filter((other) => isStanding(other) && other.route.length > 0);
   if (!passesClear({ at: fighter.at, route }, others)) return refused({ code: "stillMoving" });
-  return underWay({ ...fighter, route, activity: context.playback.gait() }, state, { type: "walked", fighterId: fighter.id, steps, route });
-}
-
-/** The fighter acting starts a strike at an enemy within its reach, who turns to face it. What it does is known only once its blow lands (`landBlow`). */
-function strike(state: TacticalState, command: Extract<TacticalCommand, { type: "strike" }>, context: TacticalContext): TacticalOutcome {
-  const acting = actingFighter(state, command.sideId, command.fighterId, "strike", context);
-  if (!acting.ok) return refused(acting.refusal);
-  const { fighter, activation } = acting;
-  const target = findBattleFighter(state.battle, command.targetId);
-  if (!target) return refused({ code: "unknownFighter", fighterId: command.targetId });
-  if (target.sideId === fighter.sideId) return refused({ code: "notAnEnemy", fighterId: target.id });
-  if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: target.id });
-  const plan = bestStrike(state, fighter, target, turnLeft(state.battle, fighter, activation, context).effort, context);
-  if (!plan) return refused(whyNoBlow(state, fighter, target, context));
-  const { weapon, points } = plan.first;
-  return underWay(striking(fighter, target, weapon, state, context.playback), state, { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: weapon.id, points });
+  return underWay(fighter.id, (since) => ({ ...since, at: fighter.at, facing: fighter.facing, route, activity: context.playback.gait() }), state, { type: "walked", fighterId: fighter.id, steps, route });
 }
 
 /** The side's fighter acting is done for this round. */
@@ -228,7 +189,7 @@ function endActivation(state: TacticalState, command: Extract<TacticalCommand, {
   const blocked = turnProblem(state, command.sideId, context, context.turns.goesAlongside(state));
   if (blocked) return refused(blocked);
   if (!state.activation) return refused({ code: "notActing", fighterId: "" });
-  return accepted(state, ...afterActivation(state, state.activation.fighterId, context.turns));
+  return accepted(state, ...afterActivation(state, state.activation.fighterId, context));
 }
 
 /** The side leaves the field, and the other holds it. A blow already swung isn't escaped by leaving: it lands first, and where it fells the last of a side, there is nobody left to flee, or to flee from. */
@@ -271,25 +232,4 @@ function endAs(state: TacticalState, { winnerId, fallen }: Extract<TacticalComma
     ...(leaving ? [{ type: "retreated", sideId: leaving.sideId } as const] : []),
     { type: "battleWon", sideId: winnerId },
   );
-}
-
-/** Why the side can't act now: the battle isn't being fought, it isn't the side's turn, or fighters are still walking or striking, where that has to be waited for. */
-function turnProblem(state: TacticalState, sideId: SideId, { playback }: TacticalContext, isMeanwhile = false): TacticalRefusal | null {
-  if (state.phase !== "fighting") return { code: "wrongPhase" };
-  if (state.sideToAct !== sideId) return { code: "notYourTurn" };
-  if (!isMeanwhile && playback.busy(state.battle)) return { code: "stillMoving" };
-  return null;
-}
-
-type Acting = { readonly ok: true; readonly fighter: BattleFighter; readonly activation: Activation } | { readonly ok: false; readonly refusal: TacticalRefusal };
-
-/** The side's fighter acting now, if it is the one named and may still do this in its turn. */
-function actingFighter(state: TacticalState, sideId: SideId, fighterId: string, deed: Deed["type"], context: TacticalContext, isMeanwhile = false): Acting {
-  const blocked = turnProblem(state, sideId, context, isMeanwhile);
-  if (blocked) return { ok: false, refusal: blocked };
-  const { activation } = state;
-  const fighter = findBattleFighter(state.battle, fighterId);
-  if (!fighter || fighter.sideId !== sideId || activation?.fighterId !== fighter.id) return { ok: false, refusal: { code: "notActing", fighterId } };
-  const forbidden = context.allowance.forbids(deed, activation, context.tactics.means(fighter, state.battle));
-  return forbidden ? { ok: false, refusal: forbidden } : { ok: true, fighter, activation };
 }

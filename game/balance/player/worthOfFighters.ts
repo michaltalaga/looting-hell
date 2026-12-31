@@ -5,6 +5,7 @@ import type { CampaignState } from "../../src/domain/model/campaign.ts";
 import type { Fighter } from "../../src/domain/model/fighter.ts";
 import type { Stats } from "../../src/domain/model/stats.ts";
 import { findRecruit } from "../../src/domain/model/warband.ts";
+import { weaponsPriced } from "../../src/domain/rules/pricing.ts";
 import type { Practice } from "./practice.ts";
 
 /** Somebody with these numbers and this gear, a fighter as they are now or a type of them. */
@@ -32,7 +33,7 @@ function points({ theme, ruleset }: CampaignContext, { stats, equipment, abiliti
   const grants = [...abilities, ...gear.flatMap((item) => item.abilities ?? [])];
   return ruleset.pricing.price({
     stats,
-    weapons: gear.flatMap(({ weapon }) => (weapon ? [weapon] : [])),
+    weapons: weaponsPriced(gear, theme.abilities),
     abilities: theme.abilities.filter(({ id }) => grants.some((grant) => grant.id === id)),
   });
 }

@@ -116,6 +116,21 @@ describe("what blows came to, beside whoever was hit", () => {
     expect(shown()).toHaveLength(0);
   });
 
+  it("shows what bleeding takes too, and one number for whoever a blow has knocked into something", () => {
+    const board = boardWith([LEFT, HURT, RIGHT]);
+    const lost = (fighterId: string, wounds: number, crashes: boolean): BattleMoment => ({ type: "hurt", fighterId, byId: "left", wounds, crashes });
+    marks.hear(lost("hurt", 2, false));
+    marks.frame(FRAME, board);
+    expect(says()).toEqual(["2 damage"]);
+    marks.frame(3, board);
+    expect(shown()).toHaveLength(0);
+    marks.hear(strike(6));
+    marks.hear(lost("hurt", 5, true));
+    marks.hear(lost("right", 5, true));
+    marks.frame(FRAME, board);
+    expect(says()).toEqual(["11 damage", "5 damage"]);
+  });
+
   it("fades before it goes", () => {
     const board = boardWith([LEFT, HURT, RIGHT]);
     marks.hear(strike(7));

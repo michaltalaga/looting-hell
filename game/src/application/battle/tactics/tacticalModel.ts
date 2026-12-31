@@ -1,3 +1,4 @@
+import { ailmentOf } from "../../../domain/battle/ailments";
 import type { BattleFighter, BattleSide, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding, lastSideStanding } from "../../../domain/battle/battleState";
 import { isLetByAll, letsBy } from "../../../domain/battle/permit";
@@ -10,6 +11,7 @@ import { fightersOf } from "../../../domain/battle/tacticalState";
 import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
 import { capitalised, plural } from "../../presenters/words";
 import type { FighterStanding, TacticalAction, TacticalBanner, TacticalFighterCard, TacticalViewModel } from "../../view/battle/tacticalViewModel";
+import { loadedSince } from "./loadedSince";
 import { goal, hint } from "./tacticalAdvice";
 import { handleTacticalCommand } from "./tacticalCommands";
 import { newsLine } from "./tacticalNews";
@@ -104,6 +106,7 @@ function isYetToActThen({ id }: BattleFighter, { state, outlook = state, context
 
 function statusOf(fighter: BattleFighter, standing: FighterStanding, { state: { battle }, sideId, turnLeft }: TacticalSnapshot): string {
   if (standing === "acting" && fighter.sideId === sideId) return turnLeft;
+  if (isStanding(fighter) && ailmentOf(fighter, "stunned")) return "Stunned";
   const held = inBothHands(battle, fighter);
   if (held) return `Carries ${held.name}`;
   return battle.prize && hasPrize(battle, fighter) ? `Has ${battle.prize.name}` : STATUS[standing];
@@ -145,8 +148,14 @@ function actions(snapshot: TacticalSnapshot): TacticalAction[] {
   if (hasTheField(snapshot)) return puts;
   if (state.permit?.shown) return [];
   if (state.phase === "walking") return [...puts, { label: paused ? "Go on" : "Pause", intent: { type: "pause", paused: !paused }, enabled: true, reason: null }];
-  if (state.phase === "fighting") return [...puts, { label: "End activation", intent: { type: "endActivation" }, ...allowed({ type: "endActivation", sideId }, snapshot) }];
+  if (state.phase === "fighting") return [...puts, { label: endLabel(snapshot), intent: { type: "endActivation" }, ...allowed({ type: "endActivation", sideId }, snapshot) }];
   return [];
+}
+
+/** Whoever has points enough left as they end their turn loads what they have shot with, which is said beforehand. */
+function endLabel({ state, outlook = state, context }: TacticalSnapshot): string {
+  const acting = outlook.activation?.fighterId;
+  return acting !== undefined && loadedSince(outlook, acting, context).length > 0 ? "Load and end" : "End activation";
 }
 
 /** Whether the rules let this be ordered, or why they don't: asked of the command itself, as the battle is to stand once the orders before it are carried out. */

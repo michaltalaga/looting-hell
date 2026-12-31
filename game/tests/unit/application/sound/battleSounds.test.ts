@@ -18,7 +18,7 @@ const BY_HAND: StrikeTiming = { landsAfter: LANDS_AFTER, endsAfter: 1 };
 const shotOf = (missile: Missile): StrikeTiming => ({ landsAfter: 1.5, endsAfter: 2, shot: { missile, leavesAfter: 0.9 } });
 const PLAYER = "south";
 const RIVAL = "north";
-const EQUIPMENT = [{ id: "cleaver", sound: "blade" }, { id: "arquebus", sound: "gun" }, { id: "bow", sound: "bow" }, { id: "stick" }, { id: "relic", sound: "a sound nobody made" }] as unknown as readonly EquipmentDefinition[];
+const EQUIPMENT = [{ id: "cleaver", sound: "blade" }, { id: "arquebus", sound: "gun" }, { id: "bow", sound: "bow" }, { id: "pan", sound: "pan" }, { id: "handbell", sound: "bell" }, { id: "stick" }, { id: "relic", sound: "a sound nobody made" }] as unknown as readonly EquipmentDefinition[];
 const TERRAIN = { id: "plain", soil: "grass", sound: "country" } as unknown as TerrainType;
 const { weapons, places, usualPlace, scenery } = LOOTING_HELL_SOUNDS;
 
@@ -113,6 +113,39 @@ describe("a battle's sounds", () => {
     expect(player.heard()).toEqual([weapons[sound]!.miss]);
     tell(blow(weapon, "wounded"));
     expect(player.heard()).toEqual([weapons[sound]!.hit, "man-hurt"]);
+  });
+
+  it("have a blow asked for ring out in its weapon's own way, where it hits, and a plain one not", () => {
+    const { player, sounds, tell, change } = setUp();
+    sounds.start();
+    const [meg, guard] = [fighterOf("meg", PLAYER), fighterOf("guard", RIVAL)];
+    change("meg", swinging(meg, guard, { id: "pan" }, 0, BY_HAND, "boing"));
+    tell(blow("pan", "wounded"));
+    expect(player.heard()).toEqual([weapons["pan"]!.asked, "man-hurt"]);
+    tell(blow("pan", "missed"));
+    expect(player.heard()).toEqual([weapons["pan"]!.miss]);
+    change("meg", { blow: swinging(meg, guard, { id: "pan" }, 0, BY_HAND).blow });
+    tell(blow("pan", "wounded"));
+    expect(player.heard()).toEqual([weapons["pan"]!.hit, "man-hurt"]);
+  });
+
+  it("have a bell heard as it is rung, whoever runs into something fall against it, with a cry from who was in the way, and somebody bleeding cry out", () => {
+    const { player, sounds, tell, change } = setUp();
+    sounds.start();
+    tell({ type: "called", fighterId: "meg", weaponId: "handbell", trait: "ring" });
+    expect(player.heard()).toEqual([weapons["bell"]!.asked]);
+    const sentBack = { type: "knockedBack", fighterId: "guard", by: "meg", to: { x: 5, z: 9 } } as const;
+    tell(sentBack);
+    expect(player.heard()).toEqual([]);
+    tell({ ...sentBack, into: null });
+    expect(player.heard()).toEqual(["fall"]);
+    tell({ ...sentBack, into: "meg" });
+    expect(player.heard()).toEqual(["fall", "man-hurt"]);
+    tell({ type: "hurt", fighterId: "guard", by: "meg", wounds: 5, how: "crashed" });
+    expect(player.heard()).toEqual([]);
+    change("guard", { activity: "down", woundsLeft: 0 });
+    tell({ type: "hurt", fighterId: "guard", by: "meg", wounds: 2, how: "bleeding" });
+    expect(player.heard()).toEqual(["man-dies", "fall"]);
   });
 
   it("give a weapon that names no sound, or one there isn't, the usual one", () => {

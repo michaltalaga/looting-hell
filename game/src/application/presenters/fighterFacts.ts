@@ -1,4 +1,7 @@
+import type { AbilityGrant } from "../../domain/model/abilities";
+import { abilitiesAt, lentTo } from "../../domain/model/abilities";
 import type { Fighter } from "../../domain/model/fighter";
+import { levelOf } from "../../domain/model/fighter";
 import type { StatDefinition, Stats } from "../../domain/model/stats";
 import type { DraftFighter } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
@@ -8,14 +11,20 @@ import { abilitiesOf, equipmentName } from "./words";
 type Boosts = Partial<Pick<DraftFighter, "statChanges">>;
 
 /** What somebody brings into a battle, what they carry included; what the home adds only for one drafted for it. */
-export function fighterFacts(fighter: Pick<Fighter, "stats" | "equipment" | "abilities"> & Boosts, context: CampaignContext): FighterFactsModel {
+export function fighterFacts(fighter: Pick<Fighter, "stats" | "equipment" | "abilities" | "advances"> & Boosts, context: CampaignContext): FighterFactsModel {
   const carried = fighter.equipment.map((id) => context.theme.equipment.find((item) => item.id === id) ?? { id, name: equipmentName(context, id) });
-  const worn = carried.flatMap(({ name, armour }) => (armour ? [{ name, rule: whatItDoes(context.ruleset.armourStats, armour) }] : []));
-  const lent = carried.flatMap(({ abilities = [] }) => abilities);
+  const worn = carried.flatMap(({ name, armour }) => (armour ? [{ name, rule: whatItDoes(context.ruleset.armourStats, armour), from: null }] : []));
+  const known = (grants: readonly AbilityGrant[]) => context.theme.abilities.filter(({ id }) => grants.some((grant) => grant.id === id));
+  // What comes with a thing is told of but where they do it in a way of their own already.
+  const own = known(abilitiesAt(levelOf(fighter), fighter.abilities));
+  const lent = carried.flatMap(({ id, abilities = [] }) => {
+    const added = lentTo(own, id, known(abilities));
+    return abilities.filter((grant) => added.some((ability) => ability.id === grant.id));
+  });
   return {
     weapons: carried.flatMap(({ id: equipmentId, name, weapon }) => (weapon ? [{ equipmentId, name, stats: numbers(context.ruleset.weaponStats, weapon) }] : [])),
     stats: statsOf(fighter, context),
-    abilities: [...worn, ...abilitiesOf(context, [...fighter.abilities, ...lent])],
+    abilities: [...worn, ...abilitiesOf(context, [...fighter.abilities, ...lent], levelOf(fighter))],
   };
 }
 

@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { atRest } from "./atRest.ts";
 import { skipOpening } from "./battlePage.ts";
 import { KIT_LAYOUT, brought, chooseMission, funds, goDown, learnAll } from "./campPage.ts";
+import { LEADER_FALLS } from "./dice.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
@@ -9,7 +10,9 @@ import { GLOW, glowOfHell } from "./pictures.ts";
 import { hasDrolleries, hasLearnt } from "./savedGame.ts";
 
 // Everybody before the gate of Hell once a battle is over, as they are drawn: their fates learnt there, and then what they brought home handed over and sold in the camp. Drawn on the CPU, so it runs with the other heavy 3D specs.
-// With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
+// By dice of their own, the first quick battle fells three of the six who go: the leader dies, two are laid up.
+
+const { seed: SEED, leader: LEADER, laidUp: [WOUNDED] } = LEADER_FALLS;
 
 /** Somebody walks over to the fallen one first; in the camp the whole band walks down the road. */
 const PLAYED_OUT = { timeout: 120_000 };
@@ -56,7 +59,7 @@ const noteFaintestLevel = (screen: Locator) =>
   });
 
 test("after a battle the fallen lie before the gate, a click on one shows whether they get up, and whoever rises a level is told of it plainly", async ({ page }) => {
-  await startGame(page);
+  await startGame(page, "Mad Meg's mob", SEED);
   await hasLearnt(page, NEARLY_A_LEVEL);
   await chooseMission(page, "Plunder the sunken farm");
   await page.getByRole("button", { name: "Quick battle" }).click();
@@ -68,14 +71,14 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await expect(page).toHaveScreenshot("after-battle-3d.png", { ...KIT_LAYOUT, ...DRAWN });
   expect(await glowOfHell(page, screen, DRAWN)).toBeGreaterThan(GLOW);
 
-  const lying = { leader: await tallness(page, "Mother Geertruy"), wounded: await tallness(page, "Neel Ladle") };
+  const lying = { leader: await tallness(page, LEADER), wounded: await tallness(page, WOUNDED.name) };
   await page.setViewportSize(SMALL_WINDOW);
   await screen.getByRole("button", { name: "Faster" }).click();
-  await fallen(page, "Neel Ladle").click();
-  await expect(fallen(page, "Neel Ladle")).toHaveAttribute("data-fate", "wounded", PLAYED_OUT);
+  await fallen(page, WOUNDED.name).click();
+  await expect(fallen(page, WOUNDED.name)).toHaveAttribute("data-fate", "wounded", PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-phase", "choosing", DRAWN);
-  await fallen(page, "Mother Geertruy").click();
-  await expect(fallen(page, "Mother Geertruy")).toHaveAttribute("data-fate", "dead", PLAYED_OUT);
+  await fallen(page, LEADER).click();
+  await expect(fallen(page, LEADER)).toHaveAttribute("data-fate", "dead", PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-phase", "choosing", DRAWN);
   await noteFaintestLevel(screen);
   await screen.locator(".fate-tag:not([data-fate])").click();
@@ -83,19 +86,19 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await expect(screen).toHaveAttribute("data-faintest-level", "1");
   // Everybody is seen again as from the start, in the window of the start: the wounded one sits up, the dead one lies where they lay.
   await page.setViewportSize(WINDOW);
-  await expect.poll(() => tallness(page, "Neel Ladle"), DRAWN).toBeGreaterThan(lying.wounded * SAT_UP);
-  await expect.poll(async () => Math.abs((await tallness(page, "Mother Geertruy")) - lying.leader), DRAWN).toBeLessThan(2);
+  await expect.poll(() => tallness(page, WOUNDED.name), DRAWN).toBeGreaterThan(lying.wounded * SAT_UP);
+  await expect.poll(async () => Math.abs((await tallness(page, LEADER)) - lying.leader), DRAWN).toBeLessThan(2);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("after-battle-3d-known.png", { ...KIT_LAYOUT, ...DRAWN });
 
   // Whoever is pointed at lights up, and a click on them, not on their name alone, opens their card.
-  const neel = await fallen(page, "Neel Ladle").getAttribute("data-fighter");
-  const body = await atRest(screen.locator(`[data-covers="fighter ${neel}"]`));
+  const wounded = await fallen(page, WOUNDED.name).getAttribute("data-fighter");
+  const body = await atRest(screen.locator(`[data-covers="fighter ${wounded}"]`));
   await page.mouse.move(body.x + body.width / 2, body.y + body.height / 2);
-  await expect(fallen(page, "Neel Ladle")).toHaveClass(/pointed/);
+  await expect(fallen(page, WOUNDED.name)).toHaveClass(/pointed/);
   await page.mouse.down();
   await page.mouse.up();
-  await expect(screen.locator("[data-fighter-card]")).toContainText("Neel Ladle");
+  await expect(screen.locator("[data-fighter-card]")).toContainText(WOUNDED.name);
   // The band comes out from behind the card.
   const card = (await screen.locator(".camp-card-slot").boundingBox())!;
   await expect.poll(() => screen.locator("[data-covers]").evaluateAll((all) => Math.max(...all.map((each) => each.getBoundingClientRect().right))), DRAWN).toBeLessThanOrEqual(card.x);

@@ -11,6 +11,6 @@ export function fighterInBattle(fighterId: string, state: CampaignState, context
   const drafted = previewMuster(context, state).draft.fighters.find(({ id }) => id === fighterId);
   if (!fighter || !drafted) return null;
   const { stats, statChanges } = drafted;
-  const facts = fighterFacts({ stats, statChanges, abilities: fighter.abilities, equipment: drafted.equipment.map(({ equipmentId }) => equipmentId) }, context);
+  const facts = fighterFacts({ stats, statChanges, abilities: fighter.abilities, advances: fighter.advances, equipment: drafted.equipment.map(({ equipmentId }) => equipmentId) }, context);
   return { ...rosterRow(fighter, [], state, context), facts, action: null, wage: "" };
 }

@@ -3,9 +3,11 @@ import type { RandomSource } from "../../ports/randomSource";
 import type { BattleFighter, BattleState } from "../battleState";
 import type { Find } from "../plunder";
 import type { Point } from "../point";
+import type { Trait } from "../trait";
 import type { Weapon } from "../weapon";
 import type { Goal } from "./goal";
 import type { GridSpace } from "./gridSpace";
+import type { TraitKind } from "./traitKind";
 import type { Effort, TurnAllowance, TurnMeans } from "./turnAllowance";
 import type { TurnOrder } from "./turnOrder";
 import type { WalkStop } from "./walkStop";
@@ -15,6 +17,10 @@ export interface StrikeOdds {
   readonly weapon: Weapon;
   /** The action points it takes. */
   readonly points: number;
+  /** Those that the next one with the same weapon takes, where that isn't as many. */
+  readonly again?: number;
+  /** The trait asked for, where it is no plain blow. */
+  readonly trait?: Trait;
   readonly hitChance: number;
   readonly damage: { readonly least: number; readonly most: number };
 }
@@ -46,11 +52,11 @@ export interface TacticalRules {
   sees(viewer: BattleFighter, target: Pick<BattleFighter, "at">, space: GridSpace): boolean;
   /** How many cells away one who keeps watch notices anybody at the most. */
   readonly noticesWithin: number;
-  /** How one who keeps watch notices somebody who walks about on this cell; null where they don't. */
-  notices(watcher: BattleFighter, cell: Point, space: GridSpace): Notice | null;
+  /** How one who keeps watch notices somebody who walks about on this cell; null where they don't. `share`: up to which share of the usual distance, for one who is hard to notice. */
+  notices(watcher: BattleFighter, cell: Point, space: GridSpace, share?: number): Notice | null;
   /** How many cells away a weapon strikes at the most. */
   range(weapon: Weapon): number;
-  /** The action points that a blow or a shot with this weapon takes. */
+  /** The action points that a blow or a shot with this weapon takes, once it is loaded, where it is one that has to be. */
   cost(weapon: Weapon): number;
   /** Which of these weapons, all of them the attacker's, strike the defender from where the two are. */
   reaching(weapons: readonly Weapon[], where: Omit<StrikeSituation, "weapon">): readonly Weapon[];
@@ -76,11 +82,12 @@ export interface StrikeSituation {
 /** One thing that gives a strike an edge, such as flanking: asked in turn, their edges added up. Hooks, so new ones plug in. */
 export type StrikeEdge = (situation: StrikeSituation) => number;
 
-/** What a turn-based battle's rules work with: its grid, its numbers, its edges, what ends a walk, whose turn it is, what a turn allows and what a side may win by. */
+/** What a turn-based battle's rules work with: its grid, its numbers, its edges, the kinds of traits there are, what ends a walk, whose turn it is, what a turn allows and what a side may win by. */
 export interface TacticalKnowledge {
   readonly space: GridSpace;
   readonly tactics: TacticalRules;
   readonly edges: readonly StrikeEdge[];
+  readonly traits: readonly TraitKind[];
   readonly stops: readonly WalkStop[];
   readonly turns: TurnOrder;
   readonly allowance: TurnAllowance;

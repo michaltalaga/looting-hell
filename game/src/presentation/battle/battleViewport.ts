@@ -51,6 +51,8 @@ export interface FighterTags {
   readonly label: (fighter: FighterShown) => readonly Child[];
   /** The colour the tag of one whose move it is stands out in; null for anybody else. */
   readonly active: (fighter: FighterShown) => string | null;
+  /** Whoever the mouse is on: nobody's tag hides theirs. */
+  readonly isPointedAt: (fighter: FighterShown) => boolean;
 }
 
 /** Makes the stage that draws the board, on the viewport's canvas. */
@@ -191,11 +193,11 @@ export class BattleViewport<Stage extends BoardStage> {
   }
 
   /** Puts a tag over the head of each of these fighters. */
-  placeTags(fighters: readonly FighterShown[], { shown, label, active }: FighterTags): void {
+  placeTags(fighters: readonly FighterShown[], { shown, label, active, isPointedAt }: FighterTags): void {
     this.placeOver(this.names, fighters, (fighter) => {
       const colour = active(fighter);
       return {
-        order: colour === null ? TAG_ORDER.names : TAG_ORDER.active,
+        order: isPointedAt(fighter) ? TAG_ORDER.pointed : colour === null ? TAG_ORDER.names : TAG_ORDER.active,
         shown: `${shown(fighter)} ${colour}`,
         piece: () => line({ name: `fighter-tag ${colour === null ? "" : "active"}`, marks: { testid: "fighter-tag", fighter: fighter.id }, ...(colour !== null && { colours: { side: colour } }) }, ...label(fighter)),
       };

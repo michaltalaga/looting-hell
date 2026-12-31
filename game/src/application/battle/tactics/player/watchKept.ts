@@ -14,9 +14,9 @@ const HAS_TURNED = Math.PI / 36;
 export class WatchKept {
   private readonly kept = new KeptGround<WatchedGround>(UNWATCHED, watchedTogether);
 
-  /** The ground these keep watch over together: the very same one until it changes. */
-  by(watchers: readonly BattleFighter[], { openDoors }: Pick<BattleState, "openDoors">, knowledge: Pick<TacticalKnowledge, "space" | "tactics">): WatchedGround {
-    return this.kept.of(watchers.map((watcher) => ({ id: watcher.id, from: JSON.stringify([openDoors, stanceOf(watcher)]), ground: () => groundWatchedBy(watcher, knowledge) })));
+  /** The ground these keep watch over together: the very same one until it changes. `share`: against whoever is noticed only up to this share of the usual distance. */
+  by(watchers: readonly BattleFighter[], { openDoors }: Pick<BattleState, "openDoors">, knowledge: Pick<TacticalKnowledge, "space" | "tactics">, share = 1): WatchedGround {
+    return this.kept.of(watchers.map((watcher) => ({ id: watcher.id, from: JSON.stringify([openDoors, share, stanceOf(watcher)]), ground: () => groundWatchedBy(watcher, knowledge, share) })));
   }
 }
 

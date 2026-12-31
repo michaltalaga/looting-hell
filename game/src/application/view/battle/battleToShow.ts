@@ -13,6 +13,8 @@ export interface AimShown {
   readonly cost: string | null;
   /** All there is to know of the strike, in a line. */
   readonly details: string;
+  /** Whom of those in sight it would strike as well, such as "Also hits Old Trui"; null: nobody. */
+  readonly also: string | null;
 }
 
 /** What comes of where the player points without clicking. */
@@ -48,6 +50,8 @@ export type BattleMoment =
   | { readonly type: "fightEnded"; readonly isFieldClear: boolean }
   /** A blow has reached whoever it was struck at: with this many wounds, none where it missed. */
   | { readonly type: "blowLanded"; readonly attackerId: string; readonly defenderId: string; readonly wounds: number; readonly isCritical: boolean }
+  /** What a blow left behind wounds a fighter: a cut that bleeds, or being knocked into something, which one feels (`crashes`). `byId`: whose blow that was. */
+  | { readonly type: "hurt"; readonly fighterId: string; readonly byId: string; readonly wounds: number; readonly crashes: boolean }
   /** A fighter fell here. */
   | { readonly type: "fighterDown"; readonly fighterId: string; readonly at: Point }
   /** Somebody got away here with what they had come for. */

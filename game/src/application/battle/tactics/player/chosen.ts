@@ -2,6 +2,7 @@ import type { BattleFighter, BattleFighterId, SideId } from "../../../../domain/
 import { findBattleFighter, isStanding } from "../../../../domain/battle/battleState";
 import type { Point } from "../../../../domain/battle/point";
 import { fightersOf } from "../../../../domain/battle/tacticalState";
+import { noticedShare } from "../../../../domain/battle/traits";
 import type { TurnShown } from "../../../view/battle/battlePicture";
 import type { OrdersAhead } from "../ordersAhead";
 import { turnOf } from "../pointsTold";
@@ -45,6 +46,12 @@ export class Chosen {
     const isDone = (fighter: BattleFighter | undefined) => !fighter || (fighter.route.length === 0 && !turns.isYetToAct(state, fighter));
     if (state.phase !== "walking") return new Set(state.spent.filter((id) => isDone(findBattleFighter(state.battle, id))));
     return new Set(this.band.flatMap(({ id }) => (this.ids.has(id) ? [] : [id])));
+  }
+
+  /** Up to which share of the usual distance those picked are noticed: as whoever of them is the easiest to notice. */
+  get noticedShare(): number {
+    const shares = this.band.filter(({ id }) => this.ids.has(id)).map((fighter) => noticedShare(fighter, this.session.context));
+    return shares.length > 0 ? Math.max(...shares) : 1;
   }
 
   /** The player's fighters who are on their way somewhere. */

@@ -1,5 +1,5 @@
 import type { BattleFighterId } from "../../../../domain/battle/battleState";
-import type { BattleNews, FightCause, TacticalFact } from "../../../../domain/battle/tacticalEvents";
+import type { BattleNews, BlowsAftermath, FightCause, TacticalFact } from "../../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../../domain/battle/tacticalRefusal";
 import { describeTacticalRefusal } from "../whyNot";
 
@@ -10,6 +10,7 @@ export type Sighted = Extract<TacticalFact, { type: "sighted" }>;
 export class Told {
   private said: string | null = null;
   private last: BattleNews | null = null;
+  private since: readonly BlowsAftermath[] = [];
   private by: BattleFighterId | null = null;
   private seen: Sighted | null = null;
   private met: FightCause | null = null;
@@ -21,6 +22,11 @@ export class Told {
 
   get news(): BattleNews | null {
     return this.last;
+  }
+
+  /** What else came of the blow the news tell of. */
+  get cameOfIt(): readonly BlowsAftermath[] {
+    return this.since;
   }
 
   /** Who heard the blow the news tell of, from where they kept watch; null: nobody. */
@@ -48,9 +54,15 @@ export class Told {
   /** Something has happened; null: nothing has yet, as the battle is back at an earlier moment. */
   of(news: BattleNews | null): void {
     this.last = news;
+    this.since = [];
     this.by = null;
     if (news?.type === "sighted") this.seen = news;
     if (news?.type === "fightBegan" || news?.type === "joinedFight") this.met = news.cause;
+  }
+
+  /** This came of the blow just told of. */
+  came(ofIt: BlowsAftermath): void {
+    this.since = [...this.since, ofIt];
   }
 
   /** The blow just told of has been heard. */

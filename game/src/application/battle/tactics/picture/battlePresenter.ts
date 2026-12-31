@@ -8,6 +8,7 @@ import type { AimShown, BattleCast, BattleMoment, BattleToShow, PointedAt } from
 import type { BoardIntent, TacticalIntent } from "../../../view/battle/tacticalIntent";
 import type { Aim } from "../fighterMoves";
 import type { TacticalBattle } from "../tacticalBattle";
+import { listed } from "../../../presenters/words";
 import { pointsTold, whyNotTold } from "../pointsTold";
 import { momentOf } from "./battleMoments";
 import { boardShown } from "./boardShown";
@@ -49,6 +50,7 @@ export class BattlePresenter implements BattleToShow {
       signs,
       picked: battle.pickedNow,
       turn: battle.turn,
+      asks: battle.asks,
       lookedAt: selection,
       followed,
       active,
@@ -72,7 +74,7 @@ export class BattlePresenter implements BattleToShow {
     battle.considers(considered);
     const { highlights, pointedFighter, pointedFind, isAtThing, whyNot } = battle;
     const spends = pointedFighter ? highlights.aims.find(({ fighterId }) => fighterId === pointedFighter.id)?.points : highlights.way?.points;
-    return { highlights, aims: highlights.aims.map(aimShown), fighter: pointedFighter && this.asShown(pointedFighter), spends: spends ?? 0, refused: whyNot && whyNotTold(whyNot), findId: pointedFind, isThing: isAtThing };
+    return { highlights, aims: highlights.aims.map((aim) => aimShown(aim, battle.shown.fighters)), fighter: pointedFighter && this.asShown(pointedFighter), spends: spends ?? 0, refused: whyNot && whyNotTold(whyNot), findId: pointedFind, isThing: isAtThing };
   }
 
   lookOverGround(looking: boolean): void {
@@ -93,8 +95,9 @@ export class BattlePresenter implements BattleToShow {
   private readonly asShown = (fighter: BattleFighter): FighterShown => this.fighters.of(fighter, this.battle.state.battle, this.battle.state.permit?.shown);
 }
 
-function aimShown({ fighterId, odds: { weapon, hitChance, damage: { least, most } }, points, heardFrom }: Aim): AimShown {
+function aimShown({ fighterId, odds: { weapon, hitChance, damage: { least, most } }, points, heardFrom, alsoStruck = [] }: Aim, inSight: readonly BattleFighter[]): AimShown {
   const chance = `${Math.round(hitChance * PERCENT)}%`;
   const damage = least === most ? `${least}` : `${least} to ${most}`;
-  return { fighterId, chance, cost: points > 0 ? pointsTold(points) : null, details: `${weapon.name}: hits ${chance} of the time, ${damage} damage, heard ${heardFrom} away` };
+  const others = inSight.filter(({ id }) => alsoStruck.includes(id)).map(({ name }) => name);
+  return { fighterId, also: others.length > 0 ? `Also hits ${listed(others)}` : null, chance, cost: points > 0 ? pointsTold(points) : null, details: `${weapon.name}: hits ${chance} of the time, ${damage} damage, heard ${heardFrom} away` };
 }

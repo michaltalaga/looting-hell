@@ -1,4 +1,5 @@
 import type { Stats } from "../model/stats";
+import type { Ailment } from "./ailments";
 import type { Blow } from "./blow";
 import type { Board, DoorId } from "./board";
 import type { Gait } from "./pace";
@@ -6,6 +7,7 @@ import type { Plunder } from "./plunder";
 import type { Point } from "./point";
 import type { Prize } from "./prize";
 import type { Quarry } from "./quarry";
+import type { Trait } from "./trait";
 
 export type SideId = string;
 export type BattleFighterId = string;
@@ -17,8 +19,8 @@ export interface BattleSide {
   readonly warbandTypeId: string;
 }
 
-/** What a fighter is doing this moment. The view picks its animation from it. */
-export type Activity = "idle" | Gait | "striking" | "down";
+/** What a fighter is doing this moment; reeling, they are thrown back by a blow. The view picks its animation from it. */
+export type Activity = "idle" | Gait | "striking" | "reeling" | "down";
 
 export interface BattleFighter {
   readonly id: BattleFighterId;
@@ -30,6 +32,12 @@ export interface BattleFighter {
   readonly stats: Stats;
   /** What the armour it wears does, all of it added up; none: it wears none. */
   readonly armour?: Stats;
+  /** What they have of their own, whatever the kind of fighter they are; none: nothing. */
+  readonly traits?: readonly Trait[];
+  /** What blows have left them with for a while; none: nothing. */
+  readonly ails?: readonly Ailment[];
+  /** Those of their weapons that have to be loaded again before they shoot, by id; none: all are loaded. */
+  readonly unloaded?: readonly string[];
   readonly at: Point;
   /** The direction it faces, not necessarily of length one: while it strikes, the way to its target and how far that is. */
   readonly facing: Point;

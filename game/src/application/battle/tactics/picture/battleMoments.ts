@@ -20,6 +20,10 @@ export function momentOf(event: TacticalSessionEvent, battle: BattleState): Batt
       const { attackerId, defenderId, wounds, criticals } = event;
       return { type: "blowLanded", attackerId, defenderId, wounds, isCritical: criticals > 0 };
     }
+    case "hurt": {
+      const { fighterId, by, wounds, how } = event;
+      return { type: "hurt", fighterId, byId: by, wounds, crashes: how === "crashed" };
+    }
     case "fighterDown":
       return placed("fighterDown", event.fighterId, battle);
     case "prizeCarriedOut":
@@ -29,9 +33,10 @@ export function momentOf(event: TacticalSessionEvent, battle: BattleState): Batt
   }
 }
 
-/** What happened to a fighter, where they are. */
+/** What happened to a fighter, where they are, or come to lie once they get there. */
 function placed(type: "fighterDown" | "gotAway", fighterId: string, battle: BattleState): BattleMoment | null {
-  const at = findBattleFighter(battle, fighterId)?.at;
+  const fighter = findBattleFighter(battle, fighterId);
+  const at = fighter?.route.at(-1) ?? fighter?.at;
   if (!at) return null;
   return type === "gotAway" ? { type, at } : { type, fighterId, at };
 }

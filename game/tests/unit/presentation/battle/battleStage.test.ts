@@ -46,7 +46,7 @@ const ground = slabGround(hexesOver);
 const STEP = 1 / 60;
 const FILES: Record<string, Uint8Array> = {
   [modelPath("bodies", "man")]: tinyFigure(),
-  [modelPath("bodies", "reeling")]: tinyFigure(["body"], undefined, undefined, ["idle", "walk", "hit", "death"]),
+  [modelPath("bodies", "reeling")]: tinyFigure(["body"], undefined, undefined, ["idle", "walk", "hit", "death", "reload"]),
   [modelPath("bodies", "falling")]: tinyFigure(["body"], undefined, undefined, ["idle", ...FALLS]),
   [modelPath("parts", "club")]: tinyPart(),
   [modelPath("props", "house")]: tinyPart(HOUSE_WIDTH),
@@ -440,6 +440,17 @@ describe("the fighter crowd", () => {
       expect(crowd.poseOf("a", REELING)!.row).toBe(start);
     });
 
+    it("reeling when it runs into something or somebody into it, though not from losing blood, and on the way back a blow sends it", async () => {
+      const hurt = (crashes: boolean) => ({ type: "hurt", fighterId: "a", byId: "b", wounds: 2, crashes }) as const;
+      const { crowd, shows } = await struckCrowd();
+      crowd.announce(hurt(false));
+      expect(shows(STEP)).toBe("idle");
+      crowd.announce(hurt(true));
+      expect(shows(STEP)).toBe("hit");
+      shows(LONG);
+      expect(shows(STEP, { ...standing, activity: "reeling" })).toBe("hit");
+    });
+
     it("standing still when it is missed", async () => {
       const { crowd, shows } = await struckCrowd();
       crowd.announce(blowAt(0));
@@ -461,6 +472,15 @@ describe("the fighter crowd", () => {
         expect(shows(STEP, { ...standing, activity })).toBe(clip);
         expect(shows(STEP)).toBe("idle");
       }
+    });
+
+    it("loading once they do, and not before, where that is left for later", async () => {
+      const { shows } = await struckCrowd();
+      const unloaded = { ...standing, isUnloaded: true };
+      for (let passed = 0; passed < LONG; passed += 10 * STEP) expect(shows(10 * STEP, unloaded)).toBe("idle");
+      expect(shows(STEP)).toBe("reload");
+      shows(LONG);
+      expect(shows(STEP)).toBe("idle");
     });
 
     it("standing still when its body has no such clip", async () => {

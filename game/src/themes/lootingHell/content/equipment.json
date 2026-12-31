@@ -32,6 +32,11 @@
       "noise": 34
     },
     "held": "frying-pan",
+    "abilities": [
+      {
+        "id": "boing"
+      }
+    ],
     "sound": "pan"
   },
   {
@@ -93,6 +98,11 @@
       "noise": 26
     },
     "held": "mallet",
+    "abilities": [
+      {
+        "id": "knock-back"
+      }
+    ],
     "sound": "blunt"
   },
   {
@@ -100,12 +110,17 @@
     "name": "Cleaver",
     "weapon": {
       "points": 3,
-      "damage": 6,
-      "mostDamage": 24,
+      "damage": 4,
+      "mostDamage": 16,
       "range": 1.2,
       "noise": 22
     },
     "held": "cleaver",
+    "abilities": [
+      {
+        "id": "deep-cut"
+      }
+    ],
     "sound": "blade"
   },
   {
@@ -165,7 +180,7 @@
     "id": "crossbow",
     "name": "Crossbow",
     "weapon": {
-      "points": 5,
+      "points": 2,
       "damage": 14,
       "mostDamage": 22,
       "range": 13,
@@ -173,13 +188,21 @@
     },
     "held": "crossbow",
     "shoots": "bolt",
+    "abilities": [
+      {
+        "id": "slow-to-load",
+        "params": {
+          "points": 3
+        }
+      }
+    ],
     "sound": "crossbow"
   },
   {
     "id": "arquebus",
     "name": "Arquebus",
     "weapon": {
-      "points": 5,
+      "points": 2,
       "damage": 18,
       "mostDamage": 30,
       "range": 13,
@@ -187,6 +210,11 @@
     },
     "held": "arquebus",
     "shoots": "ball",
+    "abilities": [
+      {
+        "id": "slow-to-load"
+      }
+    ],
     "sound": "gun"
   },
   {

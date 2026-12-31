@@ -128,7 +128,7 @@ describe("camp screen", () => {
     expect(fighter.wage).toMatch(/^Paid \d+ gold in camp, \d+ on a mission$/);
     expect(fighter.facts?.stats.map(({ text }) => text)).toEqual(ctx.ruleset.stats.map(({ id, unit }) => `${ringer.stats[id]}${unit ? ` ${unit}` : ""}`));
     expect(namesOf(fighter.facts?.weapons)).toEqual(["Handbell"]);
-    expect(fighter.facts?.abilities.map(({ name }) => name), "their own, and what their bell can do").toEqual(["Mob rush", "Ring the bell"]);
+    expect(fighter.facts?.abilities.map(({ name }) => name), "what their bell can do").toEqual(["Ring the bell"]);
     const hired = run(camp, { type: "hire", recruitId: "ringer" }, ctx).warband.fighters.at(-1)!;
     expect(campModel({ ...camp, warband: { ...camp.warband, fighters: [hired] } }, ctx).roster[0], "paid what the card said").toMatchObject({ level: fighter.level, wage: fighter.wage });
   });
@@ -472,12 +472,11 @@ describe("muster screen", () => {
     expect(model.abilities.map((a) => [a.name, a.source])).toEqual([
       ["Riot", "Warband"],
       ["Light fingers", "Warband"],
-      ["Battle cry", "Mother Geertruy"],
-      ["Shrill scolding", "Mother Geertruy and 1 other"],
-      ["Meg's charge", "Mother Geertruy"],
-      ["Evil eye", "Old Trui"],
-      ["Mob rush", "Old Trui and 4 others"],
-      ["Grab and run", "Kaat the Sack and 2 others"],
+      ["In the thick of it", "Mother Geertruy"],
+      ["Meg's Boing", "Mother Geertruy"],
+      ["Boing", "Frying pan · Mother Geertruy and 2 others"],
+      ["Deep cut", "Cleaver · Mother Geertruy and 1 other"],
+      ["Knocks back", "Mallet · Fat Mayken"],
       ["Tocsin", "Bell of Alarms"],
       ["Hidden in the crowd", "Bell of Alarms"],
     ]);

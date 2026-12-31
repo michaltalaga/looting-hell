@@ -104,7 +104,7 @@ function postedOn(posts: readonly Post[], fighters: readonly FighterToField[]): 
   return kept;
 }
 
-function toBattle({ id, name, recruitId, lastingInjuries = [], stats, armour }: FighterToField, side: BattleSide, tactics: TacticalRules, { at, facing }: Post): BattleFighter {
+function toBattle({ id, name, recruitId, lastingInjuries = [], stats, armour, traits }: FighterToField, side: BattleSide, tactics: TacticalRules, { at, facing }: Post): BattleFighter {
   const wounds = tactics.wounds(stats);
-  return { id, sideId: side.id, name, recruitId, lastingInjuries, stats, ...(armour ? { armour } : {}), at, facing, wounds, woundsLeft: wounds, route: [], activity: "idle", blow: null };
+  return { id, sideId: side.id, name, recruitId, lastingInjuries, stats, ...(armour ? { armour } : {}), ...(traits ? { traits } : {}), at, facing, wounds, woundsLeft: wounds, route: [], activity: "idle", blow: null };
 }

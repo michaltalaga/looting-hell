@@ -16,7 +16,10 @@ export type TacticalCommand =
   /** Whoever is acting isn't after all, as long as they have done nothing: anybody of the side may be activated instead, them too. */
   | { readonly type: "deactivate"; readonly sideId: string }
   | { readonly type: "walk"; readonly sideId: string; readonly fighterId: string; readonly to: Point }
-  | { readonly type: "strike"; readonly sideId: string; readonly fighterId: string; readonly targetId: string }
+  /** `trait`: which of their traits to do it with, by its id, for one who does something else than strike a plain blow. */
+  | { readonly type: "strike"; readonly sideId: string; readonly fighterId: string; readonly targetId: string; readonly trait?: string }
+  /** This one calls somebody with one of their traits, as by ringing a bell; in a fight, it has to be the one acting. */
+  | { readonly type: "call"; readonly sideId: string; readonly fighterId: string; readonly trait: string }
   | { readonly type: "endActivation"; readonly sideId: string }
   | { readonly type: "retreat"; readonly sideId: string }
   /** This side has the field to itself and has seen enough of it, or has killed the one it came for: the battle is won. */

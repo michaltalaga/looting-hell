@@ -30,7 +30,7 @@ const choosing = (starts: StartsModel | null = null): GamesViewModel => ({
   screen: {
     kind: "choose",
     starts,
-    warbands: [{ warbandTypeId: "mob", name: "Mad Meg's mob", tagline: "Fearless", band: BAND, fundsLabel: "500 gold", rosterLabel: "Matriarch, Rioter", abilities: [{ name: "Riot", rule: "Finds 1 gold." }], chooseLabel: "Lead Mad Meg's mob" }],
+    warbands: [{ warbandTypeId: "mob", name: "Mad Meg's mob", tagline: "Fearless", band: BAND, fundsLabel: "500 gold", rosterLabel: "Matriarch, Rioter", abilities: [{ name: "Riot", rule: "Finds 1 gold.", from: null }], chooseLabel: "Lead Mad Meg's mob" }],
   },
   busy: false,
   notice: null,

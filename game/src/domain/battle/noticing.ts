@@ -6,9 +6,11 @@ import type { TacticalKnowledge } from "./ports/tacticalRules";
 import { metresBetween } from "./point";
 import type { FightCause } from "./tacticalEvents";
 import type { TacticalState } from "./tacticalState";
+import { noticedShare } from "./traits";
 
 /** Who of those who keep watch has just noticed somebody, and whom; the nearest two, where there are several, and null while nobody has. */
-export function noticed(state: TacticalState, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): FightCause | null {
+export function noticed(state: TacticalState, knowledge: Pick<TacticalKnowledge, "space" | "tactics" | "traits">): FightCause | null {
+  const { space, tactics } = knowledge;
   if (state.unaware.length === 0) return null;
   const standing = state.battle.fighters.filter(isStanding);
   // Whoever goes by a permit minds no fight, and nobody at all once they have seen it.
@@ -20,7 +22,7 @@ export function noticed(state: TacticalState, { space, tactics }: Pick<TacticalK
     const isStealingUp = ({ id }: BattleFighter) => group.includes(state.hunts[id] ?? "");
     for (const intruder of standing) {
       if (intruder.sideId === watcher.sideId) continue;
-      const notice = tactics.notices(watcher, space.cellAt(intruder.at) ?? intruder.at, space);
+      const notice = tactics.notices(watcher, space.cellAt(intruder.at) ?? intruder.at, space, noticedShare(intruder, knowledge));
       if (notice === null || (notice === "heard" && isStealingUp(intruder))) continue;
       const metres = metresBetween(watcher.at, intruder.at);
       if (!nearest || metres < nearest.metres) nearest = { cause: { type: "noticed", by: watcher.id, whom: intruder.id }, metres };
@@ -42,12 +44,12 @@ export interface WatchedGround {
   readonly heard: readonly Point[];
 }
 
-/** The ground that this one keeps watch over. */
-export function groundWatchedBy(watcher: BattleFighter, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): WatchedGround {
+/** The ground that this one keeps watch over; `share`: against whoever is noticed only up to this share of the usual distance. */
+export function groundWatchedBy(watcher: BattleFighter, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">, share = 1): WatchedGround {
   const seen: Point[] = [];
   const heard: Point[] = [];
-  for (const cell of space.within(watcher.at, tactics.noticesWithin)) {
-    const notice = tactics.notices(watcher, cell, space);
+  for (const cell of space.within(watcher.at, tactics.noticesWithin * share)) {
+    const notice = tactics.notices(watcher, cell, space, share);
     if (notice) (notice === "seen" ? seen : heard).push(cell);
   }
   return { seen, heard };

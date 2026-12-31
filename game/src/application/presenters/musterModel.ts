@@ -14,7 +14,7 @@ import { leaveFor } from "./commandAction";
 import { statsOf } from "./fighterFacts";
 import { bedNote, linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
-import { abilityName, amountOrRange, backHome, equipmentName, fighterName, improvementName, money, plural, statLabel } from "./words";
+import { abilitiesOf, abilityName, amountOrRange, backHome, equipmentName, fighterName, improvementName, money, plural, statLabel } from "./words";
 
 const NOTHING = "—";
 
@@ -110,13 +110,12 @@ function appliedFromHome(draft: MusterDraft, state: CampaignState, context: Camp
   return [...gear, ...stats, ...abilities];
 }
 
-/** One card for each ability, in the order the draft first has it: several fighters with Mob rush share one card that names the first. */
+/** One card for each ability, in the order the draft first has it: several fighters with Boing share one card that names the first. */
 function abilityCards(draft: MusterDraft, state: CampaignState, context: CampaignContext): AbilityCardModel[] {
   const sources = new Map<string, string[]>();
   for (const ability of draft.abilities) sources.set(ability.reference.id, [...(sources.get(ability.reference.id) ?? []), sourceLabel(ability.source, state, context)]);
   return [...sources].map(([id, [first = "", ...others]]) => ({
-    name: abilityName(context, id),
-    rule: context.theme.abilities.find((a) => a.id === id)?.rule ?? "",
+    ...(abilitiesOf(context, draft.abilities.map(({ reference }) => reference).filter((reference) => reference.id === id))[0] ?? { name: abilityName(context, id), rule: "", from: null }),
     source: others.length === 0 ? first : `${first} and ${plural(others.length, "other", "others")}`,
   }));
 }

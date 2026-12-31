@@ -29,6 +29,9 @@ export interface Fighter {
   readonly swappedFor?: string;
 }
 
+/** The level a fighter is at, the first being 1. */
+export const levelOf = ({ advances }: Pick<Fighter, "advances">): number => advances + 1;
+
 export const READY: FighterCondition = { kind: "ready" };
 
 /** What the band owes its fighters in unpaid wages. */

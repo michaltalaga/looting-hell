@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { FOR_A_RELIC, KIT_LAYOUT, building, funds, learnAll, lineUp, missions, readMission, setOut, takeMission } from "./campPage.ts";
+import { LEADER_FALLS } from "./dice.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
@@ -195,6 +196,7 @@ test("clicking who goes grows the bill, and nobody goes until picked", async ({ 
 });
 
 test("the wounded stay behind, and the rest of the last team is picked again", async ({ page }) => {
+  await startGame(page, "Mad Meg's mob", LEADER_FALLS.seed);
   await takeMission(page, "Plunder the sunken farm");
   for (const fighter of await lineUp(page).all()) await fighter.click();
   await page.getByRole("button", { name: "Quick battle" }).click();

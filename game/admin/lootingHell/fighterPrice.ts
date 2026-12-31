@@ -22,11 +22,11 @@ export function suggestedPrice(pricing: FighterPricing, fighterType: JsonObject,
   const carried = asArray(fighterType["equipment"])
     .map((id) => items.get(textOf(id)))
     .filter((item): item is JsonObject => item !== undefined);
-  const grants = [...grantIds(fighterType["abilities"]), ...carried.flatMap((item) => grantIds(item["abilities"]))];
+  // The editor's records are the theme's own data files, so they have the theme's shapes.
+  const granted = (holder: JsonObject) => grantIds(holder["abilities"]).map((id) => abilities.get(id)).filter((ability): ability is JsonObject => ability !== undefined) as unknown as readonly AbilityDefinition[];
   return pricing.price({
     stats: statsOf(fighterType["stats"]),
-    weapons: carried.flatMap((item) => (isJsonObject(item["weapon"]) ? [statsOf(item["weapon"])] : [])),
-    // The editor's records are the theme's own data files, so they have the theme's shapes.
-    abilities: grants.map((id) => abilities.get(id)).filter((ability): ability is JsonObject => ability !== undefined) as unknown as readonly AbilityDefinition[],
+    weapons: carried.flatMap((item) => (isJsonObject(item["weapon"]) ? [{ stats: statsOf(item["weapon"]), abilities: granted(item) }] : [])),
+    abilities: [fighterType, ...carried].flatMap(granted),
   });
 }

@@ -7,8 +7,9 @@ import type { WalkSituation, WalkStop } from "./ports/walkStop";
 import type { Point } from "./point";
 import { seenBy } from "./sight";
 import type { Effort } from "./ports/turnAllowance";
-import { isToBeHad, mayStrike, weaponsReaching } from "./strikes";
+import { isToBeHad, mayStrike, weaponsFor, weaponsReaching } from "./strikes";
 import type { TacticalState } from "./tacticalState";
+import type { Trait } from "./trait";
 import { placesOfThings, takesUp, thingOn } from "./thingsLying";
 
 /** What a walk goes by. */
@@ -60,10 +61,10 @@ export function enemiesWithinReach(state: TacticalState, fighter: BattleFighter,
   return state.battle.fighters.filter((other) => other.sideId !== fighter.sideId && isStanding(other) && weaponsReaching(state, fighter, other, knowledge).length > 0);
 }
 
-/** Those of them whom the fighter can strike with what they have left. */
-export function enemiesToStrike(state: TacticalState, fighter: BattleFighter, effort: Effort, knowledge: Pick<TacticalKnowledge, "space" | "tactics">): readonly BattleFighter[] {
+/** Those of them whom the fighter can strike with what they have left, or strike so, where a trait is asked for. */
+export function enemiesToStrike(state: TacticalState, fighter: BattleFighter, effort: Effort, knowledge: Pick<TacticalKnowledge, "space" | "tactics" | "traits">, asked?: Trait): readonly BattleFighter[] {
   if (!mayStrike(state, fighter, effort, knowledge)) return [];
-  return enemiesWithinReach(state, fighter, knowledge).filter((enemy) => weaponsReaching(state, fighter, enemy, knowledge).some((weapon) => isToBeHad(weapon, effort, knowledge)));
+  return enemiesWithinReach(state, fighter, knowledge).filter((enemy) => weaponsFor(state, fighter, enemy, knowledge, asked).some((weapon) => isToBeHad(weapon, fighter, effort, knowledge)));
 }
 
 /**

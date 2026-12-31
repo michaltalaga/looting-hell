@@ -7,7 +7,7 @@ import type { Fall } from "./falls";
 import { FALLS } from "./falls";
 
 /** The clip of a fighter whom a blow has just wounded, played while it does nothing else. */
-export const REELING = "hit";
+export const REELING = CLIPS.reeling;
 /** The clip of a fighter who has just shot with what must be loaded again, played while it does nothing else. */
 export const LOADING = "reload";
 /** Only these clips are baked: a body's model holds many more. */

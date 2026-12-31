@@ -245,8 +245,7 @@ test("a fighter type shows its stats big, each weapon with its numbers, its othe
   await expect(choices(drummer, "Model")).toBeHidden();
   await expect(drummer).toHaveScreenshot("fighter-type-card.png", LOOSE_EDGES);
 
-  await page.goto("/#record/warbands/mad-megs-mob");
-  await expect((await openFighter(page, "hag")).locator(".chip", { hasText: "Evil eye" })).toContainText("every 2 turns");
+  await expect((await openFighter(page, "double-pay")).locator(".chip", { hasText: "Doppelsold" })).toContainText("every 2 turns");
 });
 
 test("a weapon's numbers are changed on its own page, opened from a fighter's card, and gear is made a weapon", async ({ page }) => {
@@ -267,15 +266,15 @@ test("a weapon's numbers are changed on its own page, opened from a fighter's ca
 });
 
 test("an ability is given a cooldown, and a fighter carrying it shows how often it can be used", async ({ page }) => {
-  await page.goto("/#record/abilities/battle-cry");
+  await page.goto("/#record/abilities/pike-wall");
   await expect(page.getByLabel("Turns")).toBeHidden();
   await page.getByLabel("Kind").selectOption({ label: "Cooldown" });
   await page.getByLabel("Turns").fill("3");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  expect(await savedContent("abilities.json")).toContainEqual(expect.objectContaining({ id: "battle-cry", cost: { kind: "cooldown", turns: 3 } }));
-  await page.getByRole("button", { name: "Mad Meg's mob" }).click();
-  await expect((await openFighter(page, "leader")).locator(".chip", { hasText: "Battle cry" })).toContainText("every 3 turns");
+  expect(await savedContent("abilities.json")).toContainEqual(expect.objectContaining({ id: "pike-wall", cost: { kind: "cooldown", turns: 3 } }));
+  await page.getByRole("button", { name: "Landsknecht company" }).click();
+  await expect((await openFighter(page, "halberdier")).locator(".chip", { hasText: "Pike wall" })).toContainText("every 3 turns");
 });
 
 test("the game's own check stops a save that would break the game", async ({ page }) => {

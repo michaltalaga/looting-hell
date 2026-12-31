@@ -89,6 +89,8 @@ export interface RosterRowModel extends LinedUpFighterModel {
 export interface AbilityModel {
   readonly name: string;
   readonly rule: string;
+  /** When somebody comes to have it who doesn't yet, such as "From level 2"; null: they have it. */
+  readonly from: string | null;
 }
 
 export type ImprovementStatus = "unbuilt" | "built" | "complete" | "locked" | "dormant" | "building";

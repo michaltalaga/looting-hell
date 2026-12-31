@@ -1,12 +1,13 @@
 import type { Page } from "@playwright/test";
 import { KIT_LAYOUT, band, brought, chooseMission, funds, learnAll, lineUp } from "./campPage.ts";
+import { LEADER_FALLS } from "./dice.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { isSave, startGame } from "./newGame.ts";
 
-// What is told after a battle: the fates of those who fell, what everybody learnt and, in a line, what the battle brought. With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
+// What is told after a battle: the fates of those who fell, what everybody learnt and, in a line, what the battle brought. By dice of their own, the first quick battle fells three of the six who go: the leader dies, two are laid up.
 
-const LEADER = "Mother Geertruy";
+const { leader: LEADER, heir: HEIR, laidUp: [WOUNDED] } = LEADER_FALLS;
 /** How long the last fate and what everybody learnt may take to be told. */
 const TO_ITS_END = { timeout: 15_000 };
 const PHONE = { width: 390, height: 844 };
@@ -19,7 +20,7 @@ const fallen = (page: Page, name: string) => afterBattle(page).locator(".fate-ta
 const speed = (page: Page, name: "Normal" | "Faster") => afterBattle(page).getByRole("group", { name: "Speed" }).getByRole("button", { name });
 
 test.beforeEach(async ({ page }) => {
-  await startGame(page);
+  await startGame(page, "Mad Meg's mob", LEADER_FALLS.seed);
   await chooseMission(page, "Plunder the sunken farm");
   await page.getByRole("button", { name: "Quick battle" }).click();
 });
@@ -36,10 +37,10 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   const coffer = await funds(page).innerText();
   await expect(page).toHaveScreenshot("after-battle.png", KIT_LAYOUT);
 
-  await fallen(page, "Neel Ladle").click();
+  await fallen(page, WOUNDED.name).click();
   await expect(screen).toHaveAttribute("data-phase", "awaiting");
-  await expect(fallen(page, "Neel Ladle")).toHaveAttribute("data-fate", "wounded");
-  await expect(fallen(page, "Neel Ladle")).toContainText("Misses 2 missions");
+  await expect(fallen(page, WOUNDED.name)).toHaveAttribute("data-fate", "wounded");
+  await expect(fallen(page, WOUNDED.name)).toContainText(WOUNDED.told);
   await expect(screen.locator("[data-fate]")).toHaveCount(1);
 
   await expect(screen).toHaveAttribute("data-phase", "choosing");
@@ -50,7 +51,7 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await screen.locator(".fate-tag:not([data-fate])").click();
   await expect(screen).toHaveAttribute("data-phase", "known", TO_ITS_END);
 
-  await expect(page.getByTestId("succession")).toContainText("Old Trui takes over as Matriarch");
+  await expect(page.getByTestId("succession")).toContainText(`${HEIR} takes over as Matriarch`);
   await expect(funds(page)).toHaveText(coffer);
   await expect(screen.locator(".growth.learnt")).toHaveCount(5);
   await page.mouse.move(0, 0);
@@ -124,16 +125,16 @@ test("the dead are gone for good, the wounded miss the next mission, and the ban
   await saved;
   await expect(band(page)).toHaveCount(5);
   await expect(page.getByTestId("camp-screen")).not.toContainText(LEADER);
-  await expect(band(page).filter({ hasText: "Old Trui" })).toContainText("Matriarch");
+  await expect(band(page).filter({ hasText: HEIR })).toContainText("Matriarch");
   await page.reload();
   await expect(band(page)).toHaveCount(5);
 
   await chooseMission(page);
   await expect(lineUp(page).filter({ hasText: LEADER })).toHaveCount(0);
-  await expect(lineUp(page).filter({ hasText: "Neel Ladle" })).toBeDisabled();
-  await expect(lineUp(page).filter({ hasText: "Neel Ladle" })).toContainText("Misses 2 missions");
-  await expect(lineUp(page).filter({ hasText: "Old Trui" })).toContainText("Matriarch");
-  await expect(lineUp(page).filter({ hasText: "Old Trui" })).toBeEnabled();
+  await expect(lineUp(page).filter({ hasText: WOUNDED.name })).toBeDisabled();
+  await expect(lineUp(page).filter({ hasText: WOUNDED.name })).toContainText(WOUNDED.told);
+  await expect(lineUp(page).filter({ hasText: HEIR })).toContainText("Matriarch");
+  await expect(lineUp(page).filter({ hasText: HEIR })).toBeEnabled();
 });
 
 test("all that is told fits a phone's screen", async ({ page }) => {

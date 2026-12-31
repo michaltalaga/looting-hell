@@ -12,4 +12,5 @@ What Michal asked for (2026-12-25): music in the camp and in battle, blows, surr
 - **A building is heard as it is seen**: stone grinds, beams thud, boards are knocked on, each as its piece lands, and an anvil says that it stands.
 - **Nothing goes brrr** (Michal, 2026-12-26, of the horn that opened a battle: "a fart"). A tone of under some 60 beats a second, rich in overtones, is heard as its beats, one by one; the horn had 38. Whoever makes a sound here can't hear it, so the tool that makes them listens for that and warns.
 - **A shot is heard as it leaves the weapon**, whatever comes of it: a gun's crack, a string's snap with the arrow going by. What it hits is heard once it gets there.
+- **What a weapon does of its own is heard as that**, in place of its usual blow: a Boing is loud, long and hollow, as Michal's joke is in it, and a bell rung to be heard isn't the bell that hits a head. Both were made without being heard, as all sounds here (31 December 2026).
 - **Voices** go by the body: women, men, skeletons, demons and hounds each cry out as what they are.

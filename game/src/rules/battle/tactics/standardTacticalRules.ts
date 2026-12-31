@@ -1,3 +1,4 @@
+import { ailmentOf } from "../../../domain/battle/ailments";
 import type { BattleFighter, BattleState } from "../../../domain/battle/battleState";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Notice, StrikeOdds, StrikePlan, StrikeSituation, TacticalRules } from "../../../domain/battle/ports/tacticalRules";
@@ -52,9 +53,10 @@ export class StandardTacticalRules implements TacticalRules {
     return Math.max(1, stat(stats, WOUNDS));
   }
 
-  means({ id, stats }: BattleFighter, battle: Pick<BattleState, "prize" | "plunder">): TurnMeans {
-    const points = Math.max(1, stat(stats, POINTS));
-    return { points, steps: ((points * stat(stats, MOVE)) / METRES_A_STEP) * LADEN ** burdensOf(battle, { id }) };
+  means(fighter: BattleFighter, battle: Pick<BattleState, "prize" | "plunder">): TurnMeans {
+    const points = Math.max(1, stat(fighter.stats, POINTS));
+    const share = LADEN ** burdensOf(battle, fighter) * (ailmentOf(fighter, "lamed")?.amount ?? 1);
+    return { points, steps: ((points * stat(fighter.stats, MOVE)) / METRES_A_STEP) * share };
   }
 
   hasRoomFor(carried: readonly Pick<Find, "bulk">[], { bulk }: Pick<Find, "bulk">): boolean {
@@ -69,9 +71,9 @@ export class StandardTacticalRules implements TacticalRules {
     return Math.max(NOTICED_AHEAD, NOTICED_BEHIND);
   }
 
-  notices({ at, facing }: BattleFighter, cell: Point, space: GridSpace): Notice | null {
+  notices({ at, facing }: BattleFighter, cell: Point, space: GridSpace, share = 1): Notice | null {
     const isAhead = facing.x * (cell.x - at.x) + facing.z * (cell.z - at.z) >= 0;
-    if (space.distance(at, cell) > (isAhead ? NOTICED_AHEAD : NOTICED_BEHIND) || !space.canSee(at, cell)) return null;
+    if (space.distance(at, cell) > (isAhead ? NOTICED_AHEAD : NOTICED_BEHIND) * share || !space.canSee(at, cell)) return null;
     return isAhead ? "seen" : "heard";
   }
 

@@ -9,3 +9,9 @@
   font-size: 1.05rem;
   color: var(--gold-tag-text);
 }
+.ability-list .yet-to-come {
+  opacity: 0.72;
+}
+.ability-list-from {
+  font-style: italic;
+}

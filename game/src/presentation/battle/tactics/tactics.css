@@ -151,6 +151,12 @@
   margin-left: 6px;
   opacity: 0.8;
 }
+/* Whom a blow would hit besides the one pointed at: a line of its own, as a friend may be among them. */
+.tag-also {
+  display: block;
+  color: #f0776a;
+  font-weight: 600;
+}
 /* How much of the foot the button in the corner takes, and two of them, as where there is something to put down. */
 .tactics {
   --corner-buttons: 290px;

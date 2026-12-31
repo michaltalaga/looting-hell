@@ -21,6 +21,7 @@ import { BLANK_LOOK, LOOK, lookProblems } from "./looks/look.ts";
 import { PARTS } from "./looks/parts.ts";
 import { PROPS } from "./terrain/props.ts";
 import { SOUNDS, WEAPON_SOUND } from "./sounds/sounds.ts";
+import { traitFields } from "./traits.ts";
 import { TERRAINS } from "./terrain/terrains.ts";
 import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
 import { VILLAGERS } from "./villagers.ts";
@@ -41,8 +42,8 @@ const MAX_COST = 1000;
 const MAX_PLACES = 30;
 const MAX_COOLDOWN = 10;
 
-/** What the editor shows of the ruleset: a fighter's stats, a weapon's and those of armour, the ordinary human a new fighter type starts as, the price it suggests for a fighter, and the injuries a fighter may be left with. */
-export type GameNumbers = Pick<Ruleset, "stats" | "weaponStats" | "armourStats" | "ordinary" | "pricing" | "injuries">;
+/** What the editor shows of the ruleset: a fighter's stats, a weapon's and those of armour, the ordinary human a new fighter type starts as, the price it suggests for a fighter, the kinds of traits there are, and the injuries a fighter may be left with. */
+export type GameNumbers = Pick<Ruleset, "stats" | "weaponStats" | "armourStats" | "ordinary" | "pricing" | "injuries" | "traits">;
 
 /** An id is only for the game's files, so the editor never shows it. */
 const ID: Field = { kind: "text", key: "id", label: "Id", hidden: true };
@@ -221,17 +222,20 @@ const COST: Field = {
   ],
 };
 
-const ABILITY_TEXTS: Collection = {
-  id: "abilities",
-  label: "Abilities",
-  itemLabel: "ability",
-  canAdd: true,
-  schema: {
-    titleKey: "name",
-    fields: [NAME, { kind: "text", key: "rule", label: "Rule", long: true }, COST, ID],
-    blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, rule: "", cost: { kind: "none" } }),
-  },
-};
+/** What a weapon or a fighter has of its own: what the cards say of it, and what it does in battle. */
+function abilities({ traits }: GameNumbers): Collection {
+  return {
+    id: "abilities",
+    label: "Abilities",
+    itemLabel: "ability",
+    canAdd: true,
+    schema: {
+      titleKey: "name",
+      fields: [NAME, { kind: "text", key: "rule", label: "Rule", long: true, hint: "A number of it is written by its name in braces, as in {points}." }, traitFields(traits), COST, ID],
+      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, rule: "", cost: { kind: "none" } }),
+    },
+  };
+}
 
 function fighterTypesSideBySide(stats: readonly StatDefinition[]): Comparison {
   return { id: "fighter-types", label: "Fighter types side by side", collection: "warbands", list: "recruits", columns: ["name", "cost", ...stats.map((stat) => `stats.${stat.id}`), "hireable", "equipment"] };
@@ -258,7 +262,7 @@ const LOOKS_CHECK: ContentCheck = {
 export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentCheck, fighters: FighterDesign, panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(numbers, fighters), VILLAGERS, MODELS, lastingInjuries(numbers.injuries), equipment(numbers), ABILITY_TEXTS, LOOT, PARTS, PROPS, TERRAINS, CAMP_MODELS, SOUNDS, UI_COMPONENTS, FIGURES, ...[BODIES, ...(fighters.collections ?? []), GARMENTS].map(putAway)],
+    collections: [warbands(numbers, fighters), VILLAGERS, MODELS, lastingInjuries(numbers.injuries), equipment(numbers), abilities(numbers), LOOT, PARTS, PROPS, TERRAINS, CAMP_MODELS, SOUNDS, UI_COMPONENTS, FIGURES, ...[BODIES, ...(fighters.collections ?? []), GARMENTS].map(putAway)],
     comparisons: [fighterTypesSideBySide(numbers.stats)],
     menu: MENU,
     grids: [UI_KIT_GRID_OF, { ...fighterGrid(fighters), putAway: true }],

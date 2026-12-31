@@ -1,3 +1,4 @@
+import { traitToAskFor } from "../../../../domain/battle/bestBlow";
 import type { BattleFighter, SideId } from "../../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../../domain/battle/battleState";
 import { inBothHands } from "../../../../domain/battle/plunder";
@@ -33,7 +34,9 @@ export function orderInTheFight(state: TacticalState, sideId: SideId, knowledge:
   }
   const { walk, target } = bestMove(state, activation, acting, enemies, knowledge, { mayWalk });
   if (walk) return { type: "walk", sideId, fighterId, to: walk.to };
-  return target ? { type: "strike", sideId, fighterId, targetId: target.id } : null;
+  if (!target) return null;
+  const asked = traitToAskFor(state, activation, acting, target, knowledge);
+  return { type: "strike", sideId, fighterId, targetId: target.id, ...(asked && { trait: asked.id }) };
 }
 
 /** Whoever yet to act can do the most where they stand, as each blow struck before the enemy's own counts; or whoever is nearest to the enemy. */

@@ -1,7 +1,7 @@
 import type { Effort, TurnAllowance, TurnMeans } from "../../../domain/battle/ports/turnAllowance";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { Activation, Deed } from "../../../domain/battle/tacticalState";
-import { hasStruck, pointsStruck, stepsWalked } from "../../../domain/battle/tacticalState";
+import { hasCalled, hasStruck, pointsStruck, stepsWalked } from "../../../domain/battle/tacticalState";
 
 /** What rounding leaves of a point that has just been used up. */
 const NEXT_TO_NOTHING = 1e-6;
@@ -28,7 +28,7 @@ export class ActionPoints implements TurnAllowance {
   }
 
   hasBegun(activation: Activation): boolean {
-    return hasStruck(activation) || stepsWalked(activation) > 0;
+    return hasStruck(activation) || hasCalled(activation) || stepsWalked(activation) > 0;
   }
 }
 

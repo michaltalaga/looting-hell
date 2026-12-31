@@ -22,7 +22,7 @@ export interface EnemySituation {
   readonly roster: BattleReadyRoster;
   /** The mission fought, if it is one. */
   readonly encounter?: BattleEncounter | undefined;
-  readonly theme: Pick<Theme, "warbandTypes" | "equipment">;
+  readonly theme: Pick<Theme, "warbandTypes" | "equipment" | "abilities">;
   readonly random: RandomSource;
 }
 

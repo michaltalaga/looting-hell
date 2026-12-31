@@ -14,6 +14,6 @@ export class WeaponReach {
   /** The ground these reach together from where they stand: the very same one until it changes. */
   of(armed: readonly Armed[], state: TacticalState, knowledge: Pick<TacticalKnowledge, "space" | "tactics">): GroundInReach {
     const { battle } = state;
-    return this.kept.of(armed.map(({ fighter, arms }) => ({ id: fighter.id, from: JSON.stringify([battle.openDoors, fighter.at, inBothHands(battle, fighter)?.id, arms.map(({ id }) => id)]), ground: () => groundInReach(state, fighter, arms, knowledge) })));
+    return this.kept.of(armed.map(({ fighter, arms, within }) => ({ id: fighter.id, from: JSON.stringify([battle.openDoors, fighter.at, inBothHands(battle, fighter)?.id, arms.map(({ id }) => id), within]), ground: () => groundInReach(state, fighter, arms, knowledge, within) })));
   }
 }

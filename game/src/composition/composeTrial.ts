@@ -2,6 +2,7 @@ import type { MovementId } from "../application/options/movementChoice";
 import type { TacticalView } from "../application/view/battle/tacticalView";
 import type { Pace } from "../domain/battle/pace";
 import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
+import { referencesOf } from "../domain/model/abilities";
 import type { TerrainType } from "../domain/model/battlefield";
 import type { Theme } from "../domain/model/theme";
 import type { RecruitType, WarbandType } from "../domain/model/warband";
@@ -82,15 +83,13 @@ export function placeFrom(search: string): TerrainType {
 
 /** A roster of this many fighters, the band's kinds in turn. */
 function rosterOf(band: WarbandType, count: number): BattleReadyRoster {
+  const members = Array.from({ length: count }, (_, index) => ({ id: `${band.id}-${index + 1}`, kind: band.recruits[index % band.recruits.length] as RecruitType }));
   return {
     warbandId: band.id,
     warbandName: band.name,
     warbandTypeId: band.id,
     rating: 0,
-    fighters: Array.from({ length: count }, (_, index) => {
-      const kind = band.recruits[index % band.recruits.length] as RecruitType;
-      return { id: `${band.id}-${index + 1}`, name: kind.name, recruitId: kind.id, stats: kind.stats, equipment: kind.equipment };
-    }),
-    abilities: [],
+    fighters: members.map(({ id, kind }) => ({ id, name: kind.name, recruitId: kind.id, stats: kind.stats, equipment: kind.equipment })),
+    abilities: members.flatMap(({ id, kind }) => referencesOf(id, 1, kind.abilities)),
   };
 }

@@ -21,6 +21,8 @@ const SWING_LEAD = 0.2;
 /** Seconds from a blow to the cry it draws, and to the body hitting the ground. */
 const CRY_AFTER = 0.08;
 const FALL_AFTER = 0.55;
+/** And to whoever it sent back running into something. */
+const CRASH_AFTER = 0.2;
 /** And to what they had on their back landing beside them. */
 const DROP_AFTER = 0.7;
 /** And to the shout of those who heard it, once both are over. */
@@ -122,6 +124,18 @@ export class BattleSounds {
       case "swung":
         this.swing(this.weapon(event.weaponId), this.fighter(event.attackerId)?.blow);
         break;
+      case "called":
+        this.player.play(this.weapon(event.weaponId).asked ?? this.weapon(event.weaponId).hit);
+        break;
+      case "knockedBack":
+        if (event.into === undefined) break;
+        this.player.play("fall", { after: CRASH_AFTER });
+        if (event.into !== null) this.cry(event.into, CRASH_AFTER);
+        break;
+      case "hurt":
+        // Whoever ran into something cries out at the blow already.
+        if (event.how === "bleeding") this.cry(event.fighterId);
+        break;
       case "prizeTaken":
         this.player.play("relic-lands");
         break;
@@ -139,7 +153,7 @@ export class BattleSounds {
         this.player.music(this.theme.music.battle);
         break;
       case "struck":
-        this.land(this.weapon(event.weaponId), event.result === "wounded", event.defenderId);
+        this.land(this.weapon(event.weaponId), event);
         break;
       default:
     }
@@ -152,17 +166,23 @@ export class BattleSounds {
     if (fires) this.player.play(fires, { after: letGoAt(blow) - blow.swungAt });
   }
 
-  private land({ hit, miss }: WeaponSounds, wounded: boolean, defenderId: BattleFighterId): void {
-    if (!wounded) {
+  private land({ hit, miss, asked }: WeaponSounds, { attackerId, defenderId, result }: Extract<TacticalSessionEvent, { type: "struck" }>): void {
+    if (result !== "wounded") {
       if (miss) this.player.play(miss);
       return;
     }
-    this.player.play(hit);
-    const defender = this.fighter(defenderId);
-    if (!defender) return;
-    const voice = this.theme.voiceOf(this.heard.battle.kindOf(defender)?.figure ?? null);
-    this.player.play(isStanding(defender) ? voice.hurt : voice.dies, { after: CRY_AFTER });
-    if (!isStanding(defender)) this.player.play("fall", { after: FALL_AFTER });
+    const isAsked = this.fighter(attackerId)?.blow?.traitId !== undefined;
+    this.player.play(isAsked && asked ? asked : hit);
+    this.cry(defenderId);
+  }
+
+  /** Whoever is hurt cries out, and falls if it was too much for them. */
+  private cry(id: BattleFighterId, after = 0): void {
+    const hurt = this.fighter(id);
+    if (!hurt) return;
+    const voice = this.theme.voiceOf(this.heard.battle.kindOf(hurt)?.figure ?? null);
+    this.player.play(isStanding(hurt) ? voice.hurt : voice.dies, { after: after + CRY_AFTER });
+    if (!isStanding(hurt)) this.player.play("fall", { after: after + FALL_AFTER });
   }
 
   private weapon(id: string): WeaponSounds {

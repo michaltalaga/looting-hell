@@ -1,8 +1,12 @@
+import type { AbilityGrant } from "../../domain/model/abilities";
 import type { EquipmentDefinition } from "../../domain/model/equipment";
 import type { RecruitType, WarbandType } from "../../domain/model/warband";
 
 /** What the figures have alike: how much they do in a turn, and what no figure here is told apart by. */
 const ORDINARY = { points: 6, shoot: 2, toughness: 4 };
+
+/** What skeletons have of their own. */
+const BONES: readonly AbilityGrant[] = [{ id: "no-blood" }];
 
 /** The figures dressed from the wardrobe's pieces, by their ids in the content: Mad Meg's band, then the men, then the dead. */
 const DRESSED: readonly RecruitType[] = [
@@ -16,8 +20,8 @@ const DRESSED: readonly RecruitType[] = [
   recruit("goat-preacher", "Goat preacher", [2, 4, 4, 42], ["handbell"]),
   recruit("hooded-skull", "Hooded skull", [2, 4, 4, 36], ["ladle"]),
   recruit("masked-brute", "Masked brute", [2, 5, 6, 60], ["mallet"]),
-  recruit("nailed-skeleton", "Nailed skeleton", [2, 4, 4, 36], ["notched-sword"]),
-  recruit("skeleton", "Skeleton", [2, 4, 4, 30], ["notched-sword"]),
+  recruit("nailed-skeleton", "Nailed skeleton", [2, 4, 4, 36], ["notched-sword"], BONES),
+  recruit("skeleton", "Skeleton", [2, 4, 4, 30], ["notched-sword"], BONES),
 ];
 
 /** Hell's own, sculpted in code twice: for ordinary 3D and for pixel art. */
@@ -50,8 +54,8 @@ export const TRIAL_WEAPONS: readonly EquipmentDefinition[] = [
 
 export const TRIAL_BANDS: readonly WarbandType[] = [band("trial-band", "The trial band"), band("trial-rivals", "Their rivals")];
 
-function recruit(id: string, name: string, [move, fight, strength, wounds]: readonly [move: number, fight: number, strength: number, wounds: number], equipment: readonly string[]): RecruitType {
-  return { id, name, cost: 0, stats: { ...ORDINARY, move, fight, strength, wounds }, equipment, abilities: [], hireable: false, figure: id };
+function recruit(id: string, name: string, [move, fight, strength, wounds]: readonly [move: number, fight: number, strength: number, wounds: number], equipment: readonly string[], abilities: readonly AbilityGrant[] = []): RecruitType {
+  return { id, name, cost: 0, stats: { ...ORDINARY, move, fight, strength, wounds }, equipment, abilities, hireable: false, figure: id };
 }
 
 /** A band of every figure, each fighter called by its kind. */

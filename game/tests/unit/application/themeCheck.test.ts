@@ -42,6 +42,7 @@ describe("theme check", () => {
       missions: [],
       foes: [],
       equipment: [{ id: "frying-pan", name: "Pan", abilities: [{ id: "sizzle" }] }],
+      abilities: [],
       home: {
         exclusiveGroups: [],
         improvements: [
@@ -85,6 +86,14 @@ describe("theme check", () => {
       'improvement odd level 1: unknown stat "luck"',
       'improvement odd level 1: unknown equipment "bazooka"',
     ]);
+  });
+
+  it("lists what an ability does in battle that the game can't do, or with nothing it knows, or without its numbers", () => {
+    const boing = LOOTING_HELL.abilities.find(({ id }) => id === "boing")!;
+    const doing = (trait: NonNullable<typeof boing.trait>) => check({ ...LOOTING_HELL, abilities: LOOTING_HELL.abilities.map((ability) => (ability === boing ? { ...boing, trait } : ability)) });
+    expect(doing({ kind: "stun", params: { share: 1 } })).toEqual([]);
+    expect(doing({ kind: "sing" })).toHaveLength(1);
+    expect(doing({ kind: "stun", with: ["bazooka"] })).toHaveLength(2);
   });
 
   it("lists broken missions, starting buildings and buildings a band can't reach", () => {

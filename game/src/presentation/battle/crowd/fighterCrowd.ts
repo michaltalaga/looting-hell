@@ -190,15 +190,21 @@ export class FighterCrowd {
     return Array.from({ length: Math.ceil(points / every) }, (_, index) => spotIn(Vector3.FromArray(flesh, index * every * FLOATS_PER_POINT), placement));
   }
 
-  /** Something happened in the battle just now: a fighter whom a blow has wounded reels, unless it falls or has something else to do, or the blow is taken back. */
+  /** Something happened in the battle just now: a fighter whom a blow has wounded, or who was knocked into, reels, unless it falls or has something else to do, or the blow is taken back. */
   announce(event: BattleMoment): void {
     if (event.type === "wentBack") {
       for (const each of this.shown.values()) each.reels = each.unloaded = false;
       this.flights.clear();
     }
-    if (event.type !== "blowLanded" || event.wounds === 0) return;
-    this.flights.wounded(event.attackerId);
-    const shown = this.shown.get(event.defenderId);
+    if (event.type === "blowLanded" && event.wounds > 0) {
+      this.flights.wounded(event.attackerId);
+      this.reel(event.defenderId);
+    }
+    if (event.type === "hurt" && event.crashes) this.reel(event.fighterId);
+  }
+
+  private reel(id: string): void {
+    const shown = this.shown.get(id);
     if (!shown) return;
     shown.reels = true;
     // One still reeling from the last blow starts over.
@@ -307,10 +313,10 @@ export class FighterCrowd {
     }
     const isOver = (clip: string) => shown.clip === clip && shown.row === body.clips.get(clip)?.end;
     const reeling = armsFull ? ARMS_FULL.reeling : REELING;
-    shown.reels &&= fighter.activity === "idle" && body.clips.has(reeling) && !isOver(reeling);
-    // One who has something else to do first is taken to load on the way.
-    shown.unloaded &&= (fighter.activity === "idle" || fighter.blow !== null) && body.clips.has(LOADING) && !isOver(LOADING);
-    const loads = shown.unloaded && fighter.activity === "idle" && !armsFull;
+    shown.reels &&= (fighter.activity === "idle" || fighter.activity === "reeling") && body.clips.has(reeling) && !isOver(reeling);
+    // What takes a while to load waits until they do. One who has something else to do first with a bow is taken to have the next arrow ready on the way.
+    shown.unloaded = fighter.isUnloaded || (shown.unloaded && (fighter.activity === "idle" || fighter.blow !== null) && !isOver(LOADING));
+    const loads = shown.unloaded && !fighter.isUnloaded && fighter.activity === "idle" && !armsFull && body.clips.has(LOADING);
     const clip = shown.reels ? reeling : loads ? LOADING : clipFor(fighter, fall, body, armsFull);
     if (shown.clip !== clip) {
       shown.clip = clip;

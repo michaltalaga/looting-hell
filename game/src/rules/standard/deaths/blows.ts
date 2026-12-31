@@ -1,6 +1,6 @@
 import { findBattleFighter } from "../../../domain/battle/battleState";
-import type { Fall, WayToDie } from "../../../domain/rules/deaths";
-import { allOf } from "./lastDeeds";
+import type { WayToDie } from "../../../domain/rules/deaths";
+import { allOf, lossesIn } from "./lastDeeds";
 
 /** Whoever felled so many was good at it. */
 const MANY = 2;
@@ -26,7 +26,7 @@ export const wasWinning: WayToDie = {
   told: (fall) => {
     const { fighter, by } = fall;
     if (!by) return null;
-    const dealt = allOf(fall, "struck").filter(({ event }) => event.attackerId === fighter.id && event.defenderId === by.id).reduce((sum, { event }) => sum + event.wounds, 0);
+    const dealt = lossesIn(fall).filter((loss) => loss.by === fighter.id && loss.fighterId === by.id).reduce((sum, { wounds }) => sum + wounds, 0);
     return dealt >= by.wounds * NEARLY_ALL ? { foe: by.name } : null;
   },
 };
@@ -48,7 +48,9 @@ export const oneBlow: WayToDie = {
   names: ["foe"],
   told: (fall) => {
     const { fighter, by } = fall;
-    return by && woundsBeforeTheLastBlow(fall) === fighter.wounds ? { foe: by.name } : null;
+    const last = lossesIn(fall).findLast(({ fighterId }) => fighterId === fighter.id);
+    const before = last && findBattleFighter(last.happening.before.battle, fighter.id)?.woundsLeft;
+    return by && before === fighter.wounds ? { foe: by.name } : null;
   },
 };
 
@@ -58,8 +60,8 @@ export const onlyAScratch: WayToDie = {
   names: ["foe"],
   told: (fall) => {
     const { fighter, by } = fall;
-    const hurt = fall.past.findIndex(({ event }) => event.type === "struck" && event.defenderId === fighter.id && event.wounds > 0);
-    const wentOn = hurt >= 0 && fall.past.slice(hurt).some(({ event }) => event.type === "strikeRolled" && event.attackerId === fighter.id);
+    const hurt = lossesIn(fall).find(({ fighterId }) => fighterId === fighter.id)?.happening;
+    const wentOn = hurt && fall.past.slice(fall.past.indexOf(hurt)).some(({ event }) => event.type === "strikeRolled" && event.attackerId === fighter.id);
     return by && wentOn ? { foe: by.name } : null;
   },
 };
@@ -73,8 +75,3 @@ export const byAFoe: WayToDie = {
 
 /** By nobody that anybody could name. */
 export const byNobody: WayToDie = { kind: "by-nobody", names: [], told: () => ({}) };
-
-function woundsBeforeTheLastBlow(fall: Fall): number | null {
-  const last = allOf(fall, "struck").findLast(({ event }) => event.defenderId === fall.fighter.id && event.wounds > 0);
-  return (last && findBattleFighter(last.before.battle, fall.fighter.id)?.woundsLeft) ?? null;
-}

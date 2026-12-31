@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { attackByClick, chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, headUnder, isYourTurn, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach, toldOfActing } from "./battlePage.ts";
+import { attackByClick, chips, chooseNext, endButton, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, headUnder, isYourTurn, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach, toldOfActing } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
@@ -79,7 +79,7 @@ async function passTurn(page: Page): Promise<string> {
   const name = (await next.locator(".chip-name").textContent()) ?? "";
   await next.click();
   await expect(chips(page, "acting")).toHaveCount(1);
-  await page.getByRole("button", { name: "End activation" }).click();
+  await endButton(page).click();
   await expect(chips(page, "acting")).toHaveCount(0);
   return name;
 }
@@ -130,7 +130,7 @@ test("the muster leads into the mission: the band walks up freely until it is no
   const walkedOn = async () => (await isYourTurn(page)) || ((await acting.getAttribute("class")) ?? "").includes("standing-spent");
   await expect.poll(walkedOn, ENEMY_TURN).toBe(true);
   // An activation ends by itself only as they get there, so a fighter still acting once the walk has played out acts until told to stop.
-  if (((await acting.getAttribute("class")) ?? "").includes("standing-acting")) await page.getByRole("button", { name: "End activation" }).click();
+  if (((await acting.getAttribute("class")) ?? "").includes("standing-acting")) await endButton(page).click();
   await expect(acting).toHaveClass(/standing-spent/);
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
   await expect(page).toHaveScreenshot("fighting.png", FIGHT_LAYOUT_ONLY);
@@ -161,7 +161,7 @@ test("the details of a fighter open over the board, as on their card in camp, an
   await expect(weapons.locator("img")).toHaveCount(2, DRAWN);
   await expect(card("Mother Geertruy")).toContainText("Breastplate");
   await expect(card("Mother Geertruy")).toContainText("HP");
-  await expect(card("Mother Geertruy")).toContainText("Battle cry");
+  await expect(card("Mother Geertruy")).toContainText("Meg's Boing");
   await expect(card("Mother Geertruy").locator(".fighter-card-figure img")).toBeVisible(DRAWN);
   await expectToFit(page, "a fighter's details in a battle");
   await expect(battle.getByTestId("storeys").getByRole("button", { name: "Ground" })).toBeVisible();
@@ -377,7 +377,7 @@ test.describe("in a small window, which is drawn faster", () => {
       // Found before the page stands still, as it says where a click sends somebody only as it draws.
       const [forFirst, forSecond] = await whereBothWalk(page, first, second);
 
-      const endActivation = page.getByRole("button", { name: "End activation" });
+      const endActivation = endButton(page);
       const hint = page.getByTestId("hint");
       await whileStandingStill(page, async () => {
         await sendTo(page, first.chip, forFirst);
@@ -443,7 +443,7 @@ test.describe("in a small window, which is drawn faster", () => {
         const enemies = await Promise.all((await tags.filter({ has: odds }).all()).map(async (tag) => ({ id: await tag.getAttribute("data-fighter"), box: await tag.boundingBox() })));
         const aimedAt = enemies.find(({ box }) => box && Math.hypot(headUnder(box).x - shooter.x, headUnder(box).y - shooter.y) > OUT_OF_ARMS_REACH);
         if (!aimedAt) {
-          await page.getByRole("button", { name: "End activation" }).click();
+          await endButton(page).click();
           continue;
         }
         // Their portrait takes the view to them, clear of the panels.
@@ -475,7 +475,7 @@ test.describe("in a small window, which is drawn faster", () => {
         const isStruck = await strikeInReach(page, name);
         await look();
         if (!isStruck) {
-          await page.getByRole("button", { name: "End activation" }).click();
+          await endButton(page).click();
           continue;
         }
         strikes += 1;

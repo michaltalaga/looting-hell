@@ -74,6 +74,9 @@ const HEAD_BELOW_TAG = 20;
 /** Where in that window the head of whoever has this name tag is. */
 export const headUnder = ({ x, y, width, height }: Box): { readonly x: number; readonly y: number } => ({ x: x + width / 2, y: y + height + HEAD_BELOW_TAG });
 
+/** What ends the turn of the one acting, whether they then load what they have shot with or not. */
+export const endButton = (page: Page): Locator => page.getByRole("button", { name: /^(End activation|Load and end)$/ });
+
 /** Has the next of the player's fighters act, once it is their turn, in a small window: gives their name. */
 export async function chooseNext(page: Page): Promise<string> {
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
@@ -135,13 +138,13 @@ async function headOfEnemy(page: Page, id: string): Promise<{ readonly x: number
   return headUnder(await atRest(page.locator(`[data-testid="fighter-tag"][data-fighter="${id}"]`)));
 }
 
-/** Has the one acting, of this name, strike an enemy in reach by a click on them, and waits until the blow has landed; says whether they struck. They may have the action points for another then. */
-export async function strikeInReach(page: Page, name: string): Promise<boolean> {
+/** Has the one acting, of this name, strike an enemy in reach by a click on them, and waits until the blow has landed; says whether they struck; `told` is what the line of news then says. They may have the action points for another then. */
+export async function strikeInReach(page: Page, name: string, told = `${name} strikes`): Promise<boolean> {
   const odds = page.getByTestId("hit-chance");
   if ((await odds.count()) === 0) return false;
   await expect(odds.first()).toHaveText(/^\d+%$/);
   const id = (await page.getByTestId("fighter-tag").filter({ has: odds }).first().getAttribute("data-fighter")) ?? "";
-  const isStruck = await attackByClick(page, await headOfEnemy(page, id), "strike", `${name} strikes`);
+  const isStruck = await attackByClick(page, await headOfEnemy(page, id), "strike", told);
   // What else they may strike shows a frame later.
   await framesDrawn(page);
   return isStruck;
@@ -151,7 +154,7 @@ export async function strikeInReach(page: Page, name: string): Promise<boolean> 
 export async function strikeAllTurn(page: Page): Promise<void> {
   const name = await chooseNext(page);
   while (await strikeInReach(page, name));
-  if (await toldOfActing(page)) await page.getByRole("button", { name: "End activation" }).click();
+  if (await toldOfActing(page)) await endButton(page).click();
 }
 
 /** Waits until the view has got where it was going. */

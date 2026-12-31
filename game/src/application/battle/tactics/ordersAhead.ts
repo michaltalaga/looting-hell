@@ -1,3 +1,4 @@
+import { applyTacticalEvent, applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, BattleFighterId, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import { notStriking } from "../../../domain/battle/blow";
@@ -7,17 +8,20 @@ import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { fightersOf } from "../../../domain/battle/tacticalState";
+import type { Trait } from "../../../domain/battle/trait";
 import { turnLeft } from "../../../domain/battle/turnLeft";
 import { enemiesToStrike } from "../../../domain/battle/walks";
 import { FighterMoves } from "./fighterMoves";
-import type { TacticalOutcome } from "./tacticalCommands";
+import { loadedSince } from "./loadedSince";
+import type { Asked } from "./player/asked";
+import type { TacticalOutcome } from "./commandOutcome";
 import { handleTacticalCommand } from "./tacticalCommands";
 import type { SessionContext, TacticalSession } from "./tacticalSession";
 import { takingUp } from "./takingUp";
 import { isUsedUp } from "./turns";
 
 /** What a side may be told to do in its turn. */
-export type FightCommand = Extract<TacticalCommand, { type: "activate" | "walk" | "strike" | "useDoor" | "putDown" | "endActivation" }>;
+export type FightCommand = Extract<TacticalCommand, { type: "activate" | "walk" | "strike" | "call" | "useDoor" | "putDown" | "endActivation" }>;
 
 /** An order not carried out yet, and whose it is. */
 interface Order {
@@ -33,6 +37,8 @@ export interface OrdersAheadDeps {
   readonly session: TacticalSession;
   readonly sideId: SideId;
   readonly seen: () => ReadonlySet<BattleFighterId>;
+  /** What whoever acts is to do in place of a plain blow; none: nothing ever. */
+  readonly asked?: Pick<Asked, "of">;
 }
 
 /**
@@ -50,7 +56,7 @@ export class OrdersAhead {
   private last: { readonly state: TacticalState; readonly waiting: readonly Order[]; readonly outlook: TacticalState } | null = null;
 
   /** What the one acting could be told to do last, and what that was worked out from: finding their ways takes a while, and somebody moves in nearly every frame. */
-  private lastMoves: { readonly outlook: TacticalState; readonly from: string; readonly moves: FighterMoves } | null = null;
+  private lastMoves: { readonly outlook: TacticalState; readonly asked: Trait | undefined; readonly from: string; readonly moves: FighterMoves } | null = null;
 
   constructor(deps: OrdersAheadDeps) {
     this.deps = deps;
@@ -80,11 +86,12 @@ export class OrdersAhead {
   get moves(): FighterMoves | null {
     const { acting, outlook } = this;
     if (!acting || !outlook.activation) return null;
-    if (this.lastMoves?.outlook === outlook) return this.lastMoves.moves;
+    const asked = this.deps.asked?.of(acting.id);
+    if (this.lastMoves?.outlook === outlook && this.lastMoves.asked === asked) return this.lastMoves.moves;
     const { board: _board, clock: _clock, ...standing } = outlook.battle;
-    const from = JSON.stringify([outlook.activation, standing]);
-    const moves = this.lastMoves?.from === from ? this.lastMoves.moves : new FighterMoves(outlook, acting, outlook.activation, this.contextOf(outlook));
-    this.lastMoves = { outlook, from, moves };
+    const from = JSON.stringify([outlook.activation, standing, asked?.id]);
+    const moves = this.lastMoves?.from === from ? this.lastMoves.moves : new FighterMoves(outlook, acting, outlook.activation, this.contextOf(outlook), asked);
+    this.lastMoves = { outlook, asked, from, moves };
     return moves;
   }
 
@@ -222,9 +229,9 @@ export class OrdersAhead {
 
   /** What an order would do to the battle as it is to stand by then: an enemy struck at still stands, as nobody knows what the dice will say. */
   private given(by: TacticalState, { fighterId, command }: Order): TacticalOutcome {
-    const from = command.type === "activate" && this.hasBegun(by) && by.activation?.fighterId !== fighterId ? this.settled(hasActed(by)) : by;
+    const from = command.type === "activate" && this.hasBegun(by) && by.activation?.fighterId !== fighterId ? this.settled(hasActed(by, this.contextOf(by))) : by;
     const outcome = handleTacticalCommand(from, command, this.contextOf(from));
-    return outcome.ok && command.type === "endActivation" ? { ...outcome, state: hasActed(from) } : outcome;
+    return outcome.ok && command.type === "endActivation" ? { ...outcome, state: hasActed(from, this.contextOf(from)) } : outcome;
   }
 
   /** The battle now as the side sees it. */
@@ -240,9 +247,9 @@ export class OrdersAhead {
     const { session: { context: { turns } }, sideId } = this.deps;
     const arrivedAll = { ...state, battle: { ...state.battle, fighters: state.battle.fighters.map((fighter) => arrived(fighter, sideId)) } };
     const there = takingUp(arrivedAll, this.contextOf(arrivedAll))?.state ?? arrivedAll;
-    const by = isUsedUp(there, this.contextOf(there)) ? hasActed(there) : there;
+    const by = isUsedUp(there, this.contextOf(there)) ? hasActed(there, this.contextOf(there)) : there;
     const isRoundOver = !by.activation && fightersOf(by, sideId).every((fighter) => !turns.isYetToAct(by, fighter));
-    return isRoundOver ? { ...by, spent: [] } : by;
+    return isRoundOver ? applyTacticalEvent(by, { type: "roundStarted", round: by.round + 1, sideId }) : by;
   }
 
   /** Whether the fighter acting has done anything yet that counts: until then another may act in their place. */
@@ -266,10 +273,13 @@ function withoutMereChoice(orders: readonly Order[]): readonly Order[] {
   return orders.at(-1)?.command.type === "activate" ? orders.slice(0, -1) : orders;
 }
 
-/** The battle with the fighter acting done for this round. A free blow is nobody's turn: the round begins after it. */
-function hasActed(state: TacticalState): TacticalState {
-  const { activation, spent } = state;
-  return activation ? { ...state, activation: null, spent: activation.isFree ? [] : [...spent, activation.fighterId] } : state;
+/** The battle with the fighter acting done for this round, and what they shot loaded again where they leave enough for it. A free blow is nobody's turn: the round begins after it. */
+function hasActed(state: TacticalState, context: SessionContext): TacticalState {
+  const { activation } = state;
+  if (!activation) return state;
+  const { fighterId, isFree } = activation;
+  const done = applyTacticalEvents(state, [...loadedSince(state, fighterId, context), { type: "activationEnded", fighterId, next: null }]);
+  return isFree ? { ...done, spent: [] } : done;
 }
 
 /** One of the side's own at the end of their way. Where an enemy goes isn't known until they are there: they stand where they are now. */

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { band, brought, chooseMission, lineUp, missions, readMission } from "./campPage.ts";
+import { LEADER_FALLS } from "./dice.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
@@ -10,7 +11,7 @@ test.use({ draws3d: false, ...OWN_COMPUTER });
 const RESCUE = "The wrong patient";
 /** With this seed the first quick battle for whoever was left in hell is won. */
 const WINS = 3;
-/** Has a horned devil among its guards; with the tests' seed two of the band are laid up by it. */
+/** Has a horned devil among its guards; by the dice of `LEADER_FALLS` two of the band are laid up by it. */
 const WITH_A_DEVIL = "Plunder the sunken farm";
 /** How long everything after a battle may take to be told, once the player won't wait for it. */
 const TO_ITS_END = { timeout: 30_000 };
@@ -62,7 +63,7 @@ test("whoever an admin has left in hell is in bed in the camp as a devil nobody 
 });
 
 test("once an admin has it switched on, the bearers bring a devil from a battle won against some in place of one of the wounded", async ({ page }) => {
-  await startGame(page);
+  await startGame(page, "Mad Meg's mob", LEADER_FALLS.seed);
   const debug = page.getByTestId("debug");
   await debug.getByRole("button", { name: "Debug" }).click();
   await debug.getByRole("group", { name: "Funny things" }).getByRole("button", { name: RESCUE }).click();

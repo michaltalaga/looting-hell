@@ -1,5 +1,6 @@
-import type { FighterPricing, PricedFighter } from "../../domain/rules/pricing";
+import type { FighterPricing, PricedFighter, PricedWeapon } from "../../domain/rules/pricing";
 import type { Stats } from "../../domain/model/stats";
+import { loads } from "../battle/traits/loads";
 import { DAMAGE, FIGHT, MOST_DAMAGE, MOVE, POINTS, RANGE, SHOOT, STRENGTH, TOUGHNESS, WEAPON_POINTS, WOUNDS, isShot } from "./stats";
 
 // Placeholder weights, in gold, chosen so a horde's fighter costs about 60, an elite one about 120 and a leader more.
@@ -21,9 +22,10 @@ const PRICE_STEP = 5;
 
 const stat = (stats: Stats, { id }: { readonly id: string }) => stats[id] ?? 0;
 
-/** What a weapon is worth in these hands: a shot by how well they shoot, a blow by how well they fight and how strong they are. */
-function weaponWorth(weapon: Stats, stats: Stats): number {
-  const damage = (stat(weapon, DAMAGE) + stat(weapon, MOST_DAMAGE)) / 2 / Math.max(1, stat(weapon, WEAPON_POINTS));
+/** What a weapon is worth in these hands: a shot by how well they shoot, a blow by how well they fight and how strong they are, for the action points each takes, loading it again among them. */
+function weaponWorth({ stats: weapon, abilities }: PricedWeapon, stats: Stats): number {
+  const loading = abilities.reduce((sum, { trait }) => sum + (trait?.kind === loads.id ? Number(trait.params?.["points"] ?? 0) : 0), 0);
+  const damage = (stat(weapon, DAMAGE) + stat(weapon, MOST_DAMAGE)) / 2 / Math.max(1, stat(weapon, WEAPON_POINTS) + loading);
   const skill = isShot(weapon) ? stat(stats, SHOOT) : (stat(stats, FIGHT) + stat(stats, STRENGTH)) / 2;
   const reach = 1 + REACH_SHARE * Math.max(0, stat(weapon, RANGE) - RANGE.min);
   return damage * skill * reach * GOLD_PER_DAMAGE;

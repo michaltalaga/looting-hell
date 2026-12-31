@@ -1,7 +1,8 @@
 import type { BattleFighter, BattleFighterId, SideId } from "../../../domain/battle/battleState";
 import { isStanding, lastSideStanding } from "../../../domain/battle/battleState";
-import type { BattleNews } from "../../../domain/battle/tacticalEvents";
+import type { BattleNews, BlowsAftermath } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
+import type { Trait } from "../../../domain/battle/trait";
 import type { FighterKinds } from "../../../domain/model/fighterKind";
 import type { EndByHandModel } from "../../view/battle/endByHandModel";
 import type { BattleHistoryModel } from "../../view/battle/tacticalViewModel";
@@ -32,9 +33,13 @@ export interface TacticalSnapshot {
   readonly goesAlongside?: boolean;
   /** What the player's fighter acting, or chosen to act next, has left of their turn, as they are told it, such as "4 of 6 action points". */
   readonly turnLeft: string;
+  /** What the player has asked them to do with their next blow; none: a plain one. */
+  readonly asked?: Trait | undefined;
   readonly kinds: readonly FighterKinds[];
   readonly notice: string | null;
   readonly news: BattleNews | null;
+  /** What else came of the blow the news tell of; nothing unless told. */
+  readonly cameOfIt?: readonly BlowsAftermath[];
   /** Who heard the blow the news tell of and comes to look; none: nobody. */
   readonly heardBy?: BattleFighterId | null;
   /** The way back to earlier moments, where it is offered. */

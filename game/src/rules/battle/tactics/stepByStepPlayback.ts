@@ -1,4 +1,4 @@
-import type { BattleFighter } from "../../../domain/battle/battleState";
+import type { Activity, BattleFighter } from "../../../domain/battle/battleState";
 import { facingOnTheWay, isStanding } from "../../../domain/battle/battleState";
 import type { StrikeTiming } from "../../../domain/battle/blow";
 import { doneStriking } from "../../../domain/battle/blow";
@@ -25,12 +25,15 @@ const LOWERS_AFTER = 0.7;
 /** The shortest a strike goes on once the shot has landed, in seconds, so that what it does is seen. */
 const SEEN_TO_LAND = 0.4;
 
+/** How fast somebody is thrown back by a blow, in metres a second, whatever the pace people walk at. */
+const THROWN_AT = 6;
+
 /** Fighters go their ways from cell to cell at a steady pace, asked for anew each moment as the player may change it, and each strike takes a moment. */
 export const stepByStep = (pace: () => Pace): Playback => ({
   strike: strikeOf,
   gait: () => pace().gait,
-  busy: (state) => state.fighters.some((fighter) => isStanding(fighter) && (fighter.route.length > 0 || fighter.blow !== null)),
-  untilNextSpot: (state) => Math.min(Infinity, ...state.fighters.filter(isStanding).flatMap(({ at, route: [next] }) => (next ? [metresBetween(at, next) / pace().speed] : []))),
+  busy: (state) => state.fighters.some(({ route, blow }) => route.length > 0 || blow !== null),
+  untilNextSpot: (state) => Math.min(Infinity, ...state.fighters.flatMap(({ at, route: [next], activity }) => (next ? [metresBetween(at, next) / (isThrown(activity) ? THROWN_AT : pace().speed)] : []))),
   advance: (state, seconds) => {
     const clock = state.clock + seconds;
     return { ...state, clock, fighters: state.fighters.map((fighter) => playedOut(fighter, seconds, clock, pace())) };
@@ -45,13 +48,23 @@ function strikeOf({ shoots }: Weapon, distance: number): StrikeTiming {
 }
 
 function playedOut(fighter: BattleFighter, seconds: number, clock: number, pace: Pace): BattleFighter {
+  if (isThrown(fighter.activity) && fighter.route.length > 0) return thrownOn(fighter, seconds);
   if (!isStanding(fighter)) return fighter;
   if (fighter.route.length > 0) return movedOn(fighter, seconds, pace);
   if (fighter.blow) return doneStriking(fighter, clock);
   return fighter.activity === "idle" ? fighter : { ...fighter, activity: "idle" };
 }
 
-function movedOn(fighter: BattleFighter, seconds: number, { speed, gait }: Pace): BattleFighter {
+/** Whoever goes anywhere without walking: reeling from a blow, or falling to it. */
+const isThrown = (activity: Activity) => activity === "reeling" || activity === "down";
+
+/** Somebody thrown back faces whoever did it all the way. */
+function thrownOn(fighter: BattleFighter, seconds: number): BattleFighter {
+  const { at, route } = movedOn(fighter, seconds, { speed: THROWN_AT, gait: "walking" });
+  return { ...fighter, at, route, activity: route.length > 0 || !isStanding(fighter) ? fighter.activity : "idle" };
+}
+
+function movedOn(fighter: BattleFighter, seconds: number, { speed, gait }: Pick<Pace, "speed" | "gait">): BattleFighter {
   let left = speed * seconds;
   let at = fighter.at;
   let facing = fighter.facing;

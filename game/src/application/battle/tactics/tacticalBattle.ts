@@ -1,5 +1,5 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "../../../domain/battle/battleState";
-import { findBattleFighter, lastSideStanding } from "../../../domain/battle/battleState";
+import { lastSideStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import type { TacticalController } from "../../../domain/battle/ports/tacticalController";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
@@ -8,12 +8,14 @@ import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { FighterKind } from "../../../domain/model/fighterKind";
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
-import type { BoardSign, TurnShown } from "../../view/battle/battlePicture";
+import type { AskShown, BoardSign, TurnShown } from "../../view/battle/battlePicture";
 import type { BoardIntent, TacticalIntent } from "../../view/battle/tacticalIntent";
 import { ComputersTurns } from "./computersTurns";
 import { findSigns, goalSigns } from "./goalSign";
 import type { FightCommand } from "./ordersAhead";
 import { OrdersAhead } from "./ordersAhead";
+import { Asked } from "./player/asked";
+import { Askings } from "./player/askings";
 import { Attention } from "./player/attention";
 import { Chosen } from "./player/chosen";
 import { Highlights } from "./player/highlights";
@@ -23,10 +25,9 @@ import { PlayersScreen } from "./player/playersScreen";
 import { Pointing } from "./player/pointing";
 import { Sight } from "./player/sight";
 import { Told } from "./player/told";
+import { WhatHappened } from "./player/whatHappened";
 import type { TacticalHighlights } from "./tacticalHighlights";
 import { kindOf } from "./tacticalModel";
-import type { CalledOff } from "./whyNot";
-import { describeCalledOff } from "./whyNot";
 
 /** Seconds of battle that pass in one frame at most while only fighters out of the player's sight move, as nobody waits for what they can't see; and how often it is looked meanwhile whether one of them has come in sight, so that they are seen from there on. */
 const UNSEEN_AT_ONCE = 5;
@@ -53,6 +54,8 @@ export class TacticalBattle {
   private readonly orders: OrdersAhead;
   private readonly sight: Sight;
   private readonly chosen: Chosen;
+  private readonly asked = new Asked();
+  private readonly askings: Askings;
   private readonly pointing: Pointing;
   private readonly lit: Highlights;
   private readonly told = new Told();
@@ -60,19 +63,23 @@ export class TacticalBattle {
   private readonly pause = new Pause();
   private readonly computer: ComputersTurns;
   private readonly screen: PlayersScreen;
+  private readonly whatHappened: WhatHappened;
   private finished = false;
 
   constructor(deps: TacticalBattleDeps) {
     const { session, sideId, computer } = deps;
+    const { asked } = this;
     this.deps = deps;
     const sight = this.sight = new Sight(session, sideId);
-    const orders = this.orders = new OrdersAhead({ session, sideId, seen: () => sight.enemies });
+    const orders = this.orders = new OrdersAhead({ session, sideId, seen: () => sight.enemies, asked });
     const chosen = this.chosen = new Chosen(session, sideId, orders);
-    const pointing = this.pointing = new Pointing(session, sideId, { sight, chosen, orders });
+    this.askings = new Askings(session, { chosen, orders, asked });
+    const pointing = this.pointing = new Pointing(session, sideId, { sight, chosen, orders, asked });
     this.lit = new Highlights(session, sideId, { sight, chosen, pointing, orders });
     this.attention = new Attention(session, sideId, { chosen, told: this.told });
     this.computer = new ComputersTurns(session, computer, sideId);
-    this.screen = new PlayersScreen(deps, { sight, chosen, orders, pause: this.pause, told: this.told });
+    const screen = this.screen = new PlayersScreen(deps, { sight, chosen, orders, asked, pause: this.pause, told: this.told });
+    this.whatHappened = new WhatHappened(session, sideId, { chosen, orders, screen, pause: this.pause, told: this.told, computer: this.computer });
   }
 
   get state(): TacticalState {
@@ -107,6 +114,11 @@ export class TacticalBattle {
   /** The action points left to whoever the player gives orders to in a fight; null while there is nobody. */
   get turn(): TurnShown | null {
     return this.chosen.turn;
+  }
+
+  /** What the player can tell the one acting, or picked alone, to do besides plain blows. */
+  get asks(): readonly AskShown[] {
+    return this.askings.now;
   }
 
   /** The fighters to look at now. */
@@ -190,7 +202,7 @@ export class TacticalBattle {
 
   start(): Unsubscribe {
     const stop = this.deps.bus.subscribe((event) => {
-      this.hear(event);
+      this.whatHappened.hear(event);
       this.screen.isToChange();
     });
     this.screen.draw();
@@ -208,7 +220,7 @@ export class TacticalBattle {
     if (!this.isPaused) {
       this.passTime(seconds);
       this.computer.pass(seconds);
-      this.goOnWithOrders();
+      this.whatHappened.goOnWithOrders();
       this.sight.look();
       if (this.pause.waitFor(this.bound.length > 0)) this.screen.isToChange();
     }
@@ -244,6 +256,8 @@ export class TacticalBattle {
       case "pointAtDoor":
       case "pointAtFind":
         return this.pointAt(intent);
+      case "askFor":
+        return this.askFor(intent);
       case "putDown":
         return this.state.phase === "fighting" ? this.order({ ...intent, sideId }) : this.dispatch({ ...intent, sideId });
       case "endActivation":
@@ -266,84 +280,28 @@ export class TacticalBattle {
     }
   }
 
-  /** What an event changes for the player, beyond the battle itself. */
-  private hear(event: TacticalSessionEvent): void {
-    switch (event.type) {
-      case "fightBegan":
-        this.told.of(event);
-        this.pause.awaitOrder(false);
-        this.computer.openFight();
-        break;
-      case "permitAsked":
-      case "permitAccepted":
-        this.told.of(event);
-        this.pause.set(false);
-        break;
-      case "fightEnded":
-        this.orders.callOff();
-        this.chosen.pickEverybody();
-        break;
-      case "battleWon":
-        this.orders.callOff();
-        break;
-      case "sighted":
-        this.told.of(event);
-        // Whoever attacks already is on their way, and time with them.
-        this.pause.awaitOrder(Object.keys(this.state.hunts).length === 0);
-        break;
-      case "strikeRolled":
-        this.told.of(event);
-        if (this.orders.ordered.has(event.defenderId)) this.callOff("struck");
-        break;
-      case "joinedFight":
-      case "prizeTaken":
-      case "prizeDropped":
-        this.told.of(event);
-        this.callOff("joined");
-        break;
-      case "findsSeen":
-      case "findTaken":
-      case "findsDropped":
-        this.told.of(event);
-        break;
-      case "fighterDown":
-        if (findBattleFighter(this.state.battle, event.fighterId)?.sideId === this.deps.sideId) this.callOff("fallen");
-        break;
-      case "heard":
-        this.told.heard(event.by);
-        break;
-      default:
-    }
-  }
-
-  /** What the player ordered ahead is carried out as its moment comes, unless they have to think again: somebody new is in sight. */
-  private goOnWithOrders(): void {
-    if (this.state.phase !== "fighting" || !this.orders.isWaiting) return;
-    if (this.orders.meetSomebodyNew()) this.callOff("sighted");
-    else if (this.orders.carryOut()) this.tellCalledOff("hindered");
-  }
-
-  /** Drops what waits and tells the player why; with nothing waiting there is nothing to tell. */
-  private callOff(why: CalledOff): void {
-    if (!this.orders.isWaiting) return;
-    this.orders.callOff();
-    this.tellCalledOff(why);
-  }
-
-  private tellCalledOff(why: CalledOff): void {
-    this.told.say(describeCalledOff(why));
-    this.screen.isToChange();
+  /** Has one of them do something of their own: a call at once, a blow once the player says at whom; asked for again, that one is a plain blow after all. */
+  private askFor({ fighterId, traitId }: Extract<TacticalIntent, { type: "askFor" }>): void {
+    const { sideId, state: { phase } } = this;
+    const asking = this.askings.find(fighterId, traitId);
+    if (!asking) return;
+    if (asking.kind.asked === "blow") return this.asked.turn(fighterId, asking.trait);
+    const call = { type: "call", sideId, fighterId, trait: traitId } as const;
+    if (phase === "fighting") this.order(call);
+    else this.dispatch(call);
   }
 
   /** Picks a fighter to send about, or, in a fight, makes them the one acting, or next to act; `add` lets one go who is that already. */
   private choose(fighterId: BattleFighterId, add = false): void {
+    this.asked.drop();
     if (this.state.phase === "walking") this.chosen.pickOne(fighterId, add);
     else if (add && this.chosen.acting?.id === fighterId) this.letGo();
     else if (this.told.allows(this.orders.choose(fighterId))) this.chosen.noteActing(fighterId);
   }
 
-  /** Nobody is picked any more to send about: those on their way walk on. In a fight, whoever was chosen to act isn't any more. */
+  /** Whoever was to do something else than strike a plain blow isn't; or else nobody is picked any more to send about, and those on their way walk on. In a fight, whoever was chosen to act isn't any more. */
   private letGo(): void {
+    if (this.asked.drop()) return;
     if (this.state.phase === "walking") this.chosen.pickNobody();
     else this.told.allows(this.orders.letGo());
   }
@@ -361,6 +319,7 @@ export class TacticalBattle {
   private goBack(to: number): void {
     if (!this.deps.goesBack || this.finished) return;
     this.orders.callOff();
+    this.asked.drop();
     this.deps.session.goBack(to);
     this.told.of(null);
     this.chosen.pickEverybody();
@@ -383,6 +342,6 @@ export class TacticalBattle {
 
   /** Has the one acting do this in the fight, or whoever acts next once their turn comes. */
   private order(command: Exclude<FightCommand, { type: "activate" }>): void {
-    this.told.allows(this.orders.order(command));
+    if (this.told.allows(this.orders.order(command)) && command.type === "strike") this.asked.drop();
   }
 }

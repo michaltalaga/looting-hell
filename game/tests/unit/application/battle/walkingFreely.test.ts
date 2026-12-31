@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { TacticalContext, TacticalOutcome } from "../../../../src/application/battle/tactics/tacticalCommands";
+import type { TacticalOutcome } from "../../../../src/application/battle/tactics/commandOutcome";
+import type { TacticalContext } from "../../../../src/application/battle/tactics/tacticalCommands";
 import { handleTacticalCommand } from "../../../../src/application/battle/tactics/tacticalCommands";
 import { battleAfter } from "../../../../src/domain/battle/applyTacticalEvent";
 import { findBattleFighter } from "../../../../src/domain/battle/battleState";

@@ -55,6 +55,8 @@ export interface WeaponSounds {
   readonly fires: SoundId | null;
   readonly hit: SoundId;
   readonly miss: SoundId | null;
+  /** Heard where it does what it does only when asked to: a blow of its own as it hits, in place of `hit`, or a call such as a bell's. */
+  readonly asked?: SoundId;
 }
 
 /** What a kind of body cries out. */

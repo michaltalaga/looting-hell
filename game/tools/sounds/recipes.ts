@@ -87,6 +87,23 @@ const waxed = (small: readonly number[], last: number): Shot =>
     { file: `bones/${last}.ogg`, at: WAX_CRACKS, gain: -4, filter: `${slowed(0.85)},lowpass=f=3200` },
     { file: "flesh/item_stone_01.ogg", at: WAX_CRACKS + 0.01, gain: -5, filter: "lowpass=f=2800" },
   );
+/**
+ * An empty pan that goes boing: the blow, then what rings on after it, lower, as loud for a good while as it was at first, and wobbling as a spring does.
+ * `rate` is how deep it is, `wobbles` how many times a second.
+ */
+const boing = (pan: string, blow: string, rate: number, wobbles: number): Shot =>
+  fading(
+    0.5,
+    { file: `pans/${pan}.flac` },
+    { file: `blows/${blow}.flac`, gain: -6 },
+    {
+      file: `pans/${pan}.flac`,
+      to: 0.7,
+      at: 0.01,
+      gain: 4,
+      filter: `${slowed(rate)},highpass=f=140,lowpass=f=1500,volume='exp(4.8*min(t,0.8))':eval=frame,vibrato=f=${wobbles}:d=0.85,volume='exp(-1.6*t)':eval=frame`,
+    },
+  );
 const HEART = "heart/heartbeat-slow.flac";
 /**
  * One of the two blows of a heart's beat as it is heard from inside the body, so deep (`rate`) and so long: it swells for a moment,
@@ -219,9 +236,15 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
     shot({ file: "pans/clang-21.flac" }, { file: "blows/hit24.flac", gain: -5 }),
     shot({ file: "pans/clang-26.flac" }, { file: "blows/hit33.flac", gain: -5 }),
   ],
+  boing: [boing("clang-10", "hit21", 0.5, 8), boing("clang-26", "hit33", 0.46, 9.5), boing("clang-08", "hit19", 0.55, 7), boing("clang-10", "hit24", 0.62, 11)],
   "hit-bell": [
     shot({ file: "bells/bell_01.ogg" }, { file: "blows/hit19.flac", gain: -5 }),
     shot({ file: "bells/bell_03.ogg" }, { file: "blows/hit24.flac", gain: -5 }),
+  ],
+  "bell-rung": [
+    // Swung to and fro three times, never quite evenly.
+    fading(0.6, { file: "bells/bell_01.ogg" }, { file: "bells/bell_01.ogg", at: 0.27, gain: -2 }, { file: "bells/bell_01.ogg", at: 0.52, gain: -1 }),
+    fading(0.6, { file: "bells/bell_01.ogg" }, { file: "bells/bell_01.ogg", at: 0.24, gain: -1 }, { file: "bells/bell_01.ogg", at: 0.53, gain: -3 }),
   ],
   "hit-shot": [shot({ file: "flesh/slime_04.ogg" }), shot({ file: "flesh/slime_16.ogg" })],
   shot: [

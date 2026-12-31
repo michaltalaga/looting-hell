@@ -1,4 +1,5 @@
 import type { MissionGuards } from "../domain/model/mission";
+import { weaponsPriced } from "../domain/rules/pricing";
 import type { CampaignContext } from "./campaignContext";
 import { foeOf } from "./queries";
 
@@ -17,6 +18,6 @@ export function dangerOf(guards: MissionGuards, context: CampaignContext): numbe
 /** What the ruleset would have one of them cost, by their numbers and their weapons. */
 function priceOf(foe: string, context: CampaignContext): number {
   const { stats, equipment } = foeOf(context, foe);
-  const weapons = context.theme.equipment.flatMap(({ id, weapon }) => (weapon && equipment.includes(id) ? [weapon] : []));
+  const weapons = weaponsPriced(context.theme.equipment.filter(({ id }) => equipment.includes(id)), context.theme.abilities);
   return context.ruleset.pricing.price({ stats, weapons, abilities: [] });
 }

@@ -1,5 +1,7 @@
 import type { AbilityGrant } from "../../domain/model/abilities";
+import { ruleOf } from "../../domain/model/abilities";
 import type { CampaignState } from "../../domain/model/campaign";
+import { levelOf } from "../../domain/model/fighter";
 import type { Refusal } from "../../domain/model/refusal";
 import { findDead, findFighter } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
@@ -56,7 +58,7 @@ export function duration(seconds: number): string {
 }
 
 /** The level of a fighter who has advanced so many times: 1 for one who hasn't yet. */
-export const levelAfter = (advances: number): number => advances + 1;
+export const levelAfter = (advances: number): number => levelOf({ advances });
 
 /** "Level 1" for a fighter who hasn't advanced yet, and one more for each time they have. */
 export function fighterLevel(advances: number): string {
@@ -113,11 +115,11 @@ export function abilityName(context: CampaignContext, abilityId: string): string
   return context.theme.abilities.find((ability) => ability.id === abilityId)?.name ?? abilityId;
 }
 
-/** Abilities by their names, and what each does; one the theme doesn't know is left out. */
-export function abilitiesOf(context: CampaignContext, grants: readonly AbilityGrant[]): readonly AbilityModel[] {
-  return grants.flatMap(({ id }) => {
+/** Abilities by their names, what each does, and from which level on somebody has those they don't at this one yet; one the theme doesn't know is left out. */
+export function abilitiesOf(context: CampaignContext, grants: readonly AbilityGrant[], level = 1): readonly AbilityModel[] {
+  return grants.flatMap(({ id, params, fromLevel = 1 }) => {
     const ability = context.theme.abilities.find((candidate) => candidate.id === id);
-    return ability ? [{ name: ability.name, rule: ability.rule }] : [];
+    return ability ? [{ name: ability.name, rule: ruleOf(ability, params), from: fromLevel > level ? `From level ${fromLevel}` : null }] : [];
   });
 }
 

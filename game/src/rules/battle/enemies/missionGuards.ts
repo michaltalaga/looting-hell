@@ -6,5 +6,5 @@ import { armed } from "./arming";
 export const missionGuards: EnemyKind = ({ encounter, theme }) => {
   if (!encounter) return null;
   const { name, rating, fighters } = encounter.opposition;
-  return { name, kindsId: FOES, rating, fighters: armed(fighters, theme.equipment), paidForEach: 0 };
+  return { name, kindsId: FOES, rating, fighters: armed(fighters, theme), paidForEach: 0 };
 };

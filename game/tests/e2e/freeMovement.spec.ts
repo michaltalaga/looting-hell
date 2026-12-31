@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { chips, chooseNext, ENEMY_TURN, meetTheEnemy, skipOpening, strikeInReach, toldOfActing } from "./battlePage.ts";
+import { chips, chooseNext, endButton, ENEMY_TURN, meetTheEnemy, skipOpening, strikeInReach, toldOfActing } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { moveVeryFast } from "./optionsTray.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
@@ -124,12 +124,12 @@ for (const look of ["3d", "pixel-2"]) {
       expect(left).toMatch(POINTS_LEFT);
       expect(Number.parseFloat(left)).toBeLessThan(Number.parseFloat(whole));
       await expect(points).toHaveAttribute("aria-label", left);
-      await page.getByRole("button", { name: "End activation" }).click();
+      await endButton(page).click();
     }
 
     for (let turn = 0; turn < MOST_TURNS; turn += 1) {
       if (await strikeInReach(page, await chooseNext(page))) return;
-      await page.getByRole("button", { name: "End activation" }).click();
+      await endButton(page).click();
     }
     throw new Error("Nobody came within reach");
   });

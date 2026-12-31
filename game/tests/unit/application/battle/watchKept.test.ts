@@ -19,6 +19,16 @@ describe("the ground somebody keeps watch over", () => {
     expect(turned.seen).not.toEqual(first.seen);
   });
 
+  it("is less of it for whoever is noticed only from close up, and all of it again for anybody else", () => {
+    const kept = new WatchKept();
+    const all = ({ seen, heard }: ReturnType<WatchKept["by"]>) => [...seen, ...heard];
+    const usual = all(kept.by([guard], {}, knowledge));
+    const close = all(kept.by([guard], {}, knowledge, 0.5));
+    expect(close.length).toBeGreaterThan(0);
+    expect(close.length).toBeLessThan(usual.length / 2);
+    expect(all(kept.by([guard], {}, knowledge))).toHaveLength(usual.length);
+  });
+
   it("is looked at anew once a door has moved", () => {
     const kept = new WatchKept();
     const first = kept.by([guard], { openDoors: [] }, knowledge);

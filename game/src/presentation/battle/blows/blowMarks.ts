@@ -6,11 +6,11 @@ import type { Spillage } from "../fighterFigure";
 import type { BlowDrawings, DrawnBlow } from "./blowDrawings";
 import { broughtInto } from "./blowPlace";
 
-/** A blow that has landed, not shown yet: whoever fell by it is told of right after it. */
+/** What has just wounded somebody, or missed them, not shown yet: whoever fell by it is told of right after it. */
 interface Landed {
   readonly attackerId: string;
   readonly defenderId: string;
-  readonly wounds: number;
+  wounds: number;
   isHard: boolean;
 }
 
@@ -35,7 +35,7 @@ export interface BoardSeen {
 
 /**
  * Shows what each blow came to beside whoever it was struck at, as it lands: the wounds in a splash of blood, or that it
- * missed. Each goes by itself after a moment.
+ * missed; and so what comes of a blow later, such as bleeding. Each goes by itself after a moment.
  */
 export class BlowMarks {
   private readonly drawings: BlowDrawings;
@@ -56,6 +56,7 @@ export class BlowMarks {
   hear(event: BattleMoment): void {
     if (event.type === "wentBack") this.clear();
     if (event.type === "blowLanded") this.landed.push({ ...event, isHard: event.isCritical });
+    if (event.type === "hurt") this.hurt(event);
     if (event.type === "fighterDown") { for (const blow of this.landed) if (blow.defenderId === event.fighterId) blow.isHard = true; }
   }
 
@@ -72,6 +73,13 @@ export class BlowMarks {
       const moved = broughtInto(clear, chest, mark.drawn.reads);
       mark.drawn.draw(mark.seconds, { x: chest.x + moved.x, y: chest.y + moved.y });
     }
+  }
+
+  /** Whoever a blow has just knocked into something is hurt by both at once: one number tells of it. */
+  private hurt({ fighterId, byId, wounds }: Extract<BattleMoment, { type: "hurt" }>): void {
+    const blow = this.landed.find(({ defenderId }) => defenderId === fighterId);
+    if (blow) blow.wounds += wounds;
+    else this.landed.push({ attackerId: byId, defenderId: fighterId, wounds, isHard: false });
   }
 
   private show({ attackerId, defenderId, wounds, isHard }: Landed, board: BoardSeen): void {

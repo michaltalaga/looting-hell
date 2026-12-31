@@ -48,6 +48,11 @@ describe("what an event spills", () => {
     expect(away.z).toBeCloseTo(1);
   });
 
+  it("is the same for whoever bleeds or runs into something, away from who brought it about", () => {
+    const loses: BattleMoment = { type: "hurt", fighterId: "b", byId: "a", wounds: 2, crashes: false };
+    expect(spillOf(loses, frameOf([striker, hurt]), tall)).toEqual({ ...spillOf(wounded, frameOf([striker, hurt]), tall)!, wounds: 2 });
+  });
+
   it("is nothing for a blow that takes no wounds, for anything else, and for a fighter who isn't drawn", () => {
     const frame = frameOf([striker, hurt]);
     expect(spillOf({ ...wounded, wounds: 0 }, frame, tall)).toBeNull();

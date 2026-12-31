@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { atRest, type Box } from "./atRest.ts";
-import { boardCursor, chips, ENEMY_TURN, expectToAim, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeAllTurn } from "./battlePage.ts";
+import { boardCursor, chips, endButton, ENEMY_TURN, expectToAim, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeAllTurn } from "./battlePage.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
 import { DUEL_WON } from "./dice.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
@@ -191,7 +191,7 @@ test("the trial battle opens in ordinary 3D with its frame rate shown, is fought
   await meetTheEnemy(page);
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
   await chips(page, "ready").first().click();
-  await page.getByRole("button", { name: "End activation" }).click();
+  await endButton(page).click();
   await expect(chips(page, "spent")).toHaveCount(1);
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
 
