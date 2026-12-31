@@ -13,10 +13,8 @@ interface SavedWarband {
 }
 
 test.use({ baseURL: ADMIN_URL });
-/** How long one test may take: a page with a 3D view is drawn on the CPU in CI, slower still beside other 3D tests. */
-const EDITOR_TEST_TIMEOUT_MS = 60_000;
 // The tests share the content files, so they run one at a time, in order, each on a fresh copy.
-test.describe.configure({ mode: "default", timeout: EDITOR_TEST_TIMEOUT_MS });
+test.describe.configure({ mode: "default" });
 
 /** Leaves out a 3D view's drawing, for a screenshot of what lies over it. */
 const NO_CANVAS = layoutOnly("admin/noCanvas.css");
@@ -440,8 +438,8 @@ test("a preview fits its page at any window's size, so nothing scrolls on a page
   }
 });
 
-/** Where the forge's first level stands in the view, as shares of it, well clear of whoever stands beside the last. */
-const FIRST_LEVEL = { x: 0.1, y: 0.25, width: 0.2, height: 0.55 };
+/** Where the forge's first level stands in the view, as shares of it, well clear of whoever stands beside the last, and of its own fire, which swells and fades. */
+const FIRST_LEVEL = { x: 0.1, y: 0.25, width: 0.14, height: 0.55 };
 
 test("a building in camp is watched going up and coming down, and seen half-built", async ({ page }) => {
   // One with no flag on it, so that nothing else moves.
