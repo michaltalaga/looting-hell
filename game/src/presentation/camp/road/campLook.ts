@@ -1,3 +1,4 @@
+import type { PartFit } from "../../../domain/model/look";
 import type { FighterFigure, HeldPart } from "../../battle/fighterFigure";
 import { bearing, inBothArms } from "../../battle/fighterFigure";
 import type { Components } from "../components/components";
@@ -18,6 +19,18 @@ export interface CampFigure extends FighterFigure {
   readonly instead?: Instead;
   /** What it takes up for a move that needs a tool, such as a hammer at an anvil, in place of what it holds otherwise, by the move's clip; none: it does everything with its own. */
   readonly tools?: Readonly<Record<string, readonly HeldPart[]>>;
+  /** What is otherwise about it than about people; none: it is built as they are. */
+  readonly creature?: CampCreature;
+}
+
+/** How a creature is about in a camp. */
+export interface CampCreature {
+  /** How many rounds of steps it takes a second. */
+  readonly rounds: number;
+  /** How high it stands, in metres. */
+  readonly tall: number;
+  /** How it has in its mouth what it brings, whose length lies across its jaws. */
+  readonly mouth: PartFit;
 }
 
 /** What a figure has in its hands in a pose, or on its back while they are needed, and the pack that stays there whatever the hands do; what it brings is there only as long as its arms are round it, or on the long shovel it bears. */
@@ -88,7 +101,7 @@ export interface CampLook {
   readonly anvilWork: Readonly<Record<Iron, readonly string[]>>;
   /** What marks a grave, each kind a thing of its own that somebody can carry. */
   readonly markers: Readonly<Record<Marker, string>>;
-  /** What a piece of loot looks like, coin as what it is carried out in; null for what has no model. */
+  /** What a piece of loot looks like, coin as what it is carried out in, or what the camp's stray brings, by the kind of it; null for what has no model. */
   lootModel(lootId: string): string | null;
   /** What a relic is carried home as and lies in its place as, such as on a cushion; null for what has no model. */
   relicModel(lootId: string): string | null;

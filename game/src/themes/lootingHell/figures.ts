@@ -20,6 +20,9 @@ export function warbandOf(file: WarbandFile): WarbandType {
 
 const filedUnder = ({ id, body }: FigureRecord): string => (isCreature(body.build) ? body.build : id);
 
+/** What each villager's models are filed under, by their id. */
+export const VILLAGERS_FILED: ReadonlyMap<string, string> = new Map(VILLAGER_FIGURES.map((figure) => [figure.id, filedUnder(figure)]));
+
 const READY = import.meta.glob<FigureRecord>("./content/figures/*.json", { eager: true, import: "default" });
 const FIGHTERS = [madMegsMob, landsknechts].flatMap(({ recruits }) => recruits.map(({ figure }) => figure));
 

@@ -6,7 +6,7 @@ import type { Cemetery } from "./cemetery";
 import { isThere } from "./gathering";
 import type { Call, Job, Keeper, Scenery, Stop } from "./gathering";
 import { besideOf } from "./ground";
-import type { Standing } from "./ground";
+import type { Beside, Standing } from "./ground";
 import { allScenery, isEverThereWith, isThereWith } from "./sceneryNow";
 
 /** Where villagers belong: in the places of the camp that have some, at the buildings that stand, in the cemetery as it is, and by whoever lies wounded. */
@@ -74,8 +74,9 @@ function byTurns(these: readonly Stop[], those: readonly Stop[]): readonly Stop[
 }
 
 /** Beside a grave as is said, or, where the fence is there, on its other side or at its other end. */
-function besideGrave(job: Job, grave: Standing, walls: Cemetery["walls"]): Stop {
-  const { x, out, turn } = job;
-  const places = [job, { ...job, x: -x, turn: -turn }, { ...job, out: -out, turn: 180 - turn }, { ...job, x: -x, out: -out, turn: turn - 180 }].map((place) => stopAt(place, grave));
-  return places.find((place) => walls.every((wall) => distanceTo(wall, place) >= OFF_THE_FENCE)) ?? (places[0] as Stop);
+export function placeByGrave({ x, out, turn }: Beside, grave: Standing, walls: Cemetery["walls"]): Standing {
+  const places = [{ x, out, turn }, { x: -x, out, turn: -turn }, { x, out: -out, turn: 180 - turn }, { x: -x, out: -out, turn: turn - 180 }].map((place) => besideOf(grave, place));
+  return places.find((place) => walls.every((wall) => distanceTo(wall, place) >= OFF_THE_FENCE)) ?? (places[0] as Standing);
 }
+
+const besideGrave = ({ doing, ...at }: Job, grave: Standing, walls: Cemetery["walls"]): Stop => ({ ...placeByGrave(at, grave, walls), doing });

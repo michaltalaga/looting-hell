@@ -1,5 +1,6 @@
 import { ChoiceOption } from "../../../../src/application/options/choiceOption";
 import { figureOf } from "../../../../src/application/presenters/figures";
+import type { FindModel } from "../../../../src/application/view/findModel";
 import type { MissionCardModel } from "../../../../src/application/view/missionCardModel";
 import type { Choice } from "../../../../src/application/view/offeredOptions";
 import type { RelicModel } from "../../../../src/application/view/relicModel";
@@ -39,7 +40,7 @@ const LIVES: Readonly<Record<string, BuildingLife>> = {
 export const CAMP_CLIPS = "/clips.glb";
 export const WOMAN: CampFigure = { body: "/figure.glb", show: ["body", "head"], tints: {}, held: [{ model: "/pan.glb", bone: "socket_hand_r", fit: null }], campClips: CAMP_CLIPS };
 
-const VILLAGERS: Readonly<Record<string, Villager>> = Object.fromEntries(["porter", "bonesetter", "smith", "priest", "undertaker"].map((id) => [id, { id, name: `Old ${id}`, trade: id, sayings: ["Hot today.", "Hotter tomorrow."], lendsAHand: id === "porter" }]));
+const VILLAGERS: Readonly<Record<string, Villager>> = Object.fromEntries(["porter", "bonesetter", "smith", "priest", "undertaker", "stray"].map((id) => [id, { id, name: `Old ${id}`, trade: id, sayings: ["Hot today.", "Hotter tomorrow."], lendsAHand: id === "porter" }]));
 /** Whose likeness it is: the fighter's type or the villager. */
 export const whoIsIn = (likeness: Likeness): string => ("villagerId" in likeness ? likeness.villagerId : likeness.recruitId);
 
@@ -66,6 +67,31 @@ export const LOOK: CampLook = {
   villager: (id) => VILLAGERS[id] ?? null,
   lendAHand: ["porter"],
   figureOf: (likeness) => (whoIsIn(likeness) === "ghost" ? null : WOMAN),
+};
+
+/** Something the camp's stray may bring, as the camp is told of it. */
+export const find = (kind: string): FindModel => ({ id: kind, kind, name: `The ${kind}`, story: `The story of the ${kind}`, opens: "", whose: null });
+
+/** What a stray may steal in the made-up camp: this at its table, and these from every grave. */
+const [AT_THE_TABLE, IN_GRAVES] = [["ham", "goose", "undrawn"], ["boot"]];
+
+/** The made-up camp with a stray dog about, who has three places for what he steals. */
+export const LOOK_WITH_STRAY: CampLook = {
+  ...LOOK,
+  gathering: {
+    ...YARD,
+    scenery: [
+      ...YARD.scenery,
+      { x: -3, z: -1.5, turn: 0, components: { robbed: { finds: AT_THE_TABLE, doing: "steal" } } },
+      { x: 12, z: 0, turn: 0, components: { hoards: [0, 2, 4].map((x) => ({ beside: { x, out: 0, turn: 0 } })) } },
+    ],
+    villagers: [...YARD.villagers, { villager: "stray", x: 9, z: 0, turn: 0, doing: "doze" }],
+  },
+  cemeteryLife: { ...LOOK.cemeteryLife, graves: { robbed: { beside: { x: -1.1, out: 0.2, turn: 90 }, finds: IN_GRAVES, doing: "paws-dig", whenAlone: true } } },
+  villager: (id) => {
+    const villager = LOOK.villager(id);
+    return villager && { ...villager, ...(id === "stray" && { components: { robs: { atHome: "gnaw" } } }) };
+  },
 };
 
 /** A relic a band keeps, as the camp is told of it. */
@@ -101,7 +127,7 @@ export const buildingsAt = (improvements: readonly { readonly id: string; readon
 export const bandOf = (recruits: readonly { readonly id: string }[], size: number, hurt = 0): SceneFighter[] => Array.from({ length: size }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= hurt }));
 
 /** A camp whose band has nobody dead, has yet to fight and has no missions on offer, unless told otherwise. */
-export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ dead: [], lastBattle: YET_TO_FIGHT, missions: [], gate: null, drolleries: [], notices: [], selected: null, ...about });
+export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ dead: [], lastBattle: YET_TO_FIGHT, missions: [], gate: null, drolleries: [], notices: [], finds: [], selected: null, ...about });
 
 export const CAMP: CampSceneModel = quietCamp({
   buildings: [building("smithy", 1), building("healer", 1), building("shrine", 0)],

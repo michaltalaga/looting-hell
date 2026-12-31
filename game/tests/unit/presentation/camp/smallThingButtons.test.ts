@@ -2,11 +2,12 @@
 import { expect, it, onTestFinished } from "vitest";
 import { Overlay } from "../../../../src/presentation/camp/view/overlay";
 import { Pickables } from "../../../../src/presentation/camp/view/pickables";
-import { RelicButtons } from "../../../../src/presentation/camp/view/relicButtons";
-import type { CampTarget } from "../../../../src/presentation/camp/campScene";
+import { SmallThingButtons } from "../../../../src/presentation/camp/view/smallThingButtons";
+import type { CampSceneModel, CampTarget } from "../../../../src/presentation/camp/campScene";
 import { PageLayer } from "../../../../src/presentation/dom/ui/pageLayer";
 import { campStageOf } from "../../support/campStages";
 import { sceneOfModels } from "../../support/sceneOfModels";
+import { strayFind } from "../../support/strayFinds";
 import { building, quietCamp, relic } from "./campFixtures";
 
 const KEPT = ["toe-of-st-servatius", "feather-of-gabriel", "arm-of-st-christopher", "coals-of-st-lawrence", "devils-ledger-page"];
@@ -15,18 +16,20 @@ const SIZE = { width: 1200, height: 800 };
 const WALK = 60;
 
 /** Mad Meg's Reliquary at a level, with relics in it, and what can be picked there. */
-async function reliquary(level: number, relics: readonly string[]) {
+const reliquary = (level: number, relics: readonly string[]) => campWith({ buildings: [building("reliquary", level, { relics: relics.map(relic) })] });
+
+/** Mad Meg's camp with such things in it, and what can be picked there. */
+async function campWith(things: Partial<CampSceneModel> & Pick<CampSceneModel, "buildings">) {
   let selected: CampTarget = { kind: "building", id: "reliquary" };
   const { stage, drawn } = campStageOf("mad-megs-mob", sceneOfModels(onTestFinished));
-  const buildings = [building("reliquary", level, { relics: relics.map(relic) })];
-  stage.build(buildings);
-  stage.settle(quietCamp({ buildings, band: [] }), false);
+  stage.build(things.buildings);
+  stage.settle(quietCamp({ band: [], ...things }), false);
   await drawn();
   const picks: CampTarget[] = [];
   const layer = new PageLayer();
   const overlay = new Overlay(layer);
   const pickables = new Pickables(overlay, { pick: (target) => picks.push(target), selected: () => selected, isVisited: (target) => stage.isVisited(target), ring: () => undefined, pointedElsewhere: () => undefined });
-  const buttons = new RelicButtons(overlay, pickables);
+  const buttons = new SmallThingButtons(overlay, pickables);
   const lay = () => {
     buttons.show(stage);
     pickables.mark();
@@ -46,6 +49,7 @@ async function reliquary(level: number, relics: readonly string[]) {
       lay();
     },
     buttons: () => [...layer.element.querySelectorAll<HTMLElement>("button[data-relic]")],
+    finds: () => [...layer.element.querySelectorAll<HTMLElement>("button[data-find]")],
     coverings: () => [...layer.element.querySelectorAll<HTMLElement>(".covering")],
   };
 }
@@ -134,4 +138,17 @@ it("keeps the buttons it has made for as long as nothing changes, and has none f
   stage.relics.keepOut(KEPT[1]!);
   lay();
   expect(buttons()).toEqual([before[0]]);
+});
+
+it("tells what the stray has brought to whoever stands near his den, by name, and to nobody further off; a click on it picks that very thing", async () => {
+  const { stage, picks, look, finds, coverings } = await campWith({ buildings: [building("fences-stall", 1)], finds: [strayFind("table-goose")] });
+  const [goose] = stage.residents.thieving.seen;
+  expect(goose).toBeDefined();
+  look();
+  expect(finds().map((button) => button.textContent)).toEqual([expect.stringContaining(goose!.find.name)]);
+  coverings()[0]!.click();
+  expect(picks).toEqual([{ kind: "find", id: goose!.find.id }]);
+  stage.onlooker.visit("fences-stall");
+  look();
+  expect(finds()).toEqual([]);
 });

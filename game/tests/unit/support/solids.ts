@@ -6,6 +6,7 @@ import type { ModelLibrary } from "../../../src/presentation/battle/babylon/mode
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import type { CampBand } from "../../../src/presentation/camp/people/campBand";
 import type { CampPose, HeldThing } from "../../../src/presentation/camp/people/campPose";
+import { bitten } from "../../../src/presentation/camp/people/bitten";
 import { bodyPointsOf } from "../../../src/presentation/figures/bodyPoints";
 import type { HeldModel } from "../../../src/presentation/figures/heldModel";
 import { fitMatrix } from "../../../src/presentation/figures/heldModel";
@@ -127,6 +128,12 @@ export interface Drawn {
   readonly at: Spot;
 }
 
+/** How something held sits at the bone it goes with. */
+function fitOf(part: HeldPart, model: HeldModel) {
+  const fit = fitMatrix(part, model.length);
+  return part.fitted === "bitten" ? bitten(model).multiply(fit) : fit;
+}
+
 /** Everybody of a band as the graphics card puts them, flesh, clothes and all, from the model files the game ships. */
 export class DrawnBand {
   private readonly library: ModelLibrary;
@@ -171,7 +178,7 @@ export class DrawnBand {
     return new Set(parts.flatMap((part) => {
       const { surface, model } = this.models.get(part.model)!;
       const socket = body.rows.socketOf(held, part.bone);
-      return socket ? [...solidOf(surface, fitMatrix(part, model.length).multiply(socket).multiply(placement))] : [];
+      return socket ? [...solidOf(surface, fitOf(part, model).multiply(socket).multiply(placement))] : [];
     }));
   }
 }

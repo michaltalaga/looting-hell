@@ -12,7 +12,7 @@ import { PLAYED_WARBANDS } from "../support/warbands";
 const BAND = 12;
 /** How often everybody is looked at, in seconds, and for how long at most. */
 const LOOK = 0.2;
-const LONG = 500;
+const LONG = 600;
 const ASPECT = 1;
 /** All of them together go at least so far, in metres. */
 const GO_FAR = 100;

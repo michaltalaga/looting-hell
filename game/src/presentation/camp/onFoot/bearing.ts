@@ -1,7 +1,7 @@
 import type { PartFit } from "../../../domain/model/look";
 import { SOCKETS } from "../../../domain/model/look";
 import type { HeldPart } from "../../battle/fighterFigure";
-import type { CampLook } from "../road/campLook";
+import type { CampFigure, CampLook } from "../road/campLook";
 import type { Marker } from "../road/cemetery";
 import type { Burden, Pose } from "../road/poses";
 import { PEEL } from "./home/peel";
@@ -67,10 +67,13 @@ export const LADEN_ALOFT: Gait = { ...bareGait, stands: { ...bare, holds: true, 
 export const UNLADEN_ALOFT: Gait = { ...bareGait, stands: { ...bare, holds: true } };
 
 /** How each of these things is held by whoever bears it, and the board on the long shovel's end. */
-export type Borne = Readonly<Record<Burden | "peelBoard", HeldPart>>;
+export interface Borne extends Readonly<Record<Burden | "peelBoard", HeldPart>> {
+  /** What a creature has in its mouth that brings something of this kind; null for what has no model, and for a creature that brings nothing. */
+  readonly inMouth: (kind: string, figure: Pick<CampFigure, "creature">) => HeldPart | null;
+}
 
 /** The same, of this camp's models. */
-export function borneAs({ markers, models: { peel, peelBoard } }: Pick<CampLook, "markers" | "models">): Borne {
+export function borneAs({ markers, models: { peel, peelBoard }, lootModel }: Pick<CampLook, "markers" | "models" | "lootModel">): Borne {
   const held = (burden: Burden, model: string): HeldPart => ({ model, bone: SOCKETS.rightHand, fit: BEARINGS[burden].fit });
   const marking = (marker: Marker) => held(marker, markers[marker]);
   return {
@@ -81,6 +84,22 @@ export function borneAs({ markers, models: { peel, peelBoard } }: Pick<CampLook,
     tomb: marking("tomb"),
     peel: held("peel", peel),
     peelBoard: { model: peelBoard, bone: SOCKETS.rightHand, fit: null, fitted: "aloft" },
+    inMouth: inMouths(lootModel),
+  };
+}
+
+/** What creatures have in their mouths, each such thing worked out once. */
+function inMouths(lootModel: CampLook["lootModel"]): Borne["inMouth"] {
+  const known = new Map<PartFit, Map<string, HeldPart>>();
+  return (kind, { creature }) => {
+    const model = creature && lootModel(kind);
+    if (!model) return null;
+    const { mouth } = creature;
+    const held = known.get(mouth) ?? new Map<string, HeldPart>();
+    known.set(mouth, held);
+    const part = held.get(kind) ?? { model, bone: SOCKETS.rightHand, fit: mouth, fitted: "bitten" };
+    held.set(kind, part);
+    return part;
   };
 }
 

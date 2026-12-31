@@ -9,14 +9,14 @@ import { fighterCard } from "./fighterCard";
 import type { Hiring } from "./hiring";
 import type { CardMaker } from "./pictures/cardsAhead";
 import { noticeSheet } from "./noticeSheet";
-import { relicSheet } from "./relicSheet";
+import { findSheet, relicSheet } from "./relicSheet";
 import type { Sheets } from "./relicSheet";
 import type { StatusFold } from "./statusFold";
 import type { FighterTypeEditor } from "./typeEditor";
 
 /** What the cards are made with, and remember from one time to the next. */
 export interface CardParts {
-  /** What a relic's story, or a notice, is written on. */
+  /** What a notice, or the story of a relic or of what the stray has brought, is written on. */
   readonly sheets: Sheets;
   readonly hiring: Hiring;
   /** What an admin finds on a fighter's card besides. */
@@ -34,6 +34,10 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
     case "relic": {
       const relic = model.improvements.find(({ improvementId }) => improvementId === target.building)?.relics.find(({ lootId }) => lootId === target.id);
       return relic ? relicSheet(relic, sheets, setting) : null;
+    }
+    case "find": {
+      const find = model.finds.find(({ id }) => id === target.id);
+      return find ? findSheet(find, sheets, setting) : null;
     }
     case "fighter": {
       const row = [...model.roster, ...model.dead].find((fighter) => fighter.fighterId === target.id);
@@ -54,12 +58,13 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
 
 /** Every card with pictures on it that the player may open in the camp as it is now, whoever is there to hire first. An admin's tools take no room on them, so they are left out. */
 export function picturedCards(model: CampScreenModel, { sheets, hiring }: Pick<CardParts, "sheets" | "hiring">): readonly CardMaker[] {
-  const { hires, roster, dead, improvements } = model;
+  const { hires, roster, dead, improvements, finds } = model;
   return [
     ...(hires.length > 0 ? [(setting: CampSetting) => hiring.all(model, setting)] : []),
     ...roster.map((row) => (setting: CampSetting) => fighterCard(row, setting, { actions: actionsOf(row, NOTHING) })),
     ...hires.map((hire) => (setting: CampSetting) => hiring.oneOf(hire, setting, NOTHING)),
     ...improvements.flatMap(({ relics }) => relics).map((relic) => (setting: CampSetting) => relicSheet(relic, sheets, setting)),
+    ...finds.map((find) => (setting: CampSetting) => findSheet(find, sheets, setting)),
     ...dead.map((row) => (setting: CampSetting) => fighterCard(row, setting, { actions: actionsOf(row, NOTHING) })),
   ];
 }

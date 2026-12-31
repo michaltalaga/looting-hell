@@ -21,7 +21,7 @@ import type { PersonsPlace } from "../stage/people";
 import { planksOf } from "../stage/placesToVisit";
 import type { Overlay } from "./overlay";
 import type { Pickables } from "./pickables";
-import { isRelic } from "./relicButtons";
+import { isSmallThing } from "./smallThingButtons";
 
 /** How wide the rings are round what can be picked, in metres. */
 const RING = { person: 1.15, hire: 1, board: 3.6, building: 6.2, grave: 2.1, notice: 2 } as const;
@@ -81,7 +81,7 @@ export class CampButtons {
     this.showBoard(plan);
     for (const notice of model.notices) this.showNotice(plan, notice);
     if (model.gate) this.showGate(plan, model.gate);
-    this.pickables.keepOnly((name) => present.has(name) || isRelic(name));
+    this.pickables.keepOnly((name) => present.has(name) || isSmallThing(name));
   }
 
   /** Keeps the buttons of those on the move with them. The dead are on the move for as long as they are seen. */

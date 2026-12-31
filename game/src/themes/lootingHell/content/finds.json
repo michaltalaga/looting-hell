@@ -1,0 +1,64 @@
+[
+  {
+    "id": "grave-boot",
+    "drollery": "dog-digs-graves",
+    "ofTheDead": true,
+    "name": "A boot of {dead}",
+    "story": "{dead} was buried in a pair of them. Lijne Claes would give two coins for the pair, and nothing for the one."
+  },
+  {
+    "id": "grave-bone",
+    "drollery": "dog-digs-graves",
+    "ofTheDead": true,
+    "name": "A bone of {dead}",
+    "story": "Gillis Verhulst has put it back twice. He says {dead} never gave him this much trouble alive."
+  },
+  {
+    "id": "hell-horn",
+    "drollery": "dog-goes-to-hell",
+    "name": "A devil's horn",
+    "story": "The left one. Whoever had it wears a hat now."
+  },
+  {
+    "id": "hell-hand",
+    "drollery": "dog-goes-to-hell",
+    "name": "A devil's hand",
+    "story": "There is ink on two of its fingers. Somewhere in Hell a ledger stops in the middle of a line."
+  },
+  {
+    "id": "jaw-ham",
+    "drollery": "dog-robs-stalls",
+    "name": "A ham from the Gaping Jaw",
+    "story": "Barbara Kroes had hung it out of reach of the whole band. She hadn't thought of him."
+  },
+  {
+    "id": "stall-candlestick",
+    "drollery": "dog-robs-stalls",
+    "name": "A candlestick from the Fence's Stall",
+    "story": "Lambrecht Vos would like to report a theft. He is asked where he had it from, and would no longer like to."
+  },
+  {
+    "id": "forge-sausages",
+    "drollery": "dog-robs-stalls",
+    "name": "Sausages from the Cauldron Forge",
+    "story": "Pier Smeets's dinner. He had put it down for as long as it takes to make a horseshoe. He eats standing up now."
+  },
+  {
+    "id": "tent-leg",
+    "drollery": "dog-robs-stalls",
+    "name": "A wooden leg from the Bonesetter's Tent",
+    "story": "It was made to measure. The customer has been told to stay sitting down."
+  },
+  {
+    "id": "saints-bone",
+    "drollery": "dog-robs-stalls",
+    "name": "A bone from the Reliquary",
+    "story": "Sister Odilia has counted the saints again. They are one short, and she won't say which."
+  },
+  {
+    "id": "table-goose",
+    "drollery": "dog-robs-stalls",
+    "name": "A goose off the long table",
+    "story": "Most of one. Grete Huber came to look at it, and went away without a word."
+  }
+]

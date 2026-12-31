@@ -27,11 +27,20 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
   const { stage, plan, look, improvements, whereabouts, cast, things, drawn } = campStageOf(warbandId, models, { still: () => false });
   const watch = new CampWatch({ stage, things }, plan, look, new DrawnBand(models.library));
   const marching = new Marching(1 / LOOK);
-  const campWith = (hurt: number, level: number, lastBattle: CampSceneModel["lastBattle"] = YET_TO_FIGHT): CampSceneModel => quietCamp({
+  const campWith = (hurt: number, level: number, lastBattle: CampSceneModel["lastBattle"] = YET_TO_FIGHT, about: Partial<CampSceneModel> = {}): CampSceneModel => quietCamp({
     buildings: improvements.map(({ id }) => building(id, level)),
     band: bandOf(recruits, BAND, hurt),
     lastBattle,
+    ...about,
   });
+  /** Lets the time between two looks go by, and looks at whoever is on their way then. */
+  const goOn = async (when: string): Promise<void> => {
+    // Moves they still lack are made ready meanwhile.
+    await arrived(models.library);
+    stage.update(LOOK, ASPECT, true);
+    watch.look(when, cast(), stage.walkers.map(({ id }) => id));
+    marching.look(stage.band, cast());
+  };
   /** Has the camp be like that before the player's eyes, and watches everybody until they have come to where they belong; those who go round several places have gone on from there by then. */
   const goOnTo = async (when: string, model: CampSceneModel, isLookedAt: boolean): Promise<void> => {
     stage.build(model.buildings);
@@ -49,13 +58,7 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
       return toCome.size === 0 && stage.walkers.every(({ id }) => whereabouts.rounds.has(id));
     };
     let now = 0;
-    for (; now < LONG && !isEverybodyThere(); now += LOOK) {
-      // Moves they still lack are made ready meanwhile.
-      await arrived(models.library);
-      stage.update(LOOK, ASPECT, true);
-      watch.look(`${when}, after ${now.toFixed(1)} s`, cast(), stage.walkers.map(({ id }) => id));
-      marching.look(stage.band, cast());
-    }
+    for (; now < LONG && !isEverybodyThere(); now += LOOK) await goOn(`${when}, after ${now.toFixed(1)} s`);
     expect(isEverybodyThere(), when).toBe(true);
   };
 
@@ -68,5 +71,11 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
     }
   };
 
-  return { campWith, goOnTo, goRound, overlaps: watch.overlaps, slides: watch.slides, marching };
+  /** Has it go on until something has happened. */
+  const goOnUntil = async (when: string, hasHappened: () => boolean): Promise<void> => {
+    for (let now = 0; now < LONG && !hasHappened(); now += LOOK) await goOn(`${when}, after ${now.toFixed(1)} s`);
+    expect(hasHappened(), when).toBe(true);
+  };
+
+  return { stage, whereabouts, campWith, goOnTo, goOnUntil, goRound, overlaps: watch.overlaps, slides: watch.slides, marching };
 }

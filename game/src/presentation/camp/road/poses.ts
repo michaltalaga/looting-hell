@@ -14,6 +14,8 @@ export interface Pose {
   readonly bears?: Burden;
   /** Whether they have what their figure brings: in both arms, or on the board of the long shovel where they bear that. */
   readonly loaded?: boolean;
+  /** What it has in its mouth, by its kind: something that the camp's stray brings. */
+  readonly inMouth?: string;
   /** How high its floor is, in metres, such as a bed's. */
   readonly raised: number;
   /** The iron they beat on the anvil before them: out of a fire, or cold; without it, they are at no anvil. */
@@ -84,6 +86,13 @@ export const POSES: Readonly<Record<Doing, Pose>> = {
   count: handsFull("count"),
   "keep-watch": handsFull("keep-watch"),
   lie: handsFull("lie", BED),
+  "paws-dig": handsFull("paws-dig"),
+  sniff: handsFull("sniff"),
+  steal: handsFull("steal"),
+  "steal-high": handsFull("steal-high"),
+  gnaw: handsFull("gnaw"),
+  doze: handsFull("doze"),
+  "after-a-flea": handsFull("after-a-flea"),
 };
 
 /** All the moves that are seen in a pose, those laid over it with it. */

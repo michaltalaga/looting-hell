@@ -1,6 +1,7 @@
 import type { AbilityDefinition } from "../../domain/model/abilities";
 import type { Drollery } from "../../domain/model/drollery";
 import type { EquipmentDefinition } from "../../domain/model/equipment";
+import type { FindDefinition } from "../../domain/model/find";
 import type { HellLevel } from "../../domain/model/hell";
 import type { LootDefinition } from "../../domain/model/loot";
 import type { MissionDefinition } from "../../domain/model/mission";
@@ -17,6 +18,7 @@ import abilities from "./content/abilities.json";
 import drolleries from "./content/drolleries.json";
 import epitaphs from "./content/epitaphs.json";
 import equipment from "./content/equipment.json";
+import finds from "./content/finds.json";
 import foes from "./content/foes.json";
 import hell from "./content/hell.json";
 import loot from "./content/loot.json";
@@ -66,4 +68,5 @@ export const LOOTING_HELL: Theme = {
   parts: PARTS,
   drolleries: drolleries as readonly Drollery[],
   epitaphs,
+  finds: finds as readonly FindDefinition[],
 };

@@ -7,6 +7,7 @@ import type { Stance } from "../onFoot/performer";
 import { isLow } from "../onFoot/upAndDown";
 import type { CastMember } from "../people/cast";
 import { castAs } from "../people/cast";
+import type { CampCreature } from "../road/campLook";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
 import { pointAt } from "../road/thing";
@@ -14,6 +15,8 @@ import type { CampFigures } from "./campFigures";
 
 /** What somebody covers to the pointer, from the ground up: so tall, in metres, and this share of it wide. Whoever lies down covers their bed. */
 const TAKES = { standing: { tall: 1.85, wide: 0.62 }, low: { tall: 1.25, wide: 0.62 }, lying: { tall: 1, wide: 1.5 } } as const;
+/** A creature on four legs is longer than it is tall, which is how it stands or lies. */
+const ON_FOUR_LEGS = { wide: 1.3 } as const;
 
 /** Where a fighter or a villager is in the camp, and what they cover there to the pointer. */
 export interface PersonsPlace {
@@ -29,9 +32,9 @@ export interface PersonsPlace {
   readonly wide: number;
 }
 
-export function placeAt({ id, x, z, pose, loft, isHung = false }: Stance & { readonly id: string }, plan: RoadPlan): PersonsPlace {
+export function placeAt({ id, x, z, pose, loft, isHung = false }: Stance & { readonly id: string }, plan: RoadPlan, creature?: CampCreature): PersonsPlace {
   const [climbed, raised] = loft || isHung ? [pose.raised, 0] : [0, pose.raised];
-  const takes = raised > 0 ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
+  const takes = creature ? { tall: creature.tall, ...ON_FOUR_LEGS } : raised > 0 ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
   return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z }) + climbed), climbed, raised, ...takes };
 }
 
@@ -101,7 +104,7 @@ export class People {
   private placesOf(ids: readonly string[]): readonly PersonsPlace[] {
     return ids.flatMap((id) => {
       const stance = this.stanceOf(id);
-      return stance ? [placeAt({ ...stance, id }, this.plan)] : [];
+      return stance ? [placeAt({ ...stance, id }, this.plan, this.figures.of(id)?.creature)] : [];
     });
   }
 }

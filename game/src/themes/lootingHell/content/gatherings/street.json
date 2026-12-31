@@ -3,7 +3,13 @@
   "name": "In the street",
   "scenery": [
     { "model": "camp/plunder", "x": 3.9, "z": 2.4, "turn": -14, "components": { "buys": { "wide": 1.5, "beside": { "x": 0, "out": -1.2, "turn": 180 } } } },
-    { "model": "camp/long-table", "x": -4.6, "z": 1.0, "turn": 8, "components": { "distracts": { "from": 6 } } },
+    {
+      "model": "camp/long-table",
+      "x": -4.6,
+      "z": 1.0,
+      "turn": 8,
+      "components": { "distracts": { "from": 6 }, "robbed": { "beside": { "x": 1.55, "out": -0.02, "turn": -97 }, "doing": "steal", "finds": ["table-goose"] } }
+    },
     { "model": "camp/bench", "x": -4.72, "z": 1.85, "turn": 8 },
     { "model": "camp/bench", "x": -4.48, "z": 0.15, "turn": 8 },
     { "model": "camp/dice-barrel", "x": 0.6, "z": -4.0, "turn": 10 },
@@ -15,7 +21,22 @@
     { "model": "props/grim-cart", "x": 11.6, "z": -0.6, "turn": -60 },
     { "model": "props/grim-crate", "x": 11.4, "z": 4.3, "turn": 14 },
     { "model": "props/grim-barrel", "x": 12.3, "z": 3.8, "turn": 0 },
-    { "model": "props/grim-stocks", "x": -16.6, "z": -4.4, "turn": 55 }
+    { "model": "props/grim-stocks", "x": -16.6, "z": -4.4, "turn": 55 },
+    {
+      "model": "camp/dogs-den",
+      "x": 3.4,
+      "z": -2.25,
+      "turn": -12,
+      "components": {
+        "hoards": [
+          { "beside": { "x": 1.4, "out": 0.83, "turn": -23 } },
+          { "beside": { "x": 2.25, "out": -0.02, "turn": 32 } },
+          { "beside": { "x": 2.89, "out": -0.36, "turn": 72 } },
+          { "beside": { "x": -0.2, "out": 2.19, "turn": 142 } },
+          { "beside": { "x": 2.61, "out": 1.23, "turn": 62 } }
+        ]
+      }
+    }
   ],
   "lamp": { "x": 8.8, "z": 0.4, "high": 3.4 },
   "leader": { "x": -0.4, "z": 0.7, "turn": 6, "doing": "stand" },
@@ -111,7 +132,18 @@
         { "x": 12.55, "z": 3.01, "turn": 200, "doing": "look-over" },
         { "x": -1.6, "z": -6.3, "turn": 170, "doing": "talk" }
       ]
+    },
+    {
+      "villager": "stray",
+      "x": 5.0,
+      "z": -1.8,
+      "turn": -30,
+      "doing": "doze",
+      "round": [
+        { "x": 9.4, "z": -4.0, "turn": 20, "doing": "after-a-flea" },
+        { "x": -2.0, "z": -2.3, "turn": -70, "doing": "sniff" }
+      ]
     }
   ],
-  "hire": { "x": 2.9, "z": -4.8 }
+  "hire": { "x": -2.4, "z": -4.7 }
 }

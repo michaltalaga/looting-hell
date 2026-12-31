@@ -712,6 +712,38 @@ test("the relics a band carried out of hell stand in its Reliquary once that is 
   await expect(relic).toHaveCount(0, WALKED);
 });
 
+test("what the camp's dog has stolen, once an admin has switched that on, lies by his den, and a click on it tells whose it was", async ({ page }) => {
+  await nobodyWalksOff(page);
+  await signInAs(page);
+  await openCamp(page);
+  const [dog, brought] = [villager(page, "stray"), scene(page).locator("[data-find]")];
+  await expect(dog).toHaveCount(1);
+  await expect(brought, "by himself he may have been anywhere, but for a program he never has").toHaveCount(0);
+  await page.getByTestId("debug").getByRole("button", { name: "Debug" }).click();
+  const tray = page.getByTestId("debug").getByRole("group", { name: "Debug" });
+  await tray.getByRole("button", { name: "The dog steals from the stalls" }).click();
+  const saved = page.waitForResponse(isSave);
+  await tray.getByRole("button", { name: "Save" }).click();
+  await saved;
+
+  // Whoever comes in finds something there that he brought meanwhile.
+  await page.reload();
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+  await expect(brought).toHaveCount(1);
+  await expectToLightUp(page, "find 0");
+  await page.mouse.down();
+  await page.mouse.up();
+  const story = page.locator("[data-find-sheet]");
+  const name = await story.getByRole("heading").innerText();
+  await expect(brought).toContainText(name);
+  await expect(story.locator(".quest-tale")).not.toBeEmpty();
+  await expectPicturesShown(story.locator("img"));
+  await expectToFit(page, "the story of what the dog brought");
+  await page.setViewportSize(WINDOW);
+  await page.keyboard.press("Escape");
+  await expect(story).toHaveCount(0);
+});
+
 test("whoever a card is about is turned round by a drag, and is seen from another side the further it goes", async ({ page }) => {
   await openCamp(page);
   await band(page).first().click();

@@ -13,7 +13,7 @@ export type Side = 1 | -1;
 export const SIDES: readonly Side[] = [1, -1];
 
 /** What is done near the ground: whoever does it has to get to their feet before they can go. */
-const LOW: ReadonlySet<string> = new Set((["crouch", "tend", "pray", "sit", "sit-talk"] satisfies readonly Doing[]).map((doing) => POSES[doing].clip));
+const LOW: ReadonlySet<string> = new Set((["crouch", "tend", "pray", "sit", "sit-talk", "doze", "after-a-flea"] satisfies readonly Doing[]).map((doing) => POSES[doing].clip));
 /** The moves that getting in and out of a bed is made of. */
 export const BED_MOVES: readonly string[] = ["get-up", POSES.sit.clip];
 /** Somebody sitting on a bed's edge has their feet this far from its middle, in metres. */
@@ -31,19 +31,19 @@ export const isLying = ({ clip }: Pick<Pose, "clip">): boolean => clip === POSES
 /** Where somebody sits who gets out of a bed on this side, or into it: with their back to it. */
 export const besideBed = (bed: Standing, side: Side): Standing => besideOf(bed, { x: side * EDGE, out: 0, turn: side * 90 });
 
-/** Stands up from whatever they do near the ground to a place right by it, and takes up what they hold. */
-export function standsUp(from: Stance, to: Standing): Act {
+/** Stands up from whatever they do near the ground to a place right by it, and takes up what they hold; `as` they are held at its end, at the start of that move. */
+export function standsUp(from: Stance, to: Standing, as = POSES.stand.clip): Act {
   return {
     lasts: TAKES.standingUp,
     at(seconds) {
       const share = eased(seconds / TAKES.standingUp);
-      return { ...from, ...between(from, to, share), pose: { ...from.pose, holds: from.pose.holds || share >= 0.5, over: [{ clip: POSES.stand.clip, at: 0, share }] } };
+      return { ...from, ...between(from, to, share), pose: { ...from.pose, holds: from.pose.holds || share >= 0.5, over: [{ clip: as, at: 0, share }] } };
     },
   };
 }
 
-/** Comes from where they stand to a place near the ground, laying down what they hold. */
-export const goesDown = (from: Standing, to: Stance): Act => playedBackwards(standsUp(to, from));
+/** Comes from where they stand, held `as` that move begins, to a place near the ground, laying down what they hold. */
+export const goesDown = (from: Standing, to: Stance, as?: string): Act => playedBackwards(standsUp(to, from, as));
 
 /** Sits up in a bed this high, swings their legs over its edge and stands up in a place beside it. */
 export function getsOutOf(bed: Standing, side: Side, to: Standing, raised = POSES.lie.raised): readonly Act[] {

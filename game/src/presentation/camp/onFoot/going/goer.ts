@@ -19,7 +19,7 @@ export interface Kept {
 }
 
 /** What somebody is to do elsewhere, and where; or how they are to go there and stand there then, on the very spot, whatever else is near it. */
-export interface Errand extends Pick<Placement, "x" | "z" | "turn" | "doing" | "up" | "high"> {
+export interface Errand extends Pick<Placement, "x" | "z" | "turn" | "doing" | "up" | "high" | "brings"> {
   readonly goes?: Gait;
   /** How many rounds of steps they take a second on their way there, who go as they usually do; as many as usual unless told otherwise. */
   readonly rounds?: number;

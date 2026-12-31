@@ -2,6 +2,8 @@ import { NOBODY_YET } from "./arrangeBand";
 import type { BandArrangement } from "./arrangeBand";
 import type { BuildingWorks } from "./buildingWorks";
 import type { CampView } from "./campView";
+import { Hoard } from "./hoard";
+import type { HoardMemory } from "./hoard";
 import type { SeenBandMemory } from "./seenBand";
 
 /** Where the viewer was taken, from where, and which building they are to stay by as the player has picked it, if any. */
@@ -28,9 +30,16 @@ export class Whereabouts {
   /** What this visit leaves to chance, such as which piece of iron lies on an anvil: a number from 0 to 1. */
   readonly chance: number;
 
+  /** What the camp's stray has brought, and what he is after on this visit. */
+  readonly hoard: Hoard;
+  /** What of that is known from one visit to the next. */
+  readonly stray: HoardMemory;
+
   /** `before`: what the player saw of the camp before they left it for a battle. */
-  constructor(before?: Partial<Pick<Whereabouts, "buildings" | "seen">>, chance = 0) {
+  constructor(before?: Partial<Pick<Whereabouts, "buildings" | "seen" | "stray">>, chance = 0) {
     this.chance = chance;
+    this.stray = before?.stray ?? { brought: null };
+    this.hoard = new Hoard(this.stray, chance);
     this.buildings = new Map(before?.buildings);
     this.seen = before?.seen ?? { band: null };
   }

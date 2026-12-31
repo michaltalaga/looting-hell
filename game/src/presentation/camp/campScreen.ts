@@ -1,6 +1,6 @@
 import type { Emit } from "../../application/view/intent";
 import type { MapScreenModel } from "../../application/view/mapScreenModel";
-import type { ActionModel, BoardScreenModel, CampScreenModel, RosterRowModel } from "../../application/view/viewModel";
+import type { ActionModel, BoardScreenModel, CampScreenModel } from "../../application/view/viewModel";
 import type { RandomSource } from "../../domain/ports/randomSource";
 import type { MissionBoardView } from "../board/missionBoardView";
 import type { HellMapView } from "../map/hellMapView";
@@ -13,7 +13,7 @@ import { BoardReading } from "./boardReading";
 import { campCard, picturedCards } from "./campCards";
 import "./camp.css";
 import type { CampListener } from "./campMoments";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter } from "./campScene";
+import type { CampScene, CampSceneMaker, CampSetting, CampTarget } from "./campScene";
 import { behind, isSameTarget } from "./campScene";
 import type { CampStyles, StandIns } from "./campStyles";
 import { cardSlot } from "./cardSlot";
@@ -23,10 +23,12 @@ import { CardsAhead } from "./pictures/cardsAhead";
 import type { Leisure } from "./pictures/leisure";
 import { PromptFold } from "./promptFold";
 import type { Villager } from "./road/campLook";
+import type { HoardMemory } from "./road/hoard";
 import type { Room } from "./road/missionBoard";
 import type { SeenBandMemory } from "./road/seenBand";
 import { NOTHING_SEEN } from "./road/seenBand";
 import { Whereabouts } from "./road/whereabouts";
+import { sceneModelOf } from "./sceneModelOf";
 import { SmallTalk } from "./smallTalk";
 import { StatusFold } from "./statusFold";
 import type { SteeringHint } from "./steeringHint";
@@ -45,6 +47,8 @@ export interface CampScreenParts {
   readonly leisure: Leisure;
   /** Keeps how the player saw the band last, also for when the page is loaded anew; without it, that is kept for as long as this page is open. */
   readonly seen?: SeenBandMemory;
+  /** The same of what the camp's stray has brought. */
+  readonly stray?: HoardMemory;
   /** What the camp opens with a card of. */
   readonly opensOn?: CampTarget | null;
   /** Told what happens in the camp before the player's eyes. */
@@ -114,7 +118,7 @@ export class CampScreen {
     this.keyboard = keyboard;
     this.typeEditor = parts.typeEditor && this.restingUnder(parts.typeEditor);
     this.missions = missions;
-    this.whereabouts = new Whereabouts(parts.seen && { seen: parts.seen }, parts.dice.next());
+    this.whereabouts = new Whereabouts({ ...(parts.seen && { seen: parts.seen }), ...(parts.stray && { stray: parts.stray }) }, parts.dice.next());
     this.selected = parts.opensOn ?? null;
     this.ahead = new CardsAhead(this.place, parts.leisure, this.changes.tell);
     this.reading = new BoardReading(missions, { screen: this.place, standing: () => this.scene?.board, changed: this.changes.tell });
@@ -346,33 +350,4 @@ export class CampScreen {
 /** Where picking this in the camp leads on to; null for what only has a card. */
 function wayOn({ kind }: CampTarget, { toMissions, toMap }: CampScreenModel): ActionModel | null {
   return kind === "missions" ? toMissions : kind === "hell" ? toMap : null;
-}
-
-/** What the scene shows of the camp's model. */
-function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): CampSceneModel {
-  return {
-    buildings: model.improvements.map((improvement) => ({
-      id: improvement.improvementId,
-      name: improvement.name,
-      kindName: improvement.kindName,
-      status: improvement.status,
-      level: improvement.level,
-      maxLevel: improvement.maxLevel,
-      raised: improvement.raised,
-      levelLabel: improvement.levelLabel,
-      relics: improvement.relics,
-    })),
-    band: model.roster.map(sceneFighterOf),
-    dead: model.dead.map(sceneFighterOf),
-    lastBattle: model.lastBattle,
-    missions: model.missions,
-    gate: model.toMap && { name: model.gateName, leadsTo: model.toMap.label },
-    drolleries: model.drolleries,
-    notices: model.notices,
-    selected,
-  };
-}
-
-function sceneFighterOf({ fighterId, recruitId, lastingInjuries, figure, recovering, owed, level, advances, wounds, epitaph }: RosterRowModel): SceneFighter {
-  return { id: fighterId, recruitId, lastingInjuries, figure, recovering, owed, level, advances, wounds, epitaph };
 }

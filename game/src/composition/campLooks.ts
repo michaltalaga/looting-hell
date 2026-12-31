@@ -8,7 +8,7 @@ import type { BuildingLife, CemeteryLife, Gathering, Scenery, Spot } from "../pr
 import { CLINGS } from "../presentation/camp/onFoot/stretcher";
 import { POSES } from "../presentation/camp/road/poses";
 import type { FigureSource } from "../presentation/battle/figureSource";
-import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, NOTICES, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS } from "./theme";
+import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, CREATURES_IN_CAMP, FIND_MODELS, GATHERINGS, LOOT_MODELS, NOTICES, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS, VILLAGERS_FILED } from "./theme";
 import { FIGURE_SETS } from "./figureSets";
 import { weaponModels } from "./weaponModels";
 
@@ -27,9 +27,9 @@ const PLACES = GATHERINGS as Readonly<Record<string, Gathering>>;
 const CEMETERY = CEMETERY_LIFE as CemeteryLife;
 const WHO_LIVES_THERE = VILLAGERS as ReadonlyMap<string, Villager>;
 const ALONG_THE_ROAD = ROADSIDE as readonly (Scenery | Spot)[];
-/** What a piece of loot looks like: made for the camp, or as it lies about in a battle, for coin the chest it lies in there. */
+/** What a piece of loot looks like, or what the camp's stray brings: made for the camp, or as it lies about in a battle, for coin the chest it lies in there. */
 function lootModel(lootId: string): string | null {
-  const made = LOOT_MODELS[lootId];
+  const made = LOOT_MODELS[lootId] ?? FIND_MODELS[lootId];
   return made ? campModel(made) : carriedModel(lootId);
 }
 /** What a piece of loot looks like as it is carried out of a battle, or null for what never is. */
@@ -99,7 +99,7 @@ function lookOf(warband: WarbandType, figures: FigureSource, weaponModel: CampLo
     villager: (id) => WHO_LIVES_THERE.get(id) ?? null,
     lendAHand: [...VILLAGERS.values()].filter(({ lendsAHand }) => lendsAHand).map(({ id }) => id),
     figureOf: (likeness) => {
-      if ("villagerId" in likeness) return VILLAGERS.has(likeness.villagerId) ? dressed(likeness.villagerId, figures) ?? standIn : null;
+      if ("villagerId" in likeness) return VILLAGERS.has(likeness.villagerId) ? dressed(VILLAGERS_FILED.get(likeness.villagerId) ?? likeness.villagerId, figures) ?? standIn : null;
       const figure = recruits.get(likeness.recruitId) ?? standIn;
       return figure && injured(figure, likeness.lastingInjuries);
     },
@@ -121,9 +121,16 @@ function figureOf({ figure }: Pick<FighterKind, "figure">, figures: FigureSource
 function dressed(figureId: string, figures: FigureSource): CampFigure | null {
   const figure = figures(figureId);
   if (!figure) return null;
-  const bones = bonesOf(figureId);
+  const creature = CREATURES_IN_CAMP[figureId];
+  const clips = creature?.clips ?? bonesClips(figureId);
   // Nobody shoots in the camp, whose clips know of nothing to shoot.
-  return { ...figure, held: figure.held.filter(({ loaded }) => !loaded), campClips: bones && campModel(`clips-${bones}`), sex: bones, tools: toolsOf(figures) };
+  return { ...figure, held: figure.held.filter(({ loaded }) => !loaded), campClips: clips && campModel(clips), sex: bonesOf(figureId), ...(creature ? { creature } : { tools: toolsOf(figures) }) };
+}
+
+/** The model that holds what a body with these bones does in the camp; null for one of other bones. */
+function bonesClips(figureId: string): string | null {
+  const bones = bonesOf(figureId);
+  return bones && `clips-${bones}`;
 }
 
 /** What everybody takes up for the moves that need a tool, whatever they hold otherwise. */

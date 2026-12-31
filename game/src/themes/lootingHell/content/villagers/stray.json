@@ -1,0 +1,18 @@
+{
+  "id": "stray",
+  "name": "Judas",
+  "trade": "Stray dog",
+  "sayings": [
+    "Grrr.",
+    "Wuff.",
+    "Mmrf.",
+    "Hff. Hff. Hff."
+  ],
+  "components": { "robs": { "atHome": "gnaw" }, "distracts": { "from": 5 } },
+  "figure": {
+    "id": "stray",
+    "body": {
+      "build": "cur"
+    }
+  }
+}

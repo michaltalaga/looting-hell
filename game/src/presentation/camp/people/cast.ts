@@ -25,7 +25,7 @@ export interface CastMember {
   readonly left?: Left & { readonly height: number };
   /** The ladder they are on, or whose loft they are on. */
   readonly loft?: Stance["loft"];
-  /** Where what they bear stands upright, and how far it is on its way there from their hands, from 0 to 1. */
+  /** Where what they bear stands upright, or lies, and how far it is on its way there from their hands, from 0 to 1. */
   readonly setUp?: Standing & { readonly height: number; readonly share: number };
   /** Where what they bring is to stand, and how far it is on its way there. */
   readonly setIn?: Stance["setIn"];

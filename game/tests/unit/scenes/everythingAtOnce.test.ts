@@ -24,7 +24,7 @@ const HEALED = 0.6;
 const HAPPENS = ["hire", "hurt", "heal", "die", "build", "hurt", "heal"] as const;
 /** What happens in a camp, and when, comes of its number alone; in every other one, whatever may go wrong with a funeral does. More of them, and for longer, are worth a try after a change to how people go about: `CAMPS=11,12,13 CAMP_SECONDS=260`. */
 const CAMPS = (process.env["CAMPS"] ?? "4,7").split(",").map(Number);
-const SECONDS = Number(process.env["CAMP_SECONDS"] ?? 80);
+const SECONDS = Number(process.env["CAMP_SECONDS"] ?? 100);
 
 /** Numbers from 0 to 1 that look drawn by lot, the same ones for a number every time. */
 function drawnBy(number: number): () => number {

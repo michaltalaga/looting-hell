@@ -31,4 +31,11 @@ export const DOING_NAMES: Readonly<Record<Doing, string>> = {
   "keep-watch": "Climb up and watch",
   "keep-desk": "Sit at a desk",
   lie: "Lie down",
+  "paws-dig": "Dig with the paws",
+  sniff: "Sniff about",
+  steal: "Steal",
+  "steal-high": "Steal off a counter",
+  gnaw: "Gnaw",
+  doze: "Doze",
+  "after-a-flea": "Go after a flea",
 };

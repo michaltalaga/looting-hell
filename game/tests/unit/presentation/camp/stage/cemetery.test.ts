@@ -45,6 +45,9 @@ beforeEach(() => {
   cemetery = new Cemetery(models, layRoad([]), LOOK, openGraves, {
     graves,
     isUnmarked: (grave) => graves.has(grave),
+    get isBurying() {
+      return graves.size > 0;
+    },
     get markerOut() {
       return markerOut;
     },
@@ -94,5 +97,16 @@ describe("the cemetery", () => {
     expect(cemetery.inTheWay).toHaveLength(fence + DEAD.length + 1);
     graves.set(2, { ...FILLED, dug: 0 });
     expect(cemetery.inTheWay).toHaveLength(fence + DEAD.length - 1);
+  });
+
+  it("is left alone but while somebody is buried, or is still to be: whoever the player hasn't seen dead yet", () => {
+    const all = new Set(DEAD.map(({ id }) => id));
+    cemetery.settle(DEAD);
+    expect(cemetery.isLeftAlone("x", all)).toBe(true);
+    expect(cemetery.isLeftAlone("x", null), "to a player who has just come into the game").toBe(true);
+    expect(cemetery.isLeftAlone("nobody", all)).toBe(false);
+    expect(cemetery.isLeftAlone("x", new Set(["x", "y"]))).toBe(false);
+    graves.set(2, OPEN);
+    expect(cemetery.isLeftAlone("x", all)).toBe(false);
   });
 });

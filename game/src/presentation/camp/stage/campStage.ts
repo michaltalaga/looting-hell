@@ -5,7 +5,6 @@ import type { CampListener } from "../campMoments";
 import { buildingOf } from "../campScene";
 import type { CampSceneModel, CampTarget, SceneBuilding } from "../campScene";
 import { CampBearers } from "../components/bearers";
-import { thingsWithComponents, villagersWithComponents } from "../components/bearersInCamp";
 import { Protests } from "../components/protests";
 import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
@@ -19,9 +18,8 @@ import { OpenGraves } from "../raising/openGraves";
 import type { Strike } from "../raising/strike";
 import { raisesDust } from "../raising/strike";
 import { arrangeBand } from "../road/arrangeBand";
-import { arrangeOthers, arrangeVillagers } from "../road/arrangeVillagers";
+import { arrangeOthers } from "../road/arrangeVillagers";
 import type { CampLook } from "../road/campLook";
-import { layCemetery } from "../road/cemetery";
 import type { Doing } from "../road/gathering";
 import { missionBoardOf } from "../road/gathering";
 import type { GroundPoint } from "../road/ground";
@@ -49,6 +47,7 @@ import type { PersonsPlace } from "./people";
 import { People } from "./people";
 import { PlacesToVisit, planksOf, visitedAs } from "./placesToVisit";
 import { Relics } from "./relics";
+import { Residents } from "./residents";
 import { Returns } from "./returns";
 import { Shovels } from "./shovels";
 import { ThingRooms } from "./thingRooms";
@@ -91,6 +90,7 @@ export class CampStage implements Curtained {
   private readonly look: CampLook;
   private readonly whereabouts: Whereabouts;
   private readonly hear: CampListener;
+  private readonly rested: () => void;
   private readonly still: () => boolean;
   /** Takes the viewer up to a building or the missions' board, and back. */
   readonly onlooker: Onlooker;
@@ -101,6 +101,7 @@ export class CampStage implements Curtained {
   readonly relics: Relics;
   private readonly shovels: Shovels;
   private readonly cemetery: Cemetery;
+  readonly residents: Residents;
   private readonly dug: OpenGraves;
   private readonly figures: CampFigures;
   private readonly helpers: HelpersThere;
@@ -130,6 +131,7 @@ export class CampStage implements Curtained {
     this.look = look;
     this.whereabouts = whereabouts;
     this.hear = hear;
+    this.rested = rested;
     this.still = still;
     this.camera = new RoadCamera(plan, whereabouts, (at) => headroomOver(this.tall, at));
     const engine = this.engine = drawn(campPlaceOf(plan, look.gathering.lamp, () => this.camera.eye));
@@ -160,6 +162,7 @@ export class CampStage implements Curtained {
     this.relics = new Relics(models, plan, look, this.buildings);
     this.shovels = new Shovels({ models, plan, look, buildings: this.buildings, relics: this.relics });
     this.cemetery = new Cemetery(models, plan, look, this.dug, burials);
+    this.residents = new Residents({ models, plan, look, whereabouts, bearers: this.bearers, sites: this.sites, cemetery: this.cemetery, stanceOf: (id) => this.people.stanceOf(id) });
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
     this.sheets = board ? new MissionSheets(engine.things, board, groundUnderfoot(plan, board), restood) : null;
     this.outlines = new Outlines({ things: engine.things, camera: this.camera, models, sites: this.sites, band: this.band, furnishings: this.furnishings, notices: this.furnishings.notices, cemetery: this.cemetery });
@@ -204,12 +207,10 @@ export class CampStage implements Curtained {
     this.relics.settle(model.buildings);
     const lively = this.buildings.lively(model.buildings);
     const band = whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, whereabouts.band);
-    const there = { buildings: lively, cemetery: layCemetery(model.dead.length), drolleries: model.drolleries };
-    const residents = arrangeVillagers(look, { ...there, bedsides: band.bedsides });
-    this.bearers.settle([...thingsWithComponents(look, there), ...villagersWithComponents(look, residents.map(({ id }) => id), (id) => this.people.stanceOf(id))]);
+    this.cemetery.settle(model.dead);
+    const residents = this.residents.settle(model, lively, band);
     this.helpers.settle([...band.fighters, ...residents]);
     this.figures.dress(model, residents);
-    this.cemetery.settle(model.dead);
     this.spokenTo = model.selected?.kind === "villager" ? model.selected.id : null;
     const isInCamp = isLookedAt && this.isPeopled && !this.still();
     if (!isInCamp) { for (const home of [this.homecoming, this.goodsHome]) home.end(); }
@@ -282,6 +283,8 @@ export class CampStage implements Curtained {
     // On their way in only once the player sees it: how long a camp takes to load is no time to walk home by.
     this.goings.pass(seen ? seconds : 0);
     if (this.people.lookWhoMoves()) this.stand();
+    // From when a thief has laid something down it is there to be looked at, and they are after something else.
+    if (this.residents.thieving.hasLaidDown()) this.rested();
     this.band.update(seconds, !seen);
     this.moveEarth();
     this.goodsHome.seen.update();
@@ -361,7 +364,7 @@ export class CampStage implements Curtained {
       look,
       band,
       figures,
-      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names]),
+      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names, ...this.residents.thieving.names]),
       fences: () => [...stream, ...this.cemetery.inTheWay],
       onLoft: (ladder) => this.buildings.onLoft(ladder),
       hasDrollery: (id) => this.drolleries.includes(id),

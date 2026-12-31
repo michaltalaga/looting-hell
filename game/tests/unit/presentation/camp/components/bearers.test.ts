@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { apart, distanceTo } from "../../../../../src/presentation/battle/room/lines";
 import type { Bearer } from "../../../../../src/presentation/camp/components/bearers";
 import { bearersOf, CampBearers } from "../../../../../src/presentation/camp/components/bearers";
 import { thingsWithComponents, villagersWithComponents } from "../../../../../src/presentation/camp/components/bearersInCamp";
@@ -45,6 +46,19 @@ describe("things with components", () => {
     expect(second?.at.z).toBeCloseTo(14);
     expect(second?.at.turn).toBe(180);
     expect(foundAt(3)).toEqual([]);
+  });
+
+  it("say of a grave who lies in it, and keep places beside it off the cemetery's fence", () => {
+    const cemetery = layCemetery(6);
+    const beside = { x: -1.1, out: 0.2, turn: 90 };
+    const look = { ...LOOK, cemeteryLife: { ...LOOK.cemeteryLife, graves: { distracts: { from: 5, beside } } } };
+    const dead = cemetery.graves.map((_, index) => `f${index}`);
+    const found = bearersOf("distracts", thingsWithComponents(look, { ...NOTHING_THERE, cemetery, dead }));
+    expect(found.map(({ whose }) => whose)).toEqual(dead);
+    for (const [index, { at }] of found.entries()) {
+      expect(apart(at, cemetery.graves[index]!)).toBeCloseTo(Math.hypot(beside.x, beside.out));
+      for (const wall of cemetery.walls) expect(distanceTo(wall, at)).toBeGreaterThan(0.6);
+    }
   });
 });
 

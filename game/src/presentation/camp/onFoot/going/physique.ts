@@ -22,10 +22,12 @@ export interface Bodies {
   hasReady(id: string, moves: readonly string[]): boolean;
   /** How much room each of them takes, whatever they do. Where that has to be measured first, which takes a while, it says what it `knows` already. */
   readonly rooms: Rooms & { knows?(id: string, poses: readonly Pose[], but?: "hands"): boolean };
+  /** How many rounds of steps somebody takes a second who has other legs than people; undefined: as many as anybody. */
+  roundsOf?(id: string): number | undefined;
 }
 
 /** A pose without what is laid over it. */
-const byItself = ({ clip, holds, loaded, bears, raised }: Pose): Pose => ({ clip, holds, ...(loaded && { loaded }), ...(bears && { bears }), raised });
+const byItself = ({ clip, holds, loaded, bears, inMouth, raised }: Pose): Pose => ({ clip, holds, ...(loaded && { loaded }), ...(bears && { bears }), ...(inMouth !== undefined && { inMouth }), raised });
 
 /** What of anybody's going about comes from who they are: how they go, which moves they need for it, and how much room they take meanwhile. */
 export class Physique {
@@ -43,8 +45,11 @@ export class Physique {
   }
 
   /** How somebody goes where they are bound. */
-  gaitOf({ goes, rounds }: Pick<Bound, "goes" | "rounds">): Gait {
-    return goes ?? (rounds === undefined ? this.usual : { ...this.usual, rounds });
+  gaitOf({ id, goes, rounds = this.bodies.roundsOf?.(id), brings }: Pick<Bound, "id" | "goes" | "rounds" | "brings">): Gait {
+    if (goes) return goes;
+    if (rounds === undefined && brings === undefined) return this.usual;
+    const { stands } = this.usual;
+    return { ...this.usual, ...(rounds !== undefined && { rounds }), ...(brings !== undefined && { stands: { ...stands, inMouth: brings } }) };
   }
 
   /** The room somebody takes who does this, however they move as they do, or `but` their hands and what is in them. */

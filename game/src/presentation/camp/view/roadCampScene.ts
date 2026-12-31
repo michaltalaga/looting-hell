@@ -23,7 +23,7 @@ import { NailedMissions } from "./nailedMissions";
 import { Overlay } from "./overlay";
 import { Pickables } from "./pickables";
 import { partOf } from "./pictureParts";
-import { RelicButtons } from "./relicButtons";
+import { SmallThingButtons } from "./smallThingButtons";
 import { Steering } from "./steering";
 
 /** What the camp, and every view before the gate, is drawn with. */
@@ -72,7 +72,7 @@ class RoadCampScene implements CampScene {
   private readonly curtain: Curtain;
   private readonly pickables: Pickables;
   private readonly buttons: CampButtons;
-  private readonly relicButtons: RelicButtons;
+  private readonly smallThings: SmallThingButtons;
   private readonly goodsTags: GoodsTags;
   private readonly steering: Steering;
   private readonly gateVisit = new GateVisit();
@@ -136,7 +136,7 @@ class RoadCampScene implements CampScene {
       // Whoever is pointed at may hold themselves otherwise than when they were covered last.
       pointedElsewhere: moved,
     });
-    this.relicButtons = new RelicButtons(this.overlay, this.pickables);
+    this.smallThings = new SmallThingButtons(this.overlay, this.pickables);
     this.goodsTags = new GoodsTags(this.overlay);
     this.buttons = new CampButtons(look, this.overlay, this.pickables, {
       toCemetery: () => {
@@ -264,7 +264,7 @@ class RoadCampScene implements CampScene {
     // Whoever isn't drawn yet can't be covered before they are.
     this.stale = stage.band.loading;
     this.buttons.hangPlates(stage);
-    this.relicButtons.show(stage);
+    this.smallThings.show(stage);
     this.goodsTags.lay(stage);
     this.pickables.cover(stage);
     this.overlay.say(stage.speech.spoken, { headOf: (id) => stage.band.crownOf(id), nameOver: (id) => this.buttons.nameOver(id) });

@@ -13,6 +13,7 @@ import type { Burden, Pose } from "../road/poses";
 import type { CampPose, HeldThing, Placed } from "./campPose";
 import type { CastMember } from "./cast";
 import type { LaidDown, MoveOf } from "./laidDown";
+import { bitten } from "./bitten";
 import { onItsWayIn, onItsWayUp } from "./onTheWay";
 import { PeelInHand } from "./peelInHand";
 
@@ -55,6 +56,7 @@ export class ThingsInHand {
     const model = models.get(part.model);
     if (!model) return [];
     if (!part.fitted) return [{ model, bone: part.bone, fit: models.fit(part, model) }];
+    if (part.fitted === "bitten") return [{ model, bone: part.bone, fit: bitten(model).multiply(models.fit(part, model)) }];
     if (part.fitted === "aloft") {
       const fit = this.peel?.atRest(figure, part);
       return fit ? [{ model, bone: part.bone, fit }] : [];
@@ -66,7 +68,7 @@ export class ThingsInHand {
 
   /** All a figure has in its hands in a pose, what it bears too. */
   inPose(figure: CampFigure, pose: Pose): readonly HeldPart[] {
-    return [...inHands(figure, pose), ...this.borneIn(pose)];
+    return [...inHands(figure, pose), ...this.borneIn(figure, pose)];
   }
 
   /** Whether something that is borne is at hand; it is made ready if not. */
@@ -89,7 +91,7 @@ export class ThingsInHand {
   /** What somebody left somewhere, or bears to where it is to mark a grave, who holds their body so. */
   besides({ figure, pose, left, setUp }: CastMember, body: Placed): readonly ThingPlaced[] {
     const leftThere = left ? figure.held.flatMap((part) => this.placed(figure, part, body, (inHand) => this.by.laidDown.left(figure, part, left) ?? inHand)) : [];
-    const borne = (pose.bears === "peel" ? [] : this.borneIn(pose)).flatMap((part) => this.placed(figure, part, body, (inHand) => onItsWayUp(inHand, setUp)));
+    const borne = (pose.bears === "peel" ? [] : this.borneIn(figure, pose)).flatMap((part) => this.placed(figure, part, body, (inHand) => onItsWayUp(inHand, setUp)));
     return [...leftThere, ...borne];
   }
 
@@ -116,9 +118,10 @@ export class ThingsInHand {
     return socket ? fit.fit.multiply(socketAt(socket, row, placement)) : null;
   }
 
-  /** What somebody bears in a pose. */
-  private borneIn({ bears }: Pose): readonly HeldPart[] {
-    return bears ? this.partsOf(bears) : [];
+  /** What somebody bears in a pose, in their hands or in their mouth. */
+  private borneIn(figure: CampFigure, { bears, inMouth }: Pose): readonly HeldPart[] {
+    const bitten = inMouth === undefined ? null : this.borne?.inMouth(inMouth, figure);
+    return [...(bears ? this.partsOf(bears) : []), ...(bitten ? [bitten] : [])];
   }
 
   private partsOf(burden: Burden): readonly HeldPart[] {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { themeProblems } from "../../../src/application/themeCheck";
 import type { Drollery } from "../../../src/domain/model/drollery";
+import type { FindDefinition } from "../../../src/domain/model/find";
 import { MISSILES, SHOOTS_NOTHING } from "../../../src/domain/model/missile";
 import type { MissionDefinition } from "../../../src/domain/model/mission";
 import { relicWonBy } from "../../../src/domain/model/mission";
@@ -30,6 +31,7 @@ describe("theme check", () => {
     const broken: Theme = {
       ...OFFERS_ALONE,
       hell: [],
+      finds: [],
       warbandTypes: [
         {
           ...MAD_MEGS_MOB,
@@ -103,6 +105,7 @@ describe("theme check", () => {
     const broken: Theme = {
       ...OFFERS_ALONE,
       hell: [],
+      finds: [],
       warbandTypes: [{
         ...MAD_MEGS_MOB,
         startingBuildings: [{ id: "tower", level: 1 }, { id: "shrine", level: 3 }, { id: "nowhere", level: 1 }],
@@ -328,5 +331,20 @@ describe("warband economy", () => {
 
   it("passes over the wage of a fighter type deleted since", () => {
     expect(withEconomy(unpaid, { [MAD_MEGS_MOB.id]: { wages: { ghost: wage } } })).toEqual(unpaid);
+  });
+});
+
+describe("theme check of what a stray dog brings", () => {
+  const find: FindDefinition = { id: "horn", drollery: "dog-goes-to-hell", name: "A horn", story: "" };
+  const problems = (more: Partial<FindDefinition> = {}) => check({ ...LOOTING_HELL, finds: [{ ...find, ...more }] });
+
+  it("has nothing against what an errand there is brings, the dead's told of by their name", () => {
+    expect(problems()).toEqual([]);
+    expect(problems({ ofTheDead: true, story: "{dead} had it on." })).toEqual([]);
+  });
+
+  it("notices an errand that the game doesn't have, and a name asked for that nobody has", () => {
+    expect(problems({ drollery: "dog-goes-to-heaven" })).toHaveLength(1);
+    expect(problems({ story: "{dead} had it on." })).toHaveLength(1);
   });
 });

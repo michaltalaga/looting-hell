@@ -20,7 +20,7 @@ export interface Stance extends Standing {
   readonly loft?: Ladder;
   /** Whether they are high up where no ladder leads, such as in a hanging cage. */
   readonly isHung?: boolean;
-  /** Where what they bear stands upright, how deep in the earth, in metres, and how far it is on its way there from their hands, from 0 to 1. */
+  /** Where what they bear stands upright, or lies, how deep in the earth, in metres, and how far it is on its way there from their hands, from 0 to 1. */
   readonly setUp?: Standing & { readonly share: number; readonly deep?: number };
   /** Where what they bring is to stand, and how far it is on its way there. */
   readonly setIn?: SetIn;

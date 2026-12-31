@@ -23,7 +23,7 @@ import { PageSurface } from "../../../../src/presentation/dom/ui/pageSurface";
 import { card as cardPiece, drawing } from "../../../../src/presentation/ui/pieces";
 import { context, newCampaign, run, withLevels } from "../../support/fixtures";
 import { waysOn } from "../board/sheetFixtures";
-import { campStyles, LOOK, PICTURES, placeFor, settle, twoLooks, whoIsIn } from "./campFixtures";
+import { campStyles, find, LOOK, PICTURES, placeFor, settle, twoLooks, whoIsIn } from "./campFixtures";
 
 const ctx = context();
 const campaign = withLevels(newCampaign(ctx), { "gaping-jaw": 1 });
@@ -413,6 +413,30 @@ describe("the camp screen", () => {
     it("has nothing told of it any more once the band no longer has it", () => {
       screen.show(keeping(campaign), () => undefined);
       expect(sheet()).toBeNull();
+    });
+  });
+
+  describe("what a stray has brought", () => {
+    const FINDS = [find("horn"), find("goose")];
+    const withFinds = { ...model, finds: FINDS };
+    const sheet = () => element.querySelector<HTMLElement>("[data-find-sheet]");
+
+    it("tells its story at a click on it where it lies, from which there is no way back but away", async () => {
+      open();
+      screen.show(withFinds, (intent) => intents.push(intent));
+      await settle();
+      sceneNow().pick({ kind: "find", id: "goose" });
+      for (const told of ["The goose", "The story of the goose"]) expect(sheet()?.textContent).toContain(told);
+      expect(sheet()?.querySelector(".quest-relic")).not.toBeNull();
+      element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(sheet()).toBeNull();
+      expect(card()).toBeNull();
+    });
+
+    it("is among the cards whose pictures are had ready ahead, all of it that may be brought", () => {
+      const parts = { sheets: { page: () => cardPiece({}) }, hiring: new Hiring(() => undefined) };
+      const sheets = picturedCards(withFinds, parts).map((made) => made({ look: LOOK, pictures: PICTURES }).marks?.["find-sheet"]).filter(Boolean);
+      expect(sheets).toEqual(FINDS.map(({ id }) => id));
     });
   });
 

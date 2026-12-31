@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import { STROLL, WALKS } from "../../../src/presentation/camp/onFoot/rooms";
 import type { Pose } from "../../../src/presentation/camp/road/poses";
+import { isRearedUp } from "../../../src/presentation/camp/onFoot/postures/onItsHindLegs";
 import { isLow } from "../../../src/presentation/camp/onFoot/upAndDown";
 import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
 import { TOOL_AT_WORK } from "../support/atWork";
@@ -56,7 +57,7 @@ describe("room to walk up to every place that somebody goes round to", () => {
         await drawn.load(crowd.poses.flatMap(({ held }) => held.map(({ part }) => part)));
         const others = drawn.now(crowd).map((one, index) => present(cast[index]!.id, one));
         // Whoever strikes or stirs something has to stand over it, whoever goes down there steps back from it first, and so does whoever looks out over a loft's rail (watchmanClimbsTheTower.test.ts).
-        const come = cast.filter(({ id, pose, loft }) => whereabouts.rounds.has(id) && isLookedAt(id) && !TOOL_AT_WORK.has(pose.clip) && !isLow(pose) && !loft);
+        const come = cast.filter(({ id, pose, loft }) => whereabouts.rounds.has(id) && isLookedAt(id) && !TOOL_AT_WORK.has(pose.clip) && !isLow(pose) && !isRearedUp(pose) && !loft);
         stands.push(...others.filter(({ name }) => isLookedAt(name)).map((one) => ({ ...one, stop })));
         const inPlace = (pose: Pose, turned: number) => {
           crowd.show(come.map((one) => ({ ...one, turn: one.turn + turned, pose, flows: false })));

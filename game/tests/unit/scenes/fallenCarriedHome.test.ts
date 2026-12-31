@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
 import type { Litter } from "../../../src/presentation/camp/onFoot/stretcher";
+import type { Likeness } from "../../../src/presentation/camp/road/campLook";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { wayOf } from "../../../src/presentation/camp/road/ground";
@@ -9,7 +10,7 @@ import { deckAt, inStream } from "../../../src/presentation/camp/road/roadPlan";
 import { CampStage } from "../../../src/presentation/camp/stage/campStage";
 import type { PersonsPlace } from "../../../src/presentation/camp/stage/people";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
+import { building, fighter, quietCamp, whoIsIn } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import type { Solid } from "../support/campSolids";
 import { solidsOf, solidsOfBody } from "../support/campSolids";
@@ -54,9 +55,10 @@ const edgesOf = ({ at }: Litter) => {
 /** Brings a warband home from a battle that all who were well went to, and says what the fallen and whoever carries them walked into. */
 function homecomingOf(warband: (typeof PLAYED_WARBANDS)[number]) {
   const looks = campLooks().lookFor(warband.id);
-  // One figure for all, as each is made ready on its own.
+  // One figure for all, as each is made ready on its own, but for the dog, who has moves that no person has.
   const { id: recruitId } = warband.recruits[1]!;
   const figure = looks.figureOf(fighter("any", { recruitId }));
+  const figureOf = (one: Likeness) => (whoIsIn(one) === "stray" ? looks.figureOf(one) : figure);
   const { improvements } = homeForWarband(LOOTING_HELL.home, warband.id);
   const walkedInto = new Set<string>();
   const slidOver = new Set<string>();
@@ -75,7 +77,7 @@ function homecomingOf(warband: (typeof PLAYED_WARBANDS)[number]) {
     const team = ids([...camp.band, ...camp.dead]).filter((id) => !seen.hurt.includes(id) && !seen.dead.includes(id));
     const model = quietCamp({ ...camp, lastBattle: { id: "b1", team, relic: null, haul: null } });
     const slides = new Slides();
-    const { stage, plan, cast, litters, shown, drawn } = campStageOf(warband.id, { scene, library }, { still: () => false, seen, figureOf: () => figure });
+    const { stage, plan, cast, litters, shown, drawn } = campStageOf(warband.id, { scene, library }, { still: () => false, seen, figureOf });
     stage.build(model.buildings);
     stage.settle(model, false);
     stage.bury();

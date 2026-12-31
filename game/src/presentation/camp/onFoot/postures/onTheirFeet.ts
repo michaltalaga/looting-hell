@@ -2,7 +2,7 @@ import { turning } from "../../../battle/room/room";
 import type { GroundPoint, Standing } from "../../road/ground";
 import { besideOf, turnedBetween, turnToward } from "../../road/ground";
 import { POSES } from "../../road/poses";
-import type { Stance } from "../performer";
+import type { Act, Stance } from "../performer";
 import { firstFree } from "../placesRound";
 import type { FreePlace } from "../placesRound";
 import { HANDS_COME_DOWN, standing, stays, STEPS_BACK } from "../walking";
@@ -36,8 +36,11 @@ function goesAhead(from: Standing, bound: GroundPoint, { room, taken, fences }: 
   return (firstFree([next], room, taken, fences)?.free ?? 0) >= 0;
 }
 
-/** Whoever had their hands full and takes up what they hold as they go lets them come down first. */
-const emptiesHands = (from: Stance, { gait }: Around) => (from.pose.holds || !gait.stands.holds ? [] : [stays(standing(from, { ...POSES.stand, holds: false }), HANDS_COME_DOWN)]);
+/** Whoever had their hands full and takes up what they hold as they go lets them come down first; what they were after, as a dog, they have in their mouth from the start. */
+function emptiesHands(from: Stance, { gait: { stands } }: Around): readonly Act[] {
+  if (from.pose.holds || !stands.holds) return [];
+  return [stays(standing(from, { ...POSES.stand, holds: false, ...(stands.inMouth !== undefined && { inMouth: stands.inMouth }) }), HANDS_COME_DOWN)];
+}
 
 /** Standing, whatever they do meanwhile. They set off at once, unless they have to turn and have more room for it a step back: then that step comes first, as it does where they would walk into something otherwise. And they walk right to their place, or to a step behind it, and up to it from there. */
 export const ON_THEIR_FEET: Posture = {

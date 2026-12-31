@@ -524,7 +524,7 @@ test("pages with more on them fit a window too: only a long list scrolls, inside
 
 test("the models have a page each: people and the skeleton as they are before they are dressed, and hell's creatures, in full quality first, and in pixel art once that is chosen over it", async ({ page }) => {
   await page.goto("/");
-  await expect((await openMenu(page, "Assets", "Models")).getByRole("button")).toHaveText(["Doorkeeper", "Flayer demon", "Hellhound", "Human", "Skeleton"]);
+  await expect((await openMenu(page, "Assets", "Models")).getByRole("button")).toHaveText(["Doorkeeper", "Flayer demon", "Hellhound", "Human", "Skeleton", "Stray dog"]);
   await openFromMenu(page, ["Assets", "Models"], "Human");
   await expect(stage(page).locator(".stage-labels span")).toHaveText(["Woman", "Man"], DRAWN);
   await openFromMenu(page, ["Assets", "Models"], "Skeleton");
@@ -871,8 +871,8 @@ test.describe("dressed figures", () => {
     await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);
     await page.getByRole("button", { name: "+ Add fighter type" }).click();
     const models = page.getByRole("group", { name: "What the new fighter type is" });
-    await expect(models.getByRole("button")).toHaveText(["Woman", "Man", "Skeleton", "Flayer demon", "Hellhound", "Doorkeeper"]);
-    await expect(models.locator("img")).toHaveCount(6, DRAWN);
+    await expect(models.getByRole("button")).toHaveText(["Woman", "Man", "Skeleton", "Flayer demon", "Hellhound", "Doorkeeper", "Stray dog"]);
+    await expect(models.locator("img")).toHaveCount(7, DRAWN);
     await expect(models).toBeInViewport(WHOLE);
     await page.mouse.move(0, 0);
     await expect(models).toHaveScreenshot("fighter-models.png", { ...LOOSE_EDGES, ...DRAWN, mask: [models.locator("img")] });

@@ -23,6 +23,8 @@ export interface Thing extends Standing {
   readonly fits?: Fit;
   /** Where people come near it, as a line and how far from that, in metres, for a thing so large that they never see most of it from nearby; all round it when left out. */
   readonly passed?: Line & { readonly clear: number };
+  /** What of it is no higher than this over the ground is stepped over, in metres; as much as of anything else when left out. */
+  readonly steppedOver?: number;
 }
 
 /** Many things of one model. */

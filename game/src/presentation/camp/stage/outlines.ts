@@ -45,8 +45,9 @@ export class Outlines {
       case "fighter":
       case "villager":
         return band.roomOf(target.id);
-      // A relic says so itself, by the place it lies in.
+      // A relic says so itself, by the place it lies in, and so does what the stray has brought.
       case "relic":
+      case "find":
       case "hire":
         return [];
     }

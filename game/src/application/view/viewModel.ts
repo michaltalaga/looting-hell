@@ -4,6 +4,7 @@ import type { FigureModel } from "./figureModel";
 import type { HaulModel } from "./haulModel";
 import type { Intent } from "./intent";
 import type { MapScreenModel } from "./mapScreenModel";
+import type { FindModel } from "./findModel";
 import type { MissionCardModel, MissionOfferModel } from "./missionCardModel";
 import type { NoticeModel } from "./noticeModel";
 import type { RelicModel } from "./relicModel";
@@ -206,6 +207,8 @@ export interface CampScreenModel {
   readonly notices: readonly NoticeModel[];
   /** What some villagers, by their ids, have to say of what goes on in the camp now, before all else. */
   readonly talkOfTheCamp: Readonly<Record<string, readonly string[]>>;
+  /** What the camp's stray may bring now. */
+  readonly finds: readonly FindModel[];
 }
 
 /** The board of missions, read in the camp: every mission on offer, and the way back. */

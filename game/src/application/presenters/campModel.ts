@@ -12,6 +12,7 @@ import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
 import type { FighterStatus } from "../debug/fighterStatuses";
 import type { ImprovementTool } from "../debug/improvementTools";
 import { drolleriesNow } from "../drolleries/drolleries";
+import { findsThere } from "./findsThere";
 import { newFighter } from "../fighterFactory";
 import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
 import type { StatModel } from "../view/fighterFactsModel";
@@ -61,6 +62,7 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     drolleries: drolleriesNow(state, context),
     notices: noticesUp(state, context),
     talkOfTheCamp: talkOfTheCamp(state, context),
+    finds: findsThere(state, context),
   };
 }
 

@@ -3,7 +3,7 @@ import type { Bound, Errand } from "./goer";
 
 /** Somebody who is to be there instead of where they were to be. */
 function instead(own: Placement, errand: Errand): Bound {
-  const { up: _up, atLeisure: _atLeisure, ...who }: Bound = own;
+  const { up: _up, atLeisure: _atLeisure, brings: _brings, ...who }: Bound = own;
   return { ...who, ...errand };
 }
 

@@ -1,3 +1,4 @@
+import type { Doing } from "../road/gathering";
 import type { Beside } from "../road/ground";
 
 /**
@@ -17,6 +18,12 @@ export interface ComponentKinds {
   readonly opens: { readonly offer: string };
   /** Somebody who won't have what they are in opened, and says so to whoever tries: that is no further from them than this, in metres. */
   readonly staysIn: { readonly within: number };
+  /** Something can be stolen here: which finds, by id, what a thief does to get at them, and whether only while nobody is by, as at a grave: whoever has something to do there does the rest of what they do meanwhile. */
+  readonly robbed: { readonly finds: readonly string[]; readonly doing: Doing; readonly whenAlone?: boolean };
+  /** Somebody who steals, and what they do with a thing once they have it at home. */
+  readonly robs: { readonly atHome: Doing };
+  /** A place where a thief puts something down, each for one thing: they fill in the order they are named. */
+  readonly hoards: object;
 }
 
 export type ComponentName = keyof ComponentKinds;
@@ -33,4 +40,4 @@ export type Component<Name extends ComponentName> = ComponentKinds[Name] & Place
 export type Components = { readonly [Name in ComponentName]?: Component<Name> | readonly Component<Name>[] };
 
 /** Every component there is: the content may name no other. */
-export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true, buys: true, inspects: true, opens: true, staysIn: true };
+export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true, buys: true, inspects: true, opens: true, staysIn: true, robbed: true, robs: true, hoards: true };

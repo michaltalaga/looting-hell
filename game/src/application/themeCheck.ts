@@ -3,6 +3,7 @@ import type { AbilityDefinition, AbilityGrant, Params } from "../domain/model/ab
 import type { TraitKind } from "../domain/battle/ports/traitKind";
 import type { EquipmentDefinition } from "../domain/model/equipment";
 import { MISSILES, SHOOTS_NOTHING } from "../domain/model/missile";
+import { findProblems } from "../domain/model/find";
 import type { FoeType } from "../domain/model/foe";
 import type { ImprovementDefinition } from "../domain/model/home";
 import type { Household, TerrainType } from "../domain/model/battlefield";
@@ -24,7 +25,7 @@ import { permitProblems } from "./permitCheck";
 
 /**
  * Lists every broken reference in a theme: unknown stats, gear, abilities, recruits, improvements, effects,
- * loot, foes, battlefields or warband types, levels of hell that nothing opens, drolleries that never turn up, deaths with nothing to write on a grave, warbands without fighter types, weapons and armour without their numbers, and costs the game doesn't know. The composition root
+ * loot, foes, battlefields or warband types, levels of hell that nothing opens, drolleries that never turn up, deaths with nothing to write on a grave, what a stray dog brings by no errand, warbands without fighter types, weapons and armour without their numbers, and costs the game doesn't know. The composition root
  * refuses to start with any.
  */
 export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEngine): string[] {
@@ -61,6 +62,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...drolleryProblems(theme.drolleries ?? [], OCCASIONS),
     ...(theme.epitaphs ? epitaphProblems(theme.epitaphs, ruleset.deaths) : []),
     ...(theme.mixUp ? mixUpProblems(theme.mixUp, known) : []),
+    ...findProblems(theme.finds ?? [], new Set(theme.drolleries?.map(({ id }) => id))),
     ...theme.loot.flatMap((loot) => lootProblems(loot, known)),
     ...(theme.pack && !known.props.has(theme.pack) ? [`unknown prop "${theme.pack}" to carry small loot in`] : []),
     ...(theme.battlefield?.props ?? []).flatMap((prop) => hoardProblems(`prop ${prop.id}`, prop.household, theme.loot)),

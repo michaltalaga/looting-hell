@@ -1,3 +1,4 @@
+import type { PartFit } from "../../domain/model/look";
 import campBuildings from "./content/campBuildings.json";
 import cemetery from "./content/cemetery.json";
 import street from "./content/gatherings/street.json";
@@ -29,6 +30,19 @@ export const LOOT_MODELS: Readonly<Record<string, string>> = {
   "gilded-lead-cloak": "lead-cloak",
   "devils-ledger-page": "ledger-page",
 };
+/** The model of each thing that the camp's stray dog brings, by the find's id: made lying on the ground from its left to its right, as he has it across his jaws. */
+export const FIND_MODELS: Readonly<Record<string, string>> = {
+  "grave-boot": "find-boot",
+  "grave-bone": "find-bone",
+  "hell-horn": "find-horn",
+  "hell-hand": "find-hand",
+  "jaw-ham": "find-ham",
+  "stall-candlestick": "find-candlestick",
+  "forge-sausages": "find-sausages",
+  "tent-leg": "find-wooden-leg",
+  "saints-bone": "find-bone",
+  "table-goose": "find-goose",
+};
 /** What may lie on an anvil while somebody beats it, by its model (`pipeline/camp/anvil_work.py`), and what each is: glowing where there is a fire, cold where there is none. */
 export const ANVIL_WORK = {
   hot: { "hot-horseshoe": "Horseshoe", "hot-sword": "Sword blade", "hot-cleaver": "Cleaver blade", "hot-halberd": "Halberd's head", "hot-shackle": "Shackle" },
@@ -36,3 +50,18 @@ export const ANVIL_WORK = {
 } as const;
 /** Whose tool everybody takes up for a move that needs one, by the move's clip and the id of the figure that holds it. */
 export const CAMP_TOOLS: Readonly<Record<string, string>> = { hammer: "smith", stir: "alewife", saw: "bonesetter", "look-out": "watchman" };
+/** How a creature is about in the camp. */
+interface CreatureInCamp {
+  /** The model that holds what it does there. */
+  readonly clips: string;
+  /** How many rounds of steps it takes a second, as it has shorter legs than people. */
+  readonly rounds: number;
+  /** How high it stands, in metres. */
+  readonly tall: number;
+  /** How it has in its mouth what it brings, whose length lies across its jaws. */
+  readonly mouth: PartFit;
+}
+/** Every creature that is about in a camp, by its body. */
+export const CREATURES_IN_CAMP: Readonly<Record<string, CreatureInCamp>> = {
+  cur: { clips: "clips-cur", rounds: 2, tall: 0.8, mouth: { turn: { x: -90, y: 0, z: 0 }, offset: { x: 0, y: 0, z: 0.03 } } },
+};

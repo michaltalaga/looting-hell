@@ -1,4 +1,5 @@
 import type { FigureModel } from "../../application/view/figureModel";
+import type { FindModel } from "../../application/view/findModel";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
 import type { NoticeModel } from "../../application/view/noticeModel";
 import type { RelicModel } from "../../application/view/relicModel";
@@ -13,12 +14,13 @@ import type { Doing } from "./road/gathering";
 import type { Room } from "./road/missionBoard";
 import type { Whereabouts } from "./road/whereabouts";
 
-/** What the player can pick in the camp, a fighter alive or dead and a villager among it: the missions and the gate of hell are ways out of it, and everything else shows its card beside the scene. A relic goes by its loot's id, and is picked where it lies, in a building. */
+/** What the player can pick in the camp, a fighter alive or dead and a villager among it: the missions and the gate of hell are ways out of it, and everything else shows its card beside the scene. A relic goes by its loot's id, and is picked where it lies, in a building; so is what the stray has brought, by his den. */
 export type CampTarget =
   | { readonly kind: "building"; readonly id: string }
   | { readonly kind: "relic"; readonly id: string; readonly building: string }
   | { readonly kind: "fighter"; readonly id: string }
   | { readonly kind: "villager"; readonly id: string }
+  | { readonly kind: "find"; readonly id: string }
   | { readonly kind: "hire" }
   | { readonly kind: "notice"; readonly id: string }
   | { readonly kind: "missions" }
@@ -72,6 +74,8 @@ export interface CampSceneModel {
   readonly drolleries: readonly string[];
   /** What hangs at the gate behind the camp to be read, each where the camp has a place for it. */
   readonly notices: readonly Pick<NoticeModel, "id" | "heading">[];
+  /** What the camp's stray may bring now. */
+  readonly finds: readonly FindModel[];
   /** What that gate is called and where it leads; null where it just stands there. */
   readonly gate: { readonly name: string; readonly leadsTo: string } | null;
   readonly selected: CampTarget | null;

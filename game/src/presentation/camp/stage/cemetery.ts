@@ -54,7 +54,7 @@ export class Cemetery {
   private readonly look: Pick<CampLook, "cemetery" | "markers">;
   private readonly dug: Pick<OpenGraves, "show" | "has" | "keepOnly" | "mounds" | "outlineOf">;
   /** How far the funerals are. */
-  private readonly funerals: Pick<Burials, "graves" | "isUnmarked" | "markerOut">;
+  private readonly funerals: Pick<Burials, "graves" | "isBurying" | "isUnmarked" | "markerOut">;
   private dead: readonly SceneFighter[] = [];
   /** Where each of them lies, and what marks it. */
   private buried: readonly Buried[] = [];
@@ -120,6 +120,13 @@ export class Cemetery {
     if (grave) return [grave.of, grave.markedBy].flatMap((name) => this.models.outlineOf(name, grave.copy));
     const index = this.dead.findIndex((fighter) => fighter.id === id);
     return [...this.dug.outlineOf(index), ...(this.models.isShown(markerName(index)) ? this.models.outlineOf(markerName(index)) : [])];
+  }
+
+  /** Whether nobody is at work at the grave of one of the dead, or on their way to bury anybody: `buried` are those the player knows to lie there, or null if they have seen nothing yet. */
+  isLeftAlone(id: string, buried: ReadonlySet<string> | null): boolean {
+    const index = this.dead.findIndex((fighter) => fighter.id === id);
+    const isAtRest = !this.funerals.isBurying && this.dead.every((one) => buried?.has(one.id) ?? true);
+    return isAtRest && index >= 0 && this.workAt(index) === FILLED && !this.funerals.isUnmarked(index);
   }
 
   /** What all that is put down under that stands here now. */

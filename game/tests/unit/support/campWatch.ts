@@ -3,18 +3,22 @@ import { expect } from "vitest";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import type { Borne } from "../../../src/presentation/camp/onFoot/bearing";
 import { borneAs } from "../../../src/presentation/camp/onFoot/bearing";
+import { isRearedUp } from "../../../src/presentation/camp/onFoot/postures/onItsHindLegs";
 import type { Litter } from "../../../src/presentation/camp/onFoot/stretcher";
 import { BED_MOVES, isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
 import type { CastMember } from "../../../src/presentation/camp/people/cast";
 import type { CampFigure, CampLook } from "../../../src/presentation/camp/road/campLook";
+import { isScenery } from "../../../src/presentation/camp/road/gathering";
 import { inHands } from "../../../src/presentation/camp/road/campLook";
 import { CEMETERY_GATE, MARKERS } from "../../../src/presentation/camp/road/cemetery";
+import type { Pose } from "../../../src/presentation/camp/road/poses";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { groundUnderfoot } from "../../../src/presentation/camp/road/roadLand";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
 import { turnOf } from "../../../src/presentation/camp/road/thing";
 import type { CampStage } from "../../../src/presentation/camp/stage/campStage";
 import { Matrix } from "../../../src/presentation/space/matrix";
+import { FIND_MODELS } from "../../../src/themes/lootingHell/camp";
 import { butForHandsAndFeet, onLadder } from "./aloft";
 import { handsIn, TOOL_AT_WORK, Workplaces } from "./atWork";
 import type { Present } from "./overlaps";
@@ -32,6 +36,7 @@ const NEAR = 2;
 const RISING: ReadonlySet<string> = new Set(BED_MOVES);
 /** The bridge's deck is trodden on, and the edge of a grave's mound: only what stands higher over the ground there than this is in anybody's way, in metres. */
 const SOLES = 0.12;
+const STREWN = "camp/dogs-den";
 const TRODDEN_ON = ["bridge", ...MARKERS.map((marker) => `cemetery ${marker}`)];
 
 /** Whoever is in the cemetery, or this near to its gate, in metres, is watched whatever they do. */
@@ -39,7 +44,7 @@ const BY_THE_GATE = 4;
 
 /** The move they show, or are about to; whoever looks after the wounded does so until they stand. */
 const clipOf = ({ pose }: CastMember) => (pose.clip === POSES.tend.clip ? pose.clip : (pose.over?.[0]?.clip ?? pose.clip));
-const isOnTheirFeet = ({ pose }: CastMember) => !isLow(pose) && !isLying(pose) && !RISING.has(clipOf({ pose } as CastMember));
+const isOnTheirFeet = ({ pose }: CastMember) => !isLow(pose) && !isLying(pose) && !isRearedUp(pose) && !RISING.has(clipOf({ pose } as CastMember));
 const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith(`(${POSES.tend.clip})`)) && [one, other].some((who) => !who.endsWith("(walk)"));
 
 /** A camp, and what stands there now. */
@@ -57,6 +62,7 @@ export class CampWatch {
   private readonly thingsThere: () => ThingsThere;
   private readonly plan: RoadPlan;
   private readonly inHand: DrawnBand;
+  private readonly trodden: ReadonlySet<string>;
   private readonly borne: Borne;
   private readonly workplaces = new Workplaces();
   private readonly bearers = new StretcherBearers();
@@ -64,17 +70,20 @@ export class CampWatch {
   /** What each thing is, by what it is drawn of: working that out takes a while, and most of them stay. */
   private readonly solids = new WeakMap<AbstractMesh, Solid>();
 
-  constructor({ stage, things }: Watched, plan: RoadPlan, look: Pick<CampLook, "markers" | "models">, inHand: DrawnBand) {
+  constructor({ stage, things }: Watched, plan: RoadPlan, look: Pick<CampLook, "markers" | "models" | "lootModel" | "gathering">, inHand: DrawnBand) {
     this.borne = borneAs(look);
     this.stage = stage;
     this.thingsThere = things;
     this.plan = plan;
     this.inHand = inHand;
+    this.trodden = new Set([...TRODDEN_ON, ...look.gathering.scenery.flatMap((spot, index) => (isScenery(spot) && spot.model === STREWN ? [`scenery ${index}`] : []))]);
   }
 
   /** Takes in how everybody looks who will be seen, and what stands there now, but for what `isLeftOut` by its name. */
   async takeIn(figures: readonly CampFigure[], isLeftOut: (name: string) => boolean = () => false): Promise<void> {
-    await this.inHand.load([...figures.flatMap(({ held, tools = {} }) => [...held, ...Object.values(tools).flat()]), ...Object.values(this.borne)]);
+    const { inMouth, ...borne } = this.borne;
+    const bitten = figures.flatMap((figure) => Object.keys(FIND_MODELS).flatMap((kind) => inMouth(kind, figure) ?? []));
+    await this.inHand.load([...figures.flatMap(({ held, tools = {} }) => [...held, ...Object.values(tools).flat()]), ...Object.values(borne), ...bitten]);
     const things = this.thingsThere();
     this.things = this.stage.models.names.filter((name) => !isLeftOut(name)).map((name) => ({ name, body: this.solidThing(name, things.get(name) ?? []) }));
   }
@@ -130,7 +139,12 @@ export class CampWatch {
     if (pose.bears === "peel") return setUp?.share ? [] : "as drawn";
     const held = left ? [] : inHands(figure, pose);
     if (held.some(({ fitted }) => fitted === "hugged")) return "as drawn";
-    return [...held, ...(pose.bears && !setUp?.share ? [this.borne[pose.bears]] : [])];
+    return [...held, ...(pose.bears && !setUp?.share ? [this.borne[pose.bears]] : []), ...(setUp?.share ? [] : this.inMouthOf(figure, pose))];
+  }
+
+  private inMouthOf(figure: CampFigure, { inMouth }: Pose): readonly HeldPart[] {
+    const bitten = inMouth === undefined ? null : this.borne.inMouth(inMouth, figure);
+    return bitten ? [bitten] : [];
   }
 
   /** What somebody left standing somewhere, such as a spade: it is there as it was in their hand then. */
@@ -151,7 +165,7 @@ export class CampWatch {
 
   private solidOfAll(name: string, meshes: readonly AbstractMesh[]): Solid {
     const surface = surfaceOf(meshes);
-    if (!TRODDEN_ON.includes(name)) return solidOf(surface);
+    if (!this.trodden.has(name)) return solidOf(surface);
     const isInTheWay = (at: number) => surface[at + 1]! > groundUnderfoot(this.plan, { x: surface[at]!, z: surface[at + 2]! }) + SOLES;
     return solidOf(surface.filter((_, at) => isInTheWay(at - (at % 3))));
   }

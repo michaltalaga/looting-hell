@@ -23,6 +23,7 @@ const BODY_VOICES: Readonly<Record<string, VoiceSounds>> = {
   worm: { hurt: "demon-hurt", dies: "demon-dies" },
   hellhound: { hurt: "hound-hurt", dies: "hound-dies" },
   dog: { hurt: "hound-hurt", dies: "hound-dies" },
+  cur: { hurt: "hound-hurt", dies: "hound-dies" },
 };
 
 /** Everything Looting Hell is heard by. */

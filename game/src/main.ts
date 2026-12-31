@@ -25,6 +25,7 @@ import { TELLING_PACES } from "./presentation/afterBattle/tellingPaces";
 import { allHear } from "./presentation/camp/campMoments";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { fighterCard } from "./presentation/camp/fighterCard";
+import { KeptHoard } from "./presentation/camp/road/hoard";
 import { KeptSeenBand } from "./presentation/camp/road/seenBand";
 import { SteeringHint } from "./presentation/camp/steeringHint";
 import { pageTools } from "./presentation/dom/board/pageTools";
@@ -110,7 +111,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      { styles, standIns: PLAIN_VIEWS, hear: allHear(buildingSounds(sounds, () => performance.now() / 1000), lootSounds(sounds)), hint: new SteeringHint(settings), dice: showDice(window.navigator), leisure, seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
+      { styles, standIns: PLAIN_VIEWS, hear: allHear(buildingSounds(sounds, () => performance.now() / 1000), lootSounds(sounds)), hint: new SteeringHint(settings), dice: showDice(window.navigator), leisure, seen: new KeptSeenBand(tabSettings(window), gameId), stray: new KeptHoard(tabSettings(window), gameId), ...editing },
       { missions, map: new MapOver(new PaintedMap(RAID_MAP, drawing, missions, ...mapMaker(window, paints, sounds))) },
       CAMPAIGN_KITS,
       { options: [optionsTray(options, links)], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },

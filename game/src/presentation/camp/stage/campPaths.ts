@@ -61,6 +61,7 @@ export class CampPaths {
       walker: walkerOf(band, (id) => figures.of(id)),
       hasReady: (id, moves) => this.hasReady(id, moves, true),
       rooms: roomsOf(band, (id) => figures.of(id)),
+      roundsOf: (id) => figures.of(id)?.creature?.rounds,
       things: () => [...things.all, ...brought()],
       fences,
       onLoft,

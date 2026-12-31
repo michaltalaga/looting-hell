@@ -1,3 +1,4 @@
+import type { FindModel } from "../../application/view/findModel";
 import type { RelicModel } from "../../application/view/relicModel";
 import type { MissionBoardView } from "../board/missionBoardView";
 import { opens, tale } from "../board/missionLines";
@@ -14,4 +15,10 @@ export function relicSheet(relic: RelicModel, sheets: Sheets, setting: CampSetti
   const { lootId, name, story } = relic;
   const sheet = sheets.page(name, pictureOfRelic(setting, lootId, { name: "quest-relic" }), story && tale(story), opens(relic));
   return { ...sheet, key: `relic ${lootId}`, marks: { ...sheet.marks, "relic-sheet": lootId } };
+}
+
+/** Something the camp's stray has brought, on such a sheet too. */
+export function findSheet({ id, kind, name, story }: FindModel, sheets: Sheets, setting: CampSetting): PieceOf<"part"> {
+  const sheet = sheets.page(name, pictureOfRelic(setting, kind, { name: "quest-relic" }), tale(story));
+  return { ...sheet, key: `find ${id}`, marks: { ...sheet.marks, "find-sheet": id } };
 }

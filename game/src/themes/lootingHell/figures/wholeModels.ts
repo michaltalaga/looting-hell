@@ -37,6 +37,7 @@ const creaturesMadeFor = (look: "smooth" | "pixel"): WholeModels => {
     flayer: creature("flayer", holding("flaying-blade")),
     doorkeeper: creature("doorkeeper", holding("great-halberd", -90), holding("permit", 0, PAPER)),
     hellhound: biting(creature("hellhound"), "jaws"),
+    cur: biting(creature("cur"), "jaws"),
   };
 };
 /** The figures made for ordinary 3D from the start, drawn in every look; what each holds is part of its model. */

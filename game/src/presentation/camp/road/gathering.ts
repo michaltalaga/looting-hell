@@ -3,8 +3,8 @@ import type { Marker } from "./cemetery";
 import type { EulogyWords } from "./eulogy";
 import type { Beside, GroundPoint, Standing } from "./ground";
 
-/** What a fighter in camp may be seen doing; how each looks is the scene's affair. */
-export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "forge", "hammer", "drill", "dig", "shovel", "bless", "pray", "rummage", "look-over", "knock", "stir", "saw", "hang-up", "count", "look-out", "keep-watch", "keep-desk", "lie"] as const;
+/** What a fighter in camp may be seen doing, or a dog, for the last six; how each looks is the scene's affair. */
+export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "forge", "hammer", "drill", "dig", "shovel", "bless", "pray", "rummage", "look-over", "knock", "stir", "saw", "hang-up", "count", "look-out", "keep-watch", "keep-desk", "lie", "paws-dig", "sniff", "steal", "steal-high", "gnaw", "doze", "after-a-flea"] as const;
 export type Doing = (typeof DOINGS)[number];
 
 /** A place in the camp, with nothing standing there unless it is `Scenery`. */
@@ -58,6 +58,8 @@ export interface Stop extends Standing {
   readonly up?: Ladder;
   /** How high over the ground it is where nobody gets up to it or down, such as in a hanging cage, in metres: whoever has it has been there all along. */
   readonly high?: number;
+  /** What they have in their mouth all the way there, by its kind, and lay down before them: only a dog brings anything so. */
+  readonly brings?: string;
 }
 
 /** Where a villager stands, and what they do there. */

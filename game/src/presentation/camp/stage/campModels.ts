@@ -38,6 +38,7 @@ interface Placed {
   outline: readonly Vector3[] | null;
   /** Where people come near it, for a thing far larger than that. */
   readonly passed: Thing["passed"];
+  readonly steppedOver: number;
   /** The room it takes, in pieces so large, found once it is asked for. */
   readonly rooms: Map<string, Room>;
 }
@@ -145,7 +146,7 @@ export class CampModels {
     const placed = this.things.get(name);
     if (!placed?.parts) return [];
     const measured = floor === undefined ? `${piece}` : `${piece} over ${floor}`;
-    const room = placed.rooms.get(measured) ?? roomOfFaces(placed.parts.map((part) => part.facesOver(floor === undefined ? this.underfoot : () => floor, placed.passed)), piece, STEPPED_OVER);
+    const room = placed.rooms.get(measured) ?? roomOfFaces(placed.parts.map((part) => part.facesOver(floor === undefined ? this.underfoot : () => floor, placed.passed)), piece, placed.steppedOver);
     placed.rooms.set(measured, room);
     return room;
   }
@@ -170,7 +171,7 @@ export class CampModels {
     if (this.things.get(name)?.key === key) return;
     this.remove(name);
     const copies = "at" in asked ? asked.at.map((thing) => ({ at: placeMatrix(thing), outline: null })) : [];
-    const placed: Placed = { key, isSeen: true, model: null, standing: null, parts: null, copies, top: "height" in asked ? asked.height : 0, outline: null, passed: "passed" in asked ? asked.passed : undefined, rooms: new Map() };
+    const placed: Placed = { key, isSeen: true, model: null, standing: null, parts: null, copies, top: "height" in asked ? asked.height : 0, outline: null, passed: "passed" in asked ? asked.passed : undefined, steppedOver: ("steppedOver" in asked ? asked.steppedOver : undefined) ?? STEPPED_OVER, rooms: new Map() };
     this.things.set(name, placed);
     const load = this.load(name, placed, asked.model, stand).finally(() => this.loads.delete(load));
     this.loads.add(load);

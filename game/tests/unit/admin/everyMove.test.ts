@@ -6,6 +6,7 @@ import { drawnDesign } from "../../../admin/lootingHell/fighters/drawn/drawnDesi
 import type { Describe } from "../../../admin/lootingHell/looks/scenes.ts";
 import { figureScene, modelScene } from "../../../admin/lootingHell/looks/scenes.ts";
 import { MODELS } from "../../../admin/lootingHell/models.ts";
+import { bodyOf } from "../../../admin/lootingHell/wardrobe/bodies.ts";
 import { figuresIn } from "../../../admin/lootingHell/wardrobe/figures.ts";
 import { FALLS } from "../../../src/presentation/battle/crowd/falls.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
@@ -58,7 +59,8 @@ describe("the moves a page can show", () => {
   });
 
   it("are the same for a dressed figure in every look as in full quality", () => {
-    const figures = shown(figuresIn(records).map(({ figure }) => figure), figureScene).filter(({ others }) => others.length > 0);
+    // A creature's model is made whole, and looked at above.
+    const figures = shown(figuresIn(records).map(({ figure }) => figure).filter((figure) => !bodyOf(figure).whole), figureScene).filter(({ others }) => others.length > 0);
     expect(figures.length).toBeGreaterThan(0);
     for (const { id, figures: [figure], others } of figures) {
       const moves = figure?.moves?.map((move) => move.id) ?? [];

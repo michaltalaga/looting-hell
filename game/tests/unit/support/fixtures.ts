@@ -65,9 +65,9 @@ export function context(theme: Theme = LOOTING_HELL, random: RandomSource = new 
   return campaignContext(theme, random, whims);
 }
 
-/** The theme with these funny things in place of its own, and so without the missions that are a part of its own. */
+/** The theme with these funny things in place of its own, and so without the missions and the stray's finds that are a part of its own. */
 export function withDrolleries(drolleries: readonly Drollery[], theme: Theme = LOOTING_HELL): Theme {
-  return { ...theme, drolleries, missions: theme.missions.filter(({ drollery }) => drollery === undefined) };
+  return { ...theme, drolleries, finds: [], missions: theme.missions.filter(({ drollery }) => drollery === undefined) };
 }
 
 /** The theme with one building of its home of use only once another has reached a level. */

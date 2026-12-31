@@ -23,10 +23,12 @@ import { POSES } from "../../../src/presentation/camp/road/poses";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { allScenery, namedSpots } from "../../../src/presentation/camp/road/sceneryNow";
 import { CAMP_BUILDINGS, GATHERINGS } from "../../../src/themes/lootingHell/camp";
+import { VILLAGERS_FILED } from "../../../src/themes/lootingHell/figures";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
 import { clipsOf } from "../admin/gameFiles";
 import { isServed, readModel } from "../support/publicFiles";
+import { robbedOf } from "../support/strayFinds";
 
 const looks = campLooks();
 const warbands = LOOTING_HELL.warbandTypes.map((warband) => ({ warband, look: looks.lookFor(warband.id), buildings: homeForWarband(LOOTING_HELL.home, warband.id).improvements }));
@@ -57,9 +59,9 @@ describe("what each warband's camp is made of", () => {
     }
   });
 
-  it("has every move that somebody carried home needs, of them and of whoever carries them and sees to them there, for every kind of body", () => {
+  it("has every move that somebody carried home needs, of them and of whoever carries them and sees to them there, for every kind of body but a dog's", () => {
     const moves = [...liesIn(true), ...liesIn(false), ...(["front", "rear"] as const).flatMap((bearer) => [...movesOf(bearer).all, ...TIPPED.movesOf(bearer), ...fallsOff(() => []).movesOf(bearer)]), POSES.bless.clip, POSES.shovel.clip, POSES.dig.clip];
-    const figures = warbands.flatMap(({ warband, look, buildings }) => [...warband.recruits.map(({ id }) => look.figureOf({ recruitId: id })), ...villagersOf(look, buildings.map(({ id }) => id), DROLLERIES).map((id) => look.figureOf({ villagerId: id }))]);
+    const figures = warbands.flatMap(({ warband, look, buildings }) => [...warband.recruits.map(({ id }) => look.figureOf({ recruitId: id })), ...villagersOf(look, buildings.map(({ id }) => id), DROLLERIES).map((id) => look.figureOf({ villagerId: id }))]).filter((figure) => !figure?.creature);
     expect(new Set(figures.map((figure) => figure?.campClips)).size).toBeGreaterThan(1);
     for (const figure of figures) {
       // Standing and walking with empty hands they play as they do in a battle, from their own model.
@@ -77,7 +79,7 @@ describe("what each warband's camp is made of", () => {
     const everybody = villagersOf(look, buildings.map(({ id }) => id), DROLLERIES).map((id) => ({ id, villager: look.villager(id), figure: look.figureOf({ villagerId: id }) }));
     for (const { id, villager, figure } of everybody) {
       expect(villager?.sayings.length, id).toBeGreaterThan(1);
-      expect(figure?.body, id).toContain(id);
+      expect(figure?.body, id).toContain(VILLAGERS_FILED.get(id));
       expect(figure && [figure.body, figure.campClips ?? "no moves for the camp", ...figure.held.map(({ model }) => model)].every(isServed), id).toBe(true);
     }
     // Two carry a stretcher when nobody in the band can.
@@ -204,6 +206,12 @@ describe("what each warband's camp is made of", () => {
     const { graves } = look.cemeteryLife;
     const borne = [...namedSpots(look).map(([, { components }]) => components), ...buildings.map(({ id }) => look.lifeAt(id).components), ...[...VILLAGERS.keys()].map((id) => look.villager(id)?.components), graves];
     for (const name of borne.flatMap((components) => Object.keys(components ?? {}))) expect(Object.keys(COMPONENTS)).toContain(name);
+  });
+
+  it.each(warbands)("has all that a stray may bring to $warband.id's camp stolen from somewhere, where it has a den, and nothing else", ({ look, buildings }) => {
+    const things = [...namedSpots(look).map(([, { components }]) => components), ...buildings.map(({ id }) => look.lifeAt(id).components), look.cemeteryLife.graves].flatMap((components) => components ?? []);
+    if (!things.some(({ hoards }) => hoards)) return;
+    expect([...new Set(things.flatMap((components) => robbedOf(components)))].toSorted()).toEqual((LOOTING_HELL.finds ?? []).map(({ id }) => id).toSorted());
   });
 
   it.each(warbands)("leaves nobody and nothing standing between $warband.id's mission board and whoever reads it", ({ look: { gathering } }) => {

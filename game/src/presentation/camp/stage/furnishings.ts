@@ -13,7 +13,7 @@ import type { CampModels } from "./campModels";
 import { Notices } from "./notices";
 
 /** Nobody comes nearer to the gate of Hell than on the road through it, this far to either side, in metres. */
-const GATE_PASSED = 3.5;
+const GATE_PASSED = 6;
 /** The face that the hill of the gate has on its front, by which one goes into Hell: how wide and high it is, how high its middle, and how far before the hill's own, in metres. */
 const FACE = { wide: 21, high: 18, up: 8.6, before: 4 } as const;
 /** So many corners the line round it has. */

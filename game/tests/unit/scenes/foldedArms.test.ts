@@ -48,7 +48,8 @@ describe.each(Object.entries({ smooth, pixel }))("whoever folds their arms, as t
   const looks = campLooks(figures);
   const people = [
     ...PLAYED_WARBANDS.flatMap(({ id, recruits }) => recruits.map((recruit) => [recruit.id, looks.lookFor(id).figureOf({ recruitId: recruit.id })!] as const)),
-    ...[...VILLAGERS.keys()].map((id) => [id, looks.lookFor(playedWarband(0).id).figureOf({ villagerId: id })!] as const),
+    // The stray dog has none to fold.
+    ...[...VILLAGERS.keys()].filter((id) => id !== "stray").map((id) => [id, looks.lookFor(playedWarband(0).id).figureOf({ villagerId: id })!] as const),
   ];
 
   it.each(people)("%s has one over the other, on their chest", async (_id, figure) => {
