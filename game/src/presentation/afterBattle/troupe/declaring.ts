@@ -15,7 +15,8 @@ export interface Declaration {
   readonly over: number;
 }
 
-/** They ask as whoever leads comes up to them, who then stands before the desk for so long before they say no; once they have, all look at the sky for so long before it is stamped, which is looked at for so long, in seconds. */
+/** They ask as whoever leads comes up to them, who has read it after so long, though the words stay up for longer, and has stood before the desk for so long before they say no; once they have, all look at the sky for so long before it is stamped, which is looked at for so long, in seconds. */
+export const READ = 2;
 const HEARD = 0.7;
 const SILENCE = 1.9;
 const LOOKED_AT = 1.6;
@@ -28,16 +29,16 @@ export interface Customs {
   readonly desk: Thing | null;
 }
 
-/** Whoever speaks for the band walks up to the desk and says no; everybody on their feet looks at the sky, whatever they have in their arms, until the stamp comes down. `asking`: how long the question takes, in seconds. */
-export function declare(field: Field, customs: Customs, asking: number, now: number): Declaration {
+/** Whoever speaks for the band walks up to the desk and says no; everybody on their feet looks at the sky, whatever they have in their arms, until the stamp comes down. */
+export function declare(field: Field, customs: Customs, now: number): Declaration {
   const officerId = customs.officer;
   const speaker = speaksFor(field, officerId, now);
   if (speaker === null) return { asked: now, stamped: now, over: now };
   // Nobody shakes their head over what they have in their arms: they don't even answer.
   const isLaden = field.isLaden(speaker);
   const { arrived, stood } = comesUp(field, speaker, { id: officerId, room: roomOfCustoms(field, customs) }, isLaden ? [] : [POSES.refuse], now);
-  const asked = Math.max(now, arrived + HEARD - asking);
-  const answers = Math.max(arrived + HEARD, asked + asking);
+  const asked = Math.max(now, arrived + HEARD - READ);
+  const answers = asked + READ;
   const answered = isLaden ? answers : field.performerOf(speaker).thereafter(answers, refuses(stood));
   looksAway(field, speaker, answered);
   for (const id of field.able) if (id !== speaker) looksAway(field, id, answers + LOOK_AWAY.after + LOOK_AWAY.within * fractionOf(id));

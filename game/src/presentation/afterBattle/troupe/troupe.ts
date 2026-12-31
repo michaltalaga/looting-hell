@@ -74,9 +74,9 @@ export class Troupe {
     return this.comrades.tell(fallenId, fate, now);
   }
 
-  /** Hell's customs ask, which takes so many seconds, hear that there is nothing to declare, and stamp it; null where nobody asks. */
-  declare(asking: number, now: number): Declaration | null {
-    return this.customs === null ? null : declare(this.field, this.customs, asking, now);
+  /** Hell's customs ask, hear that there is nothing to declare, and stamp it; null where nobody asks. */
+  declare(now: number): Declaration | null {
+    return this.customs === null ? null : declare(this.field, this.customs, now);
   }
 
   /** Whoever had the mission done gets what they asked for, or word of it, and pays or doesn't; null where nobody did. */

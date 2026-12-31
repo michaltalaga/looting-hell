@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Fate } from "../../../../../src/application/view/viewModel";
 import { lineUp } from "../../../../../src/presentation/afterBattle/lineUp";
 import { AT_DESK, isDown } from "../../../../../src/presentation/afterBattle/troupe/acts";
+import { READ } from "../../../../../src/presentation/afterBattle/troupe/declaring";
 import type { Load } from "../../../../../src/presentation/afterBattle/troupe/loads";
 import { Troupe } from "../../../../../src/presentation/afterBattle/troupe/troupe";
 import { fractionOf } from "../../../../../src/presentation/battle/fraction";
@@ -286,9 +287,7 @@ describe("dealing with whoever had the mission done", () => {
 
 describe("having nothing to declare", () => {
   const played = ({ pose }: Stance) => [pose.clip, ...(pose.over ?? []).map(({ clip }) => clip)];
-  /** How long it takes to ask, in seconds. */
-  const ASKING = 2;
-  const from = (scene: Field) => scene.troupe.declare(ASKING, 0)!;
+  const from = (scene: Field) => scene.troupe.declare(0)!;
 
   it("has whoever leads come up to the desk and say no, then all look at the sky, whatever they carry, until it is stamped", () => {
     // Every other one has something in both arms, the leader has not.
@@ -298,7 +297,7 @@ describe("having nothing to declare", () => {
     expect(apart(speaker, scene.customs)).toBeLessThan(2);
     expect(apart(speaker, scene.spots.get("f0")!)).toBeGreaterThan(1);
     const watched = Array.from({ length: Math.round(stamped / LOOK) }, (_, index) => scene.troupe.at(index * LOOK));
-    expect(watched.findIndex((all) => played(all.get("f0")!).includes("refuse")) * LOOK).toBeGreaterThanOrEqual(asked + ASKING);
+    expect(watched.findIndex((all) => played(all.get("f0")!).includes("refuse")) * LOOK).toBeGreaterThanOrEqual(asked + READ);
     // The question falls as they come up, not once they have stood there for a while.
     expect(apart(scene.troupe.at(asked).get("f0")!, scene.customs)).toBeGreaterThan(apart(speaker, scene.customs));
     const before = scene.troupe.at(stamped - 0.5);
@@ -319,7 +318,7 @@ describe("having nothing to declare", () => {
 
   it("goes on at once where nobody is on their feet, and is nothing where nobody asks", () => {
     expect(from(field(2, 2, { declared: true }))).toEqual({ asked: 0, stamped: 0, over: 0 });
-    expect(field(3, 0).troupe.declare(ASKING, 0)).toBeNull();
+    expect(field(3, 0).troupe.declare(0)).toBeNull();
   });
 
   it("lets the loot be brought after it, by whoever spoke too, and has whoever asked go on sitting there", () => {

@@ -112,10 +112,14 @@ test.describe("on the computer that serves the game", () => {
     const client = page.getByTestId("client");
     const sold = page.waitForFunction(() => [...document.querySelectorAll(".find-price")].some((price) => price.classList.contains("told")), undefined, { polling: "raf", ...PLAYED_OUT });
     // Said for a few seconds only, whole in the picture.
-    const asked = page.waitForFunction(() => {
-      const words = [...document.querySelectorAll(".spoken-words")].find(({ textContent }) => textContent === "Anything to declare?")?.getBoundingClientRect();
-      return words !== undefined && words.width > 0 && words.left >= 0 && words.top >= 0 && words.right <= innerWidth && words.bottom <= innerHeight;
-    }, undefined, { polling: "raf", ...PLAYED_OUT });
+    const asked = page.waitForFunction(
+      () => {
+        const words = [...document.querySelectorAll(".spoken-words")].find(({ textContent }) => textContent === "Anything to declare?")?.getBoundingClientRect();
+        return words !== undefined && words.width > 0 && words.left >= 0 && words.top >= 0 && words.right <= innerWidth && words.bottom <= innerHeight;
+      },
+      undefined,
+      { polling: "raf", ...PLAYED_OUT },
+    );
     await expect(screen).toHaveAttribute("data-phase", "looting", DRAWN);
     await screen.getByRole("button", { name: "Faster" }).click();
     const customs = page.getByTestId("customs");

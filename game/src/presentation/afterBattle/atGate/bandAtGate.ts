@@ -17,7 +17,6 @@ import { FIRST_ROW } from "../../gate/gateGround";
 import type { GatePlay } from "../../gate/gateStage";
 import { GateStage } from "../../gate/gateStage";
 import { Vector3 } from "../../space/vector3";
-import { secondsOf } from "../../speech/speech";
 import type { Piece } from "../../ui/piece";
 import type { AfterBattleView, AfterBattleViewMaker, Befalling, Find, Fought, Haul, LootTold, PlaceAfterBattle } from "../afterBattleView";
 import type { LineUp } from "../lineUp";
@@ -157,7 +156,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
 
   async declare(stamped: () => void): Promise<void> {
     const question = this.haul.customs?.asks ?? "";
-    const declared = this.troupe.declare(secondsOf(question), this.clock.now);
+    const declared = this.troupe.declare(this.clock.now);
     if (!declared) return;
     this.lookAt(deskPictured(this.line), CUSTOMS);
     await Promise.all([
