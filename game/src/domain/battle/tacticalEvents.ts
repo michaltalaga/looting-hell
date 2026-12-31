@@ -118,8 +118,8 @@ export type TacticalFact =
   | { readonly type: "hurt"; readonly fighterId: BattleFighterId; readonly by: BattleFighterId; readonly wounds: number; readonly how: "bleeding" | "crashed" }
   /** A blow sent this one back to here, and into this other one, if into anybody; null: into something that stands there. */
   | { readonly type: "knockedBack"; readonly fighterId: BattleFighterId; readonly by: BattleFighterId; readonly to: Point; readonly into?: BattleFighterId | null }
-  /** This one has loaded a weapon again. */
-  | { readonly type: "loaded"; readonly fighterId: BattleFighterId; readonly weaponId: string }
+  /** This one has loaded a weapon again: told to in their turn, for so many action points, or, where none are said, with what they left of it. */
+  | { readonly type: "loaded"; readonly fighterId: BattleFighterId; readonly weaponId: string; readonly points?: number }
   /** This one called with a weapon, as by ringing a bell, for so many action points in a fight. */
   | { readonly type: "called"; readonly fighterId: BattleFighterId; readonly weaponId: string; readonly trait: string; readonly points?: number }
   /** Whoever makes the game ended the battle as they liked: blows on their way are called off, and these injuries await those who fall now, or fell before. Who falls and who wins follows as events of its own. */

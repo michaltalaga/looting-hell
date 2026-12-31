@@ -62,6 +62,8 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return `That takes ${pointsTold(refusal.needs)}, and they have fewer left.`;
     case "unknownTrait":
       return "They can't do that.";
+    case "nothingToLoad":
+      return "It is loaded already.";
     case "alreadyUsed":
       return "They have done that once this turn already.";
     case "stunnedLately":

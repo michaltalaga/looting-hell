@@ -133,9 +133,11 @@ export interface TurnShown {
   readonly whole: number;
 }
 
-/** Something of their own that whoever the player gives orders to does only when told to: a blow in place of a plain one, or a call. Offered over their head. */
+/** Something that whoever the player gives orders to does only when told to: a blow of their own in place of a plain one, a call, or loading what they have shot with. Offered over their head. */
 export interface AskShown extends TacticalAction {
   readonly fighterId: string;
+  /** What a click on it takes, such as "4 points"; null for what takes nothing, or only once an enemy is struck so. */
+  readonly cost: string | null;
   /** What it does and takes, in a sentence or two. */
   readonly tells: string;
   /** Whether their next blow is to be this one. */

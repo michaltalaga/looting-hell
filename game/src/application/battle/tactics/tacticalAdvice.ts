@@ -1,11 +1,14 @@
 import type { BattleFighter } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import { doorsOf } from "../../../domain/battle/doors";
+import type { Effort } from "../../../domain/battle/ports/turnAllowance";
 import { isLetByAll } from "../../../domain/battle/permit";
 import { inBothHands, knownFinds, lyingFinds } from "../../../domain/battle/plunder";
 import { cheapest, isToBeHad, mainArmsOf } from "../../../domain/battle/strikes";
 import type { Activation, TacticalState } from "../../../domain/battle/tacticalState";
 import { fightersOf } from "../../../domain/battle/tacticalState";
+import type { ToLoad } from "../../../domain/battle/toLoad";
+import { toLoad } from "../../../domain/battle/toLoad";
 import { turnLeft } from "../../../domain/battle/turnLeft";
 import { capitalised } from "../../presenters/words";
 import { lengthTold } from "./lengths";
@@ -30,19 +33,30 @@ export function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   const acting = findBattleFighter(outlook.battle, outlook.activation.fighterId);
   if (acting && inBothHands(outlook.battle, acting)) return `Click the ground to walk there. ${acting.name} can't strike with both hands full.`;
   if (snapshot.asked) return `${snapshot.asked.rule} Click an enemy marked red, or ${snapshot.asked.name} again for a plain blow.`;
-  if (acting && snapshot.context.space.isSeamless) return pointsHint(outlook, acting, outlook.activation, snapshot.context);
-  return "Click the blue ground to walk there, or a red-marked enemy to strike: both take action points.";
+  return acting ? turnHint(outlook, acting, outlook.activation, snapshot.context) : "";
 }
 
-/** What walking and attacking take of whoever acts, and what the lines on the ground say of it. */
-function pointsHint(state: TacticalState, acting: BattleFighter, activation: Activation, context: TacticalSnapshot["context"]): string {
+/** What walking and attacking take of whoever acts, and what the lines on the ground say of it; with no attack left, what there is to do about a weapon that has been shot comes first. */
+function turnHint(state: TacticalState, acting: BattleFighter, activation: Activation, context: TacticalSnapshot["context"]): string {
   const { tactics, space } = context;
   const { points, steps } = tactics.means(acting, state.battle);
+  const { effort } = turnLeft(state.battle, acting, activation, context);
   const arms = mainArmsOf(state, acting, context);
   const [attack, costs] = [attackWith(arms), pointsTold(cheapest(arms, acting, context))];
-  const walking = `Click the ground to walk: a point takes them ${lengthTold(steps / points, space)}.`;
-  if (!arms.some((weapon) => isToBeHad(weapon, acting, turnLeft(state.battle, acting, activation, context).effort, context))) return `${walking} They have too few left to ${attack}, which takes ${costs}.`;
-  return `${walking} Click an enemy marked red to ${attack}: ${costs}. Inside the blue line they can still ${attack} after the walk. The yellow line is how far they ${attack} from there.`;
+  const canAttack = arms.some((weapon) => isToBeHad(weapon, acting, effort, context));
+  const [empty] = canAttack ? [] : toLoad(state, acting, context);
+  const loading = empty ? `${loadingHint(empty, effort)} ` : "";
+  if (!space.isSeamless) return `${loading}Click the blue ground to walk there, or a red-marked enemy to strike: both take action points.`;
+  const walking = `${loading}Click the ground to walk: a point takes them ${lengthTold(steps / points, space)}.`;
+  if (canAttack) return `${walking} Click an enemy marked red to ${attack}: ${costs}. Inside the blue line they can still ${attack} after the walk. The yellow line is how far they ${attack} from there.`;
+  if (!empty) return `${walking} They have too few left to ${attack}, which takes ${costs}.`;
+  return empty.points >= effort.points ? walking : `${walking} Inside the blue line they can still load after the walk.`;
+}
+
+/** How to have a weapon loaded that has been shot, or that there is too little left for it. */
+function loadingHint({ weapon: { name }, points }: ToLoad, effort: Effort): string {
+  if (points > effort.points) return `The ${name} is empty, and too few points are left to load it: the next shot will take more.`;
+  return `The ${name} is empty: click Load over their head, or end the turn, and it is loaded for ${pointsTold(points)}.`;
 }
 
 /** In a fight, while the player can only order ahead. */

@@ -28,10 +28,12 @@ export type TacticalRefusal =
   /** Whoever acts has done something in their turn, so it can't be taken back. */
   | { readonly code: "alreadyBegun"; readonly fighterId: string }
   | { readonly code: "tooFar" }
-  /** Whoever acts has fewer action points left than the cheapest blow that would do, which takes so many. */
+  /** Whoever acts has fewer action points left than this takes, or the cheapest blow that would do. */
   | { readonly code: "tooFewPoints"; readonly needs: number }
   /** They have no such trait, or none that is asked for so. */
   | { readonly code: "unknownTrait"; readonly traitId: string }
+  /** They have no such weapon, or it is loaded. */
+  | { readonly code: "nothingToLoad"; readonly weaponId: string }
   /** They have been stunned, and can't be again before they have acted. */
   | { readonly code: "stunnedLately"; readonly fighterId: string }
   /** Whoever acts has asked for this trait in their turn already. */

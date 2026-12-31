@@ -1059,8 +1059,8 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       const begun = whereabouts.rounds.get(id);
       await expect.poll(async () => {
         await draw(10);
-        return whereabouts.rounds.get(id);
-      }).not.toBe(begun);
+        return whereabouts.rounds.get(id) !== begun;
+      }).toBe(true);
     };
 
     it.each(["porter", "bonesetter"])("moves the viewer nowhere at a click, however far on they are since the camp last changed (%s)", async (id) => {
