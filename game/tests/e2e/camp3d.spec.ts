@@ -50,8 +50,8 @@ const CARRIED_ON = 4;
 const SHEET_EDGE = 20;
 /** Under the planks of the mission board, for whoever stands before it. */
 const BESIDE_THE_BOARD = { x: 5, y: WINDOW.height - 10 };
-/** A sheet on the way to be read is at least so many times smaller than there when it takes over from the one nailed up, even if the next frame comes as late as the camp makes up for. */
-const STILL_SMALLER = 1.5;
+/** A sheet on the way to be read is at least so many times smaller than there when it takes over from the one nailed up. In pixel art, drawn on the CPU, frames come half a second apart, a quarter of the way: the first in which it is whole may show it at three quarters of its size. */
+const STILL_SMALLER = 1.25;
 /** How much lower on the screen than by the distant gate anybody is who is in their place in camp, in pixels. */
 const BACK_IN_CAMP = 60;
 /** This share of their way back to their seat a fighter has gone once they can't but be walking, and the most of it that one frame may show them go, however late it came. */
