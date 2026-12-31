@@ -221,7 +221,6 @@ export class Homecoming {
   /** The bearers stand by for as long as they are to, and go back to where they belong. */
   private attended(comer: Homecomer, seconds: number): Homecomer {
     if (!comer.place.attend(seconds)) return comer;
-    comer.place.isLeft();
     this.letGo(comer.bearers);
     return { ...comer, doing: comer.place.isDone ? "over" : "left" };
   }

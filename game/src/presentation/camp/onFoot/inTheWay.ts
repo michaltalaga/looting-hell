@@ -22,8 +22,8 @@ const STREAM_BENDS = [BRIDGE.half + NEAR_STREAM, 12, 16, 20, 25, 30, 38, 45, 70]
 const NEAR = { fence: 0.4, grave: 0.62, heap: 0.42, gate: 0.5 } as const;
 /** How high the earth beside an open grave is, in metres. */
 const HEAPED = 0.5;
-/** How far a grave's middle line reaches to its foot and its head, and how far to its left the heap is while it is open; to its foot less far once it is filled, as the mound ends before that and the bare earth may be trodden on. */
-const GRAVE = { foot: 0.75, mound: 0.4, head: 0.85, heap: 0.8 } as const;
+/** How far a grave's middle line reaches to its foot and its head, and how far to its left the heap is while it is open; to its foot less far once it is filled, as the mound ends before that and the bare earth may be trodden on. Along its right, while it is open, a low bank of earth lies so far from its middle and so far to either side of there. */
+const GRAVE = { foot: 0.75, mound: 0.4, head: 0.85, heap: 0.8, bank: { x: 0.4, half: 0.27 } } as const;
 /** The gate's sides, this far from its middle and this long either way, and its open door, by the middle of that. */
 const GATE = { side: 1.35, reach: 1.45, door: { x: 0.63, out: 0.76 } } as const;
 
@@ -60,6 +60,11 @@ export const graveAt = (grave: Standing, isHeaped = false): Obstacle => lineBy(g
 export const heapAt = (grave: Standing): Obstacle => lineBy(grave, -GRAVE.heap, GRAVE.foot, -GRAVE.head, NEAR.heap);
 /** The room that a grave takes from when it is dug, with its heap. */
 export const digRoom = (grave: Standing): Room => [graveAt(grave), heapAt(grave)].flatMap(({ from, to, clear }) => roundRoom(clear - PASSES, HEAPED).map((slice) => ({ ...slice, from, to })));
+/** The same with the bank on its other side, which somebody on their own steps over, but nobody is carried across. */
+export function openRoom(grave: Standing): Room {
+  const { from, to } = lineBy(grave, GRAVE.bank.x, GRAVE.foot, -GRAVE.head, 0);
+  return [...digRoom(grave), ...roundRoom(GRAVE.bank.half, HEAPED).map((slice) => ({ ...slice, from, to }))];
+}
 
 /** The cemetery's fence, and its gate, which lets one through in the middle, past its open door. */
 export function theFence(walls: readonly Wall[]): readonly Obstacle[] {

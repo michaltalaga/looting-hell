@@ -126,8 +126,13 @@ export function firstFree(places: readonly Standing[], room: Room, taken: readon
 
 /** The nearest place to a seat or a bed's side where somebody stands clear of everything who gets up from there or is about to go down: ahead of it if they can. `steps`: how far from there it may be, each step so far. */
 export function standsBy(at: Standing, room: Room, taken: readonly Room[], steps: number = BY.steps): FreePlace {
-  const places = Array.from({ length: steps }, (_, step) => (step + 1) * BY.step).flatMap((far) => BY.ways.map((way) => ({ ...besideOf(at, { x: far * Math.sin((way * Math.PI) / 180), out: far * Math.cos((way * Math.PI) / 180), turn: 0 }) })));
-  return firstFree([at, ...places], room, taken) ?? { place: at, free: -Infinity };
+  return firstFree(placesOutFrom(at, steps), room, taken) ?? { place: at, free: -Infinity };
+}
+
+/** This place and others on all sides of it, looking the same way, the nearest first and at each distance the one ahead: so many steps out, each step so far. */
+export function placesOutFrom(at: Standing, steps: number): readonly Standing[] {
+  const around = Array.from({ length: steps }, (_, step) => (step + 1) * BY.step).flatMap((far) => BY.ways.map((way) => besideOf(at, { x: far * Math.sin((way * Math.PI) / 180), out: far * Math.cos((way * Math.PI) / 180), turn: 0 })));
+  return [at, ...around];
 }
 
 /** The nearest place to a thing on one side of it where somebody of this size isn't in it. */

@@ -25,10 +25,11 @@ export class Pace {
     this.bends = speedsAlong(way);
   }
 
-  /** So many seconds later, on the way to where they stop next. */
-  wentOn({ along, speed }: Going, seconds: number, stop: number): Going {
+  /** So many seconds later, on the way to where they stop next, at such a share of how fast they usually go. */
+  wentOn({ along, speed }: Going, seconds: number, stop: number, share: number): Going {
     const left = Math.abs(stop - along);
-    const faster = Math.min(this.most, speed + PACE.builds * seconds, Math.sqrt(2 * PACE.builds * left), this.bends[Math.floor(along / BENDS.every)] ?? this.most);
+    const most = Math.max(this.most * share, speed - PACE.stops * seconds);
+    const faster = Math.min(most, speed + PACE.builds * seconds, Math.sqrt(2 * PACE.builds * left), this.bends[Math.floor(along / BENDS.every)] ?? this.most);
     return { along: nearer(along, stop, faster * seconds), speed: faster };
   }
 }

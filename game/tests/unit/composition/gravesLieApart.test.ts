@@ -1,10 +1,11 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
+import { isOpenInTheWayTo } from "../../../src/presentation/camp/onFoot/graveWays";
 import { GRAVE_DEEP } from "../../../src/presentation/camp/onFoot/settingDown/byRopes";
 import { FROM_ITS_MIDDLE } from "../../../src/presentation/camp/onFoot/stretcher";
 import { BY_STRETCHER } from "../../../src/presentation/camp/onFoot/routes";
-import { BESIDE_GRAVE, CEMETERY_GATE, isInTheWayTo, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
+import { BESIDE_GRAVE, CEMETERY_GATE, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
 import type { Standing } from "../../../src/presentation/camp/road/ground";
 import { SUNK, turnOf } from "../../../src/presentation/camp/road/thing";
 import { sceneOfModels } from "../support/sceneOfModels";
@@ -73,7 +74,7 @@ describe("the cemetery's graves, as large as their models are", () => {
     const wide = BY_STRETCHER[0]!.reach;
     for (const [to, { x, z }] of graves.entries()) {
       const lane = { left: x + BESIDE_GRAVE - wide, right: x + BESIDE_GRAVE + wide, front, back: z + FROM_ITS_MIDDLE.front };
-      const open = graves.flatMap((at, index) => (index === to || isInTheWayTo(index, to) ? [] : [dugAt(at)]));
+      const open = graves.flatMap((at, index) => (index === to || isOpenInTheWayTo(to, index) ? [] : [dugAt(at)]));
       // Those of the rows behind don't reach up to it.
       expect(Math.min(...open.map((dug) => apart(lane, dug))), `to ${to}`).toBeGreaterThan(0);
     }

@@ -25,9 +25,10 @@ export interface Progress extends Going {
   readonly seenTo: number;
 }
 
-/** What keeps them from going on: whether they stop where they are for whoever crosses their way, how far along it they are to wait, if anywhere, and whether they wait at its end, with those they set it down so for, until they are told to go on. */
+/** What keeps them from going on: whether they stop where they are for whoever crosses their way, at what share of their usual pace they go behind whoever is slower, how far along it they are to wait, if anywhere, and whether they wait at its end, with those they set it down so for, until they are told to go on. */
 export interface Held {
   readonly yields: boolean;
+  readonly pace: number;
   readonly waitsAt: number | null;
   readonly waitsThere: boolean;
 }
@@ -130,9 +131,9 @@ export class Course {
   }
 
   /** Goes on along the way, only as fast as they can still stop in time, or slow down for a bend. */
-  private walkedOn(progress: Progress, seconds: number, { yields, waitsAt }: Held): Progress {
+  private walkedOn(progress: Progress, seconds: number, { yields, pace, waitsAt }: Held): Progress {
     const stop = this.stop(progress, waitsAt);
-    if (!isAt(progress.along, stop)) return { ...progress, ...(yields ? slowed(progress, seconds, stop) : this.pace.wentOn(progress, seconds, stop)) };
+    if (!isAt(progress.along, stop)) return { ...progress, ...(yields ? slowed(progress, seconds, stop) : this.pace.wentOn(progress, seconds, stop, pace)) };
     const stands = { ...progress, along: stop, speed: 0 };
     if (stop === this.nextStop(progress)?.along) return { ...stands, doing: "see to it" };
     return isAt(stop, this.route.way.long) ? { ...stands, doing: this.route.aside === 0 ? "set down" : "aside" } : stands;

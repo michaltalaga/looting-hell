@@ -112,7 +112,7 @@ describe("two who carry somebody on a stretcher", () => {
     expect(looks[held.findIndex((share) => share > 0)]!.front.pose).toMatchObject({ clip: lowering });
     expect(looks[held.findIndex((share) => share > 0)]!.front.pose.at).toBeGreaterThan(0.8);
     expect([looks.at(-1)!.front.pose.clip, carrying.isStopped, carrying.gone]).toEqual([standing, true, 0]);
-    carrying.giveWay(false);
+    carrying.goAt(1);
     watch(carrying);
     expect(carrying.isOver).toBe(true);
   });
@@ -131,10 +131,10 @@ describe("two who carry somebody on a stretcher", () => {
     const carrying = carry(false);
     watch(carrying, 5);
     expect(carrying.stands).toEqual([]);
-    carrying.giveWay(true);
+    carrying.giveWay();
     const [willStand] = carrying.stands;
     // Whoever comes behind them goes by where they stop, not by how they would go on.
-    const [stops, goesOn] = [carrying.ahead(40)[0]!.at(-1)!, carrying.ahead(40, "goOn")[0]!.at(-1)!];
+    const [stops, goesOn] = [carrying.ahead(40)[0]!.at(-1)!, carrying.ahead(40, { yields: false })[0]!.at(-1)!];
     const looks = watch(carrying, 4);
     const stood = looks.at(-1)!;
     expect(apart(looks[0]!.front, stood.front)).toBeLessThan(1);
@@ -144,9 +144,27 @@ describe("two who carry somebody on a stretcher", () => {
     expect(apart(willStand!.to, stood.front)).toBeLessThan(0.05);
     expect(apart(stops, stood.front)).toBeLessThan(0.05);
     expect(apart(goesOn, stood.front)).toBeGreaterThan(2);
-    carrying.giveWay(false);
+    carrying.goAt(1);
     watch(carrying);
     expect(carrying.isOver).toBe(true);
+  });
+
+  it("go slower behind somebody, and as fast as usual again after that, both by and by, as they say ahead", () => {
+    const carrying = carry(false);
+    const speeds = (looks: readonly Look[]) => looks.slice(1).map(({ front }, index) => apart(front, looks[index]!.front) / LOOK);
+    const usual = speeds(watch(carrying, 5)).at(-1)!;
+    const wouldBeAt = carrying.ahead(40, { pace: 0.5 })[0]!.at(-1)!;
+    carrying.goAt(0.5);
+    const slower = watch(carrying, 3.9);
+    expect(apart(slower.at(-1)!.front, wouldBeAt)).toBeLessThan(0.1);
+    expect([carrying.pace, carrying.isYielding, carrying.stands]).toEqual([0.5, false, []]);
+    expect(speeds(slower).at(-1)! / usual).toBeCloseTo(0.5, 1);
+    carrying.goAt(1);
+    const quicker = watch(carrying, 3);
+    expect(speeds(quicker).at(-1)! / usual).toBeCloseTo(1, 1);
+    const all = speeds([...slower, ...quicker]);
+    expect(Math.max(...all.slice(1).map((speed, index) => Math.abs(speed - all[index]!)))).toBeLessThan(0.15);
+    expect(slower.every(({ front }) => front.pose.clip === movesOf("front").walking)).toBe(true);
   });
 
   it("say where they stop for somebody and where they wait after that, so that nobody goes round the one through the other", () => {
@@ -154,12 +172,12 @@ describe("two who carry somebody on a stretcher", () => {
     const at = (along: number) => expect.objectContaining({ x: expect.closeTo(carrying.soFar!.way.at(along).x, 1), z: expect.closeTo(carrying.soFar!.way.at(along).z, 1) });
     watch(carrying, 3);
     expect(carrying.stands).toMatchObject([{ to: at(10) }]);
-    carrying.giveWay(true);
+    carrying.giveWay();
     watch(carrying, 3);
     expect(carrying.stands).toMatchObject([{ to: at(carrying.soFar!.along) }, { to: at(10) }]);
-    carrying.giveWay(false);
+    carrying.goAt(1);
     watch(carrying, 30);
-    carrying.giveWay(true);
+    carrying.giveWay();
     expect(carrying.stands).toMatchObject([{ to: at(10) }]);
   });
 
@@ -167,7 +185,7 @@ describe("two who carry somebody on a stretcher", () => {
     const carrying = carry(true, { waitsAt: 22 });
     watch(carrying, 5);
     expect(carrying.isStopped).toBe(false);
-    carrying.giveWay(true);
+    carrying.giveWay();
     watch(carrying, 3);
     expect(carrying.isStopped).toBe(true);
     const { way, along } = carrying.soFar!;
@@ -175,7 +193,7 @@ describe("two who carry somebody on a stretcher", () => {
     const stood = carrying.stanceOf("f")!;
     carrying.turnTo(route({ way: other, waitsAt: along + 6 }));
     expect(apart(carrying.stanceOf("f")!, stood)).toBeLessThan(0.01);
-    carrying.giveWay(false);
+    carrying.goAt(1);
     const looks = watch(carrying, 30);
     expect(jumps([stood, ...looks.map(({ front }) => front)])).toBeLessThan(JUMP);
     expect(apart(looks.at(-1)!.front, other.at(along + 6))).toBeLessThan(0.05);

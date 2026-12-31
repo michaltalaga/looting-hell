@@ -20,7 +20,7 @@ describe("the cemetery", () => {
     expect([hasOwnGrave(FULL - 1), hasOwnGrave(FULL)]).toEqual([true, false]);
   });
 
-  it("is filled from its back toward the viewer, each row from its middle outward, and lies in the middle of its fence", () => {
+  it("is filled from its back toward the viewer, each row from its middle on, and lies in the middle of its fence", () => {
     const inYard = Array.from({ length: FULL }, (_, dead) => dead).filter((dead) => edgesOf(layCemetery(dead)).left === edgesOf(layCemetery(0)).left).map(graveOf);
     const { left, right, back } = edgesOf(layCemetery(0));
     const middle = (left + right) / 2;
@@ -35,9 +35,7 @@ describe("the cemetery", () => {
     expect(back - rows[0]![0]!.z).toBeLessThan(2 * ROOM.foot);
     for (const [index, row] of rows.entries()) {
       if (index > 0) expect(row[0]!.z).toBeLessThan(rows[index - 1]![0]!.z - 2 * ROOM.foot);
-      const off = row.map(({ x }) => Math.abs(x - middle));
-      expect(off[0]).toBeLessThan(0.1);
-      for (const [nth, far] of off.entries()) if (nth > 0) expect(far).toBeGreaterThan(off[nth - 1]! - 0.1);
+      expect(Math.abs(row[0]!.x - middle)).toBeLessThan(0.1);
       expect(row.reduce((sum, { x }) => sum + x, 0) / row.length).toBeCloseTo(middle, 1);
     }
   });

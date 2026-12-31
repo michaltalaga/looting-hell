@@ -5,7 +5,7 @@ import type { Burial } from "../../../../../src/presentation/camp/onFoot/gravedi
 import { Gravedigging } from "../../../../../src/presentation/camp/onFoot/gravedigging";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { CEMETERY_GATE, graveOf } from "../../../../../src/presentation/camp/road/cemetery";
-import { FILLED, OPEN, UNTOUCHED } from "../../../../../src/presentation/camp/road/graveWork";
+import { FILLED, isHeaped, OPEN, UNTOUCHED } from "../../../../../src/presentation/camp/road/graveWork";
 import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 import { STOCK } from "../campFixtures";
 
@@ -13,8 +13,8 @@ const LOOK = 0.1;
 /** Longer than it takes to walk to a grave and dig or fill it, in seconds. */
 const LONG = 90;
 const HOME = { id: "digger", doing: "stand", x: CEMETERY_GATE.x - 4, z: CEMETERY_GATE.z, turn: 0 } as const;
-/** A grave in the middle of a row, the one dug to the left of it later on, and the one to its right. */
-const [MIDDLE, RIGHT, LEFT] = [0, 1, 2] as const;
+/** A grave in the middle of a row, those beside it, and the last one to the right. */
+const [MIDDLE, RIGHT, LEFT, FAR_RIGHT] = [0, 4, 3, 2] as const;
 
 const coming = (...graves: readonly number[]): readonly Burial[] => graves.map((grave) => ({ grave, marker: "cross", isLetIn: false, isLaid: false }));
 const letIn = (grave: number): Burial => ({ grave, marker: "cross", isLetIn: true, isLaid: false });
@@ -64,10 +64,10 @@ describe("whoever digs the graves", () => {
     expect([digging.graves.size, digging.poseOf("digger"), apart(where(), HOME)]).toEqual([0, null, 0]);
   });
 
-  it("digs a grave for each who is on their way, one after another in the order they come, and waits by the first, out of the way", () => {
+  it("digs a grave for each who is on their way, one after another in the order they come, and waits by the one furthest to the left, out of the way", () => {
     expect(until(coming(RIGHT, MIDDLE, LEFT), areDug(RIGHT, MIDDLE, LEFT))).toEqual([RIGHT, MIDDLE, LEFT]);
     until(coming(RIGHT, MIDDLE, LEFT), () => goings.isInPlace("digger") && digging.poseOf("digger") === null);
-    expect(apart(where(), graveOf(RIGHT))).toBeLessThan(2);
+    expect(apart(where(), graveOf(LEFT))).toBeLessThan(2);
     expect([...digging.graves.values()]).toEqual([OPEN, OPEN, OPEN]);
   });
 
@@ -78,16 +78,23 @@ describe("whoever digs the graves", () => {
     expect([goings.isInPlace("digger"), digging.poseOf("digger")]).toEqual([true, null]);
   });
 
-  it("stays by the hole dug last while somebody is carried to an earlier one, and then fills that in", () => {
-    const burials = [letIn(RIGHT), ...coming(MIDDLE)];
-    until(burials, () => isBegun(MIDDLE));
-    expect(digging.isReady(RIGHT)).toBe(true);
-    until(burials, areDug(MIDDLE));
-    const there = where();
-    expect(() => until(burials, () => apart(where(), there) > 0.1)).toThrow();
-    expect(digging.poseOf("digger")).toBeNull();
-    until([laidIn(RIGHT), ...coming(MIDDLE)], () => digging.isFilled(RIGHT));
-    expect(apart(where(), graveOf(RIGHT))).toBeLessThan(2);
+  it("lets the next one in while whoever came before lies in a grave that isn't filled yet, unless that is in their way", () => {
+    const bothDug = (grave: number) => {
+      until(coming(grave, MIDDLE), areDug(grave, MIDDLE));
+      until([laidIn(grave), ...coming(MIDDLE)], () => digging.isReady(MIDDLE));
+      return isHeaped(digging.graves.get(grave)!);
+    };
+    expect(bothDug(FAR_RIGHT)).toBe(false);
+    digging.end();
+    expect(bothDug(RIGHT)).toBe(true);
+  });
+
+  it("fills a grave in while somebody goes to another, where nobody comes by", () => {
+    until(coming(FAR_RIGHT, MIDDLE), areDug(FAR_RIGHT, MIDDLE));
+    const burials = [laidIn(FAR_RIGHT), letIn(MIDDLE)];
+    until(burials, () => digging.isFilled(FAR_RIGHT));
+    expect(apart(where(), graveOf(FAR_RIGHT))).toBeLessThan(2);
+    expect(digging.isReady(MIDDLE)).toBe(true);
   });
 
   it("leaves a grave for later that would be in the way of somebody who comes before", () => {

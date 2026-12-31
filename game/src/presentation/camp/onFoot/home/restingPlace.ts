@@ -8,7 +8,7 @@ import type { Brought } from "./trips";
 
 /** The place somebody is brought home to: their very own bed or grave. */
 export interface RestingPlace {
-  /** What kind of place it is. Those bound for the same kind go there one after another. */
+  /** What kind of place it is. Those bound for the same kind go there in the order they are brought. */
   readonly kind: PlaceKind;
   /** Whether they are dead, and lie limp on their way. */
   readonly isForTheDead: boolean;
@@ -16,7 +16,7 @@ export interface RestingPlace {
   readonly setDown: SettingDown;
   /** Which way a stretcher goes there: round what stands in the camp, with so many `before` it still bound for the same kind of place, from the gate of Hell or from where it has come to. */
   wayThere(around: readonly Obstacle[], before: number, from: From): Route;
-  /** Whether it is ready for them: whoever is brought waits on the way until it is. */
+  /** Whether it is ready for them, and those who go before them are far enough: whoever is brought waits on the way until it is. */
   readonly isReady: boolean;
   /** The stretcher is where it is to stay: whoever is to do something with them there is called. */
   hasCome(): void;
@@ -24,8 +24,6 @@ export interface RestingPlace {
   isSetDown(): void;
   /** What is done there with those who carried them standing by goes on by so many seconds; says whether that is over, so that they may go. */
   attend(seconds: number): boolean;
-  /** Those who carried them go: whoever did something there goes too. */
-  isLeft(): void;
   /** Once those are gone: whether they lie there for good, so that the next may be brought, and whether nothing at all is left to do there. */
   readonly isTheirs: boolean;
   readonly isDone: boolean;

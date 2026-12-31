@@ -110,7 +110,7 @@ describe("a camp's thief", () => {
 
   it("robs a grave of what is of whoever lies in it, and nothing that is guarded", () => {
     const goesFor = (guarded: readonly string[]) => {
-      const { settle, hoard, bearers } = thiefWith({ dead: ["f1", "f2"], guarded });
+      const { settle, hoard, bearers } = thiefWith({ dead: ["f1", "far off", "further off", "f2"], guarded });
       settle([find("horn")]);
       const settled = settle([bootOf("f1"), bootOf("f2"), find("horn")]);
       const [him, priest] = ["stray", "priest"].map((who) => settled.find(({ id }) => id === who)!) as [Placement, Placement];
@@ -120,8 +120,8 @@ describe("a camp's thief", () => {
     expect(atFirst.him).toMatchObject({ ...atFirst.graveOf("f1"), doing: "paws-dig" });
     expect(atSecond.him).toMatchObject({ ...atSecond.graveOf("f2"), doing: "paws-dig" });
     const doneBy = ({ doing, round = [] }: Placement) => [doing, ...round.map((stop) => stop.doing)];
-    expect(doneBy(atNone.priest), "he goes to every grave").toEqual(["stand", "nod", "nod"]);
-    expect(doneBy(atSecond.priest), "but not so near to where somebody is to be alone").toEqual(["stand"]);
+    expect(doneBy(atNone.priest), "he goes to graves").toEqual(["stand", "nod", "nod"]);
+    expect(doneBy(atSecond.priest), "but not so near to where somebody is to be alone").toEqual(["stand", "nod"]);
     expect(atNone.find).toBeNull();
     expect(atNone.him.doing).toBe("doze");
   });

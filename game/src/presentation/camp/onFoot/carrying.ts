@@ -71,7 +71,7 @@ export class Carrying {
     this.walks = steps;
     this.course = new Course(route, steps);
     this.progress = this.course.begins;
-    this.held = { yields: route.takesUp, waitsAt: route.waitsAt, waitsThere: true };
+    this.held = { yields: route.takesUp, pace: 1, waitsAt: route.waitsAt, waitsThere: true };
     this.steps = byBearer((bearer) => CountedSteps.from(alongOf(bearer, route, route.from), steps[bearer], stopsOf(bearer, route)));
   }
 
@@ -131,9 +131,19 @@ export class Carrying {
     return this.held.yields;
   }
 
-  /** Has them stop where they are, or go on again. */
-  giveWay(yields: boolean): void {
-    this.held = { ...this.held, yields };
+  /** Has them stop where they are. */
+  giveWay(): void {
+    this.held = { ...this.held, yields: true };
+  }
+
+  /** The share of their usual pace that they go at, or are to go on at. */
+  get pace(): number {
+    return this.held.pace;
+  }
+
+  /** Has them go on, or go on again, at such a share of their usual pace. */
+  goAt(pace: number): void {
+    this.held = { ...this.held, yields: false, pace };
   }
 
   /** Where they stand, or are going to, for a while. Those who stop for somebody stand where they stop, and then where they are to wait. None while they go by, but for where they are to see to somebody they lose. */
@@ -188,10 +198,10 @@ export class Carrying {
     return this.course.isOver(this.progress);
   }
 
-  /** Where the bearers and what is between them will be, for so many looks: at most from now until they are done, or have to wait. Those who stop for somebody stay where they stop, but for how it would be if they were to `goOn`, or were `letThrough` where they wait. */
-  ahead(looks = Infinity, as: "they are" | "goOn" | "letThrough" = "they are"): readonly Track[] {
+  /** Where the bearers and what is between them will be, for so many looks: at most from now until they are done, or have to wait. Those who stop for somebody stay where they stop, unless it is asked how it would be if they were held `otherwise`. */
+  ahead(looks = Infinity, otherwise: Partial<Held> = {}): readonly Track[] {
     const { course } = this;
-    const held: Held = { ...this.held, yields: this.held.yields && as === "they are", waitsAt: as === "letThrough" ? null : this.held.waitsAt };
+    const held: Held = { ...this.held, ...otherwise };
     const foreseen: Progress[] = [];
     for (let next: Progress | null = this.progress; next && foreseen.length < looks; next = course.foreseen(next, 1 / LOOKS, held)) foreseen.push(next);
     const taken = foreseen.map((then) => this.takenAt(then));

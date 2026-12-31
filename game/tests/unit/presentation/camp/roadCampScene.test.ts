@@ -139,6 +139,8 @@ const roadHeightNear = ({ x, z }: Vector3): number => {
 const beds = () => drawn().transformNodes.filter((node) => node.name.startsWith("bed ") && !node.isDisposed()).length;
 /** What is lit up now, by what covers it. */
 const lit = () => [...page().querySelectorAll<HTMLElement>(".covering:is(.pointed, .selected, .all-lit *)")].map((covering) => covering.dataset["covers"]);
+/** A name hangs higher than the thing it is of, so beside the middle of the picture it is seen up to this much further out than that, in pixels. */
+const LEANS = 5;
 /** Where something laid over the picture is, in pixels: what covers a thing spans, and the spot a name hangs over. */
 const spotOf = ({ style }: HTMLElement) => {
   const [x = Number.NaN, y = Number.NaN] = [...style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
@@ -353,8 +355,8 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     const covered = (thing: string) => spotOf(at(`[data-covers="${thing}"]`));
     const expectCovered = (thing: string, button: string) => {
       const [{ x, y, right, foot }, over] = [covered(thing), spotOf(at(button))];
-      expect(over.x, thing).toBeGreaterThan(x - 1);
-      expect(over.x, thing).toBeLessThan(right + 1);
+      expect(over.x, thing).toBeGreaterThan(x - LEANS);
+      expect(over.x, thing).toBeLessThan(right + LEANS);
       expect(foot, thing).toBeGreaterThan(y);
       expect(Number(at(`[data-covers="${thing}"]`).style.zIndex), thing).toBeLessThan(Math.min(...layersOfButtons()));
     };

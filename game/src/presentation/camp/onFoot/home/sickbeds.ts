@@ -5,9 +5,11 @@ import { wayToBed } from "../routes";
 import { isSamePlace } from "../samePlace";
 import { ON_THE_GROUND } from "../settingDown/onTheGround";
 import type { Comers, Homecomer } from "./comers";
+import { isHome } from "./comers";
 import type { PlaceKind, RestingPlace } from "./restingPlace";
 import type { StretcherWays } from "./stretcherWays";
 import type { Brought } from "./trips";
+import { BEARERS } from "./trips";
 
 /** Somebody brought to where their bed would be. */
 export interface ToBed extends Brought {
@@ -47,16 +49,18 @@ export class Sickbeds implements PlaceKind {
     if (!isToBed(brought)) return null;
     const { bed, id } = brought;
     const { plan, goings } = this.needs;
+    const isTheirTurn = () => this.isTurnOf(id);
     return {
       kind: this,
       isForTheDead: false,
       setDown: ON_THE_GROUND,
       wayThere: (around, before, from) => wayToBed(plan, bed, around, before > 0 ? before - 1 : null, from),
-      isReady: true,
+      get isReady() {
+        return isTheirTurn();
+      },
       hasCome: () => {},
       isSetDown: () => goings.giveBack(id, true),
       attend: () => true,
-      isLeft: () => {},
       isTheirs: true,
       isDone: true,
       showsStretcher: true,
@@ -105,5 +109,10 @@ export class Sickbeds implements PlaceKind {
   /** Whether a stretcher stands there in place of a bed, or is on its way there. */
   isBed(bed: Standing): boolean {
     return this.wounded.some(({ brought }) => isToBed(brought) && isSamePlace(brought.bed, bed));
+  }
+  /** Whether everybody brought to a bed before them lies in theirs, with those who carried them on their way back: there is no room beside the beds for more than one stretcher and its bearers. */
+  private isTurnOf(id: string): boolean {
+    const before = this.wounded.slice(0, this.wounded.findIndex(({ brought }) => brought.id === id));
+    return before.every((other) => isHome(other) && !BEARERS.some((bearer) => this.needs.goings.isToBeSent(other.bearers[bearer])));
   }
 }

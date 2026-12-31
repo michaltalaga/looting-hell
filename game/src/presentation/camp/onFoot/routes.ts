@@ -110,10 +110,16 @@ export function fetchedFrom(plan: RoadPlan, nth: number): Start {
 
 /** From the gate of Hell through that of the cemetery and up to a grave, head first. They wait before the cemetery's gate, behind so many others. */
 export function wayToGrave(plan: RoadPlan, grave: GroundPoint, inTheWay: readonly Obstacle[], others: number, { start = startOf(plan), gone }: From = {}, setDown: SettingDown = BY_ROPES): Route {
+  const [gate, ...inside] = intoTheCemetery(grave);
+  const way = roomiest(downToTheCamp(plan, start), [gate], inTheWay, inside, BEND.cemetery, gone);
+  return { way, from: APART, waitsAt: waitingIn(way, plan, way.nearest(gate), others), aside: BESIDE_GRAVE - setDown.beside, setDown, takesUp: start.isOnGround };
+}
+
+/** The corners of the last of the way to a grave: before the cemetery's gate, in front of the graves, and beside this one. */
+export function intoTheCemetery(grave: GroundPoint): readonly [gate: GroundPoint, front: GroundPoint, beside: GroundPoint] {
   const gate = besideOf(CEMETERY_GATE, AT_THE_GATE);
   const lane = grave.x + BESIDE_GRAVE;
-  const way = roomiest(downToTheCamp(plan, start), [gate], inTheWay, [{ x: lane, z: gate.z }, { x: lane, z: grave.z + FROM_ITS_MIDDLE.front }], BEND.cemetery, gone);
-  return { way, from: APART, waitsAt: waitingIn(way, plan, way.nearest(gate), others), aside: BESIDE_GRAVE - setDown.beside, setDown, takesUp: start.isOnGround };
+  return [gate, { x: lane, z: gate.z }, { x: lane, z: grave.z + FROM_ITS_MIDDLE.front }];
 }
 
 /** From the gate of Hell to where somebody's bed would be, head first from its foot. Whoever has others brought to their beds before them waits for that, behind so many others; null for whoever needn't wait. */
