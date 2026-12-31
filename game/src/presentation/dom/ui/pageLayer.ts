@@ -1,17 +1,11 @@
 import type { Spot } from "../../space/spot";
 import type { Covering, LaidAt, LaidPiece, Layer } from "../../ui/layer";
 import type { Piece } from "../../ui/piece";
+import type { Size } from "../../ui/wholeIn";
+import { wholeIn } from "../../ui/wholeIn";
 import { coverSpots } from "../coverings";
 import { el } from "../elements";
 import { drawnOnPage } from "./pageSurface";
-
-interface Size {
-  readonly width: number;
-  readonly height: number;
-}
-
-/** How far from the picture's edge something stays that is to be whole in it, in pixels. */
-const OFF_EDGE = 8;
 
 /** What lies over a picture on a page: each piece an element of its own, moved with what it belongs to (`view.css`, `coverings.css`). */
 export class PageLayer implements Layer {
@@ -26,10 +20,14 @@ export class PageLayer implements Layer {
   lay(piece: Piece): LaidPiece {
     const { element, show, take } = on(this.element, piece);
     let size: Size | null = null;
+    const takes = () => (size ??= { width: element.offsetWidth, height: element.offsetHeight });
     return {
+      get takes() {
+        return takes();
+      },
       put(at) {
         put(element, at);
-        if (at?.within) moveInto(element, at.spot, size ??= { width: element.offsetWidth, height: element.offsetHeight }, at.within);
+        if (at?.within) element.style.transform = standingOn(wholeIn(at.within, at.spot, takes()));
       },
       show(now) {
         show(now);
@@ -72,7 +70,7 @@ function put(element: HTMLElement, at: LaidAt | null): void {
   const { style } = element;
   style.display = at ? "" : "none";
   if (!at) return;
-  const { spot: { x, y }, size, edge, order } = at;
+  const { spot: { x, y }, size, edge, order, lift } = at;
   if (edge) element.dataset["edge"] = edge;
   if (size) {
     style.width = inPixels(size.width);
@@ -80,15 +78,11 @@ function put(element: HTMLElement, at: LaidAt | null): void {
   }
   style.transform = edge ? `translateY(${inPixels(y)})` : standingOn({ x, y });
   style.zIndex = String(order);
+  // A property of its own, so that a style may have it go up smoothly while all of it follows what it is over at once.
+  style.translate = lift ? `0 ${inPixels(-lift)}` : "";
 }
 
 /** Has the middle of its foot on this spot. */
 const standingOn = ({ x, y }: Spot): string => `translate(${inPixels(x)}, ${inPixels(y)}) translate(-50%, -100%)`;
-
-/** Moves something of this size that stands on a spot aside, no further than it takes to have all of it in the picture. */
-function moveInto(element: HTMLElement, { x, y }: Spot, { width, height }: Size, picture: Size): void {
-  const [aside, down] = [width / 2 + OFF_EDGE, height + OFF_EDGE];
-  element.style.transform = standingOn({ x: Math.max(aside, Math.min(picture.width - aside, x)), y: Math.max(down, y) });
-}
 
 const inPixels = (length: number): string => `${length.toFixed(1)}px`;

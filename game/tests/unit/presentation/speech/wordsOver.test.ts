@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PageLayer } from "../../../../src/presentation/dom/ui/pageLayer";
 import type { Spoken } from "../../../../src/presentation/speech/speech";
 import type { HeadSeen } from "../../../../src/presentation/speech/wordsOver";
@@ -40,6 +40,30 @@ describe("words over people's heads", () => {
     const has = (name: string) => written().map(({ classList }) => classList.contains(name));
     expect(has("over-name")).toEqual([false, true]);
     expect(has("ending")).toEqual([false, true]);
+  });
+
+  it("go up out of the way of what is said after them by somebody close by, and come down again once that is over", () => {
+    // A page that lays nothing out has everything take no room.
+    const WIDE = 120;
+    const HIGH = 30;
+    for (const [name, size] of [["offsetWidth", WIDE], ["offsetHeight", HIGH]] as const) vi.spyOn(HTMLElement.prototype, name, "get").mockReturnValue(size);
+    heads = { asks: { spot: { x: 300, y: 200 }, isNamed: false }, answers: { spot: { x: 360, y: 210 }, isNamed: false }, far: { spot: { x: 600, y: 205 }, isNamed: false } };
+    /** How far each has gone up, by who says it. */
+    const lifts = (): Record<string, number> => Object.fromEntries(written().map(({ dataset, style }) => [dataset["by"], Math.abs(Number.parseFloat(style.translate.split(" ")[1] ?? "0"))]));
+    const [question, answer, aside] = [line("asks", "Anything?"), line("answers", "No."), line("far", "Hot today.")];
+    show(question);
+    expect(lifts()).toEqual({ asks: 0 });
+    show(question, answer, aside);
+    expect(lifts()).toMatchObject({ answers: 0, far: 0 });
+    expect(200 - lifts()["asks"]!).toBeLessThanOrEqual(210 - HIGH);
+    show(question, aside);
+    expect(lifts()).toEqual({ asks: 0, far: 0 });
+    // Three at once: each clear of both others.
+    heads["far"] = { spot: { x: 330, y: 205 }, isNamed: false };
+    show(question, answer, aside);
+    const feet = Object.entries(lifts()).map(([by, lift]) => heads[by]!.spot.y - lift).toSorted((one, other) => one - other);
+    expect(Math.min(feet[1]! - feet[0]!, feet[2]! - feet[1]!)).toBeGreaterThanOrEqual(HIGH);
+    vi.restoreAllMocks();
   });
 
   it("aren't there for somebody who isn't seen, or whose head is out of the picture", () => {

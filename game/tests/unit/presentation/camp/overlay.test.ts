@@ -13,7 +13,7 @@ function writtenLayer(): { readonly layer: Layer; readonly orders: ReadonlyMap<s
   const orders = new Map<string, number>();
   const nameOf = (piece: Piece) => (piece as { readonly name: string }).name;
   const layer: Layer = {
-    lay: (piece) => ({ put: (at: LaidAt | null) => orders.set(nameOf(piece), at?.order ?? Number.NaN), show: () => undefined, take: () => undefined }),
+    lay: (piece) => ({ takes: { width: 0, height: 0 }, put: (at: LaidAt | null) => orders.set(nameOf(piece), at?.order ?? Number.NaN), show: () => undefined, take: () => undefined }),
     cover: (piece) => ({ over: (_outline, _light, order) => orders.set(nameOf(piece), order), show: () => undefined, take: () => undefined }),
     lightAll: () => undefined,
   };
