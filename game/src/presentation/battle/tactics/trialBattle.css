@@ -123,6 +123,10 @@
   }
 }
 @media (max-height: 500px) {
+  /* The cards are taller than the mood, which would hang over the enemies' row under them if it stood at their middle. */
+  .trial-choices {
+    align-items: flex-start;
+  }
   .trial-choices .choices {
     grid-template-columns: none;
     grid-auto-columns: 118px;
