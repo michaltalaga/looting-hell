@@ -1,158 +1,87 @@
-# Hex battle: the turn-based board
+# Battles
 
-Status: built 20 December 2026 as a prototype beside a real-time skirmish, which Michal had removed on 24 December 2026, being quite unlike the game's battles. Its numbers are placeholders.
-
-Michal asked for a battle like XCOM or Jagged Alliance, but mostly melee, as in Mordheim 2015.
-
-## A mission is fought here (Michal, 24 December 2026)
-
-Starting a mission opens this battle, grimdark and laid out for a phone too, drawn in the look chosen for the whole game (`camps.md`). The band meets the mission's own guards (foes, `content/foes.json`: kinds of fighter nobody hires), not a rival band. Nothing is paid for each enemy felled: a band earns by what it carries out and by the gold promised for the mission's objective ([strategic-layer.md](strategic-layer.md), section 4).
-
-- What the rules know of a fighter never depends on its model: a fighter type or foe names the dressed figure it is drawn as (`assets.md`).
-
-## How it opens (Michal, 25 December 2026)
-
-A battle opens as a film would, over the whole field, then down to the band; it can be skipped, as Michal starts many battles to test. Michal found the first titles, in the logo's molten gold among fire and embers, "more Diablo, power fantasy"; they are edicts nailed up in cold smoke and ash, grimdark in the way of Trench Crusade. "Battle begins" waits for a fight to begin and shows only then.
-
-It is a part of the screen, not of the battle: no rule waits for it, and it rolls dice of its own.
-
-## How it ends (Michal, 25 December 2026)
-
-A battle isn't over with the last of the enemy: the field is the player's to walk about on until they press "Finish the mission" (Michal, 27 December 2026; "The flow").
-
-The last fall plays out before "Defeat" or "Victory" comes, since Michal found the title came too suddenly. The outcome can't be skipped.
+Turn-based battles like XCOM or Jagged Alliance, but mostly melee, as in Mordheim 2015 (Michal, 20 December 2026). All numbers are placeholders. What isn't said to be Michal's here is Claude's call, open to him.
 
 ## The flow
 
-A mission is a place the band breaks into, as in Jagged Alliance, UFO and XCOM, not one band marching against another (Michal, 26 December 2026, who agreed the whole plan: https://claude.ai/artifact/DnYrDUNigg6Xr3mWPEstWx). Built in four steps, each played before the next: walking, meeting and fighting, sneaking, noise, goals (all built).
+A mission is a place the band breaks into, not one band marching against another as in Battle Brothers (Michal, 26 December 2026, who said go to the whole plan: https://claude.ai/artifact/DnYrDUNigg6Xr3mWPEstWx). It was built in four steps, each to be played before the next: walking, sneaking, noise, goals.
 
-- **Walking freely**, in real time, without cells: moving ten fighters hex by hex before anybody is met would be a massacre (Michal). One click sends all who are picked; Shift with a drag draws a box, Ctrl+A picks all. A drag without Shift moves the view, so a note beside "14 picked" tells of the box (Michal, 27 December 2026, who had not found it).
-- **The band stops at the first sight of each group**, and time stands still until the first order, as a walking band crossed the few steps between being in sight and being noticed before the player could think of an attack by surprise (Michal, 27 December 2026).
-- **Sneaking.** Guards walk rounds and the ground they watch is tinted. It shows only for a guard pointed at and for all while left Alt is held (Michal, 28 December 2026: red all the time was more red than not). It is worked out by the very question the rules ask (`watchedGround`), so what is shown is what happens.
-- **Noise.** Each weapon is heard so far away (its Noise in the editor); groups that hear come to look.
-- **A fight begins** when a guard notices somebody, or when the player attacks, who gets a free first blow or shot. It ends once no guard who knows is left, and the band walks freely again; Michal wanted that marked, but with no splash screen (27 December 2026).
-- **Nobody of the enemy is left**: the mission doesn't end by itself, and a "Finish the mission" button does (Michal, 27 December 2026: "when I kill everybody, the mission shouldn't end by itself").
+- **The band walks freely in real time** until somebody is noticed or attacks: moving ten people turn by turn before anybody is met "would be a massacre" (Michal). Once no guard who knows is left it walks freely again; that is marked, "but not by such a splash screen" (27 December).
+- **Time stands still at the first sight of each group**, so that the player can think of an attack by surprise (Michal, 27 December, who didn't know how to start one).
+- **The enemies are the mission's own guards**, a kind of fighter nobody hires, never a rival band.
+- **The ground guards watch** shows for the one pointed at, and for all only while Alt is held: red all the time was too much (Michal, 28 December).
+- **Killing everybody doesn't end a mission**: the player does, by a button (Michal, 27 December).
+- **What is shown is worked out by the very question the rules ask**: where guards see, how far a weapon reaches, what a click would do. So what is shown is what happens.
+- **Nothing gives away an enemy nobody sees**: not what is lit, offered or refused. Those in sight stay to the end once the last of the band has fallen (Michal, 26 December: they all vanished).
+- **Action points** in place of one walk and one strike (Michal, 29 December), for two actions a turn as in Warcry.
+- **Ordering ahead** (Michal, 27 December): while somebody walks, the player orders the next move, and several walk together where the enemy has no turn left. Never because no enemy is *near*, as that would give away a hidden one.
+- **Enemies in houses act in the order of what they can do** (Michal, 31 December: one who could do nothing was activated while those who could stood jammed on the stairs).
 
-In a fight:
+Loot and what a mission is won by are in [strategic-layer.md](strategic-layer.md). Things to take are in houses with whoever lives there, not lying about on the field (Michal, 28 December); few places have a house yet, so on raids they lie by the guards for now. Whoever has their arms full can't strike.
 
-- **Alternating activations**, paid for with **action points** (Michal, 29 December 2026, in place of one walk and one strike, for two actions a turn as in Warcry): Move says how far one point takes a fighter, each weapon what a blow costs. Load is a button over the shooter's head, as Michal didn't find it on the button that ends the turn (31 December 2026).
-- **Ordering ahead** (Michal, 27 December 2026): while somebody walks or the enemy acts, the player already orders what comes next. Orders are called off when something happens that the player couldn't have reckoned with.
-- **Walking at the same time** only where nobody of the enemy can answer any more, never because none is *near*, as the player can't know that.
-- **Nothing gives away an enemy nobody sees**: what is lit, offered and refused goes by those in sight alone.
-- **Line of sight**: an enemy shows only while one of the player's fighters sees them. Whoever is struck down still sees until something else happens, so enemies in sight stay to the end after the last of the band falls (Michal, 26 December 2026: they all vanished).
+## Rules
 
-**What the band came for** (step 4 of the plan; "a mission is won by what you came for, not by felling everybody"). A special mission has an objective, bringing something back or killing somebody (Michal, 28 December 2026), and its gold is paid only once it is met. The prize is carried on a fighter's back at two thirds of their pace, drops as they fall, and is never taken by guards. Where it lies, how it is shown and that felling everybody still wins are Claude's calls.
+Settled by Michal on 30 December 2026, after a night of weighing ten other games: small numbers one can count with, measured from an ordinary human, as Mordheim has them; one blow at a time; no more characteristics than there are and about three levels, as he wants no full RPG.
 
-**What else there is to take** (Michal, 28 December 2026: a band is to earn by what it carries out, not by finishing). Things aren't lying about on a battlefield: they are in houses, with whoever lives there (`household` of the prop), a chest of gold only now and then; few battlefields have a house yet, so on a raid from the map of Hell things lie by the guards for now ([hell-map.md](hell-map.md)). Small things go in a backpack, "not in a pocket" (Michal, the same day); a large one takes both arms, and whoever has their arms full can't strike. What comes home from a lost or broken-off battle, the sizes and numbers are Claude's calls, open to Michal.
+- **One roll says whether a blow hits, a second how much it does**, anywhere in the weapon's range; armour comes off that.
+- **HP are large beside a blow.** With few of them, the rule that 1 always gets through made a quick knife the best weapon against armour.
+- **Toughness takes nothing off a blow**, as HP does that already: it is for getting over having been struck down.
+- Not talked over yet: a blow for whoever has points left as the enemy comes near. Criticals come last.
 
-Light at fighters' feet (Michal, 26 December 2026, choosing out of six ways): the coloured rings under fighters broke the immersion, and so would greying whoever has moved. The player's own stand in a soft yellow light, the enemy in a soft red one, low once they have acted. Since the light alone didn't tell who is active (27 December 2026), their name tag is filled with colour; it holds their action points, by the figure and not among the portraits (Michal, 30 December 2026).
+**Traits** (Michal, 31 December, who said go to the whole and will want changes once he has played it): each weapon does something of its own, a pan's Boing first, and people have skills, so that a thief is worth having.
 
-**Portraits** (Michal, 27 December 2026: all fighters as small icons to click through quickly; Baldur's Gate 3, XCOM 2, Jagged Alliance 3 and Wartales were looked at). The enemies in sight stand at the top right the same way (his request). Weapons on the portraits and larger heads (28 December 2026). The camp's own card of a fighter opens over the board (27 December 2026).
+- What happens whoever swings it is the weapon's; what takes skill is the person's and comes alive only with the right weapon. A plain recruit learns one with a level.
+- Nobody is stunned twice in a row, or a few pans would hold the largest devil for good.
+- No taunt (Michal): the bell is a lure.
 
-**Letting go** of a fighter (Michal, 28 December 2026): Escape and the right click, as Baldur's Gate 3 and Wartales have them; a plain second click on a portrait keeps them, as no game was found that does otherwise. Whoever has walked or struck can't be let go of.
+**Going back in a battle** (Michal, 25 December): a battle is told in events, as the campaign is, so the events alone, played again, make the same battle. For admins only, as players would undo every bad roll. A battle left halfway is not kept.
 
-An admin may end a battle as they like (Michal, 25 December 2026), to see what comes after without fighting for it.
+The space, turn order, goals and the computer's play are providers: two actions a turn, or a mission won in another way, is a new piece and nothing else.
 
-The camera moves as in the camp, with the same buttons, but turns all the way round. Left Alt, held, shows the ground guards watch, as red all the time was too much; Alt is Michal's choice (25 December 2026), Tab is for the next fighter and M is kept for a map (27 December 2026).
+## Free movement
 
-## Pixel art (Michal, 22 December 2026)
+No hexes (Michal, 28 December 2026: houses are awkward on hexes; "it is better"). Hexes stay in the options until he has played some missions without; then they go, with all that is only for them.
 
-Battles are pixel art, with pixels 2 page pixels wide, as is the whole game (`camps.md`). Larger ones were taken out after Michal played them; ordinary 3D was hidden on 30 December (`.claude/rules/one-look.md`). A mission has perspective, as the camp does; the trial battle has none.
+- **Cells too small to notice** in place of none at all (his idea), so turns, sight, doors and the computer's play are the same code as on hexes.
+- **Where one can walk and how far weapons reach** are two lines (Michal, 29 December): with one for both he took the range for the ground to walk on and still shoot from.
+- **Cover** is to come.
 
-- **Real 3D, drawn as pixels**, so the camera turns freely and any prop can stand on the board. Ground and scenery take the mean of what an art pixel covers, as with its commonest colour a road's joints flickered with every step of the viewer (Michal, 25 December 2026).
-- **The sun stays where it is however the camera turns, and so do the shadows** (Michal, 26 December 2026: they moved with the camera).
-- **Each place has colours of its own** (Michal, 31 December 2026: "every map must have its own colour motif"). They are content, on the place's page; lines drawn for the player keep their colours, as those say something.
-- **Light, mist and sparks** (the same day, out of 27 effects tried: https://claude.ai/artifact/RqDs4kGRLeCg7xk4zo561L): sparks and smoke rise from what really burns; mist only where a place's content says so ("I wouldn't overdo it"); never smooth shades. Who is lit and what burns is decided apart from that (`.claude/rules/components.md`).
-- Tried and left out: a fighter squashed by a blow (a cartoon), darker ground right under feet (hardly seen); soft shadows, mirrored light and depth of field, as smooth shades.
+## Places
 
-## The trial battle (Michal, 23 December 2026)
+- **Every board can be crossed, several ways** (Michal, 24 December, after he met one that couldn't).
+- **Three sizes, by mission** (Michal, 26 December), judged by how many turns an ordinary fighter takes to cross, against Warcry (4 turns): ours was too small.
+- **What blocks takes no more ground than it looks like it does** (Michal, 26 December).
+- **Something of a place may be the same every time** (Michal, 30 December, for the fight before the gate of Hell); the rest is rolled.
+- **Each place has colours of its own** (Michal, 31 December: "every map must have its own colour motif"), and only a few have mist: "I wouldn't overdo it".
 
-`/trial` is the same battle on a page of its own, apart from any campaign, in ordinary places and with figures sculpted in code, a frame rate shown and a map to walk about on ("Open country"; Michal, 26 December 2026). It was there to judge whether to go back from pixel art to ordinary 3D, which he decided against on 30 December 2026. It has no perspective (Michal had it taken out, 27 December 2026). Its places have a grimdark mood and a bright one, because details show better in the bright (Michal, 24 December 2026: keep both). Its figures' numbers and its places are its own. The address may ask for any fighter type to stand first, to try a weapon without playing a mission for it.
+**Houses are gone into, not decoration** (Michal, 26 December): doors to open or force, windows to see and later shoot out of unseen, floors and a cellar. He judges it by playing, so it comes in steps. Left: locked doors, climbing in by a window, and walls that a bomb brings down, as in XCOM.
 
-## Free movement (Michal, 28 December 2026)
+- A window is seen out of from anywhere inside, but into only from right before it, so whoever is in a house sees before they are seen.
+- A house opens by itself to the floor of whoever in sight is in it. The player takes off more by Ctrl and the wheel (Michal, 28 December: buttons were "terribly annoying", and he moves the camera more often). Toward the player goes a floor up; he knows XCOM 2 does the reverse.
 
-Battles have no hexes: fighters go anywhere, as in Baldur's Gate and Jagged Alliance. The houses were awkward on hexes, so Michal had it tried on `/trial` first, and then put in place of hexes in all missions ("it is better"). Hexes can still be chosen in the options until he has played some missions without; then they go, with all that is only for them, and what this page still says of hexes is put into steps and metres. What follows is Claude's design, not judged by him yet.
+## What it looks like
 
-- **Cells too small to notice** (30 cm), his own idea, in place of none at all: one more `GridSpace`, so turns, sight, doors, stairs, guards and the computer's play are the very same code as on hexes.
-- **Where one can go and how far weapons reach** are shown by lines (Michal, 29 December 2026, for shooters above all); one line for both had him take the range for the ground to walk on and shoot from (30 December 2026). Range is worked out by the very question the rules ask of an enemy there.
-- **Things stand as they happen to**, houses too, from a plan (`pipeline/scenery/planned.py`) that makes both the model and what the rules know of the house.
-- **Cover**, which Michal expects to come, has its place here: beside a thing, on the side away from whoever shoots.
+Pixel art, as the whole game (`.claude/rules/one-look.md`), drawn from real 3D so that the camera turns freely. It moves as in the camp, by the same buttons.
 
-## Boards from terrain types
+- **The sun and the shadows stay where they are as the camera turns** (Michal, 26 December: "they move together with the camera").
+- **Sparks need a fire** (Michal, 26 December: "there is no fire they could come from"): they rise only from what really burns.
+- **Never smooth shades**: soft shadows, mirrored light and depth of field were left out as such, and a fighter squashed by a blow as a cartoon (of 27 effects shown to Michal: https://claude.ai/artifact/RqDs4kGRLeCg7xk4zo561L).
+- **It opens as a film would**, over the whole field, then down to the band. "Crusade-like, hellish, dark, grimdark", as in Trench Crusade, with edicts nailed up in cold smoke (Michal, 25 December): titles in the logo's molten gold were "more Diablo, power fantasy".
+- **The last fall plays out before "Victory" or "Defeat"** (Michal, 25 December: it came too suddenly).
+- **Light at fighters' feet**, yellow for the player's own and red for the enemy (Michal, 26 December, of six ways): coloured rings broke the immersion, and so would greying whoever has moved. The light alone didn't tell who acts now, so a name tag does.
+- **Points stand over the head of whoever acts**, not among the portraits (Michal, 30 December), and Load is a button there too, as he didn't find it below (31 December).
+- **Portraits of both sides** to click through quickly (Michal, 27 December, after Baldur's Gate 3, XCOM 2, Jagged Alliance 3 and Wartales), with their weapons on them.
+- **Letting go of a fighter** (Michal, 28 December): Escape and the right click, as Baldur's Gate 3 and Wartales have it. A second click on a portrait keeps them, as in every game looked at.
+- **Damage stands in a splash of blood beside whoever is hit**, not at the bottom (Michal, 28 December, of eight ways: https://claude.ai/artifact/372Xj2sBAAszycxbsCu4UN).
+- **Being hit has to be seen from battle height** (Michal, 25 December), so the project has moves of its own for it: the animation library's is a twitch of the head.
+- **Arrows are seen flying** (Michal, 27 December), far slower than real ones.
+- **Two who die on one spot lie differently**, or only one is seen, and nothing they held stands in the ground (Michal, 26 and 27 December).
+- **Steps follow the ground covered** (Michal, 25 December: fighters slid), and the pace is the player's choice.
 
-Layouts and placements are providers registered in the composition root; the rules read the board's own geometry, the view only draws it.
+Keys (Michal): Tab is the next fighter, Alt shows what guards watch, Ctrl+A picks everybody, and M is kept for a map.
 
-Every board can be crossed (Michal, 24 December 2026, after he met one that couldn't: up to one board in five with a river had its only gap closed by a rock). The generator checks requirements before it puts each piece down.
+An admin may end a battle as they like (Michal, 25 December), to see what comes after without fighting for it.
 
-What blocks fighters stands on whole hexes (Michal, 26 December 2026: things on the ground took up more than they looked like they should). The rules know this from content, never from a model; `propsStandOnTheirHexes.test.ts` checks it.
+## The trial battle
 
-**A hex is 1.2 m across** (Michal, 27 December 2026; 1.65 m before): he wanted fighters to stand closer, and likes round numbers that halve well.
-
-**Three sizes, by mission** (Michal, 26 December 2026): the map was to be judged by how many turns an ordinary fighter takes to cross it, against Warcry (4 turns across), and ours was too small. Which mission got which size is Claude's call.
-
-**Something of a battlefield may be the same every time** (Michal, 30 December 2026: the fight at the entrance to Hell needs "a sensible board", with some elements fixed). Such a terrain (`fixed`) rolls only small cover and the guards' ways.
-
-## Houses to go into (Michal, 26 December 2026)
-
-Not decoration but houses fighters enter: doors that open, some to be forced; windows to see out of and later shoot out of unseen; floors and a cellar; and one day walls that a bomb brings down, as in XCOM. He wants to judge it by playing, so it comes in steps: built are a ground-floor house on the test map and a mission of its own ("Plunder the sunken farm"), then a taller one with upper floor and cellar (27 December 2026). Left: locked doors, climbing in by a window, breaking walls. What follows is Claude's design, not judged by him yet.
-
-- **Walls stand between hexes, not on them.** A door or window sits in the middle of the side that two hexes share (Michal: one drawn on a slanted step looked centred on nothing).
-- **A window is seen out of from anywhere inside, but in through only from right before it**, so whoever is in a house sees before they are seen. An upper window is for looking down unseen.
-- **What hides the inside goes**: a house opens by itself to the floor of whoever in sight is in it, so a roof never hides anybody the band sees.
-- **The computer's fighters come through one after another** (Michal, 31 December 2026: only one of those upstairs came down after him). Each used to go as far as the shortest way led as if alone, so they jammed doors and stairs for good. How long a way round they put up with (two turns) is Claude's call.
-- **The player may take off more** (Michal, 27 December 2026: "lower the level of the camera"): buttons, Page Up and Page Down, and the wheel with Ctrl (28 December 2026: the floor buttons were "terribly annoying", and he moves the camera more often than he changes floors). Turned toward the player it goes up; XCOM 2 and Phoenix Point have it the other way round, and he chose this knowing it.
-
-Whether a door is open is state of the battle, so going back in a battle closes it again.
-
-## Drawing in 3D
-
-A walk follows the ground covered, not the clock (Michal, 25 December 2026: fighters slid). A creature whose walk is all tiny steps goes into battle with its run, slowed, as its walk; `stepsHoldTheGround.test.ts` checks every figure at every pace.
-
-The player chooses the pace in the options (Michal, 25 December 2026): normal, fast or very fast, for both sides, touching nothing but the way fighters go. The animation library's run leaps so far that at these paces it would float, so ours is between its walk and its run (`pipeline/handling/jog.py`).
-
-## Strikes
-
-Settled anew by Michal on 30 December 2026, after a night of talking it through against ten other games: the classic numbers that Mordheim worked out, small ones that one can count with, and one blow at a time, since a computer needs no fistful of dice.
-
-- **One roll says whether it hits**, by hand (Fight against Fight, so whoever fights well is also hard to hit) and from afar (Shoot and distance).
-- **A second says how much**, anywhere in the weapon's range (Michal: as in nearly all games of this kind). Armour comes off it and may make its wearer easier to hit.
-- **HP are large beside a blow**: with few of them, the rule that 1 always gets through had made a quick knife the best weapon against armour.
-- **Toughness takes nothing off a blow**, as HP does that work already: it is for getting over having been struck down.
-- **The weapon is picked for the player**: whatever does the most on average.
-
-Not talked over yet: a blow for whoever has points left as the enemy comes near. Criticals are left for last. All numbers are Claude's placeholders.
-
-A strike lands on its target and never goes through it: the game steps the fighter in or back by as much as the weapon's own model reaches, so a new weapon, body or clip needs no numbers; `strikesLand.test.ts` checks it.
-
-A weapon may shoot (Michal, 27 December 2026: "so that I can see how the arrow flies", and an explosion from the arquebus). What it shoots is content (`shoots`); arrows fly far slower than real ones, or nobody would see them. Whoever shoots does so from where they stand, however near the target is (Michal, the same day). Speeds, the pale streak and that a miss lies near the target are Claude's calls.
-
-Being hit (Michal, 25 December 2026): the animation library's own hit can't be seen from as high as a battle is looked at, so the project has its own. Whoever walks through wet blood leaves prints, and a blow that draws blood holds all of the battle still for a moment so that it has weight (Michal, 31 December 2026); both only for show.
-
-Damage stands in a splash of blood beside whoever is hit, not at the bottom of the screen (Michal, 28 December 2026, who picked it out of eight: https://claude.ai/artifact/372Xj2sBAAszycxbsCu4UN).
-
-Two who died on one spot lay in the same pose, one hidden in the other (Michal, 26 December 2026), so each takes the way of falling that lays them best clear. What a falling fighter holds comes to rest on the ground beside them (Michal, 27 December 2026: a bow in a lying hand stood in the ground). All only for show.
-
-## Traits (Michal, 31 December 2026)
-
-He wanted each weapon to do something of its own, a pan with its boing above all, and then people too, so that a thief is worth having. His thought, that traits belong more to people than to weapons, was worked out into this, to which he said go; he will want changes once he has played it.
-
-- **What happens whoever swings it is the weapon's; what takes skill is the person's** and comes alive only with the right weapon. A weapon has one, a person one or two: this is to be no full RPG.
-- **Plain recruits have only their weapon's** and learn one with a level; people with names have theirs from the start.
-- **A plain click stays the plain blow.** A trait is asked for by a small button over the fighter's head.
-- **Nobody is stunned twice in a row**, or a few pans would hold the largest devil for good.
-- **The bell is a lure, not a taunt.** Michal turned a taunt down.
-- **One mechanism**: an ability of the content may name a kind of trait (`rules/battle/traits/`); a step of a battle asks all kinds alike, and nothing that asks knows which there are.
-
-All numbers, which weapon does what, the names and the sounds are Claude's, open to Michal.
-
-## A battle told in events, and going back (Michal, 25 December 2026)
-
-He wanted statistics of all that happens, and to rewind a battle, so a battle is told in events as the campaign is (`strategic-layer.md`, section 5): the events alone, played again from the start, make the same battle. Going back is for admins only, as in the camp, as to players it would be a way to undo every bad roll (Claude's call, open to Michal). A battle left halfway is not kept.
-
-## Melee depth (first try)
-
-A first try at melee depth: walking next to an enemy ends the walk, and friends beside the target add to the chance to hit. Battle Brothers is the reference for more (free strikes on leaving, facing, reach weapons).
-
-## What stays swappable
-
-The grid is a `GridSpace` (hexes, or the small cells of free movement), and rules, turn order, goals, opening plan, free walking, playback and the computer are all providers chosen in `openTactics`. So two actions a turn in place of points, or a mission won in another way, is a new piece there and nothing else: `otherRules.test.ts` plays battles by such rules.
+`/trial` is the same battle on a page of its own, apart from any campaign, to try a weapon, a figure or a place without playing a mission for it (Michal, 23 December 2026). Its places have a bright mood beside the grimdark one, as details show better there (Michal: keep both).
