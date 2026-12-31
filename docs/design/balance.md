@@ -20,17 +20,13 @@ What does tie it to the game is what a player may do. Each thing done at home is
 
 ## Battles are fought once
 
-Michal expected ten or a hundred times as many campaigns in the same time, and suggested keeping what is worked out again and again (2026-12-28). No battle knows what anything costs, so every battle is remembered by all that it came of, the dice among it, and the next price tried fights only those that come out otherwise: about half of them where one price has changed. Nothing is guessed, so what is found out is the same to the last digit. Other code or other content forgets all of them, as nobody could say which of them still hold.
-
-A first look gains nothing by it: in one study no battle comes up twice, as fighters learn and are hurt. Taking the outcome of another battle by the same kinds of fighters on the same mission would spare hardly half of them in a usual study, and take what fighters learn for nothing. A model that has learned how battles end was put off by him the same day.
+Michal expected ten or a hundred times as many campaigns in the same time, and suggested keeping what is worked out again and again (2026-12-28). Battles are remembered by all that they came of, the dice among it, so a price changed fights only those that come out otherwise, and what is found out is the same to the last digit. Taking the outcome of another battle by the same kinds of fighters on the same mission was weighed and left: it would spare hardly half of them and take what fighters learn for nothing. A model that has learned how battles end was put off by him the same day.
 
 ## The sensible player
 
-Between two missions they buy whatever promises more gold than it costs, by what the next mission is worth with it and without it: healing, hiring. What is left goes into buildings, the cheapest first, but for the pay of the next mission. A mission for a relic pays nothing, so what counts there is where it leads: they go for it, and build what it needs, once the raids behind the way it opens bring enough more than those they know, over all the missions they think ahead. They take the mission and the team that promise the most once everybody is paid and the fallen are made up for. The careful and the bold player weigh risk and savings otherwise: what comes of a campaign lies somewhere between them.
+They buy whatever promises more gold than it costs, build with what is left, and take the mission and team that promise the most; the careful and the bold player weigh risk and savings otherwise, and what comes of a campaign lies between them. A mission for a relic pays nothing, so they judge it by where it leads. They don't know what a building is good for, nor, but for relics, do they plan more than a mission ahead, so a person may do better. How often they win beside how often they expected to is in every report: far apart, the player misjudges the game, and the rest of the report means little.
 
-Every campaign has a player of its own, who learned from other fights than the next one, and some play a few campaigns first, from which all learn what missions really bring. With one player for all of them, what that one had wrong, all campaigns had wrong: whoever goes by a few fights alone picks the very mission they think too much of. By which fights had taught them, 6% to 69% of the same campaigns went broke, each time with a range that said otherwise, and a fighter far too good for the price seemed to do the band harm (found 2026-12-28 by planting one).
-
-They don't know what a building is good for, nor, but for relics, do they plan more than a mission ahead, so a person may do better. How often they win beside how often they expected to is in every report: far apart, the player misjudges the game, and the rest of the report means little.
+Every campaign has a player of its own, who learned from other fights than the next one, and some play a few campaigns first, from which all learn what missions really bring. With one player for all of them, what that one had wrong, all campaigns had wrong: by which fights had taught them, 6% to 69% of the same campaigns went broke, each time with a range that said otherwise, and a fighter far too good for the price seemed to do the band harm (found 2026-12-28 by planting one).
 
 ## Playing without somebody
 
@@ -42,4 +38,4 @@ Michal (2026-12-28): there are no players yet whose games could be counted, as t
 
 ## The Balance page
 
-For Michal, who looks now and then: a page beside the editor plays the campaigns on his own computer and shows the few numbers that count first (who goes broke, whether there is something left to want, how many missions are won), then the gold mission by mission, and each fighter's price beside what they do for the band. A price can be typed in there and tried: what comes of it is set beside the game as it is. It is not saved, as a price tried is a question, not a decision.
+For Michal, who looks now and then: a page beside the editor plays the campaigns on his own computer and shows the findings. A price typed in there is only tried and never saved, as a price tried is a question, not a decision.
