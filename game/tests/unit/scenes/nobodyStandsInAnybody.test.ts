@@ -8,6 +8,7 @@ import type { Fought } from "../../../src/presentation/afterBattle/afterBattleVi
 import { bandAtGate } from "../../../src/presentation/afterBattle/atGate/bandAtGate";
 import { babylonCamps } from "../../../src/presentation/camp/babylon/babylonCamp";
 import { pixelArt } from "../../../src/presentation/camp/babylon/campArt";
+import { ON_THE_GROUND } from "../../../src/presentation/camp/onFoot/layingDown";
 import { neverJumps } from "../../../src/presentation/camp/framePace";
 import { CampBand } from "../../../src/presentation/camp/people/campBand";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
@@ -116,9 +117,9 @@ describe("nobody goes through anybody else or through things, slides over the gr
         frames += 1;
         const everybody = inHand.now(band!).map((one, index) => ({ one, ...shown.mock.lastCall![0][index]! }));
         const people = everybody.map(({ one, id, putDown }) => present(id, one, !putDown));
-        // What lies on the ground lies clear of whoever laid it there, too: only a hand on its way to it or from it may be in it.
-        const laid = everybody.flatMap(({ one, id, putDown }) => (putDown ? [{ name: `what ${id} laid down`, body: one.held, isOnItsWay: putDown.share < 1 }] : []));
-        const isItsOwn = (one: string, other: string) => laid.some(({ name, isOnItsWay }) => isOnItsWay && name === other && name === `what ${one} laid down`);
+        // What lies on the ground lies clear of whoever laid it there, too: only as they lay it down or take it up may a hand be in it.
+        const laid = everybody.flatMap(({ one, id, pose, putDown }) => (putDown ? [{ name: `what ${id} laid down`, body: one.held, isHandled: putDown.share < 1 || pose.over?.some(({ clip }) => clip === ON_THE_GROUND.clip) }] : []));
+        const isItsOwn = (one: string, other: string) => laid.some(({ name, isHandled }) => isHandled && name === other && name === `what ${one} laid down`);
         overlaps.look(`${doing}, frame ${frames}`, [...people, ...laid], [], isItsOwn);
         slides.look(`${doing}, frame ${frames}`, band!, shown.mock.lastCall![0]);
         marching.look(band!, shown.mock.lastCall![0]);
