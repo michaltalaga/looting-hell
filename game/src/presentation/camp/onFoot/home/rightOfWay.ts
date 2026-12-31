@@ -7,7 +7,7 @@ import type { Start } from "../routes";
 import { BEHIND, BETWEEN_BEARERS, BY_STRETCHER } from "../routes";
 import { APART } from "../stretcher";
 import type { Takes, Track } from "../takingTurns";
-import { LOOKS, spreadOf, takesAlong, willMeetAny } from "../takingTurns";
+import { firstMeeting, LOOKS, spreadOf, takesAlong, willMeetAny } from "../takingTurns";
 import type { Comers, Homecomer } from "./comers";
 import { isWithBearers } from "./comers";
 import type { StretcherWays } from "./stretcherWays";
@@ -43,6 +43,9 @@ export class RightOfWay {
   /** Where everybody else will be who is on the move, for so many looks, worked out once for all who look out at a time. */
   private foreseen: { readonly looks: number; readonly others: readonly Takes[] } | null = null;
 
+  /** Those to whom somebody would come too near at any pace, and who have had them go otherwise: once, until their way was free again. */
+  private readonly hemmedIn = new Set<Carrying>();
+
   constructor(comers: Comers, ways: StretcherWays, goings: Goings, isAnybodyToCome: () => boolean) {
     this.comers = comers;
     this.ways = ways;
@@ -75,7 +78,7 @@ export class RightOfWay {
     }
     const isKept = carrying.isYielding;
     if (isKept ? !this.mayStir(comer, carrying, index) : carrying.isAtIt || carrying.isInTheAir) return;
-    const pace = isKept ? this.paceToGoOn(comer, carrying, index, { looks: LOOKS_AHEAD + GOES_ON, paces: PACES }) : this.paceFor(carrying, index);
+    const pace = isKept ? this.paceToGoOn(comer, carrying, index, { looks: LOOKS_AHEAD + GOES_ON, paces: PACES }) : this.paceFor(carrying, index) ?? this.paceAway(carrying, index);
     if (pace === (isKept ? null : carrying.pace)) return;
     if (pace === null) carrying.giveWay();
     else carrying.goAt(pace);
@@ -114,23 +117,44 @@ export class RightOfWay {
     return pace;
   }
 
-  /** At which pace those who walk go on with nobody coming too near: a quicker one again once there is time to spare for that, or else theirs while it will do, or a slower one; null where only stopping helps. */
+  /** At which pace those who walk go on with nobody coming too near: a quicker one again once there is time to spare for that, or else theirs while it will do, or a slower one; null where none will do. */
   private paceFor(carrying: Carrying, index: number): number | null {
     const isFree = (pace: number, looks: number, late?: number) => this.isFree(carrying.ahead(looks, { pace }), index, late);
     const now = PACES.findIndex((pace) => pace === carrying.pace);
     const quicker = PACES[now - 1];
     if (quicker !== undefined && isFree(quicker, LOOKS_AHEAD + GOES_ON, TO_SPARE)) return quicker;
-    return PACES.slice(now).find((pace) => isFree(pace, LOOKS_AHEAD)) ?? null;
+    const free = PACES.slice(now).find((pace) => isFree(pace, LOOKS_AHEAD)) ?? null;
+    if (free !== null) this.hemmedIn.delete(carrying);
+    return free;
+  }
+
+  /** At which pace those go on to whom somebody comes too near at any: null for stopping, unless that has them met sooner still, as by one who walks close behind. Then it is the pace that keeps them apart the longest, and whoever walks into them has to go otherwise. */
+  private paceAway(carrying: Carrying, index: number): number | null {
+    const others = [...this.othersAhead(LOOKS_AHEAD), ...this.stretchersAhead(index, LOOKS_AHEAD)];
+    const apart = (held: Partial<Held>): number => {
+      const ours = carrying.ahead(LOOKS_AHEAD, held).map(takesOfStretcher);
+      return Math.min(...others.map((other) => firstMeeting(ours, other, LOOKS_AHEAD)));
+    };
+    const stopped = apart({ yields: true });
+    if (stopped === Infinity) return null;
+    const [pace, longest] = PACES.map((each) => [each, apart({ pace: each })] as const).reduce((best, next) => (next[1] > best[1] ? next : best));
+    if (longest < stopped + GOES_ON) return null;
+    if (!this.hemmedIn.has(carrying)) this.goings.cannotGiveWay(carrying.ahead(LOOKS_AHEAD, { pace }), BY_STRETCHER);
+    this.hemmedIn.add(carrying);
+    return pace;
   }
 
   /** Whether nobody on the move, nor any stretcher that set off before this one, comes too near to one that goes these ways from now on. */
   private isFree(tracks: readonly Track[], index: number, late = 0): boolean {
     const looks = Math.max(...tracks.map(({ length }) => length));
-    const stretchers = this.comers.before(index).flatMap((comer) => (comer.carrying && isWithBearers(comer) ? comer.carrying.ahead(looks) : []));
-    const take = (track: Track): Takes => takesAlong(track, BY_STRETCHER);
-    const ours = tracks.map(take);
+    const ours = tracks.map(takesOfStretcher);
     const spread = spreadOf(tracks);
-    return ![...this.othersAhead(looks), ...stretchers.map(take)].some((other) => willMeetAny(ours, spread, other, late));
+    return ![...this.othersAhead(looks), ...this.stretchersAhead(index, looks)].some((other) => willMeetAny(ours, spread, other, late));
+  }
+
+  /** Where the stretchers that set off before this one will be for so many looks from now on. */
+  private stretchersAhead(index: number, looks: number): readonly Takes[] {
+    return this.comers.before(index).flatMap((comer) => (comer.carrying && isWithBearers(comer) ? comer.carrying.ahead(looks) : [])).map(takesOfStretcher);
   }
 
   /** Where everybody on the move on their own feet will be for so many looks from now on, or more. */
@@ -139,6 +163,8 @@ export class RightOfWay {
     return this.foreseen.others;
   }
 }
+
+const takesOfStretcher = (track: Track): Takes => takesAlong(track, BY_STRETCHER);
 
 /** The room of a stretcher wherever it stands for a while, or is going to, with its bearers, and of whoever is lost on the way, as if they lay in a bed there; none of a stretcher that goes by. */
 export const roomsBy = ({ stands, loses }: Carrying): readonly Room[] => [...stands.map(roomStanding), ...(loses ? [bedRoom(loses)] : [])];

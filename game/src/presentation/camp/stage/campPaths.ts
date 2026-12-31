@@ -59,7 +59,11 @@ export class CampPaths {
     const { band, figures, things, fences, onLoft } = this.camp;
     return {
       walker: walkerOf(band, (id) => figures.of(id)),
-      hasReady: (id, moves) => this.hasReady(id, moves, true),
+      hasReady: (id, moves, atLeisure) => {
+        const figure = figures.of(id);
+        if (figure && atLeisure) band.letWait(figure, moves);
+        return this.hasReady(id, moves, true);
+      },
       rooms: roomsOf(band, (id) => figures.of(id)),
       roundsOf: (id) => figures.of(id)?.creature?.rounds,
       things: () => [...things.all, ...brought()],

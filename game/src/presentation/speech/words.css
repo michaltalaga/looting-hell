@@ -4,6 +4,8 @@
   font-size: clamp(0.7rem, 0.55rem + 0.5cqw, 1rem);
   padding-bottom: 0.3em;
   pointer-events: none;
+  /* It goes up out of the way of an answer. */
+  transition: translate 0.25s ease-out;
 }
 .view-overlay > .spoken.over-name {
   padding-bottom: calc(2.3em + 8px);
@@ -35,6 +37,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .view-overlay > .spoken {
+    transition: none;
+  }
   .spoken-words {
     transition: none;
     animation: none;

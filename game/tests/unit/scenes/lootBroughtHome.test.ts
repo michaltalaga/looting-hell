@@ -5,17 +5,19 @@ import { wearingPack } from "../../../src/presentation/battle/fighterFigure";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { bringing, bringingHome } from "../../../src/presentation/camp/road/campLook";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
+import { building, fighter } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
 import { Marching } from "../support/marching";
+import { sceneCamp, THERE_FOR_GOOD } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { DrawnBand } from "../support/solids";
 
 /** So many are left of the band, all but the last of whom fought, the leader with them. */
 const BAND = 9;
 const STRONGBOX = "iron-strongbox";
+const OFFICER = "customs-devil";
 const line = (lootId: string, funds: number, by: string | null, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds, amount: `+${funds}`, ...more });
 const PAY = line("mammons-gold", 300, null, { isCoin: true, pieces: 300, isPay: true });
 const LOOT = [line("painting", 120, "f1", { inBothArms: true }), line("painting", 120, "f3", { inBothArms: true }), line("silver-chalice", 160, "f2", { pieces: 2 }), line("brass-candlestick", 40, "f3"), line("brass-candlestick", 80, "f5", { pieces: 2 })];
@@ -43,8 +45,8 @@ const ids = (letter: string, count: number) => Array.from({ length: count }, (_,
 /** A camp that a band comes home to with this. */
 function campAfter({ stall, hurt, fell, loot, client: wanted, drolleries }: (typeof HOMECOMINGS)[number], { recruits }: (typeof LOOTING_HELL.warbandTypes)[number], buildings: readonly string[]): CampSceneModel {
   const one = (id: string, index: number, about = {}) => fighter(id, { recruitId: recruits[index % recruits.length]!.id, ...about });
-  return quietCamp({
-    drolleries,
+  return sceneCamp({
+    drolleries: [...THERE_FOR_GOOD, ...drolleries],
     buildings: buildings.map((id) => building(id, id === "fences-stall" ? stall : 2)),
     band: ids("f", BAND).map((id, index) => one(id, index, { leader: index === 0, recovering: index >= BAND - 1 - hurt && index < BAND - 1 })),
     dead: ids("d", fell).map((id, index) => one(id, index + 1)),
@@ -75,16 +77,22 @@ describe("what a battle brought, on its way home", () => {
     expect(stage.goodsHome.walkHome.isMet).toBe(after.client !== null || after.drolleries.length > 0);
     // Those who live there on their own rounds are looked at elsewhere, but for whoever waited for the band.
     const busy = () => stage.walkers.map(({ id }) => id).filter((id) => id === after.client?.villagerId || !whereabouts.rounds.has(id));
+    /** What the devil at the customs' desk is seen doing while the band is held up there. */
+    const atTheDesk = new Set<string>();
     let now = 0;
     for (; now < LONG && !isOver(); now += LOOK) {
       // Moves they still lack are made ready meanwhile.
       await arrived(models.library);
       stage.update(LOOK, ASPECT, true);
       stage.bury();
+      const clip = cast().find(({ id }) => id === OFFICER)?.pose.clip;
+      if (clip && stage.speech.spoken.length > 0 && stage.goodsHome.walkHome.isMet) atTheDesk.add(clip);
       watch.look(`after ${now.toFixed(1)} s`, cast(), busy(), litters());
       marching.look(stage.band, cast());
     }
     expect.soft(isOver()).toBe(true);
+    // Without that drollery he goes on with what he was at, whoever comes by.
+    expect.soft(["at-desk", "stamp"].map((clip) => atTheDesk.has(clip))).toEqual(after.drolleries.length > 0 ? [true, true] : [false, false]);
     watch.expectNothingAmiss(GO_FAR);
     expect(marching.all).toEqual([]);
   });

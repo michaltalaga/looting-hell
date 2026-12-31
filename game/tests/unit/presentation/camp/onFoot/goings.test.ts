@@ -9,6 +9,7 @@ import { beforeLadder, highUp, LADDER_MOVES } from "../../../../../src/presentat
 import type { Gait } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { roomThere, STROLL } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { isLow, isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
+import { LOOKS } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { apart, distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
@@ -509,6 +510,27 @@ describe("going to another place in the camp", () => {
       expect(goings.stanceOf("dawdles")).toMatchObject({ x: expect.closeTo(-9, 1), z: expect.closeTo(4, 1) });
     });
 
+    it("waits for no move of somebody at leisure once the camp is laid out anew either, and has them made ready after everybody else's", () => {
+      const mayWait = new Set<string>();
+      const goings = camp({
+        hasReady: (id, _moves, atLeisure) => {
+          if (atLeisure) mayWait.add(id);
+          return id !== "strolls";
+        },
+      });
+      const villagers = [at("strolls", "stand", 0, 4)];
+      goings.settle({ villagers: [at("strolls", "stand", 0, 0)], fighters: [at("called", "stand", 9, 0)], beds: [] }, null);
+      goings.moveOn("strolls", { x: 0, z: 4, turn: 0, doing: "stand", atLeisure: true });
+      goings.settle({ villagers, fighters: [at("called", "stand", 9, 4)], beds: [] }, COMES_IN);
+      goings.pass(PICTURE);
+      expect([...mayWait]).toEqual(["strolls"]);
+      watch(goings, []);
+      expect(["strolls", "called"].map((id) => goings.isToBeSent(id))).toEqual([true, false]);
+      // Called somewhere else, they are waited for like anybody.
+      goings.settle({ villagers: [at("strolls", "stand", 0, 8)], fighters: [at("called", "stand", 9, 4)], beds: [] }, COMES_IN);
+      expect(goings.isAnybodyCalled).toBe(true);
+    });
+
     it("tries the other side of a bed only where it is near there that somebody would touch something", () => {
       const triedWith = (pen: Room) => {
         const goings = camp({ walker, things: () => [pen] });
@@ -707,6 +729,55 @@ describe("going to another place in the camp", () => {
     expect(Math.min(...nearest)).toBeGreaterThan(NEAREST);
   });
 
+  it("has whoever would walk into something that can't give way go otherwise, and nobody else", () => {
+    const people = (z: number) => ({ villagers: [], fighters: [at("a", "stand", 0, z), at("b", "stand", 9, z)], beds: [] });
+    const [CROSSING, SECONDS] = [6, 12];
+    const setOut = () => {
+      const goings = camp();
+      goings.settle(people(0), null);
+      goings.settle(people(12), COMES_IN);
+      watch(goings, ["a"], 2);
+      return goings;
+    };
+    const crossesAfter = watch(setOut(), ["a"]).of("a").findIndex(({ z }) => z > CROSSING) * LOOK;
+    const crosses = (seconds: number) => ({ x: seconds - crossesAfter, z: CROSSING });
+    const nearest = (goings: Goings) => Math.min(...watch(goings, ["a"], SECONDS).of("a").map((stance, look) => apart(stance, crosses((look + 1) * LOOK))));
+    expect(nearest(setOut())).toBeLessThan(NEAREST / 2);
+    const goings = setOut();
+    const track = Array.from({ length: SECONDS * LOOKS }, (_, look) => crosses(look / LOOKS));
+    goings.giveWayTo("stretcher", [track], SLIM);
+    goings.cannotGiveWay([track], SLIM);
+    expect([goings.isToBeSent("a"), goings.isToBeSent("b")]).toEqual([true, false]);
+    expect(nearest(goings)).toBeGreaterThan(NEAREST);
+  });
+
+  it("has whoever would meet somebody however they go look again for as long as they would", () => {
+    let things: readonly Room[] = [];
+    const goings = camp({ things: () => things });
+    const people = (z: number) => ({ villagers: [], fighters: [at("a", "stand", 0, z)], beds: [] });
+    goings.settle(people(0), null);
+    goings.settle(people(30), COMES_IN);
+    watch(goings, ["a"], 1);
+    // It stays there for good, for all that anybody knows.
+    goings.giveWayTo("stretcher", [Array.from({ length: 100 * LOOKS }, () => ({ x: 0, z: 24 }))], SLIM);
+    const cart = roomThere(SLIM, { x: 0, z: 4, turn: 0 });
+    things = [cart];
+    goings.standsInTheWay(cart);
+    const timesSent = (seconds: number) => {
+      const isSent = Array.from({ length: seconds / LOOK }, () => {
+        goings.pass(LOOK);
+        return goings.isToBeSent("a");
+      });
+      return isSent.filter((is, look) => is && !isSent[look - 1]).length;
+    };
+    watch(goings, ["a"], 2);
+    expect(timesSent(6)).toBeGreaterThan(0);
+    goings.giveWayTo("stretcher", [], SLIM);
+    // They look once more, as they were to, and find their way free.
+    expect(timesSent(6)).toBeLessThanOrEqual(1);
+    expect(timesSent(3)).toBe(0);
+  });
+
   it("has several who must go round it at once keep clear of the others' new ways, not of the old ones that nobody goes any more", () => {
     // They walk in pairs, and all have to come round the one end of it.
     const cart = [-3, -2.4, -1.8, -1.2, -0.6, 0].flatMap((x) => roomThere(SLIM, { x, z: 9, turn: 0 }));
@@ -765,6 +836,26 @@ describe("going to another place in the camp", () => {
     expect(Math.min(...looks.map(([one, other]) => apart(one!, other!)))).toBeGreaterThan(NEAREST);
     expect(jumps([a!, ...of("a")])).toBeLessThan(JUMP);
     expect(of("a").at(-1)).toMatchObject(beyond);
+  });
+
+  it("has whoever is called elsewhere halfway get to where they were bound first where they find no way in time but through something", () => {
+    const [start, bound, elsewhere] = [{ x: 0, z: 0 }, { x: 0, z: 9 }, { x: 6, z: 3 }];
+    const pillar = roomThere(roundRoom(0.6, 2), { x: 3, z: 3, turn: 0 });
+    // They think of no way round anything as they walk.
+    const walker: Paths["walker"] = (_id, from, way, { gait: { rounds }, turn, past }) => {
+      const isStanding = [start, bound].some((place) => apart(place, from) < 0.01);
+      return [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, isStanding ? way : way.slice(-1), { rounds, heading: radians(turn), past })];
+    };
+    const goings = camp({ walker, things: () => [pillar] });
+    const sendTo = ({ x, z }: typeof start) => goings.settle({ villagers: [], fighters: [at("a", "stand", x, z)], beds: [] }, COMES_IN);
+    goings.settle({ villagers: [], fighters: [at("a", "stand", start.x, start.z)], beds: [] }, null);
+    sendTo(bound);
+    watch(goings, ["a"], 2);
+    sendTo(elsewhere);
+    const stances = watch(goings, ["a"]).of("a");
+    expect(Math.min(...stances.map((stance) => apart(stance, bound)))).toBeLessThan(0.1);
+    expect(Math.min(...stances.map((stance) => between(roomThere(SLIM, stance), pillar)))).toBeGreaterThan(-0.01);
+    expect(stances.at(-1)).toMatchObject(elsewhere);
   });
 
   it("has others go round the bed somebody still goes to who was called back, but can't yet be where they are to", () => {

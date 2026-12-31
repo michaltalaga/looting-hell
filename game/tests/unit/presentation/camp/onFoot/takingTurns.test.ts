@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
 import type { Trip } from "../../../../../src/presentation/camp/onFoot/takingTurns";
-import { LOOKS, spreadOf, takesAlong, takingTurns, Turns, willMeet, willMeetAny } from "../../../../../src/presentation/camp/onFoot/takingTurns";
+import { firstMeeting, LOOKS, spreadOf, takesAlong, takingTurns, Turns, willMeet, willMeetAny } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 import { FOOTINGS_A_SECOND, glideAlong } from "../../../../../src/presentation/figures/footwork";
 
 const RISES = 2;
@@ -193,5 +193,15 @@ describe("taking turns on the way", () => {
     expect(willMeet(ours[0]!, standsAt(0))).toBe(false);
     expect(willMeetAny(ours, spreadOf(row), standsAt(0))).toBe(true);
     expect(willMeetAny(ours, spreadOf(row), standsAt(1))).toBe(false);
+  });
+
+  it("tells after how many looks the first of several meets somebody, who stays where their way ends", () => {
+    const row = [0, 1].map((behind) => takesAlong(Array.from({ length: 6 * LOOKS }, (_, look) => ({ x: look / LOOKS - behind, z: 0 })), roundRoom(0.2, 1.8)));
+    const comesTo = (x: number) => takesAlong([{ x, z: 3 }, { x, z: 0 }], roundRoom(0.2, 1.8));
+    const [near, far] = [firstMeeting(row, comesTo(2), 6 * LOOKS), firstMeeting(row, comesTo(4), 6 * LOOKS)];
+    expect(near).toBeGreaterThan(LOOKS);
+    expect(far - near).toBe(2 * LOOKS);
+    expect(firstMeeting(row, comesTo(4), LOOKS)).toBe(Infinity);
+    expect(firstMeeting(row, [], LOOKS)).toBe(Infinity);
   });
 });

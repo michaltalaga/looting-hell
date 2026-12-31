@@ -44,6 +44,16 @@ const seenWhole = (page: Page, words: string) =>
     words,
     { polling: "raf", timeout: TEST_IN_3D_MS },
   );
+/** Two say something at once, and neither's words lie over the other's. */
+const bothReadable = (page: Page) =>
+  page.waitForFunction(
+    () => {
+      const [one, other, ...more] = [...document.querySelectorAll(".spoken-words")].map((words) => words.getBoundingClientRect());
+      return one !== undefined && other !== undefined && more.length === 0 && (one.bottom <= other.top + 1 || other.bottom <= one.top + 1);
+    },
+    undefined,
+    { polling: "raf", timeout: TEST_IN_3D_MS },
+  );
 /** Has the page itself note, picture by picture, how solid the words of a new level are at their faintest: they once faded in over the light behind them, too briefly to be seen from here. */
 const noteFaintestLevel = (screen: Locator) =>
   screen.evaluate((element) => {
@@ -126,7 +136,9 @@ test.describe("on the computer that serves the game", () => {
     expect(Number(/(\d+) gold( in all)?$/.exec((await brought(page).textContent()) ?? "")?.[1])).toBeGreaterThan(PROMISED_FOR_THE_FARM);
     const sold = page.waitForFunction(() => document.querySelector(".find-price.told") !== null, undefined, { polling: "raf", timeout: TEST_IN_3D_MS });
     const asked = seenWhole(page, "Anything to declare?");
-    const stamped = seenWhole(page, "Nothing to declare. Next!");
+    const answered = seenWhole(page, "No. Nothing to declare.");
+    const readable = bothReadable(page);
+    const stamped = seenWhole(page, "So noted. Next!");
     await page.getByRole("button", { name: "Back to camp" }).click();
 
     const client = page.getByTestId("client");
@@ -136,6 +148,8 @@ test.describe("on the computer that serves the game", () => {
     const coffer = (await funds(page).textContent()) ?? "";
     const waiting = (await client.textContent()) ?? "";
     await asked;
+    await answered;
+    await readable;
     await stamped;
     await expect(client).toHaveText(waiting);
     await expect(client).not.toHaveText(waiting, PLAYED_OUT);

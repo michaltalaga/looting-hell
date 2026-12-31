@@ -4,17 +4,17 @@ import type { ModelLibrary } from "../../../src/presentation/battle/babylon/mode
 import type { CampPose } from "../../../src/presentation/camp/people/campPose";
 import { spotIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
-import { buildingsAt, fighter, quietCamp } from "../presentation/camp/campFixtures";
+import { buildingsAt, fighter } from "../presentation/camp/campFixtures";
 import { isAtWork } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
 import { FIGURES_DRAWN } from "../support/dressedFighters";
 import { NearFaces } from "../support/nearFaces";
+import { sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { PLAYED_WARBANDS } from "../support/warbands";
 
 const LEVELS = [1, 2, 3];
-/** The longest job takes less than this, in seconds, and is looked at so often. */
-const ROUND = 6.4;
+/** Each job is looked at from its beginning to its end, so often. */
 const LOOKS_A_SECOND = 5;
 /** What somebody works at is this near to their chest, in metres. */
 const CHEST = new Vector3(0, 0.9, 0);
@@ -59,10 +59,12 @@ async function momentOf(pose: CampPose, clip: string, things: NearFaces, library
   };
 }
 
-/** What is asked of whoever does it with a tool: the saw in what the left hand holds down, the ladle inside the vessel, with its walls all round, the whole time. */
+/** What is asked of whoever does it with a tool: the saw in what the left hand holds down, the ladle inside the vessel, with its walls all round, the whole time, and at a desk the hand without the stamp on it or on its papers. */
 const TOOLS: Readonly<Record<string, (moments: readonly Moment[]) => boolean>> = {
   saw: (moments) => often(moments, ({ cuts }) => cuts) > NOW_AND_THEN && often(moments, ({ hands: [, left] }) => left!) > MOSTLY,
   stir: (moments) => moments.every(({ walls }) => walls.every((away) => away > CLEAR && away < REACH)),
+  "desk-doze": (moments) => often(moments, ({ hands: [, left] }) => left!) > MOSTLY,
+  "desk-papers": (moments) => often(moments, ({ hands: [, left] }) => left!) > MOSTLY,
 };
 /** Whoever works with bare hands has each of them on something at times, and one or the other for longer. */
 const byHand = (share: number) => (moments: readonly Moment[]): boolean => HANDS.every((_, hand) => moments.some(({ hands }) => hands[hand])) && often(moments, ({ hands }) => hands.includes(true)) > share;
@@ -84,20 +86,24 @@ describe("whoever works at a thing in the camp", () => {
       const buildings = buildingsAt(improvements, level);
       stage.build(buildings);
       const settled = async () => {
-        stage.settle(quietCamp({ buildings, band: [fighter("leader", { leader: true })] }), false);
+        stage.settle(sceneCamp({ buildings, band: [fighter("leader", { leader: true })] }), false);
         await drawn();
       };
       await settled();
       const things = [...shown().values()].flat();
       await atEachStop(whereabouts, settled, async (_, isLookedAt) => {
-        const busy = cast().filter(({ id, x, z, pose: { clip } }) => isLookedAt(id) && isAtWork(clip) && clip !== "hammer" && isNew(`${id} ${x} ${z}`));
+        const busy = cast().filter(({ id, x, z, pose: { clip } }) => isLookedAt(id) && isAtWork(clip) && clip !== "hammer" && isNew(`${id} ${clip} ${x} ${z}`));
         crowd.show(busy.map((one) => ({ ...one, flows: false })));
         crowd.update(0);
         const near = crowd.poses.map(({ placement }) => new NearFaces(things, placement.getTranslation().add(CHEST), REACH));
         const moments = busy.map((): Moment[] => []);
-        for (let look = 0; look < ROUND * LOOKS_A_SECOND; look += 1) {
+        const looks = busy.map(({ figure, pose: { clip } }) => {
+          const { start, end, rate } = crowd.moveOf(figure, clip)!.rows;
+          return Math.ceil(((end - start) / rate) * LOOKS_A_SECOND);
+        });
+        for (let look = 0; look < Math.max(0, ...looks); look += 1) {
           crowd.update(1 / LOOKS_A_SECOND);
-          for (const [index, pose] of crowd.poses.entries()) moments[index]!.push(await momentOf(pose, busy[index]!.pose.clip, near[index]!, setUp.library));
+          for (const [index, pose] of crowd.poses.entries()) if (look < looks[index]!) moments[index]!.push(await momentOf(pose, busy[index]!.pose.clip, near[index]!, setUp.library));
         }
         besideTheirWork.push(...busy.filter(({ pose }, index) => !isDone(pose.clip, moments[index]!)).map(({ id, pose, x, z }) => `${id}, ${pose.clip}, at ${x.toFixed(2)}, ${z.toFixed(2)}, level ${level}`));
       });

@@ -30,6 +30,12 @@ export const STROLL: Gait = { stands: POSES.stand, walk: "walk", rounds: 1.2 };
 /** How everybody goes about with both arms round something. */
 export const LADEN: Gait = { stands: { clip: ARMS_FULL.idle, holds: true, loaded: true, raised: 0 }, walk: ARMS_FULL.walking, rounds: 1 };
 
+/** Whoever comes out of Hell with what isn't theirs takes this many times as many steps in the same time. */
+const QUICKER = 1.25;
+const briskly = (gait: Gait): Gait => ({ ...gait, rounds: gait.rounds * QUICKER });
+/** The same two ways of going about for whoever doesn't dawdle. */
+export const BRISK = { stroll: briskly(STROLL), laden: briskly(LADEN) } as const;
+
 /** What somebody shows as they walk so. */
 export const walksWith = ({ stands, walk }: Gait): readonly Pose[] => Array.from({ length: STEPS }, (_, step) => ({ ...stands, at: 0, over: [{ clip: walk, at: step / STEPS, share: 1 }] }));
 

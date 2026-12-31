@@ -1,11 +1,12 @@
 import { expect, onTestFinished } from "vitest";
 import type { WarbandType } from "../../../src/domain/model/warband";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
-import { bandOf, building, quietCamp, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { bandOf, building, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { arrived } from "./arrived";
 import { campStageOf } from "./campStages";
 import { CampWatch } from "./campWatch";
 import { Marching } from "./marching";
+import { sceneCamp } from "./sceneCamp";
 import { sceneOfModels } from "./sceneOfModels";
 import { DrawnBand } from "./solids";
 
@@ -27,7 +28,7 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
   const { stage, plan, look, improvements, whereabouts, cast, things, drawn } = campStageOf(warbandId, models, { still: () => false });
   const watch = new CampWatch({ stage, things }, plan, look, new DrawnBand(models.library));
   const marching = new Marching(1 / LOOK);
-  const campWith = (hurt: number, level: number, lastBattle: CampSceneModel["lastBattle"] = YET_TO_FIGHT, about: Partial<CampSceneModel> = {}): CampSceneModel => quietCamp({
+  const campWith = (hurt: number, level: number, lastBattle: CampSceneModel["lastBattle"] = YET_TO_FIGHT, about: Partial<CampSceneModel> = {}): CampSceneModel => sceneCamp({
     buildings: improvements.map(({ id }) => building(id, level)),
     band: bandOf(recruits, BAND, hurt),
     lastBattle,

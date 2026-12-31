@@ -129,7 +129,7 @@ export const buildingsAt = (improvements: readonly { readonly id: string; readon
 export const bandOf = (recruits: readonly { readonly id: string }[], size: number, hurt = 0): SceneFighter[] => Array.from({ length: size }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= hurt }));
 
 /** Those drolleries that put something down in a camp of the game with nobody to it, for people to keep clear of. A scene with drolleries of its own has these besides. */
-export const PUT_DOWN = [...new Set(Object.values(GATHERINGS as Readonly<Record<string, Gathering>>).flatMap((gathering) => allScenery({ gathering, roadside: ROADSIDE as CampLook["roadside"] })).flatMap(({ during, keepers }) => (during === undefined || keepers ? [] : [during])))];
+const PUT_DOWN = [...new Set(Object.values(GATHERINGS as Readonly<Record<string, Gathering>>).flatMap((gathering) => allScenery({ gathering, roadside: ROADSIDE as CampLook["roadside"] })).flatMap(({ during, keepers }) => (during === undefined || keepers ? [] : [during])))];
 
 /** A camp whose band has nobody dead, has yet to fight and has no missions on offer, unless told otherwise. All that may stand there by chance, with nobody to it, does. */
 export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ dead: [], lastBattle: YET_TO_FIGHT, missions: [], gate: null, tally: null, drolleries: PUT_DOWN, notices: [], finds: [], selected: null, ...about });

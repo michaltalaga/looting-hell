@@ -20,8 +20,8 @@ export const HARDLY_SHUFFLES = 0.05;
 
 /** What is known of people's bodies. */
 export interface Bodies {
-  /** Whether somebody has all of these moves at hand; those they lack are made ready. */
-  hasReady(id: string, moves: readonly string[]): boolean;
+  /** Whether somebody has all of these moves at hand; those they lack are made ready, after everybody else's if they are `atLeisure`. */
+  hasReady(id: string, moves: readonly string[], atLeisure: boolean): boolean;
   /** How much room each of them takes, whatever they do. Where that has to be measured first, which takes a while, it says what it `knows` already. */
   readonly rooms: Rooms & { knows?(id: string, poses: readonly Pose[], but?: "hands"): boolean };
   /** How many rounds of steps somebody takes a second who has other legs than people; undefined: as many as anybody. */
@@ -117,7 +117,7 @@ export class Physique {
   areMovesReady({ bound, performer }: Goer): boolean {
     const [there, now] = [inPlace(bound), performer.at(this.clock.now)];
     const between = [there, now].flatMap((stance) => [...postureOf(stance.pose).moves, ...floorOf(stance).moves]);
-    return this.bodies.hasReady(bound.id, [...EVERYBODYS_MOVES, this.gaitOf(bound).walk, there.pose.clip, ...between]);
+    return this.bodies.hasReady(bound.id, [...EVERYBODYS_MOVES, this.gaitOf(bound).walk, there.pose.clip, ...between], bound.atLeisure === true);
   }
 
   /** Measures the rooms not known yet of those whose moves are at hand: only so many in one go. Says whether there may be more. */
@@ -125,7 +125,7 @@ export class Physique {
     if (this.known === goers) return false;
     for (let left = this.clock.tries; left > 0; left -= 1) {
       const unknown = this.unknownOf(goers);
-      const next = unknown.find(({ id, poses }) => this.bodies.hasReady(id, poses.flatMap(movesIn)));
+      const next = unknown.find(({ id, poses }) => this.bodies.hasReady(id, poses.flatMap(movesIn), false));
       if (!next) {
         if (unknown.length === 0) this.known = goers;
         return false;

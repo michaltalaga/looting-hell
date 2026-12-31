@@ -51,6 +51,13 @@ describe("which drolleries turn up", () => {
     for (const { id } of forGood) expect(last).toContain(id);
   });
 
+  it("never has one that comes with another turn up by itself, nor keeps it from staying, and rolls no dice for it", () => {
+    const [joke] = some(1, { chance: 0.5 });
+    const stays: Drollery = { id: "stays", name: "", tells: "", follows: joke!.id, lasts: "for-good" };
+    expect(campaign([joke!, stays])).toEqual(campaign([joke!]));
+    expect(rule.turnUp([stays], { byChance: { stays: 0 }, switchedOn: [] }, BATTLES, new SeededRandom(1))).toEqual(["stays"]);
+  });
+
   it("drops one that is no more in the game", () => {
     expect(rule.turnUp([], { byChance: { gone: 0 }, switchedOn: [] }, 1, new SeededRandom(1))).toEqual([]);
   });

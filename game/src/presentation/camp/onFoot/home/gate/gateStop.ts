@@ -3,13 +3,14 @@ import type { CampBearers } from "../../../components/bearers";
 import type { Doing } from "../../../road/gathering";
 import type { Standing } from "../../../road/ground";
 import type { Goods } from "../../../loot/goods";
-import type { Pose } from "../../../road/poses";
+import type { Pose, PoseLayer } from "../../../road/poses";
 import type { RoadPlan } from "../../../road/roadPlan";
 import type { Speech } from "../../../../speech/speech";
 import type { Goings } from "../../goings";
 import type { Performer } from "../../performer";
 import type { Gait } from "../../rooms";
 import type { Places } from "../rows";
+import type { HasDrollery } from "../whatGoesWrong";
 
 /** Somebody whom the band comes home to at the gate of Hell: where they wait, and at what, if they do anything but stand there, and all that they show there. */
 export interface Host {
@@ -35,7 +36,8 @@ export interface Playing {
 
 /**
  * Something that a band has to stop for at the gate of Hell as it comes home, before anybody goes where they are bound: to be
- * paid, or asked what they have to declare. All who come home on foot stand round it, and whoever is needed does their part.
+ * paid, or asked what they have to declare. It begins as soon as whoever is to step up is there; the others come to stand
+ * round it meanwhile.
  */
 export interface GateStop {
   /** Those who wait there, there before the band comes. */
@@ -46,19 +48,22 @@ export interface GateStop {
   readonly round: Places;
   /** The moves somebody may need there besides standing and walking. */
   movesOf(id: string): readonly string[];
-  /** Everybody is there: has all of it go on from now on, and says when it is over. */
+  /** Whoever steps up is there: has all of it go on from now on, whoever is still on their way, and says when it is over. */
   play(playing: Playing): number;
+  /** What one of the others does besides while it goes on, on their way there or already standing round it: that is laid over however they are. Null for nothing. */
+  besides?(id: string, now: number): PoseLayer | null;
   /** It is over: the hosts leave, or stay, however they are to be from then on. */
   leave(): void;
 }
 
-/** What there may be to stop for is told by this: the camp, who has which components there, and who comes home on foot, whoever leads them first, with what they have on them. Whoever is there may say something, and what happens is told. */
+/** What there may be to stop for is told by this: the camp, who has which components there and which drolleries there are, and who comes home on foot, whoever leads them first, with what they have on them. Whoever is there may say something, and what happens is told. */
 export interface Arriving {
   readonly plan: RoadPlan;
   readonly goings: Goings;
   readonly goods: Goods;
   readonly walkers: readonly string[];
   readonly bearers: Pick<CampBearers, "with">;
+  readonly hasDrollery: HasDrollery;
   readonly speech: Pick<Speech, "say">;
   readonly hear: CampListener;
 }

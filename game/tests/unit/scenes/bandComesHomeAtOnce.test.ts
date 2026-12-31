@@ -3,10 +3,11 @@ import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { RecordingDesk } from "../../../src/presentation/battle/babylon/moves/recordingDesk";
 import { movesHome } from "../../../src/presentation/camp/onFoot/home/movesHome";
 import { KeptMoves } from "../../../src/presentation/figures/moves/keptMoves";
-import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
+import { building, fighter } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { readModel } from "../support/publicFiles";
+import { sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { PLAYED_WARBANDS } from "../support/warbands";
 
@@ -44,7 +45,7 @@ it.each(PLAYED_WARBANDS)("the first of $id come out of Hell at once after a batt
   for (const each of ahead) moves.ahead(each);
   await done();
 
-  const model = quietCamp({
+  const model = sceneCamp({
     buildings: improvements.map(({ id }) => building(id, 1)),
     band: WENT.map((id, index) => fighter(id, likeness(index))),
     dead: DIED.map((id, index) => fighter(id, likeness(index))),

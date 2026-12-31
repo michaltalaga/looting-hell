@@ -33,6 +33,8 @@ export const movesDoing = (clip: string, figure: CampFigure, still = false): Mov
 /** Whether a figure can do this at all. */
 export const canDo = ({ campClips }: CampFigure, clip: string): boolean => OWN_CLIPS.has(clip) || campClips !== null;
 
+const nameOf = (figure: CampFigure, clip: string): string => `${figure.body} ${clip}`;
+
 const isStanding = (clip: string): boolean => clip === POSES.stand.clip;
 
 /**
@@ -45,6 +47,8 @@ export class BandMoves {
   private readonly bodies = new Readied<Body>();
   private readonly work = new BitByBit();
   private isAwaited = false;
+  /** What nobody waits for but somebody at leisure. */
+  private readonly mayWait = new Set<string>();
 
   /** `still`: nobody ever moves, so only how each pose begins is made ready. */
   constructor(engine: FigureEngine, still = false) {
@@ -54,7 +58,7 @@ export class BandMoves {
 
   /** A figure doing one thing: asked for the first time, it starts to load. Null for one that couldn't be made ready. */
   ask(figure: CampFigure, clip: string): Body | "waiting" | null {
-    const name = `${figure.body} ${clip}`;
+    const name = nameOf(figure, clip);
     return this.bodies.ask(name, async () => {
       try {
         const spare = isStanding(clip) && !this.still ? FLOWING : 0;
@@ -91,6 +95,11 @@ export class BandMoves {
     return !isWaiting;
   }
 
+  /** Has these moves made ready, in the next frame, only once nothing else is left to make ready. */
+  letWait(figure: CampFigure, clips: readonly string[]): void {
+    for (const clip of clips) this.mayWait.add(nameOf(figure, clip));
+  }
+
   /** Somebody isn't drawn yet, or can't begin what they are to do: more is made ready in the next frame. */
   hurry(): void {
     this.isAwaited = true;
@@ -98,8 +107,9 @@ export class BandMoves {
 
   /** Makes a little more of what was asked for ready, once a frame. */
   goOn(): void {
-    this.work.goOn(this.isAwaited ? IN_A_HURRY : ASIDE);
+    this.work.goOn(this.isAwaited ? IN_A_HURRY : ASIDE, { last: this.mayWait });
     this.isAwaited = false;
+    this.mayWait.clear();
   }
 
   /** Whether anything is still being made ready. */

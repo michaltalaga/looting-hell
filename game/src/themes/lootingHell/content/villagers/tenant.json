@@ -11,7 +11,7 @@
     "They opened it at Easter and told me I was free. I asked if I might stay on.",
     "They have put the rent up again. For the view."
   ],
-  "components": { "staysIn": { "within": 1 } },
+  "components": { "staysIn": { "within": 1 }, "whenSpeaking": { "doing": "refuse" } },
   "figure": {
     "id": "tenant",
     "body": {

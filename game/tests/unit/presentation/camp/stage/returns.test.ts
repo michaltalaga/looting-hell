@@ -51,7 +51,7 @@ beforeEach(() => {
   goods = new Goods(new Clock(), () => undefined);
   buys = true;
   const buyers: Buyers = () => (buys ? [{ id: "stall", at: { x: 5, z: 40, turn: 0 }, says: { wide: 4 } }] : []);
-  returns = new Returns({ plan: layRoad([]), look: HELPED, figures, goings: goings as never, homecoming: homecoming as never, walkHome: walkHome as never, goods, buyers, bearers: new CampBearers(), speech: new Speech(), hear: () => undefined, whereabouts, still: () => false });
+  returns = new Returns({ plan: layRoad([]), look: HELPED, figures, goings: goings as never, homecoming: homecoming as never, walkHome: walkHome as never, goods, buyers, bearers: new CampBearers(), hasDrollery: () => false, speech: new Speech(), hear: () => undefined, whereabouts, still: () => false });
 });
 
 const walked = () => companies.flatMap(({ walkers }) => walkers);

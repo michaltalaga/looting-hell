@@ -4,7 +4,7 @@ import type { LaidAt, Layer } from "../../../../src/presentation/ui/layer";
 
 function pickBox(canBox: boolean | null = true) {
   let laid: LaidAt | null = null;
-  const layer = { lay: () => ({ show: () => undefined, put: (at: LaidAt | null) => void (laid = at), take: () => undefined }) } as Partial<Layer> as Layer;
+  const layer = { lay: () => ({ takes: { width: 0, height: 0 }, show: () => undefined, put: (at: LaidAt | null) => void (laid = at), take: () => undefined }) } as Partial<Layer> as Layer;
   /** Where the picture lies in the window. */
   const view = { layer, box: { left: 50, top: 20, right: 850, bottom: 620 } };
   const [boxed, boxDone] = [vi.fn(), vi.fn()];

@@ -103,6 +103,19 @@ describe("the band's fighters", () => {
     moves.dispose();
   });
 
+  it("have the moves of somebody at leisure made ready only after all that was asked for later", async () => {
+    const [atLeisure, later] = [["walk", "tend"], ["unpack", "exult"]];
+    band.hasReady(RIOTER, atLeisure, false);
+    band.hasReady(RIOTER, later, false);
+    await settle();
+    while (!band.hasReady(RIOTER, later, false)) {
+      expect(atLeisure.some((clip) => band.hasReady(RIOTER, [clip], false))).toBe(false);
+      band.letWait(RIOTER, atLeisure);
+      band.update(0);
+      await settle();
+    }
+  });
+
   it("stand about each in their own time, doing more than breathing", async () => {
     const seen = new Set<string>();
     for (const seconds of [0, 1, 7, 30]) {
