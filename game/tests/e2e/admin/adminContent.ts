@@ -35,9 +35,12 @@ export const FAKE_BLENDER = "node tests/e2e/admin/fakeBlender.ts";
 /** tAIverns' stand-in, which the test editor runs for an AI job. */
 export const FAKE_AI = "node tests/e2e/admin/fakeAi.ts";
 
+/** Removes a folder although the editor may still be writing into it: a model asked for by the test before is made to its end. */
+const WHILE_WRITTEN_TO = { recursive: true, force: true, maxRetries: 10, retryDelay: 100 };
+
 /** Puts a fresh copy of the game's content, of the models and UI kits made from it, and of the source files it names, where the test editor reads them. */
 export async function resetContent(): Promise<void> {
-  for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT, ADMIN_PIXEL_DRAFTS_ROOT]) await rm(folder, { recursive: true, force: true });
+  for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT, ADMIN_PIXEL_DRAFTS_ROOT]) await rm(folder, WHILE_WRITTEN_TO);
   for (const folder of NAMED_SOURCES) await cp(join(PIPELINE_SOURCES, folder), join(ADMIN_SOURCES_ROOT, folder), { recursive: true });
   for (const folder of [CONTENT_FOLDER, MODELS_FOLDER, UI_KITS_FOLDER, FIGURE_LIST_FOLDER]) {
     if (await exists(join(GAME, folder))) await putAfresh(join(GAME, folder), join(ADMIN_CONTENT_ROOT, folder));

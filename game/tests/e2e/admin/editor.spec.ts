@@ -40,7 +40,7 @@ const jobsListed = (page: Page) => page.getByTestId("jobs").locator(".job");
  * differently, and the menu, which names every record there is and so changes with the content (it has a
  * screenshot of its own). The 3D figures keep moving, drawn on the CPU, so such a screenshot takes seconds.
  */
-const pageAlone = (page: Page) => ({ ...LOOSE_EDGES, ...DRAWN, mask: [stage(page), page.locator("nav.sidebar")] });
+const pageAlone = (page: Page, ...but: readonly Locator[]) => ({ ...LOOSE_EDGES, ...DRAWN, mask: [stage(page), page.locator("nav.sidebar"), ...but] });
 /** Opens a branch of the menu, named by the way to it, such as Assets, then Props; one already open stays so. */
 async function openMenu(page: Page, ...way: readonly string[]): Promise<Locator> {
   let branch = page.locator("nav.sidebar");
@@ -226,7 +226,7 @@ test("a warband's page lists its fighter types, a line each, which opens into it
   await openFighter(page, "rioter");
   await expect(page.locator('[data-item="rioter"] [data-group=stats]')).toBeVisible();
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
-  await expect(page).toHaveScreenshot("warband-page.png", { ...pageAlone(page), mask: [stage(page), coverPicture(page)] });
+  await expect(page).toHaveScreenshot("warband-page.png", pageAlone(page, coverPicture(page)));
 });
 
 test("a fighter type shows its stats big, each weapon with its numbers, its other gear, and how often an ability can be used", async ({ page }) => {
@@ -1192,5 +1192,5 @@ test("a warband's page shows one fighter type big in 3D, another at a click on i
   await expect(name).toHaveText("Rioter");
   await page.getByRole("heading", { name: "Mad Meg's mob", level: 2 }).scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("warband-fighter-in-3d.png", { ...pageAlone(page), mask: [stage(page), coverPicture(page)] });
+  await expect(page).toHaveScreenshot("warband-fighter-in-3d.png", pageAlone(page, coverPicture(page)));
 });

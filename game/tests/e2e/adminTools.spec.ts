@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expectOverLayout } from "./adminTools.ts";
 import { band, building, chooseMission, funds, hellMap, learnAll, missions } from "./campPage.ts";
+import { LEADER_FALLS } from "./dice.ts";
 import { SECOND_PLAYER } from "./fakeSignInProvider.ts";
 import { expect, test } from "./fixtures.ts";
 import { GAMES_FROM_CAMP, OWN_COMPUTER, startGame } from "./newGame.ts";
@@ -35,7 +36,7 @@ async function givenOnEachScreen(page: Page): Promise<Readonly<Record<keyof type
   await expect(page.getByTestId("games-choose")).toBeVisible();
   const start = await given();
 
-  await startGame(page);
+  await startGame(page, "Mad Meg's mob", LEADER_FALLS.seed);
   await expect(funds(page)).toBeVisible();
   const camp = await given();
   await building(page, "bonesetters-tent");
@@ -48,7 +49,7 @@ async function givenOnEachScreen(page: Page): Promise<Readonly<Record<keyof type
   await page.keyboard.press("Escape");
   await missions(page);
   const board = await given();
-  await chooseMission(page);
+  await chooseMission(page, "Plunder the sunken farm");
   const team = await given();
   await page.getByRole("button", { name: "Quick battle" }).click();
   await expect((await learnAll(page)).getByTestId("succession"), "who leads now, told beside the outcome").toBeVisible();

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { band, building, chooseMission, coffer, funds, hellMap, KIT_CARD_LAYOUT, learnAll, lineUp, mapInFront, missions, takeMission } from "./campPage.ts";
+import { LEADER_FALLS } from "./dice.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
@@ -189,14 +190,13 @@ test("an admin gives the band relics, with which it opens levels of hell, and mi
 
 test("how the dead really died stands on their cards", async ({ page }) => {
   await signInAs(page);
-  await startGame(page);
+  await startGame(page, "Mad Meg's mob", LEADER_FALLS.seed);
   await chooseMission(page, "Plunder the sunken farm");
-  // With the tests' seed the first quick battle kills the leader.
   await page.getByRole("button", { name: "Quick battle" }).click();
   const afterBattle = await learnAll(page);
   const card = page.locator("[data-fighter-card].is-dead");
   const epitaph = card.getByTestId("epitaph");
-  await afterBattle.locator("[data-fighter]").first().click();
+  await afterBattle.locator("[data-fighter]").filter({ hasText: LEADER_FALLS.leader }).click();
   await expect(card).toBeVisible();
   await expect(epitaph).toHaveText(/^[A-Z].+\.$/);
   await expect(card).toHaveScreenshot("epitaph.png", KIT_CARD_LAYOUT);

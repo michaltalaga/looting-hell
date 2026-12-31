@@ -204,7 +204,13 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(afterBattle.locator("[data-fighter]")).toHaveCount(6);
   await expect(afterBattle).toContainText("Plunder the sunken farm");
   await afterBattle.getByRole("button", { name: "Details" }).click();
-  await expect(page.getByTestId("battle-details")).toContainText("Upkeep for this mission, 92 gold (wages 72 gold, buildings 20 gold)");
+  // Whoever has died in the battle is paid no more, so what it comes to is up to the dice.
+  const paid = /Upkeep for this mission, (\d+) gold \(wages (\d+) gold, buildings 20 gold\)/;
+  await expect(page.getByTestId("battle-details")).toContainText(paid);
+  const told = paid.exec((await page.getByTestId("battle-details").textContent()) ?? "");
+  const [upkeep, wages] = [Number(told?.[1]), Number(told?.[2])];
+  expect(upkeep).toBe(wages + 20);
+  expect(upkeep).toBeLessThanOrEqual(92);
   await page.keyboard.press("Escape");
   const gained = Number(/(\d+) gold( in all)?$/.exec((await brought(page).textContent()) ?? "")?.[1]);
 
@@ -213,8 +219,8 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   const ledger = await coffer(page);
   await expect(ledger).toContainText(`When you arrived${285 + gained}`);
   await expect(ledger).toContainText("Upkeep−20");
-  await expect(ledger).toContainText("Wages−72");
-  await expect(page.getByTestId("ledger-total")).toHaveText(`${285 + gained - 92} gold`);
+  await expect(ledger).toContainText(`Wages−${wages}`);
+  await expect(page.getByTestId("ledger-total")).toHaveText(`${285 + gained - upkeep} gold`);
 });
 
 test("the same seed fights the same battle", async ({ page, openElsewhere }) => {

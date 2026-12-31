@@ -2,6 +2,7 @@ import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
 import { KIT_LAYOUT, band, card, chooseMission, funds, learnAll, readMission, scene, villagers } from "./campPage.ts";
 import type { Locator, Page } from "@playwright/test";
+import { LEADER_FALLS } from "./dice.ts";
 import { drawingsWhile } from "./drawings.ts";
 import { switchDrollery } from "./drolleries.ts";
 import { expectToFit } from "./fit.ts";
@@ -85,8 +86,8 @@ const villager = (page: Page, id: string) => villagers(page).and(page.locator(`[
 /** Has villagers stay where they are, for whoever is to point at one: they would walk off to the next thing they see to meanwhile. */
 const nobodyWalksOff = (page: Page) => page.emulateMedia({ reducedMotion: "reduce" });
 
-async function openCamp(page: Page, warband?: string): Promise<void> {
-  await startGame(page, warband);
+async function openCamp(page: Page, warband?: string, seed?: number): Promise<void> {
+  await startGame(page, warband, seed);
   await expect(scene(page)).toHaveAttribute("data-scene", "camp", DRAWN);
   await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
 }
@@ -484,8 +485,8 @@ test.describe("on the computer that serves the game", () => {
 
 test("a band comes home from a battle out of the gate of Hell, also when the page is loaded anew before the player sees that, whoever died carried behind the others, while the player goes about the camp, and all are where they belong once it is opened again", async ({ page }) => {
   await page.setViewportSize(SMALL_WINDOW);
-  await openCamp(page);
-  // With the tests' seed the first quick battle kills the leader.
+  // By these dice the first quick battle kills the leader.
+  await openCamp(page, "Mad Meg's mob", LEADER_FALLS.seed);
   const id = (await band(page).first().getAttribute("data-fighter")) ?? "";
   const downTheScreen = async (somebody: Locator) => (await somebody.boundingBox())?.y ?? Number.NaN;
   await chooseMission(page, "Plunder the sunken farm");
