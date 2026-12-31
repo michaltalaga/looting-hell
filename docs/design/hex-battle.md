@@ -53,13 +53,13 @@ Light at fighters' feet (Michal, 26 December 2026, choosing out of six ways): th
 
 An admin may end a battle as they like (Michal, 25 December 2026), to see what comes after without fighting for it.
 
-The camera moves as in the camp, with the same buttons, but turns all the way round. Left Alt, held, shows what is hidden in the flow; Alt is Michal's choice (25 December 2026); Tab is for the next fighter and M is kept for a map (27 December 2026).
+The camera moves as in the camp, with the same buttons, but turns all the way round. Left Alt, held, shows the ground guards watch, as red all the time was too much; Alt is Michal's choice (25 December 2026), Tab is for the next fighter and M is kept for a map (27 December 2026).
 
 ## Pixel art (Michal, 22 December 2026)
 
 Battles are pixel art, with pixels 2 page pixels wide, as is the whole game (`camps.md`). Larger ones were taken out after Michal played them; ordinary 3D was hidden on 30 December (`.claude/rules/one-look.md`). A mission has perspective, as the camp does; the trial battle has none.
 
-- **Real 3D, drawn as pixels**, so the camera turns freely and any prop can stand on the board. Ground and scenery take the mean of an art pixel, not the commonest colour: by the commonest point a road's joints flickered with every step of the viewer (Michal, 25 December 2026).
+- **Real 3D, drawn as pixels**, so the camera turns freely and any prop can stand on the board. Ground and scenery take the mean of what an art pixel covers, as with its commonest colour a road's joints flickered with every step of the viewer (Michal, 25 December 2026).
 - **The sun stays where it is however the camera turns, and so do the shadows** (Michal, 26 December 2026: they moved with the camera).
 - **Each place has colours of its own** (Michal, 31 December 2026: "every map must have its own colour motif"). They are content, on the place's page; lines drawn for the player keep their colours, as those say something.
 - **Light, mist and sparks** (the same day, out of 27 effects tried: https://claude.ai/artifact/RqDs4kGRLeCg7xk4zo561L): sparks and smoke rise from what really burns; mist only where a place's content says so ("I wouldn't overdo it"); never smooth shades. Who is lit and what burns is decided apart from that (`.claude/rules/components.md`).
