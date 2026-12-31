@@ -42,6 +42,9 @@ const TRODDEN_ON = ["bridge", ...MARKERS.map((marker) => `cemetery ${marker}`)];
 /** Whoever is in the cemetery, or this near to its gate, in metres, is watched whatever they do. */
 const BY_THE_GATE = 4;
 
+/** So many more small cubes than a brush a dog's jaws share with what they have just let go of, as it lies down to it. */
+const JAWS = 4;
+
 /** The move they show, or are about to; whoever looks after the wounded does so until they stand. */
 const clipOf = ({ pose }: CastMember) => (pose.clip === POSES.tend.clip ? pose.clip : (pose.over?.[0]?.clip ?? pose.clip));
 const isOnTheirFeet = ({ pose }: CastMember) => !isLow(pose) && !isLying(pose) && !isRearedUp(pose) && !RISING.has(clipOf({ pose } as CastMember));
@@ -114,7 +117,7 @@ export class CampWatch {
       const { held, ...bare } = mover;
       // Nor is what somebody leans against a ladder clear of it.
       const looked = held && !(work && TOOL_AT_WORK.has(work)) && !mover.one.loft ? mover : bare;
-      if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [butForHandsAndFeet(looked, mover.one, this.stage.band)], [...standing, ...(isAtIt ? [] : left)], () => handsIn(work) + onLadder(clipOf(mover.one)));
+      if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [butForHandsAndFeet(looked, mover.one, this.stage.band)], [...standing, ...(isAtIt ? [] : left)], (_, other) => handsIn(work) + onLadder(clipOf(mover.one)) + (this.isLyingDownTo(mover.one, other) ? JAWS : 0));
     }
   }
 
@@ -140,6 +143,11 @@ export class CampWatch {
     const held = left ? [] : inHands(figure, pose);
     if (held.some(({ fitted }) => fitted === "hugged")) return "as drawn";
     return [...held, ...(pose.bears && !setUp?.share ? [this.borne[pose.bears]] : []), ...(setUp?.share ? [] : this.inMouthOf(figure, pose))];
+  }
+
+  /** Whether a dog is lying down to this thing, the last that it brought. */
+  private isLyingDownTo({ pose }: CastMember, thing: string): boolean {
+    return pose.clip === POSES.gnaw.clip && thing === this.stage.residents.thieving.names.at(-1);
   }
 
   private inMouthOf(figure: CampFigure, { inMouth }: Pose): readonly HeldPart[] {

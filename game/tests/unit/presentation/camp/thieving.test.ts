@@ -12,7 +12,7 @@ import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import type { CampModels } from "../../../../src/presentation/camp/stage/campModels";
 import { Thieving } from "../../../../src/presentation/camp/stage/thieving";
 import { Vector3 } from "../../../../src/presentation/space/vector3";
-import { find, LOOK, LOOK_WITH_STRAY } from "./campFixtures";
+import { find, LOOK, LOOK_WITH_STRAY, YET_TO_FIGHT } from "./campFixtures";
 
 const PLAN = layRoad([{ id: "stall", heals: false }]);
 const LYING_DOWN: Stance = { x: 0, z: 0, turn: 0, pose: POSES.gnaw };
@@ -56,7 +56,7 @@ function thiefWith({ brought = [] as readonly string[], dead = [] as readonly st
     there,
     /** Has him be so from now on. */
     be: (how: Partial<Stance>) => (stance = { ...LYING_DOWN, ...how }),
-    settle: (finds: readonly FindModel[]) => thieving.settle(finds, residents),
+    settle: (finds: readonly FindModel[]) => thieving.settle({ finds, lastBattle: YET_TO_FIGHT }, residents),
     seen: () => thieving.seen.map(({ find: { id } }) => id),
   };
 }

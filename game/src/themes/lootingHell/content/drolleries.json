@@ -45,20 +45,20 @@
     "id": "dog-digs-graves",
     "name": "The dog digs up graves",
     "tells": "Judas, the camp's stray, digs at a grave in the cemetery and carries something of the dead to his den, a barrel by the road. A click on it there tells whose it was.",
-    "chance": 0.3,
+    "chance": 0.15,
     "needs": "grave"
   },
   {
     "id": "dog-goes-to-hell",
     "name": "The dog goes to Hell",
     "tells": "Judas, the camp's stray, comes trotting out of the gate of Hell with something in his mouth and lies down to it at his den. A click on it there tells what it is.",
-    "chance": 0.25
+    "chance": 0.15
   },
   {
     "id": "dog-robs-stalls",
     "name": "The dog steals from the stalls",
     "tells": "Judas, the camp's stray, gets up on his hind legs at a building, or at the band's table, and carries off what he can reach. A click on it at his den tells whose it was.",
-    "chance": 0.3
+    "chance": 0.15
   },
   {
     "id": "undertaker-measures",
