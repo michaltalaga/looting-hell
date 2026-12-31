@@ -74,6 +74,8 @@ function byChance(number: number): AfterBattle {
 
 /** All of them together go at least so far in each scene, in metres: for each who fell, and as a team is picked. */
 const GO_FAR = { fell: 1, picked: 20 } as const;
+/** Of so many some surely walk beside each other for long enough to march: fewer may well go one after another. */
+const SURELY_TOGETHER = 12;
 
 describe("nobody goes through anybody else or through things, slides over the ground, or marches in step with anybody, as they are drawn", () => {
   // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell, or of a devil in their place.
@@ -146,7 +148,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     view.dispose();
     expect(overlaps.all).toEqual([]);
     expect(slides.all).toEqual([]);
-    expect(slides.metres).toBeGreaterThan(GO_FAR.fell * fought.filter(({ fell }) => fell).length);
+    expect(slides.metres).toBeGreaterThanOrEqual(GO_FAR.fell * fought.filter(({ fell }) => fell).length);
     expect(marching.all).toEqual([]);
     expect(Math.max(...pauses)).toBeLessThan(LONGEST_PAUSE);
   });
@@ -229,7 +231,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     expect(slides.metres).toBeGreaterThan(GO_FAR.picked);
     expect(strays).toEqual([]);
     expect(marching.all).toEqual([]);
-    expect(marching.walkedTogether).not.toEqual([]);
+    if (many >= SURELY_TOGETHER) expect(marching.walkedTogether).not.toEqual([]);
   });
 });
 

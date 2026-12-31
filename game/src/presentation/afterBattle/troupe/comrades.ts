@@ -4,7 +4,8 @@ import { between } from "../../battle/room/room";
 import { emptyHanded, laidBeside, takesUp } from "../../camp/onFoot/layingDown";
 import type { Act } from "../../camp/onFoot/performer";
 import { firstFree } from "../../camp/onFoot/placesRound";
-import { posesIn, roomThere } from "../../camp/onFoot/rooms";
+import type { FreePlace } from "../../camp/onFoot/placesRound";
+import { posesIn, roomThere, WALKS } from "../../camp/onFoot/rooms";
 import { endOf, walks } from "../../camp/onFoot/walking";
 import { apart } from "../../camp/onFoot/wayRound";
 import type { GroundPoint, Standing } from "../../camp/road/ground";
@@ -20,12 +21,17 @@ import { PACE } from "./field";
 const BESIDE = { nearest: 0.5, furthest: 1.6, step: 0.05, along: [-0.3, -0.45, -0.15, -0.6, 0] } as const;
 /** What a comrade lays down as they kneel lies wherever there is room for it, to their right if there is, in degrees from the way they face. */
 const LAYS_DOWN = [-90, -120, -60, 180, -150, 150, 90, 120, 60] as const;
-/** What is on its way to the ground is looked at so often, in seconds. */
+/** What is on its way to the ground, or up from there again, is looked at so often, in seconds. */
 const LAID_AT = 0.1;
+/** No more places to kneel are tried than this for one where what they hold has room beside them, each so far from those before, in metres. */
+const PLACES_TRIED = 8;
+const ELSEWHERE = 0.15;
 /** Whoever stands within this of a place, in metres, is there, and needn't take a step to it. */
 const THERE = 0.04;
 /** A comrade already beside somebody else is as good as this much further off, in metres. */
 const RATHER_NOT = 4;
+/** And one who is only getting to their feet yet as if they were this much further off for each second that takes, in metres: so far another gets meanwhile. */
+const MEANWHILE = 1.5;
 /** How long the dead lie limp, and the living move, before their fate is put into words, and how long a comrade stays bowed over them, in seconds. */
 const WORDLESS = { dead: 2.1, living: 0.75 } as const;
 const BOWED = { dead: 2.6, living: 0.3 } as const;
@@ -33,12 +39,20 @@ const SOMEWHERE: Standing = { x: 0, z: 0, turn: 0 };
 /** What somebody shows as they kneel down, and once they do. */
 const KNEELS = kneels(SOMEWHERE).flatMap(posesIn);
 
+/** When somebody begins to get to their feet, and when they stand there with all they hold in hand, by the field's time, in seconds. */
+interface GettingUp {
+  readonly from: number;
+  readonly until: number;
+}
+
 /** Those who go to their fallen comrades, and what becomes of these while they are there. */
 export class Comrades {
   private readonly field: Field;
   private readonly fallen: Fallen;
   /** Who is with which of the fallen. */
   private readonly beside = new Map<string, string>();
+  /** The last time each of them got to their feet. */
+  private readonly gettingUp = new Map<string, GettingUp>();
 
   constructor(field: Field, fallen: Fallen) {
     this.field = field;
@@ -53,13 +67,14 @@ export class Comrades {
     const comrade = this.nearest(fallen.spot, now);
     if (!comrade) return 0;
     const performer = this.field.performerOf(comrade);
-    const place = this.besideFallen(fallenId, fallen, comrade, now);
-    const footings = this.field.steps(comrade, performer.at(now), place, PACE.worried, now);
+    const setsOff = this.onTheirFeet(comrade, now);
+    const place = this.besideFallen(fallenId, fallen, comrade, setsOff);
+    const footings = this.field.steps(comrade, performer.at(setsOff), place, PACE.worried, setsOff);
     this.beside.set(comrade, fallenId);
     const kneelsAt = endOf(footings, place);
-    const [down, busy] = kneels(kneelsAt, this.besideTheir(comrade, kneelsAt, [this.fallen.bodyOf(fallenId), ...this.field.takenBut([comrade], now)]));
-    performer.instead(now, walks(footings), down, busy);
-    return walks(footings).lasts + down.lasts;
+    const [down, busy] = kneels(kneelsAt, this.besideTheir(comrade, kneelsAt, this.takenRound(fallenId, comrade, setsOff)).place);
+    performer.from(setsOff, walks(footings), down, busy);
+    return setsOff - now + walks(footings).lasts + down.lasts;
   }
 
   /** A fallen fighter meets their fate; says for how long that is seen before it may be put into words, and how long all of it lasts, in seconds. */
@@ -72,17 +87,19 @@ export class Comrades {
     for (const [comrade, other] of this.beside) {
       if (other !== fallenId) continue;
       const performer = this.field.performerOf(comrade);
-      performer.instead(now, ...rises(performer.at(now), BOWED[kind]));
+      this.gettingUp.set(comrade, { from: now + BOWED[kind], until: performer.instead(now, ...rises(performer.at(now), BOWED[kind])) });
       // One who lives gets up themselves; nobody walks away from the dead.
       if (kind === "living") this.goBack(comrade, now);
     }
     const over = isUpAfter(fate) && fallen.laid ? this.armAgain(fallenId, fallen.laid) : met;
+    if (isUpAfter(fate)) this.gettingUp.set(fallenId, { from: now, until: over });
     return { wordless: WORDLESS[kind], lasts: over - now };
   }
 
   /** Nobody is beside anybody any more. */
   leave(): void {
     this.beside.clear();
+    this.gettingUp.clear();
   }
 
   /** Somebody leaves the one they are beside, once done there, for their own place. */
@@ -105,12 +122,22 @@ export class Comrades {
     return armed;
   }
 
+  /** When somebody stands with all they hold in hand and may go elsewhere: now, or once they have got to their feet, which they do at once if they still bow over anybody. Nobody is called away in the middle of it: what lies on the ground would be in their hand at once, and their arms still stretched out over the fallen. */
+  private onTheirFeet(id: string, now: number): number {
+    const { from = Infinity, until = now } = this.gettingUp.get(id) ?? {};
+    if (now >= from) return Math.max(now, until);
+    const performer = this.field.performerOf(id);
+    const there = performer.at(now);
+    return there.putDown ? performer.instead(now, ...rises(there, 0)) : now;
+  }
+
   private nearest(place: GroundPoint, now: number): string | null {
-    const far = (id: string) => this.field.far(id, place, now) + (this.beside.has(id) ? RATHER_NOT : 0);
+    const isUpIn = (id: string) => Math.max(0, (this.gettingUp.get(id)?.until ?? now) - now);
+    const far = (id: string) => this.field.far(id, place, now) + (this.beside.has(id) ? RATHER_NOT : 0) + MEANWHILE * isUpIn(id);
     return this.field.able.toSorted((a, b) => far(a) - far(b))[0] ?? null;
   }
 
-  /** Where a comrade kneels by a fallen fighter, facing them, near enough to lay hands on them and yet in nobody's way, theirs neither if they get up; on the side away from the viewer if there is room. */
+  /** Where a comrade kneels by a fallen fighter, facing them, near enough to lay hands on them and yet in nobody's way, theirs neither if they get up, with room for what they lay down; on the side away from the viewer if there is any. */
   private besideFallen(fallenId: string, { spot }: Lying, comrade: string, now: number): Standing {
     const kneeling = this.field.rooms(comrade, KNEELS, "hands");
     const steps = Array.from({ length: Math.round((BESIDE.furthest - BESIDE.nearest) / BESIDE.step) + 1 }, (_, step) => BESIDE.nearest + step * BESIDE.step);
@@ -119,21 +146,42 @@ export class Comrades {
       const place = besideOf(spot, { x: side * across, out, turn: 0 });
       return { ...place, turn: turnToward(place, besideOf(spot, { x: 0, out, turn: 0 })) };
     })));
-    return firstFree(places, kneeling, [this.fallen.bodyOf(fallenId), ...this.field.takenBut([comrade], now)])?.place ?? spot;
+    const taken = this.takenRound(fallenId, comrade, now);
+    let [best, left]: [{ readonly place: Standing; readonly touches: number } | null, readonly Standing[]] = [null, places];
+    for (let tried = 0; tried < PLACES_TRIED && best?.touches !== 0; tried += 1) {
+      const found = firstFree(left, kneeling, taken);
+      if (!found) break;
+      const { place } = found;
+      // They come there and leave with all they hold in hand.
+      const armed = roomThere(this.field.rooms(comrade, WALKS), place);
+      const touches = inAll([found.free, this.besideTheir(comrade, place, taken).free, ...taken.map((room) => between(armed, room))]);
+      if (!best || touches < best.touches) best = { place, touches };
+      left = left.filter((other) => apart(other, place) >= ELSEWHERE);
+    }
+    return best?.place ?? spot;
   }
 
-  /** Where a comrade who kneels there lays down what they hold: as near to them as can be, clear of them and of all this, on its way to the ground too. */
-  private besideTheir(comrade: string, there: Standing, taken: readonly Room[]): Standing {
+  /** What takes room round a comrade who kneels by a fallen fighter: whatever these may do yet, and everybody else. */
+  private takenRound(fallenId: string, comrade: string, now: number): readonly Room[] {
+    return [this.fallen.bodyOf(fallenId), ...this.field.takenBut([comrade], now)];
+  }
+
+  /** Where a comrade who kneels there lays down what they hold: as near to them as can be, clear of them and of all this, on its way to the ground and up again too. */
+  private besideTheir(comrade: string, there: Standing, taken: readonly Room[]): FreePlace {
     const themselves = roomThere(this.field.rooms(comrade, KNEELS), there);
     return freest(LAYS_DOWN.map((way) => {
       const { place, free } = laidBeside(there, [there.turn + way], this.field.laid(comrade), [themselves, ...taken]);
-      const onItsWay = this.onItsWay(comrade, kneels(there, place)[0]);
+      const onItsWay = this.onItsWay(comrade, kneels(there, place));
       return { place, free: Math.min(free, ...taken.map((room) => between(onItsWay, room))) };
-    })).place;
+    }));
   }
 
-  /** The room that takes which somebody holds, as they lay it down. */
-  private onItsWay(id: string, down: Act): Room {
-    return Array.from({ length: Math.floor(down.lasts / LAID_AT) + 1 }, (_, look) => down.at(look * LAID_AT)).flatMap((stance) => this.field.laid.onItsWay(id, stance));
+  /** The room that takes which somebody holds, as they lay it down and as they take it up again, whether soon or after a while. */
+  private onItsWay(id: string, [down, busy]: readonly [down: Act, busy: Act]): Room {
+    const up = [0, busy.lasts].flatMap((since) => rises(busy.at(since), 0));
+    return [down, ...up].flatMap(({ lasts, at }) => Array.from({ length: Math.floor(lasts / LAID_AT) + 1 }, (_, look) => at(look * LAID_AT))).filter(({ putDown }) => putDown && putDown.share < 1).flatMap((stance) => this.field.laid.onItsWay(id, stance));
   }
 }
+
+/** How deep somebody is in things altogether, in metres, by how much each leaves them free. */
+const inAll = (free: readonly number[]): number => free.reduce((deep, each) => deep + Math.max(0, -each), 0);

@@ -46,7 +46,7 @@ export function rises(from: Stance, bows: number): readonly Act[] {
       at(seconds) {
         const up = eased(seconds / TENDS.rising);
         const taken = within((seconds - (TENDS.rising - LAYING)) / LAYING);
-        return { ...from, pose: { ...from.pose, at: busy + (1 - busy) * up }, ...(from.putDown && { putDown: { ...from.putDown, share: 1 - eased(taken) } }) };
+        return { ...from, pose: { ...from.pose, at: busy + (1 - busy) * up }, ...(from.putDown && { putDown: { ...from.putDown, share: from.putDown.share * (1 - eased(taken)) } }) };
       },
     },
     stays(standing(from), 0),
