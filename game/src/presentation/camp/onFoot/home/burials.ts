@@ -50,7 +50,7 @@ interface Needs {
 }
 
 /** Where the priest stands beside a grave to bless it, but no nearer to the middle of a stretcher held there than so many metres, and how long that takes, in seconds. */
-const BLESSING = { at: { x: 0.95, out: -0.1, turn: -90 }, clear: 0.74, takes: 6.6 } as const;
+const BLESSING = { at: { x: 0.95, out: 0.1, turn: -90 }, clear: 0.74, takes: 6.6 } as const;
 
 /** The graves that the dead are brought to: one is dug for each while they are on their way, the priest blesses them, and it is filled in and marked. What is done with a spade is `Gravedigging`. */
 export class Burials implements PlaceKind {
