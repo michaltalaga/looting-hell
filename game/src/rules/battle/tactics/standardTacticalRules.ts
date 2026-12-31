@@ -63,8 +63,9 @@ export class StandardTacticalRules implements TacticalRules {
     return carried.filter((one) => one.bulk === bulk).length < ROOM[bulk];
   }
 
+  /** Whoever is within arm's reach is seen round the corner of whatever stands there too: or two could face each other there for good, neither striking somebody they don't see nor walking on past somebody in reach. */
   sees(viewer: BattleFighter, target: Pick<BattleFighter, "at">, space: GridSpace): boolean {
-    return space.distance(viewer.at, target.at) <= SIGHT_RANGE && space.canSee(viewer.at, target.at);
+    return space.touches(viewer.at, target.at) || (space.distance(viewer.at, target.at) <= SIGHT_RANGE && space.canSee(viewer.at, target.at));
   }
 
   get noticesWithin(): number {
@@ -86,13 +87,12 @@ export class StandardTacticalRules implements TacticalRules {
     return Math.max(1, stat(weapon.stats, WEAPON_POINTS));
   }
 
-  /** None while something is in both their hands; any at one next to them with no wall between the two, and beyond that only those whose range covers it, while they see whom they strike. */
+  /** None while something is in both their hands, and only those whose range covers it, at somebody they see. */
   reaching(weapons: readonly Weapon[], { battle, attacker, defender, space }: Omit<StrikeSituation, "weapon">): readonly Weapon[] {
     const distance = space.distance(attacker.at, defender.at);
     const longEnough = weapons.filter((weapon) => distance <= this.range(weapon));
     // What takes the longest to tell comes last: what stands between the two.
-    if (longEnough.length === 0 || inBothHands(battle, attacker)) return [];
-    return space.touches(attacker.at, defender.at) || this.sees(attacker, defender, space) ? longEnough : [];
+    return longEnough.length > 0 && !inBothHands(battle, attacker) && this.sees(attacker, defender, space) ? longEnough : [];
   }
 
   loudness(weapon: Weapon): number {

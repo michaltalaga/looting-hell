@@ -16,6 +16,7 @@ import type { Deed, TacticalState } from "../../../../src/domain/battle/tactical
 import type { Weapon } from "../../../../src/domain/battle/weapon";
 import { MISSILES } from "../../../../src/domain/model/missile";
 import type { Stats } from "../../../../src/domain/model/stats";
+import { FreeSpace } from "../../../../src/rules/battle/free/freeSpace";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { PACES } from "../../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../../src/rules/battle/tactics/stepByStepPlayback";
@@ -375,6 +376,17 @@ describe("the computer in a turn-based battle", () => {
       expect(stepsLeft()).toBeLessThan(before);
     }
     expect(stepsLeft()).toBe(1);
+  });
+
+  it("strikes somebody right beside it round the corner of a house, whom it sees there, but nobody further round it", () => {
+    const board = boardOf({ obstacles: [obstacleOn({ x0: 4, z0: 4, x1: 10, z1: 10 })] });
+    const cornered = { ...tacticalContext(new ScriptedRandom([0]), board), space: new FreeSpace(board) };
+    const decided = (where: Point) => {
+      const state = tacticalOf([fighterOf("a", "south", { at: { x: 9.5, z: 10.4 } }), fighterOf("x", "north", { at: where })], { sideToAct: "north", activation: { fighterId: "x", did: [] } });
+      return { sees: [...seenBy(state.battle, "north", cornered.space, tactics)], command: ai.decide(state, "north", cornered) };
+    };
+    expect(decided({ x: 10.4, z: 9.5 })).toEqual({ sees: ["a"], command: { type: "strike", sideId: "north", fighterId: "x", targetId: "a" } });
+    expect(decided({ x: 10.4, z: 8 })).toMatchObject({ sees: [], command: { type: "walk" } });
   });
 
   it("acts with nobody who knows nothing of the fight", () => {
