@@ -10,7 +10,7 @@
       "turn": 8,
       "components": { "distracts": { "from": 6 }, "robbed": { "beside": { "x": 1.55, "out": -0.02, "turn": -97 }, "doing": "steal", "finds": ["table-goose"] } }
     },
-    { "model": "camp/bench", "x": -4.72, "z": 1.85, "turn": 8 },
+    { "model": "camp/bench", "x": -4.72, "z": 1.92, "turn": 8 },
     { "model": "camp/bench", "x": -4.48, "z": 0.15, "turn": 8 },
     { "model": "camp/dice-barrel", "x": 0.6, "z": -4.0, "turn": 10 },
     { "model": "camp/kegs", "x": -9.8, "z": -3.6, "turn": 24 },
@@ -53,8 +53,8 @@
   "seats": [
     { "group": "plunder", "x": 2.5, "z": 0.9, "doing": "talk", "alone": "stand" },
     { "group": "plunder", "x": 4.3, "z": 0.3, "doing": "crouch", "alone": "crouch", "turn": 170 },
-    { "group": "table", "x": -5.25, "z": 1.95, "doing": "sit-talk", "alone": "sit", "turn": 8 },
-    { "group": "table", "x": -4.1, "z": 1.77, "doing": "sit-talk", "alone": "sit", "turn": 8 },
+    { "group": "table", "x": -5.25, "z": 2.02, "doing": "sit-talk", "alone": "sit", "turn": 8 },
+    { "group": "table", "x": -4.1, "z": 1.84, "doing": "sit-talk", "alone": "sit", "turn": 8 },
     { "group": "dice", "x": -0.4, "z": -3.4, "doing": "crouch", "alone": "crouch" },
     { "group": "dice", "x": 1.55, "z": -3.3, "doing": "drink", "alone": "drink" },
     { "group": "plunder", "x": 5.7, "z": 1.0, "doing": "fold-arms", "alone": "fold-arms" },
