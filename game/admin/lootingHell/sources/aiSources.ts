@@ -14,7 +14,7 @@ const MESH_MODEL = { name: "trellis-2-4b", licence: "MIT (TRELLIS.2), DINOv3 lic
 /** How many pictures are made at once, each from its own seed, and their size in pixels. */
 const PICTURES_AT_ONCE = 4;
 const PICTURE_PIXELS = 1024;
-/** The detail of a made mesh: 512 looks nearly as good as 1024 at a quarter of the time (`docs/memory.md`). */
+/** The detail of a made mesh: 512 looks nearly as good as 1024 at a quarter of the time. */
 const MESH_RESOLUTION = 512;
 const MESH_SEED = 1;
 /** The largest seed a picture is given. */
@@ -62,7 +62,7 @@ const PROP_PICTURE: PictureFraming = { ...THING_PICTURE, frame: framedProp, nega
 /**
  * A warband's concept art: the scene its prompt says, wide, as the first concept art was drawn. FLUX's
  * colours come out dull unless the prompt names bright ones, or `cfg` 2.5 meets a negative prompt of dull
- * colours (`docs/memory.md`, 2026-12-17).
+ * colours.
  */
 const CONCEPT_ART_PICTURE: PictureFraming = {
   frame: (prompt) => prompt,

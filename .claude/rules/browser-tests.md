@@ -2,9 +2,11 @@
 
 CI's machines differ twofold in speed, and none is as quick or as slow as the one a test is written on. So a test never looks too early, nor for something already over (Michal, 2026-12-26: "Gonna fix it this time maybe?", after three failures of one branch).
 
-- **Wait for the state, not for a moment.** Look with what asks again until it holds (`toHaveText`, `toHaveCount`, `expect.poll`), and before reading something once (a style, a size, a text to compare with later) wait for what shows that it is there.
-- **An answer from the server says only that some request was answered**, not that yours was. The game saves one change at a time, so the save you hear may be the one before: look at what the player sees instead. A page may be left right after a change, as the game sends what waits as it is left.
-- **What may be gone by then is asked for without waiting** (`allTextContents`, `count`): `textContent` waits up to two minutes for it to come back, as for the sign of whose turn it is once a blow has ended the battle.
-- **What is shown for a few seconds only** is noted by the page itself as it comes (`noteFaintestLevel`; `attackByClick` for the line that tells of a blow, until an enemy strikes three seconds later), as a slow machine's looks miss it.
-- **Never guess where there is room for somebody.** A band gets to where it is noticed in real time, so who stands where in a fight is another in each run, and the view moves to whoever is chosen near its edge. `whereToWalk` and `whereBothWalk` (`tests/e2e/whereToWalk.ts`) ask the board for a spot where a click sends somebody (2026-12-28, after a dozen guessed spots all missed in CI, twice in a row). Whoever is to be clicked may stand under a button for the same reason, so have the view go to them first (`headOfEnemy` in `tests/e2e/battlePage.ts`).
-- **Try a new or changed test on both kinds of machine** before it goes in: `E2E_PACE=slow` (late answers, slow code) and, where it shows a camp or a battle, `E2E_PACE=quick` (hardly any drawing, so everything is over sooner). `tests/e2e/pace.ts`.
+- **Wait for the state, not for a moment.** Look with what asks again until it holds (`toHaveText`, `expect.poll`), and before reading something once wait for what shows that it is there. Before pointing at anything seen in 3D wait until it stays put (`atRest`).
+- **An answer from the server says only that some request was answered**, not that yours was, as the game saves one change at a time: look at what the player sees instead.
+- **What may be gone by then is asked for without waiting** (`allTextContents`, `count`): `textContent` waits up to two minutes for it to come back.
+- **What is shown for a few seconds only** is noted by the page itself as it comes, as a slow machine's looks miss it.
+- **Never guess where there is room for somebody**, or where they stand: a band gets to a fight in real time, so it is another place in each run. Ask the board (`tests/e2e/whereToWalk.ts`), and have the view go to whoever is to be clicked first.
+- **Skip what a test isn't about** by a key, such as the walk into Hell. What one fighter does is tried one against one (`/trial?fighters=1&first=arquebusier`).
+- **In pixel art whatever shines swells and fades**, so look for a steady picture beside it.
+- **Try a new or changed test on both kinds of machine** before it goes in: `E2E_PACE=slow` and, where it shows a camp or a battle, `E2E_PACE=quick`. `tests/e2e/pace.ts`.

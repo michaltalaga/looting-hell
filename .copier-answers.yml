@@ -1,6 +1,6 @@
 # Written by Copier; don't edit by hand. Pull in the changes of this and every other template with:
 #   node scripts/update-templates.ts
-_commit: 45f2ef6
+_commit: 6a5471b
 _src_path: gh:michaltalaga/project-template
 app_dir: game
 node_version: '26'

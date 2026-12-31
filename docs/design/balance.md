@@ -1,41 +1,15 @@
 # Balance: the simulator of the economy
 
-How to run it and judge what it says: `.claude/rules/balance.md`. The code is `game/balance/`.
+How to run it and judge what it says: `.claude/rules/balance.md`.
 
-## What it is for
+Michal asked (28 December 2026) for the economy to be checked by itself: how often battles are won, who dies, whether missions pay, whether a fighter is worth the price. Not one exact answer but a range.
 
-Michal asked (2026-12-28) for the economy to be checked by itself: how often battles are won, who dies and how many, whether missions pay, and whether fighters with such numbers at such a price are worth it. Not one exact answer but a range: with these prices a band is so rich that it has nothing to do with its gold, or it is a beggar after the third mission.
-
-- **What the economy is to be like** (agreed with him): somebody who plays sensibly goes broke in about one campaign of five, and there is always something the band can't afford yet. `targets.ts` holds it. The game lets a band go on that can't pay its people, only without hiring or building, so broke means here that it keeps owing them, or has nobody left to send (Claude's call).
-- **For an agent first.** He looks at it now and then; Claude is to run it, judge it and suggest what to change. So it is a command that prints text or JSON.
-- **It outlives the rules.** How battles are fought isn't settled, and he wants neither a new battle engine nor new rules to mean a new simulator. This decides how it is built.
-
-## How it stays apart from the rules
-
-It plays the game as the game is, and holds no rule and no number of it. A campaign goes by the game's own commands and queries. A battle is whatever `BattleReportSource` the game fights with, picked in `lootingHellWorld.ts`: the turn-based battle today, led by a commander who asks the battle's rules for every chance (`BandCommander`). `tests/unit/balance/` plays the same campaigns with another engine.
-
-What a player has to know, such as how strong an archer is or how many it takes for a mission, is therefore **learned**: bands thrown together at random fight every mission, and from who won with whom comes how much each type does for a team (a logistic fit: the chance to win goes by the team's strength against what the mission takes). With changed rules, the same fights teach something else. That strength is also the measure of what a fighter is worth, as no formula over their numbers would notice what a bow is good for on the map.
-
-What does tie it to the game is what a player may do. Each thing done at home is a `Habit`, and the simulator warns when the game has a command that no habit gives.
-
-## Battles are fought once
-
-Michal expected ten or a hundred times as many campaigns in the same time, and suggested keeping what is worked out again and again (2026-12-28). Battles are remembered by all that they came of, the dice among it, so a price changed fights only those that come out otherwise, and what is found out is the same to the last digit. Taking the outcome of another battle by the same kinds of fighters on the same mission was weighed and left: it would spare hardly half of them and take what fighters learn for nothing. A model that has learned how battles end was put off by him the same day.
-
-## The sensible player
-
-They buy whatever promises more gold than it costs, build with what is left, and take the mission and team that promise the most; the careful and the bold player weigh risk and savings otherwise, and what comes of a campaign lies between them. A mission for a relic pays nothing, so they judge it by where it leads. They don't know what a building is good for, nor, but for relics, do they plan more than a mission ahead, so a person may do better. How often they win beside how often they expected to is in every report: far apart, the player misjudges the game, and the rest of the report means little.
-
-Every campaign has a player of its own, who learned from other fights than the next one, and some play a few campaigns first, from which all learn what missions really bring. With one player for all of them, what that one had wrong, all campaigns had wrong: by which fights had taught them, 6% to 69% of the same campaigns went broke, each time with a range that said otherwise, and a fighter far too good for the price seemed to do the band harm (found 2026-12-28 by planting one).
-
-## Playing without somebody
-
-What a fighter does for a team says little of whether the band could do as well with others for the same gold. So the same campaigns are played again, with the same dice, by a band that never has that type and starts with the gold those would have cost ("restricted play": Jaffe and others, "Evaluating Competitive Game Balance with Restricted Play", 2012). Whoever is a must, as bands go broke only without them or go short of a good part of their gold, leaves the player no choice. Whoever isn't missed and hardly ever goes is of no use at their price or with their stats; one who often goes and still isn't missed does only what others do as well. What share of its gold a band has to go short of for that is Claude's call.
-
-## In what order things are settled
-
-Michal (2026-12-28): there are no players yet whose games could be counted, as the makers of Slay the Spire do, so a workable baseline comes from simulation, and players may settle the details one day. Stats are chosen by eye, as what somebody is differs from an ordinary human (whoever is big is stronger), and the simulator takes them as given: it says what such a fighter is worth, never what they should be like. So stats come first, then prices and wages, and prizes last, as each depends on those before it.
-
-## The Balance page
-
-For Michal, who looks now and then: a page beside the editor plays the campaigns on his own computer and shows the findings. A price typed in there is only tried and never saved, as a price tried is a question, not a decision.
+- **What the economy is to be like** (agreed with him): somebody who plays sensibly goes broke in about one campaign of five, and there is always something the band can't afford yet. Broke means here that it keeps owing its people or has nobody left to send (Claude's call).
+- **Whoever shoots is worth more and should cost more** (Michal). No tuning of details until he has added more fighters.
+- **For an agent first**: Claude is to run it, judge it and suggest what to change. The Balance page beside the editor is for Michal, who looks now and then; a price typed in there is only tried.
+- **It outlives the rules** (his condition), as how battles are fought isn't settled. So it holds no rule and no number of the game: campaigns go by the game's own commands, battles are whatever the game fights with, and how strong somebody is, is learned from fights between bands thrown together at random. No formula over a fighter's numbers would notice what a bow is good for on the map.
+- **Battles are fought once** and remembered by all that they came of, the dice among it, so another price fights only what comes out otherwise. Turned down: taking the outcome of a similar battle, as it spares hardly half and falsifies what fighters learn; a model that has learned how battles end, put off by Michal.
+- **The sensible player** buys whatever promises more gold than it costs and plans one mission ahead, so a person may do better. How often they win beside how often they expected to is in every report: far apart, the rest of the report means little.
+- **Every campaign has a player of its own, who learned from other fights.** With one for all, what that one had wrong all campaigns had wrong: 6% to 69% of the same campaigns went broke, by which fights had taught them. Found by planting a fighter far too good for the price.
+- **Playing without somebody** ("restricted play": Jaffe and others, 2012) tells whether a band could do as well with others for the same gold: whoever is a must leaves no choice, whoever is never missed is of no use at their price.
+- **The order things are settled in** (Michal): stats by eye, as differences from an ordinary human, then prices and wages, prizes last, as each depends on those before it. There are no players yet whose games could be counted, so a workable baseline comes from simulation, and players may settle the details one day.
