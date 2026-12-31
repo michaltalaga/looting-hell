@@ -24,7 +24,7 @@ const BAND = 13;
 /** So many are brought home at once, at most. */
 const AT_ONCE = 6;
 /** Each of these takes up to half a minute; on a busy machine that measures coverage too, two or three times as long. */
-const LIMIT_MS = 150_000;
+const LIMIT_MS = 300_000;
 /** Graves near the cemetery's gate and far from it, in the first yard's corners and in the next yards: so many have died, and so many of them only now. */
 const GRAVES = [{ dead: 17, fell: 4 }, { dead: 36, fell: 1 }] as const;
 /** The wounded, as the camp grows: so many lie hurt, and so many of them only now, by how far its buildings are up. */
