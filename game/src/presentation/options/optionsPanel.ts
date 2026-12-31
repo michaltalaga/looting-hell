@@ -8,9 +8,10 @@ import "./lookPanel.css";
 import "./optionsPanel.css";
 
 const LOOK = "Look of the game";
+const WHAT_IS_RECORDED = "Shows us the game's screen and what you click in it, so that we see where the game falls short.";
 
 /** All of the game's options, wherever they are opened. Each shows what was changed elsewhere too. How the game looks is one of them only while there is more than one way. */
-export const optionsPanel = ({ look, movement, pace, cursorSize, sound }: OfferedOptions): PieceOf<"part"> => box({ name: "options-panel" }, look && look.offered.length > 1 ? looks(look) : null, movement && oneOfAFew("Movement in battle", movement), oneOfAFew("Movement speed in battle", pace), oneOfAFew("Cursor size", cursorSize), soundPanel(sound));
+export const optionsPanel = ({ look, movement, pace, cursorSize, recording, sound }: OfferedOptions): PieceOf<"part"> => box({ name: "options-panel" }, look && look.offered.length > 1 ? looks(look) : null, movement && oneOfAFew("Movement in battle", movement), oneOfAFew("Movement speed in battle", pace), oneOfAFew("Cursor size", cursorSize), recording && oneOfAFew("Record my play", recording, WHAT_IS_RECORDED), soundPanel(sound));
 
 /** The choice of how the whole game is drawn: a card for each look, with a picture in it. */
 const looks = (option: OneOf<LookChoice>): PieceOf<"live"> =>
@@ -21,5 +22,5 @@ const looks = (option: OneOf<LookChoice>): PieceOf<"live"> =>
       box({ name: "look-panel-cards" }, ...option.offered.map((each) => lookCard(each, each.id === option.chosen.id, (id) => option.choose(id)))),
     ), LOOK);
 
-/** An option that is one of a few with names, such as how fast fighters move in battle: its heading, and the few side by side. */
-const oneOfAFew = (heading: string, option: OneOf<NamedChoice>): PieceOf<"live"> => live(option.listen.bind(option), () => box({ name: "choice-panel" }, line({}, heading), optionSwitch(heading, option.offered, option.chosen.id, (id) => option.choose(id))), heading);
+/** An option that is one of a few with names, such as how fast fighters move in battle: its heading, which may tell more to whoever points at it, and the few side by side. */
+const oneOfAFew = (heading: string, option: OneOf<NamedChoice>, tip?: string): PieceOf<"live"> => live(option.listen.bind(option), () => box({ name: "choice-panel" }, line({ tip }, heading), optionSwitch(heading, option.offered, option.chosen.id, (id) => option.choose(id))), heading);

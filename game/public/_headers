@@ -1,4 +1,6 @@
 # How long a browser keeps the site's files (Cloudflare reads this file). Those in assets/ have names that change with their content,
 # so they are kept for good and never asked about again. Anything else is asked about each time, as an old copy would be shown with new code.
+# Any site may use them: a recording of a player's screen is watched on PostHog's, which shows the game's words in the game's own fonts only so.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *

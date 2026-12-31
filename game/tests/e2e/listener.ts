@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { passForPerson } from "./personsBrowser.ts";
 
 // What the sound tests listen with. The browser itself is mute (playwright.config.ts): they read what the game sends to its loudspeakers.
 
@@ -14,12 +15,8 @@ declare global {
   }
 }
 
-/** A browser that says it is a person's, not one a program drives: the game is silent to any other. For `test.use`. */
-export const PERSONS_BROWSER = { userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36" };
-
 /** Runs in the page: counts the sound engines it starts, and hears whatever they send to the loudspeakers. */
-function growEars(asPerson: boolean): void {
-  if (asPerson) Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
+function growEars(): void {
   const ears: Ears = { engines: 0, heard: [] };
   window.ears = ears;
   window.AudioContext = new Proxy(window.AudioContext, {
@@ -54,7 +51,8 @@ export interface Listener {
 
 /** Listens to a page's sound, in a browser that passes for a person's when told so. */
 export async function listenTo(page: Page, { asPerson }: { readonly asPerson: boolean }): Promise<Listener> {
-  await page.addInitScript(growEars, asPerson);
+  if (asPerson) await passForPerson(page, "off");
+  await page.addInitScript(growEars);
   const files = new Set<string>();
   page.on("request", (request) => {
     const name = /\/([^/]+?)-[\w-]{8}\.ogg$/.exec(new URL(request.url()).pathname)?.[1];

@@ -7,6 +7,8 @@
 const LASTING_FILES_PATH = "/assets/";
 /** Such a file never changes, so a browser keeps it for good, as `public/_headers` says of this version's own. */
 const KEPT_FOR_GOOD = "public, max-age=31536000, immutable";
+/** Any site may use it, as `public/_headers` says of this version's own. */
+const BY_ANY_SITE = "*";
 /** That a file isn't there may be over in a second, so a browser must ask again. */
 const NEVER_KEPT = "no-store";
 const NOT_FOUND = 404;
@@ -38,7 +40,7 @@ export async function answerSiteFile(request: Request, version: VersionFiles, ev
 }
 
 function fileAnswer({ body, httpEtag, httpMetadata }: KeptFile): Response {
-  return new Response(body, { headers: { "Content-Type": httpMetadata?.contentType ?? "application/octet-stream", "Cache-Control": KEPT_FOR_GOOD, ETag: httpEtag } });
+  return new Response(body, { headers: { "Content-Type": httpMetadata?.contentType ?? "application/octet-stream", "Cache-Control": KEPT_FOR_GOOD, "Access-Control-Allow-Origin": BY_ANY_SITE, ETag: httpEtag } });
 }
 
 /** `public/_headers` goes by the address alone, so without this a browser would keep "not found" for a year. */

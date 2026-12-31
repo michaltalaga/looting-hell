@@ -2,6 +2,7 @@ import RELEASE from "virtual:game-release";
 import { browserSettings } from "./composition/browserSettings";
 import { composeCursor } from "./composition/composeCursor";
 import { composeOptions } from "./composition/composeOptions";
+import { canBeRecorded, composePlayRecorder } from "./composition/composePlayRecorder";
 import { composeSound } from "./composition/composeSound";
 import { composeTitle, TITLE_STYLES } from "./composition/composeTitle";
 import { dressButtons } from "./composition/uiKits";
@@ -24,7 +25,8 @@ const view = new DomTitleView(root, TITLE_STYLES, {
 });
 
 const settings = browserSettings(window);
-const options = composeOptions(settings);
+const options = composeOptions(settings, "", canBeRecorded(window));
+composePlayRecorder(window, options, { release: RELEASE.version });
 composeCursor(document, options);
 composeSound(window, options.sound);
 

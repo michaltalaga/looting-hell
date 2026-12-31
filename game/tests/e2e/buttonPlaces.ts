@@ -8,7 +8,7 @@ const ASIDE = 30;
 const BELOW = 26;
 
 /** What a yellow button may stand in instead of the foot: the thing it belongs to, or a box that asks for nothing else. The way to the missions is only for a camp that isn't drawn. */
-const OF_ONE_THING = ".troop, .card, .quest-sheet, .tactics-banner, .camp-hud";
+const OF_ONE_THING = ".troop, .card, .quest-sheet, .tactics-banner, .camp-hud, .recording-question";
 
 /** Checks where the buttons at the foot of the screen in sight stand, and that no yellow one that belongs to the whole screen stands anywhere else. */
 export async function expectButtonsInCorners(page: Page, screen: string): Promise<void> {

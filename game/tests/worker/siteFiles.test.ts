@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { answerSiteFile, type KeptFiles, type VersionFiles } from "../../worker/files/siteFiles.ts";
 
-const HEADERS = { "Cache-Control": "public, max-age=31536000, immutable" };
+const HEADERS = { "Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*" };
 
 /** This version's files, by address; the rules of `_headers` go by the address, so what isn't there gets them too. */
 const versionWith = (files: Readonly<Record<string, string>>): VersionFiles => ({
@@ -46,6 +46,7 @@ describe("the game's files", () => {
     assert.equal(await answer.text(), "old");
     assert.equal(answer.headers.get("content-type"), "text/javascript");
     assert.equal(answer.headers.get("cache-control"), HEADERS["Cache-Control"]);
+    assert.equal(answer.headers.get("access-control-allow-origin"), HEADERS["Access-Control-Allow-Origin"]);
   });
 
   test("that no version has are not found, and the browser doesn't keep that", async () => {

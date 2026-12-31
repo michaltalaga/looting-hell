@@ -1,9 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
 import { chooseMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
-import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
+import { listenTo, UNHEARD } from "./listener.ts";
 import { startGame } from "./newGame.ts";
 import { openOptions } from "./optionsTray.ts";
+import { PERSONS_BROWSER } from "./personsBrowser.ts";
 
 test.use({ draws3d: false });
 
