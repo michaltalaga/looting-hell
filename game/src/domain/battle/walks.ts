@@ -13,10 +13,7 @@ import type { Trait } from "./trait";
 import { placesOfThings, takesUp, thingOn } from "./thingsLying";
 
 /** What a walk goes by. */
-type Going = Pick<TacticalKnowledge, "space" | "tactics" | "stops">;
-
-/** Over whoever and whatever is there. */
-const ANYWHERE: WalkLimits = { occupied: () => false, stopsAt: () => false };
+export type Going = Pick<TacticalKnowledge, "space" | "tactics" | "stops">;
 
 /**
  * Where a fighter can walk with these steps, as far as their side knows: where others stand there is no room, or of those on
@@ -39,9 +36,10 @@ export function endsWalk(situation: WalkSituation, stops: readonly WalkStop[]): 
   return (cell) => ends.some((endsAt) => endsAt(cell));
 }
 
-function limitsOf(battle: BattleState, fighter: BattleFighter, { space, tactics, stops }: Going): WalkLimits {
+/** What limits the walks of a fighter, as far as their side knows; `butFor`: one of their own who is taken not to be there. */
+export function limitsOf(battle: BattleState, fighter: BattleFighter, { space, tactics, stops }: Going, butFor?: BattleFighter): WalkLimits {
   const seen = seenBy(battle, fighter.sideId, space, tactics);
-  const friends = battle.fighters.filter((other) => other.id !== fighter.id && other.sideId === fighter.sideId && isStanding(other));
+  const friends = battle.fighters.filter((other) => ![fighter.id, butFor?.id].includes(other.id) && other.sideId === fighter.sideId && isStanding(other));
   const enemies = battle.fighters.filter((other) => seen.has(other.id));
   const taken = [...friends.map(({ at, route }) => route.at(-1) ?? at), ...enemies.map(({ at }) => at)];
   const isInTheWay = inTheWayFrom(fighter.at, taken, space);
@@ -65,22 +63,4 @@ export function enemiesWithinReach(state: TacticalState, fighter: BattleFighter,
 export function enemiesToStrike(state: TacticalState, fighter: BattleFighter, effort: Effort, knowledge: Pick<TacticalKnowledge, "space" | "tactics" | "traits">, asked?: Trait): readonly BattleFighter[] {
   if (!mayStrike(state, fighter, effort, knowledge)) return [];
   return enemiesWithinReach(state, fighter, knowledge).filter((enemy) => weaponsFor(state, fighter, enemy, knowledge, asked).some((weapon) => isToBeHad(weapon, fighter, effort, knowledge)));
-}
-
-/**
- * The walk that brings a fighter to where it is the fewest steps on to somebody or something there, or null where none brings
- * them nearer than they are: steps round houses and all, so nobody waits behind a wall.
- */
-export function walkTowards(battle: BattleState, fighter: BattleFighter, goal: Point, steps: number, knowledge: Going): Walk | null {
-  const { space } = knowledge;
-  if (space.sameCell(goal, fighter.at)) return null;
-  const walks = walksOf(battle, fighter, steps, knowledge);
-  const right = walks.find(({ to }) => space.sameCell(goal, to));
-  if (right) return right;
-  // Looked for from there, so that the search ends at the first of them it comes to.
-  const ends = new Set([...walks.map(({ to }) => to), space.cellAt(fighter.at) ?? fighter.at]);
-  const first = space.nearest(goal, ANYWHERE, (cell) => ends.has(cell), { at: fighter.at, steps });
-  if (!first) return null;
-  const asNear = new Set(space.reachable(goal, first.steps, ANYWHERE).map(({ to }) => to));
-  return asNear.has(space.cellAt(fighter.at) ?? fighter.at) ? null : walks.find(({ to }) => asNear.has(to)) ?? null;
 }

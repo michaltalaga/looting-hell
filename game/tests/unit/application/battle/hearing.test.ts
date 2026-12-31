@@ -3,7 +3,7 @@ import { battleAfter } from "../../../../src/domain/battle/applyTacticalEvent";
 import { isStanding } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
-import { walkTowards } from "../../../../src/domain/battle/walks";
+import { walkTowards } from "../../../../src/domain/battle/approach";
 import { boardOf, SURE_HANDS } from "../../support/battleFixtures";
 import type { FieldMore } from "../../support/battlefield";
 import { field, NORTH, SOUTH, typesOf, walkIntoTheFight } from "../../support/battlefield";

@@ -95,11 +95,9 @@ export class FreeSpace extends SightedSpace implements GridSpace {
     return (cell) => spots.some((spot) => this.treadsOn(cell, spot));
   }
 
+  /** Beside them as well: whoever stands at the edge of the opening they come up through is in the way of those on them. */
   isAtStairs(at: Point): boolean {
-    const { landings } = this.places;
-    if (landings.length === 0) return false;
-    const place = this.places.at(at);
-    return (place !== null && this.places.isOnStairs(place)) || landings.some((landing) => isNear(landing, at, ELBOW_ROOM));
+    return this.places.stairSpots.some((spot) => isNear(spot, at, ELBOW_ROOM));
   }
 
   outline(cell: Point): readonly Point[] {

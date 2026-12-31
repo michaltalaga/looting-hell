@@ -8,7 +8,7 @@ import { lastSideStanding } from "../../../src/domain/battle/battleState";
 import type { Point } from "../../../src/domain/battle/point";
 import { stepsWalked } from "../../../src/domain/battle/tacticalState";
 import { metresBetween } from "../../../src/domain/battle/point";
-import { walkTowards } from "../../../src/domain/battle/walks";
+import { walkTowards } from "../../../src/domain/battle/approach";
 import type { BattleReadyRoster } from "../../../src/domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../../../src/domain/contracts/battleReport";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";

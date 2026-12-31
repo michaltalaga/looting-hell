@@ -10,6 +10,8 @@ import type { TacticalFact } from "./tacticalEvents";
 
 /** How far beyond a door somebody on either side of it is looked for, in metres. */
 const JUST_BEYOND = 0.3;
+/** How far out of a door people still go in line with it, in metres. */
+const IN_LINE = 0.5;
 /** How near to a closed door, in metres, whoever comes through it opens it. */
 const OPENS_WITHIN = 1;
 /** How near to a doorway somebody still stands in the door's way, in metres. */
@@ -36,6 +38,11 @@ export function isDoorOpen({ openDoors = [] }: Pick<BattleState, "openDoors">, {
 /** Whether a spot is right before or behind a door, from where it is opened and closed. */
 export function isAtDoor({ ground }: Door, at: Point, space: GridSpace): boolean {
   return [JUST_BEYOND, -JUST_BEYOND].some((beyond) => space.crowds(at, spotOf(ground, 0, beyond)));
+}
+
+/** Whether somebody there is in the way of those who come through a door: beside it, or so near before it that they don't get out of it. */
+export function isInWayOf(door: Door, at: Point, space: GridSpace): boolean {
+  return isAtDoor(door, at, space) || [IN_LINE, -IN_LINE].some((beyond) => space.crowds(at, spotOf(door.ground, 0, beyond)));
 }
 
 /** Whether nobody is in the doorway, so that the door can be closed. */

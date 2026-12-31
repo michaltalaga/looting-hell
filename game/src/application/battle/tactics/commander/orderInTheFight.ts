@@ -9,7 +9,7 @@ import type { TacticalCommand } from "../../../../domain/battle/tacticalCommand"
 import type { TacticalState } from "../../../../domain/battle/tacticalState";
 import { fightersOf, hasWalkedUp, isInFight } from "../../../../domain/battle/tacticalState";
 import { freshEffort, turnLeft } from "../../../../domain/battle/turnLeft";
-import { walkTowards } from "../../../../domain/battle/walks";
+import { walkTowards } from "../../../../domain/battle/approach";
 import { bestMove } from "./bestMove";
 import { shareOfWounds } from "./shareOfWounds";
 

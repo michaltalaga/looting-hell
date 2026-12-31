@@ -4,7 +4,7 @@ import { findBattleFighter, replaceBattleFighter } from "../../../domain/battle/
 import { hearersOf, unawareOf } from "../../../domain/battle/hearers";
 import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import { walkTowards } from "../../../domain/battle/walks";
+import { walkTowards } from "../../../domain/battle/approach";
 import type { TacticalContext } from "./tacticalCommands";
 import type { TacticalStep } from "./turns";
 

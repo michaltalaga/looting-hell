@@ -172,14 +172,9 @@ export class FinePlaces {
     return number >= this.levels.length * this.lattice.count;
   }
 
-  /** The ends of all stairs, where they lead out onto a floor. */
-  get landings(): readonly Point[] {
-    return this.lanes.filter(({ isStairs }) => isStairs).flatMap(({ spots }) => [spots[0] as Point, spots.at(-1) as Point]);
-  }
-
-  /** Whether a place is on stairs, or in line with them right before or beyond them. */
-  isOnStairs(number: number): boolean {
-    return this.spotBy(number)?.lane.isStairs ?? false;
+  /** The spots of all stairs, from right before them to right beyond them. */
+  get stairSpots(): readonly Point[] {
+    return this.lanes.filter(({ isStairs }) => isStairs).flatMap(({ spots }) => spots);
   }
 
   /** The steps to every open place near this one. There is one answer, written over by the next, as a search asks this many thousands of times. */

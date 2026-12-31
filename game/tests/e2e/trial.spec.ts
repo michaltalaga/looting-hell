@@ -71,9 +71,9 @@ const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
 /** The part of it between the panels at its sides and under the board's far edge: beyond both hell's sky drifts, which is as red as lit ground. */
 const BETWEEN_PANELS = { ...SMALL_BOARD, y: 180, width: 380, height: 270 };
-/** How far under the end of its sign's stalk the middle of a large find is, in pixels. */
-const BELOW_STALK = 16;
-/** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of, and which spot the tag over the first of the band is dragged towards to bring the house into that window, wherever the view had her, and where it then is there: all of it, a part of its front clear of buttons, and of the tag over whoever is inside, with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. In the second battlefield the house there has things to take along on its ground floor, a painting among them. Others once what stands in open country changes. */
+/** How far under the end of its sign's stalk the middle of a large find is, even of a low one such as a chest, in pixels. */
+const BELOW_STALK = 27;
+/** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of, and which spot the tag over the first of the band is dragged towards to bring the house into that window, wherever the view had her, and where it then is there: all of it, a part of its front clear of buttons, and of the tag over whoever is inside, with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. In the second battlefield the house there has things to take along on its ground floor, a chest of coins among them. Others once what stands in open country changes. */
 const HOUSE = { seed: "seed=1", withFinds: "seed=143", grip: { x: 500, y: 150 }, towards: { x: 642, y: 498 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 465, y: 215, width: 60, height: 60 }, inside: { x: 620, y: 190 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 300, width: 60, height: 100 } };
 /** How much darker the floor of a house is than its front, as a share of its brightness, and where the ground is than itself while a cellar is shown. */
 const FLOOR_DARKER = 0.75;

@@ -3,7 +3,9 @@ import { floorsOf, obstaclesOf, stairsOf } from "../../../../../src/domain/battl
 import { doorsOf } from "../../../../../src/domain/battle/doors";
 import type { Footprint } from "../../../../../src/domain/battle/footprint";
 import { distanceTo, spotOf } from "../../../../../src/domain/battle/footprint";
+import { isInPassage } from "../../../../../src/domain/battle/passages";
 import type { Point } from "../../../../../src/domain/battle/point";
+import { endsOf } from "../../../../../src/domain/battle/storeys";
 import { heightOf, METRES_A_STEP, metresBetween } from "../../../../../src/domain/battle/point";
 import type { Walk, WalkLimits } from "../../../../../src/domain/battle/ports/gridSpace";
 import type { PropDefinition } from "../../../../../src/domain/model/battlefield";
@@ -181,6 +183,24 @@ describe("houses on such ground", () => {
       expect(onStairs.every((spot) => space.isAtStairs(spot))).toBe(true);
     }
     expect(space.joinedTo([from], () => true)).toHaveLength(space.cells.length);
+  });
+
+  it("leave whoever goes up or down them, or through a door, room enough as long as nobody stands in a passage", () => {
+    const { board, space } = housed(TALL_HOUSE, 25);
+    const isInTheWay = (cell: Point) => isInPassage(board, space, cell);
+    const waiting = space.cells.filter((cell) => !isInTheWay(cell));
+    const isTaken = space.crowding(waiting);
+    // With people everywhere else, one still gets from end to end of each.
+    const passages = space.cells.filter((cell) => !isTaken(cell));
+    for (const stairs of board.stairs) {
+      const { foot, head } = endsOf(stairs);
+      const through = space.joinedTo(passages.filter((cell) => metresBetween(cell, foot) < 0.3), (cell) => !isTaken(cell));
+      expect(through.some((cell) => metresBetween(cell, head) < 0.3)).toBe(true);
+    }
+    for (const { ground } of doorsOf(board)) {
+      const through = space.joinedTo(passages.filter((cell) => metresBetween(cell, spotOf(ground, 0, 0.4)) < 0.3), (cell) => !isTaken(cell));
+      expect(through.some((cell) => metresBetween(cell, spotOf(ground, 0, -0.4)) < 0.3)).toBe(true);
+    }
   });
 
   it("let people on stairs come to blows, though one stands higher, but nobody through a ceiling or a wall", () => {
