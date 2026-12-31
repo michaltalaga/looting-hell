@@ -131,9 +131,9 @@ export class Goings {
     return this.movements.takesAhead(looks);
   }
 
-  /** Has whoever is already on their way past where something comes to stand look for another way from where they are: it takes this room. */
+  /** Has whoever is already on their way past where something comes to stand look for another way from where they are: it takes this room. Whoever comes to it first does so first, or those behind would choose theirs before those they walk behind. */
   standsInTheWay(room: Room): void {
-    this.everybody.become(this.everybody.all.map((goer) => (!goer.waits && this.movements.comesBy(goer, room) ? { ...toBeSent(goer, this.clock.now), isCutOff: true } : goer)));
+    this.everybody.put(...this.movements.comingBy(room).map((goer) => ({ ...toBeSent(goer, this.clock.now), isCutOff: true })));
   }
 
   /** What somebody who takes so much room as they go has to go round: these things, beds, and everybody else in their place, whether or not they are back there yet. */

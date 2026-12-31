@@ -728,6 +728,28 @@ describe("going to another place in the camp", () => {
     expect(Math.min(...nearest)).toBeGreaterThan(1.5 * NEAREST);
   });
 
+  it("has whoever comes to it first find a new way before those who walk behind them, whatever order they set off in", () => {
+    let things: readonly Room[] = [];
+    const goings = camp({ things: () => things });
+    // The first of them is asked last.
+    const ids = ["last", "middle", "first"];
+    const inFile = (z: number) => ({ villagers: [], fighters: ids.map((id, index) => at(id, "stand", 0, z + index * 1.5)), beds: [] });
+    goings.settle(inFile(0), null);
+    goings.settle(inFile(20), COMES_IN);
+    watch(goings, ids, 2);
+    const cart = roomThere(SLIM, { x: 0, z: 9, turn: 0 });
+    things = [cart];
+    goings.standsInTheWay(cart);
+    const yetToTurn = () => ids.filter((id) => goings.isToBeSent(id));
+    expect(yetToTurn()).toEqual(ids);
+    const turned: string[] = [];
+    for (let looks = 0; looks < LONG / LOOK && turned.length < ids.length; looks += 1) {
+      goings.pass(LOOK);
+      turned.push(...ids.filter((id) => !yetToTurn().includes(id) && !turned.includes(id)));
+    }
+    expect(turned).toEqual(["first", "middle", "last"]);
+  });
+
   it("has whoever is called elsewhere halfway go on as they were until they would meet nobody on their new way", () => {
     const goings = camp();
     const people = (a: { readonly x: number; readonly z: number }, b: number) => ({ villagers: [], fighters: [at("a", "stand", a.x, a.z), at("b", "stand", b, 0)], beds: [] });

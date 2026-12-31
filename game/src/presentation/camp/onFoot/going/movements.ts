@@ -40,17 +40,23 @@ export class Movements {
     return this.takesOf(goer, Math.ceil((goer.arrives - this.clock.now) * LOOKS));
   }
 
-  /** Whether somebody who walks now comes too near to whatever takes this room, on the way they go. */
-  comesBy(goer: Goer, room: Room): boolean {
-    const there = taking(room)(HERE);
-    return !goer.lent && isMoving(goer, this.clock.now) && this.wayAhead(goer).some((at) => at.meets(there));
+  /** Everybody who comes too near to whatever takes this room on the way they go, and isn't to go another already: whoever comes there the soonest before the others. */
+  comingBy(room: Room): readonly Goer[] {
+    const coming = this.everybody.all.filter(({ waits }) => !waits).map((goer) => ({ goer, looks: this.looksUntilBy(goer, room) })).filter(({ looks }) => looks >= 0);
+    return coming.toSorted((one, other) => one.looks - other.looks).map(({ goer }) => goer);
   }
 
   /** Whether anybody is where something is to be put down who doesn't belong there, or is still to come by there, carried or before they turn off to another way: those who bring it do, and whoever sits down on it. */
   isInTheWayOf(room: Room): boolean {
     const { now } = this.clock;
     const isThere = ({ bound, performer }: Goer) => this.physique.roomIn(bound.id, performer.at(now)).some((taken) => between(taken, room) < 0);
-    return this.turns.isToBePassed(room, now) || this.everybody.about.some((goer) => !goer.lent && (goer.waits || isMoving(goer, now)) && (isThere(goer) || (goer.waits && this.comesBy(goer, room))));
+    return this.turns.isToBePassed(room, now) || this.everybody.about.some((goer) => !goer.lent && (goer.waits || isMoving(goer, now)) && (isThere(goer) || (goer.waits && this.looksUntilBy(goer, room) >= 0)));
+  }
+
+  /** In how many looks somebody who walks now comes too near to whatever takes this room; -1 if they never do. */
+  private looksUntilBy(goer: Goer, room: Room): number {
+    const there = taking(room)(HERE);
+    return goer.lent || !isMoving(goer, this.clock.now) ? -1 : this.wayAhead(goer).findIndex((at) => at.meets(there));
   }
 
   /** The room somebody takes at each of so many looks from now on, and where. */
