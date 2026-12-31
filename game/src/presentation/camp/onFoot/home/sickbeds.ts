@@ -110,9 +110,14 @@ export class Sickbeds implements PlaceKind {
   isBed(bed: Standing): boolean {
     return this.wounded.some(({ brought }) => isToBed(brought) && isSamePlace(brought.bed, bed));
   }
-  /** Whether everybody brought to a bed before them lies in theirs, with those who carried them on their way back: there is no room beside the beds for more than one stretcher and its bearers. */
+
+  /**
+   * Whether everybody brought to a bed before them lies in theirs, and those who carried them have left it: there is no room
+   * beside the beds for more than one stretcher and its bearers. Let in any sooner, the next would have those wait who are
+   * about to leave, until it comes to stand right before them.
+   */
   private isTurnOf(id: string): boolean {
     const before = this.wounded.slice(0, this.wounded.findIndex(({ brought }) => brought.id === id));
-    return before.every((other) => isHome(other) && !BEARERS.some((bearer) => this.needs.goings.isToBeSent(other.bearers[bearer])));
+    return before.every((other) => isHome(other) && !BEARERS.some((bearer) => this.needs.goings.isYetToSetOff(other.bearers[bearer])));
   }
 }

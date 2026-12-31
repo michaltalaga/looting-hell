@@ -98,7 +98,7 @@ function losing(lost: Lost): Mishap {
   const goingOn = (along: number): MishapSoFar => {
     const gone = along - at;
     const turned = ON_THEIR_SIDE * eased(shareOf(gone, FALLS.leaves - 0.15, FALLS.lands)) * (1 - shareOf(gone, FALLS.lands, FALLS.lies) ** 2);
-    const places = { front: way.at(along), rear: way.at(way.behind(along, APART)) };
+    const places = { front: way.at(along), rear: way.trailing(along, APART) };
     return {
       ...tipping(riding(SLIDES * shareOf(gone, FALLS.slides, FALLS.leaves) ** 2, shareOf(gone, FALLS.leaves, FALLS.lands) ** 2, turned)),
       laidOver: byBearer((bearer) => [turnedTo(what, bearer, places[bearer], gone, STARES)]),

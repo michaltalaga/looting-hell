@@ -3,6 +3,8 @@ import { RoundedWay } from "../../../../../src/presentation/camp/onFoot/roundedW
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 
 const LOOK = 0.05;
+/** So little further along, whoever is ahead at a sharp bend has hardly moved. */
+const HAIR = 0.002;
 /** An L, ten metres and ten metres, and a last corner with little room. */
 const CORNERS = [{ x: 0, z: 10 }, { x: 0, z: 0 }, { x: 10, z: 0 }, { x: 10, z: 1 }];
 const along = (way: RoundedWay) => Array.from({ length: Math.floor(way.long / LOOK) }, (_, step) => way.at(step * LOOK));
@@ -28,6 +30,13 @@ describe("a way with bends for corners", () => {
   it("has whoever follows stay as far behind as they are to, round a bend too", () => {
     const way = new RoundedWay(CORNERS, 2);
     for (let far = 3; far < way.long; far += 0.5) expect(apart(way.at(far), way.at(way.behind(far, 2.5)))).toBeCloseTo(2.5, 1);
+  });
+
+  it("has them swing round whoever is ahead where the way doubles back, as far behind as ever and never at once elsewhere", () => {
+    const way = new RoundedWay([{ x: 0, z: 10 }, { x: 0, z: 0 }, { x: 0.5, z: 0 }, { x: 0.5, z: 10 }], 2);
+    const looks = Array.from({ length: Math.floor((way.long - 3) / HAIR) }, (_, look) => way.trailing(3 + look * HAIR, 2.5));
+    for (const [look, at] of looks.entries()) expect(apart(at, way.at(3 + look * HAIR))).toBeCloseTo(2.5, 2);
+    expect(Math.max(...looks.slice(1).map((at, index) => apart(at, looks[index]!)))).toBeLessThan(LOOK * 10);
   });
 
   it("says how far along it comes nearest to a place", () => {

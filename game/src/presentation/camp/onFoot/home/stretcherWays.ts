@@ -76,5 +76,5 @@ export class StretcherWays {
 /** All the room a stretcher goes through on its way. */
 function sweptOn({ way }: Route): readonly Room[] {
   const looks = Array.from({ length: Math.ceil((way.long - APART) / SWEPT) + 1 }, (_, look) => Math.min(way.long, APART + look * SWEPT));
-  return looks.map((along) => BY_STRETCHER.map((slice) => ({ ...slice, from: way.at(way.behind(along, APART)), to: way.at(along) })));
+  return looks.map((along) => BY_STRETCHER.map((slice) => ({ ...slice, from: way.trailing(along, APART), to: way.at(along) })));
 }

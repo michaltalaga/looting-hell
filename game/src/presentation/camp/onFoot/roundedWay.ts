@@ -9,6 +9,8 @@ const PIECE = 0.1;
 const LOOKS = 0.2;
 /** Of a stretch between two corners, each of them may take this share for its bend. */
 const HALF = 0.5;
+/** Whoever follows is as far behind as they are to be within this much, in metres. */
+const EXACT = 1e-3;
 
 /** A way over the ground whose corners are bends, for whatever can't turn on the spot. It is measured along its own length, and goes on straight before its start and past its end. */
 export class RoundedWay {
@@ -44,6 +46,14 @@ export class RoundedWay {
     // Round a bend the way is longer than the straight line, so they are a little further back than that.
     for (let tries = 0; tries < 4; tries += 1) follows -= by - apart(ahead, this.placeAt(follows));
     return follows;
+  }
+
+  /** Where they are then, exactly this far off. Where the way doubles back so sharply that no place on it is, they swing round whoever is ahead, off the way, from the one side of the bend to the other. */
+  trailing(along: number, by: number): Standing {
+    const [ahead, follows] = [this.placeAt(along), this.at(this.behind(along, by))];
+    const far = apart(ahead, follows);
+    if (Math.abs(far - by) < EXACT) return follows;
+    return { ...follows, x: ahead.x + ((follows.x - ahead.x) * by) / far, z: ahead.z + ((follows.z - ahead.z) * by) / far };
   }
 
   /** How far along it comes nearest to a place. */

@@ -248,6 +248,12 @@ export class Goings {
     return this.everybody.get(id)?.waits ?? false;
   }
 
+  /** Whether somebody who is bound elsewhere still is where they were: they have still to be sent, or let others by first. */
+  isYetToSetOff(id: string): boolean {
+    const goer = this.everybody.get(id);
+    return goer !== undefined && (goer.waits || this.clock.now < goer.setsOff);
+  }
+
   /** Whether somebody is on their way to their place, or has only just come to it. */
   isOnTheMove(id: string): boolean {
     const goer = this.everybody.get(id);

@@ -12,12 +12,24 @@ const SOMEBODY = roundRoom(0.35, 1.8);
 
 /** Knows how much room everybody in a band takes, all who look alike measured once for whatever they do, and whether that has been done yet. */
 export function roomsOf(band: Pick<CampBand, "roomIn">, figureOf: (id: string) => CampFigure | null): Rooms & { knows(id: string, poses: readonly Pose[], but?: "hands"): boolean } {
-  const measured = new Map<string, Room | null>();
-  const keyOf = (figure: CampFigure, poses: readonly Pose[], but?: "hands") => JSON.stringify([figure, but, poses]);
+  type Measured = Map<string, Room | null>;
+  const byLooks = new Map<string, Measured>();
+  // Rooms are asked for many thousand times a second, and it takes longer to compare all of a figure than all that it does.
+  const byFigure = new WeakMap<CampFigure, Measured>();
+  const measuredOf = (figure: CampFigure): Measured => {
+    const known = byFigure.get(figure);
+    if (known) return known;
+    const looks = JSON.stringify(figure);
+    const measured: Measured = byLooks.get(looks) ?? new Map();
+    byLooks.set(looks, measured);
+    byFigure.set(figure, measured);
+    return measured;
+  };
+  const keyOf = (poses: readonly Pose[], but?: "hands") => JSON.stringify([but, poses]);
   const rooms: Rooms = (id, poses, but) => {
     const figure = figureOf(id);
     if (!figure) return SOMEBODY;
-    const key = keyOf(figure, poses, but);
+    const [measured, key] = [measuredOf(figure), keyOf(poses, but)];
     if (!measured.has(key)) {
       const room = band.roomIn(figure, poses, but);
       if (room === "waiting") return SOMEBODY;
@@ -27,7 +39,7 @@ export function roomsOf(band: Pick<CampBand, "roomIn">, figureOf: (id: string) =
   };
   const knows = (id: string, poses: readonly Pose[], but?: "hands") => {
     const figure = figureOf(id);
-    return !figure || measured.has(keyOf(figure, poses, but));
+    return !figure || measuredOf(figure).has(keyOf(poses, but));
   };
   return Object.assign(rooms, { knows });
 }

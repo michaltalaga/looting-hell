@@ -72,7 +72,7 @@ export class Carrying {
     this.course = new Course(route, steps);
     this.progress = this.course.begins;
     this.held = { yields: route.takesUp, pace: 1, waitsAt: route.waitsAt, waitsThere: true };
-    this.steps = byBearer((bearer) => CountedSteps.from(alongOf(bearer, route, route.from), steps[bearer], stopsOf(bearer, route)));
+    this.steps = byBearer((bearer) => CountedSteps.from(this.goneBy(bearer, route.from), steps[bearer], this.stopsOf(bearer)));
   }
 
   /** Whether there is a place on the way where they are to wait until they are let through. */
@@ -95,18 +95,19 @@ export class Carrying {
     return this.progress.doing === "walk" && this.progress.speed === 0;
   }
 
-  /** Has them go on by another way, which is the same up to where they are, but not while something has gone wrong on this one. How they set it down stays as it was, and nothing goes wrong on the new way unless something was to on this. */
-  turnTo(route: Route): void {
+  /** Has them go on by another way, which is the same up to where they are, but not while something has gone wrong on this one. How they set it down stays as it was, and nothing goes wrong on the new way unless something was to on this. Says whether they do. */
+  turnTo(route: Route): boolean {
     const { course, progress, isHeldUp } = this;
     const { mishap, setDown, aside: steps, from, takesUp } = course.route;
     const trouble = this.isToGoWrong ? mishap : undefined;
-    if (route.way === course.route.way || progress.along >= (trouble?.begins ?? Infinity)) return;
+    if (route.way === course.route.way || progress.along >= (trouble?.begins ?? Infinity)) return false;
     const waitsAt = isHeldUp && route.waitsAt !== null ? Math.max(progress.along, route.waitsAt) : null;
     const turned = { ...route, from, takesUp, setDown, aside: steps, waitsAt, mishap: trouble && route.mishap };
     this.wentWrong ||= mishap !== undefined && !trouble;
     this.course = new Course(turned, this.walks);
-    this.steps = byBearer((bearer) => this.steps[bearer].turnedAt(alongOf(bearer, turned, progress.along), stopsOf(bearer, turned)));
+    this.steps = byBearer((bearer) => this.steps[bearer].turnedAt(this.goneBy(bearer, progress.along), this.stopsOf(bearer)));
     if (isHeldUp) this.held = { ...this.held, waitsAt };
+    return true;
   }
 
   /** Whether something has yet to go wrong on their way, or to be put right. */
@@ -273,7 +274,7 @@ export class Carrying {
   private takenAt(then: Progress): readonly GroundPoint[] {
     const deed = this.deedAt(then);
     const left = this.course.stepped(then) + (deed?.over ?? 0);
-    const [front, ...between] = [0, ...BETWEEN_THEM].map((share) => aside(this.route.way.at(this.route.way.behind(then.along, share * APART)), left));
+    const [front, ...between] = [0, ...BETWEEN_THEM].map((share) => aside(this.route.way.trailing(then.along, share * APART), left));
     return [deed?.stances.front ?? (front as GroundPoint), ...between, deed?.stances.rear ?? aside(this.onTheWay("rear", then.along), left)];
   }
 
@@ -283,7 +284,18 @@ export class Carrying {
   }
 
   private onTheWay(bearer: Bearer, along: number): Standing {
-    return this.route.way.at(alongOf(bearer, this.route, along));
+    return bearer === "front" ? this.route.way.at(along) : this.course.trail.at(along);
+  }
+
+  /** How far one of the two has come once the one in front is so far along the way. */
+  private goneBy(bearer: Bearer, along: number): number {
+    return bearer === "front" ? along : this.course.trail.goneAt(along);
+  }
+
+  /** How far one of the two has come wherever they stop, whatever else may stop them. */
+  private stopsOf(bearer: Bearer): readonly number[] {
+    const { mishap, waitsAt, way } = this.route;
+    return [...(mishap?.stops.map(({ along }) => along) ?? []), ...(waitsAt === null ? [] : [waitsAt]), way.long].map((stop) => this.goneBy(bearer, stop));
   }
 
   private stanceAt(bearer: Bearer): Stance {
@@ -299,14 +311,8 @@ export class Carrying {
     if (isTakenUp(doing)) return bentBy(this.bent)[bearer];
     if (doing === "aside") return steppedAside(stepping, this.course.stepped(this.progress));
     if (doing !== "walk" || speed === 0) return { clip: stands, holds: false, raised: 0 };
-    const steps = roundsOf(walking, this.steps[bearer].at(alongOf(bearer, this.route, along)));
+    const steps = roundsOf(walking, this.steps[bearer].at(this.goneBy(bearer, along)));
     const { laidOver } = this.trouble;
     return { ...steps, ...(laidOver && { over: laidOver[bearer].map((other) => ({ ...other, at: steps.at ?? 0 })) }) };
   }
 }
-
-/** How far along the way one of the two is once the one in front is so far. */
-const alongOf = (bearer: Bearer, { way }: Pick<Route, "way">, along: number): number => (bearer === "front" ? along : way.behind(along, APART));
-
-/** Everywhere on the way that one of the two comes to a stop, whatever else may stop them. */
-const stopsOf = (bearer: Bearer, route: Route): readonly number[] => [...(route.mishap?.stops.map(({ along }) => along) ?? []), ...(route.waitsAt === null ? [] : [route.waitsAt]), route.way.long].map((stop) => alongOf(bearer, route, stop));

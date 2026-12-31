@@ -24,7 +24,7 @@ export class Movements {
     this.clock = clock;
   }
 
-  /** The room that everybody who is on the move, or about to be, will take for so many looks from now on, and where. */
+  /** The room that everybody who is on the move, or about to be, will take for so many looks from now on, and where: no longer than until they have come to rest, as they stay there. */
   takesAhead(looks: number): readonly Takes[] {
     const movers = this.everybody.about.filter(({ waits, rests, lent }) => !lent && (waits || this.clock.now < rests));
     return movers.map((goer) => this.takesOf(goer, looks));
@@ -59,12 +59,20 @@ export class Movements {
     return goer.lent || !isMoving(goer, this.clock.now) ? -1 : this.wayAhead(goer).findIndex((at) => at.meets(there));
   }
 
-  /** The room somebody takes at each of so many looks from now on, and where. */
+  /** The room somebody takes at each of so many looks from now on, and where, up to the one from which on they stay as they are. */
   private takesOf({ bound, performer }: Goer, looks: number): Takes {
-    return Array.from({ length: looks }, (_, look) => {
-      const stance = performer.at(this.clock.now + look / LOOKS);
+    const { now } = this.clock;
+    const untilAtRest = Math.max(0, Math.ceil((performer.freeAt - now) * LOOKS)) + 1;
+    // Hardly any two looks differ in more than where they are, so what somebody takes is asked for once.
+    let walking: Room | null = null;
+    const takes = new Map<Room, ReturnType<typeof taking>>();
+    return Array.from({ length: Math.min(looks, untilAtRest) }, (_, look) => {
+      const stance = performer.at(now + look / LOOKS);
       const { pose, ...at } = floorOf(stance).fromTheGround(stance);
-      return taking(pose.over ? this.physique.roomWalking(bound) : this.physique.roomOf(bound.id, pose))(placed(at));
+      const room = pose.over ? (walking ??= this.physique.roomWalking(bound)) : this.physique.roomOf(bound.id, pose);
+      const taken = takes.get(room) ?? taking(room);
+      takes.set(room, taken);
+      return taken(placed(at));
     });
   }
 }

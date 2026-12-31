@@ -188,7 +188,7 @@ interface Measured {
 
 /** How many times as fast as the one in front the one behind goes round the sharpest bend of a way, from so far along it on. */
 function flungOn(way: RoundedWay, starts: number): number {
-  const behind = Array.from({ length: Math.ceil((way.long - starts) / LOOKED_AT) + 1 }, (_, look) => way.at(way.behind(Math.min(way.long, starts + look * LOOKED_AT), APART)));
+  const behind = Array.from({ length: Math.ceil((way.long - starts) / LOOKED_AT) + 1 }, (_, look) => way.trailing(Math.min(way.long, starts + look * LOOKED_AT), APART));
   return Math.max(...behind.slice(1).map((at, before) => apart(at, behind[before] as GroundPoint))) / LOOKED_AT;
 }
 
@@ -199,7 +199,7 @@ function roomOn(way: RoundedWay, starts: number, to: GroundPoint, inTheWay: read
   let least = Infinity;
   for (let look = 0; look <= Math.ceil((ends - starts) / LOOKED_AT); look += 1) {
     const along = Math.min(ends, starts + look * LOOKED_AT);
-    const litter = { from: way.at(along), to: way.at(way.behind(along, APART)) };
+    const litter = { from: way.at(along), to: way.trailing(along, APART) };
     const wide = apart(litter.from, litter.to);
     // Most of what stands in a camp is so far off that this is seen from one end of it.
     for (const { obstacle, near, long } of things) if (apart(litter.from, obstacle.from) - wide - long - near < least) least = Math.min(least, linesApart(litter, obstacle) - near);

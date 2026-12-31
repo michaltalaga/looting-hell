@@ -8,6 +8,7 @@ import { BY_ROPES } from "../../../../../src/presentation/camp/onFoot/settingDow
 import { ON_THE_GROUND } from "../../../../../src/presentation/camp/onFoot/settingDown/onTheGround";
 import { APART, LIES, waitingOn } from "../../../../../src/presentation/camp/onFoot/stretcher";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import { turnedBetween, turnToward } from "../../../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../../../src/presentation/camp/road/poses";
 import { glidesOn } from "../../../support/glides";
 import { repeatUntil } from "../../../support/repeatUntil";
@@ -17,6 +18,8 @@ const LOOK = 0.05;
 const JUMP = 0.12;
 /** The one behind gets no further than this in a fifth of a second round a bend as sharp as there are any, in metres. */
 const MOST_IN_A_FIFTH = 0.5;
+/** Whoever looks further beside the line they walk than this, as a sine, walks sideways. */
+const SIDEWAYS = 0.35;
 const STEPS = { front: { stride: 1.4, settles: 0.2, goes: glidesOn }, rear: { stride: 1.2, settles: 0.6, goes: glidesOn } };
 const WAY = new RoundedWay([{ x: 0, z: 20 }, { x: 0, z: 0 }, { x: 8, z: 0 }], 2);
 const route = (more: Partial<Route> = {}): Route => ({ way: WAY, from: APART, waitsAt: null, aside: 0, setDown: ON_THE_GROUND, takesUp: false, ...more });
@@ -64,6 +67,22 @@ describe("two who carry somebody on a stretcher", () => {
     expect((WAY.long - APART) / rounds).toBeGreaterThan(STEPS.front.stride * 0.95);
     expect((WAY.long - APART) / rounds).toBeLessThan(STEPS.front.stride * 1.05);
     expect((((walked.at(-1)!.at! - STEPS.front.settles) * 2) % 1 + 1.5) % 1 - 0.5).toBeCloseTo(0, 1);
+  });
+
+  it("swing round a bend that doubles back at a walk, whoever is behind looking where they go and taking a step for every bit of the long way that is for them", () => {
+    const way = new RoundedWay([{ x: 0, z: 10 }, { x: 0, z: 0 }, { x: 0.5, z: 0 }, { x: 0.5, z: 10 }], 2);
+    const { walking } = movesOf("rear");
+    const rears = watch(carry(false, { way })).map(({ rear }) => rear).filter(({ pose }) => pose.clip === walking);
+    expect(jumps(rears)).toBeLessThan(JUMP);
+    const [first, last] = [rears[0]!, rears.at(-1)!];
+    expect(apart(first, last)).toBeLessThan(way.long / 4);
+    const gone = rears.slice(1).reduce((sum, at, index) => sum + apart(at, rears[index]!), 0);
+    expect(gone).toBeGreaterThan(way.long - APART);
+    // Forward or back, they look along the line they walk, but for a step as they turn from one to the other.
+    const sideways = rears.slice(1).filter((at, index) => Math.abs(Math.sin((turnedBetween(turnToward(rears[index]!, at), at.turn) * Math.PI) / 180)) > SIDEWAYS);
+    expect(sideways.length * jumps(rears)).toBeLessThan(STEPS.rear.stride);
+    const steps = rears.slice(1).map(({ pose }, index) => ((pose.at! - rears[index]!.pose.at! + 1.5) % 1) - 0.5);
+    expect(gone / steps.reduce((sum, step) => sum + Math.abs(step), 0)).toBeCloseTo(STEPS.rear.stride, 1);
   });
 
   it("say ahead where they will be, up to where they wait and then to where they are done", () => {

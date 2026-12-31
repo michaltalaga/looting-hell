@@ -9,6 +9,7 @@ import type { Deed } from "./deed";
 import { Deeds } from "./deeds";
 import type { Going } from "./pace";
 import { Pace, slowed, standsStill } from "./pace";
+import { Trail } from "./trail";
 
 /** Nearer to where they stop than this, in metres, they are there. */
 const THERE = 0.004;
@@ -36,13 +37,15 @@ export interface Held {
 /** All that two with a stretcher do along a route, from one moment to the next. It changes nothing, so it says as well what is still to come. */
 export class Course {
   readonly route: Route;
+  readonly trail: Trail;
   private readonly pace: Pace;
   private readonly deeds: Deeds;
 
   constructor(route: Route, steps: Bearers<Steps>) {
     this.route = route;
-    this.pace = new Pace(route.way, Math.min(steps.front.stride, steps.rear.stride));
-    this.deeds = new Deeds(route, steps);
+    this.trail = new Trail(route.way);
+    this.pace = new Pace(this.trail, Math.min(steps.front.stride, steps.rear.stride));
+    this.deeds = new Deeds(route, this.trail, steps);
   }
 
   get begins(): Progress {

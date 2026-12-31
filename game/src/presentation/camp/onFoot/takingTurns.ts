@@ -169,7 +169,12 @@ class Taken {
   }
 
   meets(other: Taken): boolean {
-    return apart(this.at, other.at) < this.reach + other.reach + FREE && between(this.room, other.room) < FREE;
+    return this.isNear(other, 0) && between(this.room, other.room) < FREE;
+  }
+
+  /** Whether the two are so near that they might meet, or would if either were nearer by so many metres. */
+  isNear(other: Taken, by: number): boolean {
+    return apart(this.at, other.at) < this.reach + other.reach + FREE + by;
   }
 
   private get room(): Room {
@@ -189,7 +194,25 @@ export const taking = (room: Room): (at: Placed & Partial<Footing>) => Taken => 
 export const takesAlong = (track: Track, room: Room): Takes => track.map((at) => ({ ...at, heading: 0 })).map(taking(room));
 
 /** Whether two who are both looked at from now on ever come too near to each other, or would if one of them were so many looks `late`; whoever is done stays where they are. */
-export const willMeet = (one: Takes, other: Takes, late = 0): boolean => [...new Set([0, late, -late])].some((by) => one.some((at, look) => (other[Math.max(0, look + by)] ?? other.at(-1))?.meets(at) ?? false));
+export const willMeet = (one: Takes, other: Takes, late = 0): boolean => everSo(one, other, late, (mine, theirs) => theirs.meets(mine));
+
+/** How far any of several that go along together ever is from the first of them, in metres. */
+export const spreadOf = ([first = [], ...others]: readonly Track[]): number => others.reduce((far, track) => track.reduce((most, at, look) => Math.max(most, apart(at, first[look] ?? at)), far), 0);
+
+/** The same of any of several that go along together, which `spread` no further than that. */
+export function willMeetAny(together: readonly Takes[], spread: number, other: Takes, late = 0): boolean {
+  const [first] = together;
+  // Nearly everybody is far off all the time, which one look at the first tells of all.
+  return first !== undefined && everSo(first, other, late, (mine, theirs) => theirs.isNear(mine, spread)) && together.some((one) => willMeet(one, other, late));
+}
+
+/** Whether something is ever so of two at the same moment, or if one of them were so many looks early or late. */
+function everSo(one: Takes, other: Takes, late: number, isSo: (mine: Taken, theirs: Taken) => boolean): boolean {
+  const last = other.at(-1);
+  if (!last) return false;
+  for (const by of late === 0 ? [0] : [0, late, -late]) if (one.some((mine, look) => isSo(mine, other[Math.max(0, look + by)] ?? last))) return true;
+  return false;
+}
 
 function trackOf({ there, stays, back, rooms = { walking: ANYBODY, there: ANYBODY } }: Trip): Takes {
   const every = FOOTINGS_A_SECOND / LOOKS;
