@@ -14,7 +14,7 @@ A warband's numbers are told by signs of its own in place of words (Michal, 2026
 
 - **The thing itself, as this band would make it.** For Mad Meg's mob that is a loose thing, stuffed and sewn from rags, with no patch or plate behind it. Swords, helmets, flags and stars were turned down as they could be any fantasy game's, and so were things only this band would understand (a pan, a cowbell): a sign has to explain itself.
 - **His picks:** the letters XP for experience, the only one of letters; an arrow up for a fighter's level; a boot for Move; an anvil for Toughness, as armour or a shield would say defence; a heart for HP (the rules' wounds, a word he found unclear); a dagger for Fight, a bow for Shoot, a fist for Strength, drops of blood for Damage. An hourglass for action points is Claude's stand-in, which he let stay for now (2026-12-30).
-- **As grim as the people beside them.** The first ones were too much like sweets, so they are filthy, faded and bloodstained now.
+- **As grim as the people beside them**: the first ones were too much like sweets.
 - **Pixel art** draws each sign anew by hand, never a painting made smaller. The drawings and their prompts are in `pipeline/sources/signs/`.
 
 ## Buttons
@@ -26,7 +26,7 @@ Buttons used to look as each screen had them: paper, red or black, whatever they
 - **Red destroys**, and no other button is red: Delete, Tear down, Retreat.
 - **Dark is all the rest**: back, cancel, details, skipping.
 
-The words on a button always say what it does, so the colour is never the only sign (some players see no difference between red and brown). All four are one strip of the warband's material dyed by code, so the colours mean the same whatever the warband.
+The words on a button always say what it does, so the colour is never the only sign (some players see no difference between red and brown).
 
 ### Where buttons stand
 
@@ -35,7 +35,6 @@ They used to stand wherever a screen had room: far left, far right or in the mid
 - **The way back is in the bottom left corner**, and after it whatever else there is.
 - **The way on is in the bottom right corner**, the last thing there and the largest on the screen.
 - **In a battle** the bottom right corner holds the action of the moment. Retreat stands alone at the top, so nobody ends a battle by a slip.
-- **What belongs to one of several things** stays with it.
 - **Nothing that is pressed repeatedly to hurry** (Skip) stands where the next screen's way on will be.
 
 ## Hover texts
@@ -47,6 +46,6 @@ Everything that shows as the mouse rests on something is on one small sheet of t
 The cursor is a piece of the kit as well: an ordinary arrow made of what the warband is made of, so nobody has to learn how to point with it. Mad Meg's is an old plank with a nail in it (Michal, 2026-12-27, "for now", his pick out of eleven arrows).
 
 - **Over things in a mission it is a hand** (Michal, 2026-12-28: what one can do something with there should have another cursor), over what can be taken up, what the band came for, and doors. The way out and one's own fighters keep the arrow.
-- **Over an enemy a click would attack it is a weapon** (Michal, 2026-12-28: so that he knows that he is aiming at somebody, and one for blows by hand, another for shots): a sword or a crosshair. Whoever is pointed at lights up in red themselves, so the weapon's edge is pale as bone.
+- **Over an enemy a click would attack it is a weapon** (Michal, 2026-12-28: so that he knows that he is aiming at somebody, and one for blows by hand, another for shots): a sword or a crosshair.
 - **Its size is the player's choice**, in the options.
 - **At the window's edges the game draws it itself**, as a browser shows a page's cursor only while all of its picture is inside the window.

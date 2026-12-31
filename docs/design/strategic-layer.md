@@ -105,10 +105,6 @@ A forge, a blessing and a weapons bay can all produce the same effect.
 - **One real theme first:** looting Hell (setting-looting-hell.md).
 - **One tiny test theme**, the divine theme with about five blessings and an exclusive patron. Its only job is to prove that the shared code holds no fantasy assumptions.
 
-### 3.7 First implementation
-
-The MVP of this design is in `game/`. Two open questions have provisional answers there, each a provider that can be swapped: unpaid upkeep lowers the most expensive improvement until the rest can be paid, and each theme has one currency.
-
 ### 3.8 Deferred: the shared city
 
 These are ideas from the brainstorm, not decisions.
@@ -120,14 +116,10 @@ These are ideas from the brainstorm, not decisions.
 - **Fighting the city.** A computer-run opponent for when no human opponent is around. It still produces a battle report.
 - **The campaign is one consumer of battle reports.** Playing with no campaign means plugging in a consumer that does nothing. Several cities, or a private city for a group of friends, could run from the same battles.
 
-### 3.9 Questions open then
+### 3.9 Still open
 
-- Which plain roster changes exist. Everything else is an ability.
-- The exact fields of the battle report, to be agreed with the battle session.
 - Can a theme have more than one currency?
 - Do themes also change battle rules, for example ranged combat in sci-fi? If so, a theme picks a ruleset as well, and how theme and ruleset relate needs defining.
-- Confirm upkeep per battle as the default.
-- What happens when upkeep can't be paid? Options include improvements losing levels and fighters deserting.
 
 ## 4. Missions and the economy (Michal, 20 December 2026)
 
@@ -137,7 +129,7 @@ Single player and PvE for now. Numbers are placeholders on a scale of hundreds, 
 - **A band earns by what it carries out, not by having finished** (Michal, 28 December 2026: "it can't be that they bring handfuls of gold from the mere fact that they finished a mission"). Loot taken from houses in hell, as much as can be carried, sells by itself at a fixed price. The missions on the board are special: an objective (bring something, kill somebody) and a named client, who pays only once it is met. A mission for a relic pays no gold: the relic is the band's own, and it needs a Reliquary first, or its sheet can't be taken and says what is missing (Michal's pick out of three). Ordinary missions, with no client, are raids picked on the map of Hell.
 - **Time is counted in missions.** Upkeep falls due after each one, and an injured fighter sits out some by the wound.
 - **Any number may go** (Michal, 24 December 2026; replaces the cap of seven). The bill on the mission's parchment grows against the prize, and that is the only limit.
-- **Who goes steps forward** (Michal, 25 December 2026, picked from five pictures instead of a line-up of cards): the band stands in 3D before the gate of Hell, and whoever is clicked walks into the light. It has to be plain at a glance who goes (Michal, 28 December 2026): all who go in one line, all who stay in another, always the same distance apart, however large the band; and they walk straight ahead however quickly the player clicks. It is the same place as after the battle, drawn by the same code.
+- **Who goes steps forward** (Michal, 25 December 2026, picked from five pictures instead of a line-up of cards): the band stands in 3D before the gate of Hell, and whoever is clicked walks into the light. It has to be plain at a glance who goes (Michal, 28 December 2026), however large the band. It is the same place as after the battle, drawn by the same code.
 - **Starting the mission, they turn round and walk into Hell** (Michal, 26 December 2026), the viewer following; a click or a key skips it.
 - **Two limits on a band, each with a reason in the world.** Wages: every fighter is paid after every mission, more if they went and for each level gained. Places: each band houses so many, and a barracks or a tavern makes room for more.
 - **Falling in battle isn't always death** (Michal, 24 December 2026, after Mordheim). What became of a fighter who fell is rolled when the battle ends: none the worse, laid up, marked for good, or dead for good. The band remembers its dead and where they fell.
@@ -145,13 +137,11 @@ Single player and PvE for now. Numbers are placeholders on a scale of hundreds, 
 - **That screen is about the people alone** (Michal, 30 December 2026): who gets up, who is hurt, who dies, and experience; the giving of treasure moved to the camp. What came of the mission is on the mission's own parchment, with who leads now, so the player leaves knowing it. Normal and Faster stand side by side, with Skip (Michal, 27 December 2026).
 - **What was carried out is seen in the camp, on the band's way home** (Michal, 30 December 2026: things that aren't for a mission "could go and be sold in one of those little houses"). Whoever asked waits at the gate, the rest goes to the Fence's Stall ([camps.md](camps.md), "What the band brings home"). All the gold is the band's from the moment the camp opens: what is shown only shows what is settled, so leaving or reloading loses nothing.
 - **A client comes to take what they asked for** (Michal, 28 December 2026: a special mission "is commissioned by somebody, it isn't anonymous"). They wait at the gate; with the objective not met they say so and nothing is paid. For a relic Sister Odilia comes, pays nothing and walks home with it ([camps.md](camps.md)).
-- **The Undertaker measures whoever goes** (Michal, 30 December 2026, a drollery for missions of danger 4 and more, `.claude/rules/drolleries.md`). Nobody ever waits for him. His look and manner are Claude's calls, not judged by him yet.
 - **A band outlives its leader.** The most experienced of those left takes over, with the leader's abilities; the choice is a rule of its own (`SuccessionRule`).
-- **The bearers may bring the wrong patient** (Michal, 30 December 2026, a drollery): after a battle won against horned devils, they carry one of those home in place of a hurt fighter, and the devils nurse the fighter as theirs. The player sees it at once and nobody in the camp ever does, so nothing in the game may say what happened. It costs only the fighter's absence: no time limit. For the rules it is one fact about a fighter (`swappedFor`); what is seen in their place is asked in one place (`whoIsSeen.ts`).
+- **The bearers may bring the wrong patient** (Michal, 30 December 2026, a drollery): after a battle won against horned devils, they carry one of those home in place of a hurt fighter, and the devils nurse the fighter as theirs. The player sees it at once and nobody in the camp ever does, so nothing in the game may say what happened. It costs only the fighter's absence: no time limit.
 - **Unpaid wages are owed**, to each fighter by name. Nobody deserts yet (what debt leads to is open), but while anything is owed the band can't hire or build.
 - **A building can be torn down** (Michal, 25 December 2026), at any time, debts or not, and sells for a share of its cost (`salvagePercent` in `economy.json`, a placeholder). Fighters it housed stay, but nobody can be hired until there is room.
 - **Bands are asymmetric**: each has its own buildings beside shared ones, its own missions, starting gold and wages.
-- **Three levels, not ten** (Michal, 30 December 2026: no RPG where one develops a character in fifty ways).
 - **When fighters' numbers change, saved games follow by themselves** as they are opened: experience, injuries and gold stay, the level is worked out anew, so no tool for editing saves is needed.
 
 ## 5. A campaign's events, and going back (Michal, 24 December 2026)
@@ -164,9 +154,8 @@ He tests by changing bands and playing on, and wants to go back to a moment, fig
 - **Before any battle**, back to the beginning, with nothing saved (Michal, 25 December 2026). A battle fought again and again is told once, or it would bury those before it.
 - **The same battle again** puts the campaign and the dice back to where they stood when it was joined.
 - **A band changed in the editor** changes the fighters of a saved game when opened or gone back to: their type's new numbers, gear and abilities, with what each gained and lost on top.
-- Two tabs can't play the same game apart: a step that another has taken the place of is refused.
 - **A new game begins with a fight, not in a camp** (Michal, 30 December 2026: no camp and no missions board yet; once it is won that mission is gone for good). It is the theme's `opening` mission before the gate of Hell, and nothing can be carried off there. Lost or left, it begins again; won, the camp is pitched on that spot. Its guards look away from the band, at the gate, so that the player is told nobody walks out of Hell rather than taking it for a fault. Whoever has a game already may go straight to camp. The details are from Claude's proposal, which Michal said go to as a whole.
 - **How a band starts can be tried several ways** (Michal, 24 December 2026: leader alone with everyone else recruited, or a set list). A start is a provider (`BandStart`); a leader alone gets the price of the others, so both starts are worth the same.
 - **Mad Meg's mob always sets out with the same three** (Michal, 30 December 2026): Mad Meg, Kenau Hasselaer and Mariken of Nijmegen, who clearly differ: one strikes, one shoots, one strikes unseen. The camp doesn't hire them (`hireable`).
-- **Statistics are worked out of the events, never counted beside them** (Michal, 25 December 2026), for one battle and for the whole campaign. So a new number needs only code that reads the events. What can't be told (blows of quick battles, whatever happened before games kept events) is said to be missing, not shown as nought.
+- **Statistics are worked out of the events, never counted beside them** (Michal, 25 December 2026), for one battle and for the whole campaign.
 - **The way back, the choice of a start, giving fighters statuses, removing a building, ending a battle as picked, and giving or taking away relics and missions done are for admins only, wherever an admin plays** (Michal, 28 December 2026). One list says what an admin has, and one place says who is one: an admin's account, or anybody on the computer that serves the game.

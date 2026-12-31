@@ -6,5 +6,5 @@ Mad Meg's band was made so first, as a look of its own beside the others ("Pixel
 
 - **Heads sit low on the shoulders.** Set higher so that a neck showed, they gave whoever has a bare neck, the Archer above all, "a terribly long" one (Michal, 27 December 2026).
 - **Tones, not flat colours.** Pixel art puts hardly any light on figures, so without several tones per colour a chin and a neck of one colour are one patch, and the figures looked like plasticine.
-- **Hands are larger than in full quality.** The moves are made for hands of a usual size, so the left fist closed beside a crossbow's stock and not round it (Michal, 27 December 2026: "the left hand looks a bit wrong"); the game draws the wrists back by as much as a model says.
-- **Triangle budget** equals full quality's (6,500): cut to fewer, a hat's brim and a jaw went first.
+- **Hands are larger than in full quality.** The moves are made for hands of a usual size, so the left fist closed beside a crossbow's stock and not round it (Michal, 27 December 2026: "the left hand looks a bit wrong").
+- **Triangle budget** stays as in full quality: cut to fewer, a hat's brim and a jaw went first.

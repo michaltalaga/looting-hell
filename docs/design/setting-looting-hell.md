@@ -106,9 +106,7 @@ Every source below is in the public domain.
 ## 10. Open questions
 
 - The name of the setting, and of Hell's city: Dis, Pandemonium or a name of our own.
-- Which two to four warbands to build first, for the most asymmetry.
 - How souls work: as loot, as currency, as recruits, or as all three.
 - Is Death's host a playable warband or the city's own monster?
 - How far to go with saints, relics and the clergy. Trench Crusade shows the audience accepts it.
 - How Trench Crusade's war began. Check it before finalising the premise, to stay clear of it.
-- How the art gets made, probably with AI.

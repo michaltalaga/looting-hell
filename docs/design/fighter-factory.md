@@ -44,14 +44,6 @@ Decisions on the way:
 - **The same makers run from the command line**, so a session can look at the contact sheets itself.
 - **Rejections are kept**, with Michal's reason in a few words, to show which step to improve next.
 
-## Rules for the session that builds it
-
-- Look at every picture and contact sheet you make, beside the concept art, before saying a stage is done. "It runs" is not done.
-- A fighter that looks wrong is fixed in its brief, a prompt, a setting or a step's script: never with code that knows that fighter, a garment or a species.
-- Change one step at a time and make the golden set before and after.
-- GPU work is slow: never make a picture or a raw model again because a script after it changed.
-- After three tries at a problem with no visible gain, stop and show Michal what you have.
-
 ## Risks
 
 - **Skirts and robes deform badly.** A few skirt bones that follow the legs, their motion computed per clip like the tail's. Babylon has no spring bones of its own.
