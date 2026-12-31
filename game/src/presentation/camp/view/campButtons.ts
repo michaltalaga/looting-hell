@@ -11,11 +11,12 @@ import type { ShutIn } from "../components/shutIn";
 import { shutIn } from "../components/shutIn";
 import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE } from "../road/cemetery";
-import { missionBoardOf, tallyBoardOf } from "../road/gathering";
+import { missionBoardOf } from "../road/gathering";
 import { BOARD } from "../road/missionBoard";
-import { TALLY } from "../road/tallyBoard";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
+import { tallyBoardOf } from "../road/sceneryNow";
+import { TALLY } from "../road/tallyBoard";
 import { pointAt } from "../road/thing";
 import type { CampStage } from "../stage/campStage";
 import type { GravePlace } from "../stage/cemetery";
@@ -214,11 +215,11 @@ export class CampButtons {
 
   /** The coffin lid that missions without a death are counted on, where it stands. */
   private showTally(plan: RoadPlan, { counts, count }: TallyModel): void {
-    const board = tallyBoardOf(this.look.gathering);
+    const board = tallyBoardOf(this.look);
     if (!board) return;
     const at = pointAt(board, groundUnderfoot(plan, board));
     const says = `${counts}: ${count}`;
-    const button = this.pickables.put("tally", { target: { kind: "tally" }, look: "camp-figure-button tally", key: "tally", label: says, at, ring: RING.tally, face: [plate(says)] });
+    const button = this.pickables.put("tally", { target: { kind: "tally" }, look: "camp-figure-button coffin-lid", key: "tally", label: says, at, ring: RING.tally, face: [plate(says)] });
     this.overlay.lay(button, at, TALLY.high, TALLY.wide / TALLY.high);
   }
 

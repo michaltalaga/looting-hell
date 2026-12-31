@@ -106,8 +106,8 @@ export interface CampSetting {
 /** The missions' sheets as a board in a scene shows them, or null where they can't be drawn. */
 export type SheetMaker = (missions: readonly MissionCardModel[]) => Promise<SheetStrip | null>;
 
-/** Chalks these words on a picture of nothing else, for a board that stands in a scene; null where they can't be drawn. */
-export type ChalkMaker = (words: string) => Promise<Canvas | null>;
+/** Chalks so many strokes on a picture of nothing else, for a board that stands in a scene; null where they can't be drawn. */
+export type ChalkMaker = (count: number) => Canvas | null;
 
 /** The missions laid over a scene, to be read once the viewer is before the board standing in it. */
 export interface SheetsOver extends Pick<LaidBoard, "follow"> {

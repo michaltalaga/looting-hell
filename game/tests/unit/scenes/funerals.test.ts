@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { DROLLERIES } from "../../../src/presentation/camp/onFoot/home/whatGoesWrong";
-import { building, fighter, quietCamp, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { building, fighter, PUT_DOWN, quietCamp, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
@@ -48,7 +48,7 @@ describe.each(PLAYED_WARBANDS)("as the dead of $id are buried, their graves mark
       band: [...ids("f", BAND).map((id, index) => one(id, index, { leader: index === 0, recovering: isHurt(index) })), ...all.slice(buried)],
       dead: all.slice(0, buried),
       lastBattle,
-      drolleries,
+      drolleries: [...PUT_DOWN, ...drolleries],
     });
     const settleAs = async (model: CampSceneModel, isLookedAt: boolean) => {
       stage.build(model.buildings);

@@ -108,12 +108,7 @@ export interface CemeteryLife {
 export const isScenery = (spot: Scenery | Spot): spot is Scenery => "model" in spot;
 
 /** The board the missions are nailed to, where one stands. */
-export const missionBoardOf = (gathering: Pick<Gathering, "scenery">): Scenery | undefined => whatOpens("missions", gathering);
-
-/** The board that missions without a death are counted on, where it may stand. */
-export const tallyBoardOf = (gathering: Pick<Gathering, "scenery">): Scenery | undefined => whatOpens("tally", gathering);
-
-const whatOpens = (what: Scenery["opens"], { scenery }: Pick<Gathering, "scenery">): Scenery | undefined => scenery.filter(isScenery).find(({ opens }) => opens === what);
+export const missionBoardOf = ({ scenery }: Pick<Gathering, "scenery">): Scenery | undefined => scenery.filter(isScenery).find(({ opens }) => opens === "missions");
 
 /** A place beside something in the camp where somebody does something. */
 export interface Job extends Beside {

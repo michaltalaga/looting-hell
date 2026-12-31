@@ -457,7 +457,7 @@
   gap: 0;
 }
 
-/* As many missions as nobody has died in, as large as the board has it in chalk. */
+/* As many missions as nobody has died in, as one number where the board has a stroke for each. */
 .tally-card :is(.tally-count, .muted) {
   display: block;
   text-align: center;

@@ -9,7 +9,7 @@ export interface Drawn<Shown, Picture> {
   readonly isWanted: () => boolean;
 }
 
-/** Has what is on a board drawn anew whenever it is something else than before: the missions' sheets, or a number in chalk. */
+/** Has what is on a board drawn anew whenever it is something else than before: the missions' sheets, or a tally in chalk. */
 export class KeptDrawn<Shown, Picture> {
   private readonly drawn: Drawn<Shown, Picture>;
   /** What hangs there, or will once it is drawn, and on which board. */

@@ -2,7 +2,7 @@
 export interface TallyModel {
   /** What is counted, such as "Missions without a death". */
   readonly counts: string;
-  /** For how many nobody has died: all that is chalked on the board. */
+  /** For how many nobody has died: as many strokes are chalked on the board. */
   readonly count: number;
   /** The most there have been, such as "Best so far: 5". */
   readonly best: string;
