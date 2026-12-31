@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { broughtHome } from "../../../src/application/presenters/broughtHome";
 import { clientModel, clientTerms, relicHome } from "../../../src/application/presenters/clientModel";
-import { lootLine } from "../../../src/application/presenters/lootLine";
-import type { AftermathRecord } from "../../../src/domain/model/aftermath";
+import { lootOf } from "../../../src/application/presenters/lootLine";
+import type { AftermathRecord, LootLine } from "../../../src/domain/model/aftermath";
 import { relicWonBy } from "../../../src/domain/model/mission";
 import { context } from "../support/fixtures";
 
@@ -58,30 +59,63 @@ describe("whoever has a mission done", () => {
   });
 });
 
+/** How this is told of after a battle, one of a mission's or of none. */
+const told = (line: LootLine, mission?: { readonly id: string }) => lootOf(record({ loot: [line], ...(mission && { missionId: mission.id, objectiveMet: true }) }), ctx)[0]!;
+
 describe("a line of loot", () => {
   it("says who carried it out, and whether in both arms", () => {
-    expect(lootLine({ lootId: "painting", amount: 1, funds: 120, by: "a" }, { fighters: [FIGHTER] } as Pick<AftermathRecord, "fighters">, null, ctx)).toMatchObject({ by: "a", inBothArms: true, isPay: false, isCoin: false, funds: 120 });
-    expect(lootLine({ lootId: "silver-chalice", amount: 1, funds: 45, by: "a" }, { fighters: [FIGHTER] } as Pick<AftermathRecord, "fighters">, null, ctx)).toMatchObject({ by: "a", inBothArms: false });
+    expect(told({ lootId: "painting", amount: 1, funds: 120, by: "a" })).toMatchObject({ by: "a", inBothArms: true, isPay: false, isCoin: false, funds: 120 });
+    expect(told({ lootId: "silver-chalice", amount: 1, funds: 45, by: "a" })).toMatchObject({ by: "a", inBothArms: false });
   });
 
   it("names a chest somebody carried out by what is seen of it, but coin that was paid as coin", () => {
-    const fighters = { fighters: [FIGHTER] } as Pick<AftermathRecord, "fighters">;
-    const [carried, paid] = [{ by: "a" }, { reward: true }].map((more) => lootLine({ lootId: "mammons-gold", amount: 60, funds: 60, ...more }, fighters, null, ctx));
+    const [carried, paid] = [{ by: "a" }, { reward: true }].map((more) => told({ lootId: "mammons-gold", amount: 60, funds: 60, ...more }));
     expect(carried!.name).not.toBe(paid!.name);
     expect([carried!.isCoin, paid!.isCoin, paid!.isPay]).toEqual([true, true, true]);
   });
 
-  it("tells a relic that the client takes home from what a mission pays into the chest", () => {
+  it("tells a relic that the client takes home from what a mission pays", () => {
     const { lootId } = relic.reward[0]!;
-    const told = (name: string | null, id: string) => lootLine({ lootId: id, amount: 1, funds: 0, reward: true }, { fighters: [FIGHTER] } as Pick<AftermathRecord, "fighters">, name === null ? null : { name }, ctx);
-    expect(told("Sister Odilia", lootId)).toMatchObject({ isPay: true, isTakenHome: true });
-    expect(told("Sister Odilia", lootId).detail).toContain("Sister Odilia");
-    expect(told(null, lootId).isTakenHome).toBe(false);
-    expect(told("Sister Odilia", "gilded-lead-cloak").isTakenHome).toBe(false);
+    const won = { lootId, amount: 1, funds: 0, reward: true };
+    const { name } = clientModel(record({ missionId: relic.id }), ctx)!;
+    expect(told(won, relic)).toMatchObject({ isPay: true, isTakenHome: true });
+    expect(told(won, relic).detail).toContain(name);
+    expect(told(won).isTakenHome).toBe(false);
+    expect(told({ ...won, lootId: "gilded-lead-cloak" }, relic).isTakenHome).toBe(false);
   });
 
   it("belongs to nobody where whoever carried it isn't there any more", () => {
-    expect(lootLine({ lootId: "painting", amount: 1, funds: 120, by: "gone" }, { fighters: [FIGHTER] } as Pick<AftermathRecord, "fighters">, null, ctx)).toMatchObject({ by: null, inBothArms: false });
+    expect(told({ lootId: "painting", amount: 1, funds: 120, by: "gone" })).toMatchObject({ by: null, inBothArms: false });
+  });
+});
+
+describe("what a battle brought, in one line", () => {
+  const line = (loot: readonly LootLine[], funds: number) => broughtHome(lootOf(record({ loot }), ctx), funds, ctx);
+  const [painting, chalice, candlestick] = [["painting", 1], ["silver-chalice", 2], ["brass-candlestick", 1]].map(([lootId, amount]) => ({ lootId: lootId as string, amount: amount as number, funds: 40, by: "a" }));
+  const gold = { lootId: "mammons-gold", amount: 60, funds: 60 };
+
+  it("is no line where there is nothing", () => {
+    expect(line([], 0)).toBeNull();
+  });
+
+  it("names the things, how many there are of each, and all the gold they came to", () => {
+    const names = [painting!, chalice!].map((one) => told(one).name);
+    const text = line([painting!, chalice!], 120)!;
+    for (const name of names) expect(text).toContain(name);
+    expect(text).toContain(`${names[1]!} ×2`);
+    expect(text).toContain("120 gold");
+  });
+
+  it("counts them where they are of too many kinds to be named", () => {
+    const text = line([painting!, chalice!, candlestick!, { ...gold, by: "a" }], 200)!;
+    expect(text).toContain("5 things");
+    expect(text).not.toContain(told(painting!).name);
+  });
+
+  it("is the gold alone where only coin was paid, and the things alone where they are worth none", () => {
+    expect(line([{ ...gold, reward: true }], 60)).not.toContain(told({ ...gold, reward: true }).name);
+    expect(line([{ ...gold, reward: true }], 60)).toContain("60 gold");
+    expect(line([{ lootId: "gilded-lead-cloak", amount: 1, funds: 0 }], 0)).not.toMatch(/\d/);
   });
 });
 

@@ -5,8 +5,6 @@ import { Vector3 } from "../space/vector3";
 const OPENING = 0.67;
 /** How the viewer sees one of them. `wide`: how much of the world the picture must show across, in metres. */
 const CLOSE = { raised: 0.36, nearest: 4.6, wide: 2.7 } as const;
-/** How the viewer sees a chest or something else on the ground, with whoever stands round it: from high enough to look into it. */
-const GROUND = { raised: 0.42, nearest: 5.8, middle: 0.8 } as const;
 /** Over one of them, as while a fate is awaited, the viewer creeps this much nearer, and as long as this, in seconds. */
 const CREEP = { nearer: 0.2, takes: 7 } as const;
 /** What is looked at of one fighter is this high over the ground, in metres. */
@@ -69,11 +67,6 @@ export class FieldCamera {
       () => foot().add(new Vector3(0, MIDDLE, 0)),
       (looked) => ({ away: Math.max(CLOSE.nearest, CLOSE.wide / 2 / this.halfAcross) * (1 - CREEP.nearer * Math.min(1, looked / CREEP.takes)), raised: CLOSE.raised, over: 0 }),
     );
-  }
-
-  /** Looks at something on the ground people come to, so wide in all, in metres. */
-  lookAtGround(foot: Vector3, wide: number): void {
-    this.look(() => foot.add(new Vector3(0, GROUND.middle, 0)), () => ({ away: Math.max(GROUND.nearest, wide / 2 / this.halfAcross), raised: GROUND.raised, over: 0 }));
   }
 
   /** Comes nearer to where the viewer is bound, or there at once; says whether they moved, or see more or less than before. */

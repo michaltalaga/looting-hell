@@ -1,9 +1,8 @@
-import { within } from "../../../domain/shares";
 import type { FigureEngine, Stuff, Surface } from "../../engine/figureEngine";
 import { LooseThing } from "../../figures/looseThing";
 import { Quaternion } from "../../space/quaternion";
 import { Vector3 } from "../../space/vector3";
-import { chance, FALLS, hop, restIn } from "./chestRoom";
+import { chance, FALLS } from "./falling";
 
 /** A coin, larger than life so that it is seen, and how many corners its rim has. */
 const COIN = { across: 0.08, thick: 0.014, corners: 14 } as const;
@@ -13,24 +12,27 @@ const WORTH = 5;
 const COINS = { fewest: 5, most: 40 } as const;
 /** The coins of one handful fall one after another over so long, in seconds. */
 const TRICKLES = 0.4;
-/** Coins on their way to the chest fly up this much for each metre they have to go, in metres. */
+/** Coins on their way fly up this much for each metre they have to go, in metres. */
 const ARCH = 0.3;
+/** Halfway they are as far apart as this, in metres. */
+const STRAYS = 0.22;
 
-/** Gold that goes into the chest: how much, since when, and where from, which is asked for until it falls. */
+/** Where something is now, as it is asked for; null while whoever has it isn't drawn. */
+type Spot = () => Vector3 | null;
+
+/** Gold that goes to somebody: how much, since when, where from, which is asked for until it falls, and into which hand. */
 export interface Pour {
   readonly at: number;
   readonly funds: number;
-  readonly from: () => Vector3 | null;
+  readonly from: Spot;
+  readonly to: Spot;
 }
 
-interface Falling {
-  readonly at: number;
-  readonly from: () => Vector3 | null;
-  readonly to: Vector3;
+interface Falling extends Omit<Pour, "funds"> {
   readonly seed: number;
 }
 
-/** The band's gold, coin by coin, on its way into the chest and heaped up there. */
+/** The band's gold, coin by coin, on its way into somebody's hand, where it is gone. */
 export class Coins {
   private readonly coin: LooseThing;
   private falling: readonly Falling[] = [];
@@ -40,33 +42,30 @@ export class Coins {
     this.coin = new LooseThing({ pieces: [engine.made("coin", coin(), GOLD)], corners: [] });
   }
 
-  /** All that goes into the chest, in place of whatever did before; `chest`: the middle of its foot. */
-  pour(pours: readonly Pour[], chest: Vector3): void {
+  /** All that goes to anybody, in place of whatever did before. */
+  pour(pours: readonly Pour[]): void {
     this.letGoFrom.clear();
-    let fallen = 0;
-    this.falling = pours.toSorted((one, other) => one.at - other.at).flatMap(({ at, funds, from }) => {
+    this.falling = pours.flatMap(({ at, funds, from, to }) => {
       const many = funds > 0 ? Math.round(Math.max(COINS.fewest, Math.min(COINS.most, funds / WORTH))) : 0;
-      return Array.from({ length: many }, (_, one) => {
-        const seed = fallen++;
-        return { at: at + (one / many) * TRICKLES, from, to: chest.add(restIn(seed, { x: 2 * chance(seed) - 1, z: 2 * chance(seed + 0.5) - 1 })), seed };
-      });
+      return Array.from({ length: many }, (_, one) => ({ at: at + (one / many) * TRICKLES, from, to, seed: one }));
     });
   }
 
   /** Puts all of it into the picture as it is at a time. */
   draw(now: number): void {
-    for (const each of this.falling) if (now >= each.at) this.drawOne(each, now - each.at);
+    for (const each of this.falling) if (now >= each.at && now < each.at + FALLS) this.drawOne(each, (now - each.at) / FALLS);
   }
 
-  private drawOne(each: Falling, gone: number): void {
-    const { to, seed } = each;
+  private drawOne(each: Falling, share: number): void {
+    const { seed } = each;
+    const to = each.to();
     const from = this.letGoFrom.get(each) ?? each.from() ?? to;
+    if (!from || !to) return;
     this.letGoFrom.set(each, from);
-    const share = within(gone / FALLS);
-    const { x, z } = Vector3.Lerp(from, to, share);
-    const y = from.y + (to.y - from.y) * share * share + ARCH * Math.hypot(to.x - from.x, to.z - from.z) * 4 * share * (1 - share) + hop(gone - FALLS);
-    const wobbles = (of: number) => (chance(seed + of) - 0.5) * 0.7;
-    this.coin.add(new Vector3(x, y, z), Quaternion.RotationYawPitchRoll(seed * 2.4, (1 - share) * 9 + wobbles(7), (1 - share) * 7 + wobbles(13)));
+    const { x, y, z } = Vector3.Lerp(from, to, share);
+    const over = ARCH * Math.hypot(to.x - from.x, to.z - from.z) * 4 * share * (1 - share);
+    const strays = (of: number) => (chance(seed + of) - 0.5) * STRAYS * 4 * share * (1 - share);
+    this.coin.add(new Vector3(x + strays(3), y + over + strays(7), z + strays(11)), Quaternion.RotationYawPitchRoll(seed * 2.4, share * 9, share * 7));
   }
 }
 

@@ -67,7 +67,7 @@ describe("a new game", () => {
     const { fights, game, view } = opened(newGame());
     await fights[0]!.end(report(game.session.state, { winner: "us" }));
     const { screen } = view.last;
-    expect(screen).toMatchObject({ continue: { label: LOOTING_HELL.skin.firstCampLabel }, total: { ifNothing: OPENING.won } });
+    expect(screen).toMatchObject({ continue: { label: LOOTING_HELL.skin.firstCampLabel }, brought: OPENING.won });
     await game.controller.handle({ type: "enterCamp" });
     expect(view.last.screen.kind).toBe("camp");
     await game.controller.handle({ type: "goTo", phase: "board" });

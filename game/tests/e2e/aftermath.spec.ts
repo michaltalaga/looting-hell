@@ -1,13 +1,13 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, band, chooseMission, learnAll, lineUp } from "./campPage.ts";
+import { KIT_LAYOUT, band, brought, chooseMission, funds, learnAll, lineUp } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { isSave, startGame } from "./newGame.ts";
 
-// What is told after a battle: the fates of those who fell, the loot, what everybody learnt. With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
+// What is told after a battle: the fates of those who fell, what everybody learnt and, in a line, what the battle brought. With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
 
 const LEADER = "Mother Geertruy";
-/** How long the last fate, the loot and what everybody learnt may take to be told. */
+/** How long the last fate and what everybody learnt may take to be told. */
 const TO_ITS_END = { timeout: 15_000 };
 const PHONE = { width: 390, height: 844 };
 // Pictures of the fighters are left out: taken in 3D, they differ from one machine to another.
@@ -16,7 +16,6 @@ test.use({ draws3d: false });
 const afterBattle = (page: Page) => page.getByTestId("after-battle");
 /** What stands for a fallen fighter on the screen after the battle: clicked to learn their fate. */
 const fallen = (page: Page, name: string) => afterBattle(page).locator(".fate-tag").filter({ hasText: name });
-const total = (page: Page) => page.getByTestId("aftermath-total");
 const speed = (page: Page, name: "Normal" | "Faster") => afterBattle(page).getByRole("group", { name: "Speed" }).getByRole("button", { name });
 
 test.beforeEach(async ({ page }) => {
@@ -25,18 +24,16 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole("button", { name: "Quick battle" }).click();
 });
 
-test("everybody who fought is shown after the battle, each fallen fighter's fate once it is asked for, and then what the battle brought", async ({ page }) => {
+test("everybody who fought is shown after the battle, each fallen fighter's fate once it is asked for, and what the battle brought in a line", async ({ page }) => {
   const screen = afterBattle(page);
   await expect(screen).toHaveAttribute("data-phase", "choosing");
   await expect(screen.locator("[data-fighter]")).toHaveCount(6);
   await expect(screen.locator(".fate-tag")).toHaveCount(3);
   await expect(screen.locator("[data-fate]")).toHaveCount(0);
   await expect(screen).not.toContainText("Dead");
-  await expect(total(page)).toBeHidden();
-  // Whoever wanted it done waits there too, and says nothing yet of paying.
-  const client = screen.getByTestId("client");
-  await expect(client).toHaveAccessibleName(/Grete Huber/);
-  const waiting = await client.innerText();
+  // It is theirs already: what it was is on the mission's sheet, and all the gold in the coffer.
+  await expect(brought(page)).toHaveText(/^Brought home: .*\d gold$/);
+  const coffer = await funds(page).innerText();
   await expect(page).toHaveScreenshot("after-battle.png", KIT_LAYOUT);
 
   await fallen(page, "Neel Ladle").click();
@@ -53,11 +50,8 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await screen.locator(".fate-tag:not([data-fate])").click();
   await expect(screen).toHaveAttribute("data-phase", "known", TO_ITS_END);
 
-  await expect(client).not.toHaveText(waiting);
   await expect(page.getByTestId("succession")).toContainText("Old Trui takes over as Matriarch");
-  await expect(total(page)).toHaveText(/^[1-9]\d*$/);
-  // The one number beside the sign of gold, and no word of what it is.
-  await expect(page.getByTestId("takings")).toHaveText(/^\d+$/);
+  await expect(funds(page)).toHaveText(coffer);
   await expect(screen.locator(".growth.learnt")).toHaveCount(5);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("after-battle-known.png", KIT_LAYOUT);

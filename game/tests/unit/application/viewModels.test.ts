@@ -167,13 +167,35 @@ describe("camp screen", () => {
   });
 
   it("says who went to the last battle, and which that was, once the band is home from it", () => {
-    expect(campModel(camp, ctx).lastBattle).toEqual({ id: null, team: [], relic: null });
+    expect(campModel(camp, ctx).lastBattle).toEqual({ id: null, team: [], relic: null, haul: null });
     const sent = mustered(ctx, camp);
     const home = run(run(sent, { type: "recordBattle", report: report(sent) }, ctx), { type: "enterCamp" }, ctx);
     const { id, team } = campModel(home, ctx).lastBattle;
     expect(id).toBe(home.lastAftermath!.reportId);
     expect(team.toSorted()).toEqual(home.lastAftermath!.fighters.map(({ fighterId }) => fighterId).toSorted());
     expect(team.length).toBeGreaterThan(0);
+  });
+
+  it("says what the last battle brought, who had it on them, and who comes for what they asked for", () => {
+    const fighterId = camp.warband.fighters[0]!.id;
+    const lastAftermath = {
+      reportId: "r",
+      opponentName: "the guards",
+      outcome: "won" as const,
+      rounds: 3,
+      locationTag: null,
+      missionId: "sunken-farm",
+      underdog: null,
+      abilitiesUsed: [],
+      fundsGained: 84,
+      fighters: [{ fighterId, name: "A", takenOutBy: null, injuryId: null, died: false, experienceGained: 1, advances: [] }],
+      loot: [{ lootId: "mammons-gold", amount: 20, funds: 24, reward: true }, { lootId: "painting", amount: 1, funds: 60, by: fighterId }],
+    };
+    expect(campModel({ ...camp, lastAftermath }, ctx).lastBattle.haul).toMatchObject({
+      loot: [{ detail: "Mission prize · Into the coffer", isPay: true }, { lootId: "painting", by: fighterId, isPay: false }],
+      client: { villagerId: "goosewife", isServed: true, takes: { propId: "iron-strongbox", broughtBy: null } },
+      currency: "gold",
+    });
   });
 
   it("explains why an action is disabled", () => {
@@ -767,8 +789,8 @@ describe("aftermath screen", () => {
     expect(model).toMatchObject({
       title: "Victory",
       summary: "Beat the Malebranche after 5 rounds.",
-      total: { funds: 39, currency: "gold" },
     });
+    expect(model.brought).toContain("39 gold");
     expect(model.battlefield).toBe("bridge");
     expect(model.fellLabel).toBe("3 of 5 fell");
     expect(model.abilities).toEqual([{ name: "Riot", when: "round 2" }]);
@@ -792,9 +814,7 @@ describe("aftermath screen", () => {
     expect(aftermathModel({ ...state, lastAftermath: { ...record, missionId: "sunken-farm", loot: [{ ...record.loot[0]!, reward: true }] } }, ctx)).toMatchObject({
       mission: { missionId: "sunken-farm", name: "Plunder the sunken farm" },
       loot: [{ detail: "Mission prize · Into the coffer", isPay: true }],
-      client: { villagerId: "goosewife", isServed: true, takes: { propId: "iron-strongbox", broughtBy: null } },
     });
-    expect(model.client).toBeNull();
     expect(model.upkeepNote).toMatch(/^Upkeep for this mission, \d+ gold \(wages \d+ gold, buildings 8 gold\), is paid at camp\.$/);
     expect(model.mission).toBeNull();
     expect(model.continue).toMatchObject({ label: "Back to camp", intent: { type: "enterCamp" } });

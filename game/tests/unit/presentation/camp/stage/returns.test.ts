@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { RelicHome } from "../../../../../src/application/view/viewModel";
+import type { ClientModel, HaulModel, LootLineModel } from "../../../../../src/application/view/haulModel";
+import { Goods } from "../../../../../src/presentation/camp/loot/goods";
+import { Clock } from "../../../../../src/presentation/camp/onFoot/going/clock";
+import type { Buyers } from "../../../../../src/presentation/camp/onFoot/home/selling";
 import type { Brought, Hands } from "../../../../../src/presentation/camp/onFoot/home/trips";
 import type { Company } from "../../../../../src/presentation/camp/onFoot/home/walkHome";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import { arrangeBand } from "../../../../../src/presentation/camp/road/arrangeBand";
-import type { CampFigure, CampLook } from "../../../../../src/presentation/camp/road/campLook";
+import type { CampLook } from "../../../../../src/presentation/camp/road/campLook";
+import { layRoad } from "../../../../../src/presentation/camp/road/roadPlan";
 import { NOTHING_SEEN } from "../../../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../../../src/presentation/camp/road/whereabouts";
 import { CampFigures } from "../../../../../src/presentation/camp/stage/campFigures";
@@ -19,7 +24,7 @@ const RESIDENTS = [at("porter", 9)];
 
 /** The camp once these have come home from a battle, or lie dead there, that this team was in and won this relic in. */
 function camp(alive: readonly string[], dead: readonly string[], team: readonly string[], relic: RelicHome | null = null) {
-  const model = quietCamp({ buildings: [], band: alive.map((id) => fighter(id)), dead: dead.map((id) => fighter(id)), lastBattle: { id: team.join(), team, relic } });
+  const model = quietCamp({ buildings: [], band: alive.map((id) => fighter(id)), dead: dead.map((id) => fighter(id)), lastBattle: { id: team.join(), team, relic, haul: null } });
   return { model, band: arrangeBand(model.band.map((one) => ({ ...one, leads: false })), YARD, []), isInCamp: false };
 }
 
@@ -29,6 +34,9 @@ let whereabouts: Whereabouts;
 /** Who was brought home by whom, and who walked. */
 let brought: { readonly fell: readonly Brought[]; readonly hands: Hands }[];
 let companies: Company[];
+let goods: Goods;
+/** Whether anybody in the camp buys what is brought. */
+let buys: boolean;
 
 beforeEach(() => {
   brought = [];
@@ -38,7 +46,10 @@ beforeEach(() => {
   companies = [];
   const walkHome = { bringer: null, begin: (company: Company) => void companies.push(company) };
   const homecoming = { isBusy: () => false, isCarried: () => false, keepOnly: () => undefined, bring: (fell: readonly Brought[], hands: Hands) => void brought.push({ fell, hands }) };
-  returns = new Returns({ look: HELPED, figures, goings: goings as never, homecoming: homecoming as never, walkHome: walkHome as never, whereabouts, still: () => false });
+  goods = new Goods(new Clock(), () => undefined);
+  buys = true;
+  const buyers: Buyers = () => (buys ? [{ id: "stall", at: { x: 5, z: 40, turn: 0 }, says: { wide: 4 } }] : []);
+  returns = new Returns({ plan: layRoad([]), look: HELPED, figures, goings: goings as never, homecoming: homecoming as never, walkHome: walkHome as never, goods, buyers, whereabouts, still: () => false });
 });
 
 const walked = () => companies.flatMap(({ walkers }) => walkers);
@@ -81,7 +92,7 @@ describe("coming home from a battle", () => {
   it("is with the relic they won, brought by whoever wanted it, who carries nobody meanwhile", () => {
     const relic = { lootId: "toe", bearerId: "porter" };
     settle(camp(["a", "b"], ["fell"], ["a", "b", "fell"], relic));
-    expect(companies).toEqual([{ walkers: ["a", "b"], relic, mourns: true }]);
+    expect(companies).toEqual([{ walkers: ["a", "b"], relic, mourns: true, stops: [] }]);
     expect(brought[0]!.hands.inCamp).not.toContain("porter");
     // The player has seen that by now.
     returns.areSeen();
@@ -91,7 +102,7 @@ describe("coming home from a battle", () => {
 
   it("is without a relic whose bearer isn't there", () => {
     settle(camp(["a", "b"], [], ["a", "b"], { lootId: "toe", bearerId: "gone" }));
-    expect(companies).toEqual([{ walkers: ["a", "b"], relic: null, mourns: false }]);
+    expect(companies).toEqual([{ walkers: ["a", "b"], relic: null, mourns: false, stops: [] }]);
   });
 
   it("is to the graves only if somebody has died: the wounded go to bed", () => {
@@ -99,7 +110,7 @@ describe("coming home from a battle", () => {
     const band = model.band.map((one) => ({ ...one, recovering: one.id === "hurt" }));
     settle({ ...rest, model: { ...model, band }, band: arrangeBand(band.map((one) => ({ ...one, leads: false })), YARD, []) });
     expect(brought[0]!.fell.map(({ id }) => id)).toEqual(["hurt"]);
-    expect(companies).toEqual([{ walkers: ["a"], relic: null, mourns: false }]);
+    expect(companies).toEqual([{ walkers: ["a"], relic: null, mourns: false, stops: [] }]);
   });
 
   it("is for nobody where it isn't known what the player saw last", () => {
@@ -109,19 +120,44 @@ describe("coming home from a battle", () => {
   });
 });
 
-describe("whoever brings a relic home", () => {
-  it("is drawn with it in both arms, its front to them, and nobody else is", () => {
-    const [porter, stranger] = ["porter", "stranger"].map((id) => () => figures.of(id)!) as [() => CampFigure, () => CampFigure];
-    figures.dress({ band: [], dead: [] }, RESIDENTS);
-    const [before, other] = [porter(), stranger()];
-    figures.bring({ id: "porter", model: "/toe-on-cushion.glb" });
-    const laden = porter();
-    expect(laden.held.at(-1)).toMatchObject({ model: "/toe-on-cushion.glb", fitted: "hugged", turned: true });
-    // One and the same, as what is measured on it is kept for it.
-    expect(porter()).toBe(laden);
-    expect(stranger()).toBe(other);
-    figures.bring(null);
-    expect(porter()).toBe(before);
+describe("what comes home from a battle besides", () => {
+  const line = (lootId: string, by: string | null, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds: 40, amount: "+40", ...more });
+  const CLIENT: ClientModel = { villagerId: "porter", name: "Porter", trade: "porter", waits: "Waits", verdict: "Pays", isServed: true, takes: { propId: "strongbox", broughtBy: "b" } };
+  const withHaul = (haul: Partial<HaulModel>, dead: readonly string[] = [], alive = ["a", "b", "c"]) => {
+    const { model, ...rest } = camp(alive, dead, [...alive, ...dead]);
+    return { ...rest, model: { ...model, lastBattle: { ...model.lastBattle, haul: { loot: [], client: null, currency: "gold", ...haul } } } };
+  };
+
+  it("is on whoever carried it out, who carries nobody meanwhile", () => {
+    settle(withHaul({ loot: [line("painting", "a", { inBothArms: true }), line("chalice", "b", { pieces: 2 })] }, ["fell"]));
+    expect(goods.loadOf("a")).toMatchObject({ inArms: 0, inPack: [] });
+    expect(goods.loadOf("b")?.inPack).toHaveLength(2);
+    expect(goods.isLaden("a")).toBe(true);
+    expect(companies).toMatchObject([{ walkers: ["a", "b", "c"], stops: [] }]);
+    expect(brought[0]!.hands.inHell).toEqual(["c"]);
+  });
+
+  it("isn't seen where nobody buys it", () => {
+    buys = false;
+    settle(withHaul({ loot: [line("painting", "a", { inBothArms: true })] }));
+    expect([goods.loadOf("a"), goods.isLaden("a")]).toEqual([null, false]);
+    expect(companies).toMatchObject([{ walkers: ["a", "b", "c"], stops: [] }]);
+  });
+
+  it("is waited for at the gate by whoever asked for it, who carries nobody meanwhile either", () => {
+    settle(withHaul({ client: CLIENT }, ["fell"]));
+    expect(companies[0]!.stops).toMatchObject([{ hosts: [{ id: "porter" }], caller: { id: "b" } }]);
+    expect(goods.seenWith.get("b")).toMatchObject({ inArms: "prize" });
+    expect(goods.client).toMatchObject({ villagerId: "porter" });
+    for (const id of ["porter", "b"]) expect([...brought[0]!.hands.inHell, ...brought[0]!.hands.inCamp]).not.toContain(id);
+  });
+
+  it("is waited for by nobody where whoever asked for it doesn't live here, or nobody comes home on foot", () => {
+    settle(withHaul({ client: { ...CLIENT, villagerId: "somebody else" } }));
+    expect([companies[0]!.stops, goods.client]).toEqual([[], null]);
+    whereabouts = new Whereabouts({ seen: { band: NOTHING_SEEN } });
+    settle(withHaul({ client: CLIENT }, ["dead"], []));
+    expect(goods.client).toBeNull();
   });
 });
 

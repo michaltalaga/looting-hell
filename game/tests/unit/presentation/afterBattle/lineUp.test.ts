@@ -42,24 +42,6 @@ describe("lining up after a battle", () => {
     expect(leader?.z).toBe(Math.min(...spots.filter(({ id }) => id.startsWith("standing")).map(({ z }) => z)));
   });
 
-  it("has the chest stand before everybody, where it hides none of the fallen behind it", () => {
-    for (const fallen of [0, 1, 2, 3, 5]) {
-      const { spots, chest } = lineUp(band(fallen, 4), WIDE);
-      const first = [...spots].filter(([id, { z }]) => id.startsWith("fallen") && z === FIRST_ROW).map(([, { x }]) => Math.abs(x - chest.x));
-      expect(chest.z).toBeLessThan(FIRST_ROW - 1);
-      expect(Math.min(...first, Infinity), `${fallen} fallen`).toBeGreaterThan(1);
-    }
-  });
-
-  it("leaves room for the pile and whoever waits there, one on each side of the chest and both before everybody", () => {
-    for (const fallen of [0, 1, 2, 3, 5]) {
-      const { spots, chest, pile, client } = lineUp(band(fallen, 4), WIDE);
-      expect(pile.x).toBeLessThan(chest.x - ROOM);
-      expect(client.x).toBeGreaterThan(chest.x + ROOM);
-      for (const at of [pile, client]) for (const [id, spot] of spots) expect(Math.hypot(spot.x - at.x, spot.z - at.z), `${id}, ${fallen} fallen`).toBeGreaterThan(ROOM);
-    }
-  });
-
   it("makes narrower, deeper rows for a tall picture", () => {
     expect(lineUp(band(5, 5), TALL).halfWide).toBeLessThan(lineUp(band(5, 5), WIDE).halfWide);
     const rows = (aspect: number) => new Set(spotsOf(5, 5, aspect).map(({ z }) => z)).size;

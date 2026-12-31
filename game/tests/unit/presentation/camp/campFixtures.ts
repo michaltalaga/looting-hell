@@ -91,7 +91,7 @@ export const fighter = (id: string, more: Partial<SceneFighter> & { readonly lea
 export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" }, client: null, opens: null });
 
 /** The last battle of a band that has fought none. */
-export const YET_TO_FIGHT: CampSceneModel["lastBattle"] = { id: null, team: [], relic: null };
+export const YET_TO_FIGHT: CampSceneModel["lastBattle"] = { id: null, team: [], relic: null, haul: null };
 
 /** Buildings of a warband's camp raised to a level, or as far as each goes. */
 export const buildingsAt = (improvements: readonly { readonly id: string; readonly levels: readonly unknown[] }[], level: number): SceneBuilding[] => improvements.map(({ id, levels }) => building(id, Math.min(level, levels.length)));

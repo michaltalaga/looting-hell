@@ -4,14 +4,13 @@ import { Vector3 } from "../../space/vector3";
 
 /**
  * Where the light hangs from the middle of what it falls on, and how bright it is and how dark all else: over one whose fate is
- * awaited, over one found alive or dead, over all that is brought and paid, and over one who rises a level. It hangs right above them, or its light
- * would lie beside them on the ground; only so far before those who stand that their faces are lit. Over the loot it hangs clear of those who come there, or their heads would glare.
+ * awaited, over one found alive or dead, and over one who rises a level. It hangs right above them, or its light
+ * would lie beside them on the ground; only so far before those who stand that their faces are lit.
  */
 export const LIGHTS = {
   awaited: { from: new Vector3(0, 1.9, 0), strength: 0.19, dark: 1 },
   alive: { from: new Vector3(0, 2.1, -0.6), strength: 0.26, dark: 0.7 },
   dead: { from: new Vector3(0, 1.9, 0), strength: 0.05, dark: 1 },
-  loot: { from: new Vector3(0, 3.6, -1.4), strength: 0.62, dark: 0.45 },
   risen: { from: new Vector3(0, 2.2, -0.6), strength: 0.34, dark: 0.5 },
 } as const;
 /** How long the light takes to change, in seconds. */

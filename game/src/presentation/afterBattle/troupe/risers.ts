@@ -15,7 +15,7 @@ export function exult(field: Field, ids: readonly string[], now: number, within:
   return new Map(clear.map(({ id, at }) => {
     from = Math.max(from + next, at);
     const performer = field.performerOf(id);
-    if (field.able.includes(id) && !field.isLaden(id)) performer.thereafter(from, exults(performer.at(from)));
+    if (field.able.includes(id)) performer.thereafter(from, exults(performer.at(from)));
     return [id, from];
   }));
 }

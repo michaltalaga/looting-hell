@@ -28,7 +28,7 @@ export interface PersonsPlace {
   readonly wide: number;
 }
 
-export function placeOf({ id, x, z, pose, loft, isHung = false }: Stance & { readonly id: string }, plan: RoadPlan): PersonsPlace {
+export function placeAt({ id, x, z, pose, loft, isHung = false }: Stance & { readonly id: string }, plan: RoadPlan): PersonsPlace {
   const [climbed, raised] = loft || isHung ? [pose.raised, 0] : [0, pose.raised];
   const takes = raised > 0 ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
   return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z }) + climbed), climbed, raised, ...takes };
@@ -55,6 +55,10 @@ export class People {
   /** Where everybody is now, and how much of the picture they take there. */
   get places(): readonly PersonsPlace[] {
     return this.placesOf(this.figures.ids);
+  }
+
+  placeOf(id: string): PersonsPlace | null {
+    return this.placesOf([id])[0] ?? null;
   }
 
   /** The same of those who moved when last looked at. */
@@ -91,7 +95,7 @@ export class People {
   private placesOf(ids: readonly string[]): readonly PersonsPlace[] {
     return ids.flatMap((id) => {
       const stance = this.stanceOf(id);
-      return stance ? [placeOf({ ...stance, id }, this.plan)] : [];
+      return stance ? [placeAt({ ...stance, id }, this.plan)] : [];
     });
   }
 }

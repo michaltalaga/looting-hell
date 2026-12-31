@@ -1,13 +1,20 @@
 import type { AftermathRecord, LootLine } from "../../domain/model/aftermath";
 import type { LootDefinition } from "../../domain/model/loot";
 import type { CampaignContext } from "../campaignContext";
-import type { ClientModel, LootLineModel } from "../view/viewModel";
+import type { ClientModel, LootLineModel } from "../view/haulModel";
+import { clientModel } from "./clientModel";
 import { lootName, signedMoney } from "./words";
 
 const NOTHING = "—";
 
+/** All that a battle brought. */
+export function lootOf(record: AftermathRecord, context: CampaignContext): readonly LootLineModel[] {
+  const client = clientModel(record, context);
+  return record.loot.map((line) => lootLine(line, record, client, context));
+}
+
 /** One kind of loot a battle brought: what it is, who carried it out or that it is the mission's pay, where it went and what it was worth. `client`: whoever had the mission done, who takes a relic home. */
-export function lootLine(line: LootLine, { fighters }: Pick<AftermathRecord, "fighters">, client: Pick<ClientModel, "name"> | null, context: CampaignContext): LootLineModel {
+function lootLine(line: LootLine, { fighters }: Pick<AftermathRecord, "fighters">, client: Pick<ClientModel, "name"> | null, context: CampaignContext): LootLineModel {
   const loot = context.theme.loot.find(({ id }) => id === line.lootId);
   const isCoin = loot?.kind === "currency";
   const bearer = fighters.find(({ fighterId }) => fighterId === line.by);

@@ -1,7 +1,6 @@
-import type { Payment } from "../afterBattleView";
-import type { Throw } from "./member";
+import type { Payment, Throw } from "./loot";
 
-/** What somebody lets go of over the chest: which of what they pay with, by its place there, and how much of all of that it is, from 0 to 1. */
+/** What somebody lets go of to somebody: which of what they pay with, by its place there, and how much of all of that it is, from 0 to 1. */
 export interface Dropped extends Throw {
   readonly payment: number;
   readonly share: number;
@@ -9,7 +8,7 @@ export interface Dropped extends Throw {
 
 /**
  * Shares what is paid out among the times a hand opens. Pieces that can be told apart, such as relics, go into the last throws,
- * one a throw as far as they last, so that they lie on top of the coin, which fills all the others.
+ * one a throw as far as they last, which leaves the first ones for coin.
  */
 export function shareOut(pay: readonly Pick<Payment, "pieces" | "isCoin">[], throws: readonly Throw[]): readonly Dropped[] {
   const kinds = pay.map((kind, payment) => ({ ...kind, payment }));

@@ -17,6 +17,8 @@ import { BoardVisit } from "./boardVisit";
 import { CampButtons } from "./campButtons";
 import { Curtain } from "./curtain";
 import { Following } from "./following";
+import { GateVisit } from "./gateVisit";
+import { GoodsTags } from "./goodsTags";
 import { NailedMissions } from "./nailedMissions";
 import { Overlay } from "./overlay";
 import { Pickables } from "./pickables";
@@ -71,7 +73,9 @@ class RoadCampScene implements CampScene {
   private readonly pickables: Pickables;
   private readonly buttons: CampButtons;
   private readonly relicButtons: RelicButtons;
+  private readonly goodsTags: GoodsTags;
   private readonly steering: Steering;
+  private readonly gateVisit = new GateVisit();
   private readonly following = new Following();
   private readonly missions: NailedMissions;
   private readonly makeStage: (plan: RoadPlan) => CampStage;
@@ -95,7 +99,14 @@ class RoadCampScene implements CampScene {
     this.pace = pace;
     this.hear = hear;
     // Whatever can be picked lies over the picture, so a click on the picture itself is one beside all of it.
-    const view = this.view = seenIn({ name: "camp-scene road", marks: { testid: "camp-scene", scene: "camp", state: "loading" }, press: () => pick(null) });
+    const view = this.view = seenIn({
+      name: "camp-scene road",
+      marks: { testid: "camp-scene", scene: "camp", state: "loading" },
+      press: () => {
+        this.seenEnough();
+        pick(null);
+      },
+    });
     this.piece = view.piece;
     this.canvas = drawOn(view.canvas);
     this.curtain = new Curtain(view, "Setting up camp…");
@@ -126,6 +137,7 @@ class RoadCampScene implements CampScene {
       pointedElsewhere: moved,
     });
     this.relicButtons = new RelicButtons(this.overlay, this.pickables);
+    this.goodsTags = new GoodsTags(this.overlay);
     this.buttons = new CampButtons(look, this.overlay, this.pickables, {
       toCemetery: () => {
         this.leaveOff();
@@ -155,6 +167,7 @@ class RoadCampScene implements CampScene {
         this.following.leaveOff();
         this.board.steeredAway();
       },
+      keyed: () => this.seenEnough(),
       hear,
     });
     view.listen(() => this.fit());
@@ -166,6 +179,7 @@ class RoadCampScene implements CampScene {
     const stage = this.stageFor(model.buildings);
     stage.build(model.buildings);
     const bound = stage.settle(model, this.isLookedAt && !this.still());
+    if (!this.isLookedAt) this.gateVisit.begin(stage);
     const graves = stage.bury();
     this.buttons.show(model, stage, graves);
     if (stage.sheets) this.missions.show(this.stageKey, model.missions);
@@ -235,6 +249,8 @@ class RoadCampScene implements CampScene {
     this.steering.goByKeys(seconds);
     const before = stage.speech.spoken;
     if (stage.update(seconds, this.canvas.aspect, !this.curtain.isClosed) || stage.speech.spoken.length + before.length > 0) this.stale = true;
+    this.gateVisit.update(stage);
+    if (this.goodsTags.isOutdated(stage)) this.stale = true;
     const { walkers } = stage;
     this.buttons.goWith(walkers);
     if (walkers.length === 0) return;
@@ -249,6 +265,7 @@ class RoadCampScene implements CampScene {
     this.stale = stage.band.loading;
     this.buttons.hangPlates(stage);
     this.relicButtons.show(stage);
+    this.goodsTags.lay(stage);
     this.pickables.cover(stage);
     this.overlay.say(stage.speech.spoken, { headOf: (id) => stage.band.crownOf(id), nameOver: (id) => this.buttons.nameOver(id) });
     const { width, height } = this.view.size;
@@ -260,6 +277,11 @@ class RoadCampScene implements CampScene {
     if (this.view.size.width === 0) return;
     this.canvas.resize();
     this.stale = true;
+  }
+
+  /** The player has seen enough of how the band is met at the gate; says whether they were looking on there. */
+  private seenEnough(): boolean {
+    return this.stage !== null && this.gateVisit.leave(this.stage);
   }
 
   /** Has the viewer come up to a building, now that its card is laid out beside it. */

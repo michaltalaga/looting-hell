@@ -71,7 +71,7 @@ export class Fallen {
   private besideThemselves(id: string, lying: Lying, things: readonly Room[]): Standing {
     const { spot } = lying;
     const others = [...this.field.members.values()].filter((other) => other.id !== id).map((other) => (other.fell ? this.bodyOf(other.id) : this.field.roomAtHome(other.id)));
-    const taken = [...this.field.roomOfThings, ...others, ...things];
+    const taken = [...others, ...things];
     const sides = ALONGSIDE.map((way) => spot.turn + way).toSorted((one, other) => Math.abs(one) - Math.abs(other));
     return freest(sides.map((turn) => laidBeside(spot, [turn], this.field.laid(id), [this.bodyIn(id, { ...lying, laid: { ...spot, turn } }), ...taken]))).place;
   }

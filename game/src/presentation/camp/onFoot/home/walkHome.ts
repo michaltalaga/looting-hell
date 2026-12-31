@@ -1,27 +1,41 @@
 import type { RelicHome } from "../../../../application/view/viewModel";
-import type { RoadPlan } from "../../road/roadPlan";
+import type { Goods } from "../../loot/goods";
+import { movesOfThrowing } from "../../loot/handing";
 import { alongTheFence } from "../../road/cemetery";
 import { POSES } from "../../road/poses";
+import type { RoadPlan } from "../../road/roadPlan";
+import type { Clock } from "../going/clock";
 import type { Goings } from "../goings";
-import { STROLL } from "../rooms";
+import type { Gait } from "../rooms";
+import { LADEN, STROLL } from "../rooms";
 import { wayHome } from "../routes";
 import { apart } from "../wayRound";
-import { LookingOn, roundIt } from "./lookingOn";
+import { AtTheGate } from "./gate/atTheGate";
+import type { GateStop } from "./gate/gateStop";
+import { LookingOn } from "./lookingOn";
 import type { Sight } from "./lookingOn";
 import { RelicOnItsWay } from "./relicOnItsWay";
 import type { WindowFor } from "./relicWindow";
+import { roundIt } from "./rows";
+import { Selling } from "./selling";
+import type { Buyers } from "./selling";
 
-/** Those who come home from a battle on their own feet, whoever leads them first, the relic they bring, if any, and whether they have dead to bury. */
+/** Those who come home from a battle on their own feet, whoever leads them first, the relic they bring, if any, whether they have dead to bury, and what all of them stop for at the gate, one thing after another. */
 export interface Company {
   readonly walkers: readonly string[];
   readonly relic: RelicHome | null;
   readonly mourns: boolean;
+  readonly stops: readonly GateStop[];
 }
 
 /** What walking home needs of the camp. */
 export interface WalkHomePaths {
   readonly plan: RoadPlan;
   readonly goings: Goings;
+  /** What they have on them, and the time all of it goes by. */
+  readonly goods: Goods;
+  readonly clock: Clock;
+  readonly buyers: Buyers;
   /** Whether somebody has all of these moves at hand; those they lack are made ready. */
   readonly hasReady: (id: string, moves: readonly string[]) => boolean;
   windowOf(lootId: string): WindowFor;
@@ -43,32 +57,40 @@ const IN_PROCESSION = 0.76;
 const WATCHING = ["stand", "pray", "fold-arms", "stand"] as const;
 const MOURNING = ["pray", "stand", "pray"] as const;
 
-/** Those who have yet to come home, whom nobody sees meanwhile: for whom a place to go has still to be found, and for how long they have been kept waiting for that, in seconds. */
-interface Gathering extends Company {
+/** Those who are on their way home: who, in the order they come in, whether nobody sees them yet, as a place to go has still to be found for each, and who has still to be told where to go next. */
+interface UnderWay extends Company {
+  readonly everybody: readonly string[];
+  readonly isHidden: boolean;
   readonly toPlace: readonly string[];
-  readonly since: number;
 }
 
 /**
- * Those who come home from a battle on foot, all together. Where they bring a relic, whoever wanted it carries it to its
- * window and sets it in, and the others go there with them to see that. Where they have dead to bury, they go to the graves
- * instead, and the relic is set in all the same. Then everybody goes where they belong. It draws nothing.
+ * Those who come home from a battle on foot, all together. They stop at the gate for whoever waits for them there; then
+ * everybody goes on by themselves: whoever has something to sell sells it, whoever wanted a relic they won carries it to its
+ * window and sets it in, and the others go there to see that, or to the graves where they have dead to bury. Then everybody
+ * goes where they belong. It draws nothing.
  */
 export class WalkHome {
   private readonly paths: WalkHomePaths;
   private readonly relic: RelicOnItsWay;
+  private readonly gate: AtTheGate;
+  private readonly selling: Selling;
   private readonly lookingOn: LookingOn;
-  private gathering: Gathering | null = null;
-  /** The relic brought home, as long as whoever brings it has to do with it; null while there is none. */
-  private brings: RelicHome | null = null;
-  /** Whether those who look on do so at the graves, and for how long it has been over by now, in seconds. */
-  private mourns = false;
+  private underWay: UnderWay | null = null;
+  /** The relic brought home, as long as whoever brings it has to do with it, and whether they have set out for its window; null while there is none. */
+  private brings: (RelicHome & { readonly hasSetOut: boolean }) | null = null;
+  /** For how long somebody has been kept waiting for a window, and for how long what is looked on at has been over by now, in seconds. */
+  private waited = 0;
   private over = 0;
 
   constructor(paths: WalkHomePaths) {
+    const { goings, goods, clock, plan, buyers } = paths;
+    const isWithThem = (id: string) => goings.ownPlaceOf(id) !== null && !paths.isBusy(id);
     this.paths = paths;
     this.relic = new RelicOnItsWay(paths);
-    this.lookingOn = new LookingOn(paths.goings, (id) => paths.isBusy(id));
+    this.gate = new AtTheGate({ goings, clock, gaitOf: (id) => this.gaitOf(id), isWithThem });
+    this.selling = new Selling({ goings, goods, buyers, from: plan.gate, isWithThem });
+    this.lookingOn = new LookingOn(goings, (id) => paths.isBusy(id));
   }
 
   /** Who brings a relic home now, and which; null while nobody does. */
@@ -76,101 +98,157 @@ export class WalkHome {
     return this.brings;
   }
 
-  /** Whether any of them have yet to come home, whom nobody sees meanwhile. */
-  get isGathering(): boolean {
-    return this.gathering !== null;
+  /** Whether any of them have yet to come home, whom nobody sees meanwhile, or are still at the gate, where others would have to come by. */
+  get isAtTheGate(): boolean {
+    return this.underWay?.isHidden === true || this.isMet;
+  }
+
+  /** Whether somebody waits for them at the gate, or they stand round there for that. */
+  get isMet(): boolean {
+    return this.gate.isGoingOn;
   }
 
   /** The relic that has yet to come to stand in its window; null: all of them stand in theirs. */
   get relicOut(): string | null {
-    return this.brings && (this.gathering || this.relic.isOut) ? this.brings.lootId : null;
+    return this.brings && (!this.brings.hasSetOut || this.relic.isOut) ? this.brings.lootId : null;
   }
 
   /** Has them come home, all those before them being there at once. */
   begin(company: Company): void {
-    const { walkers, relic, mourns } = company;
-    if (!relic && !mourns) return this.comeIn(walkers);
+    const { walkers, relic, mourns, stops } = company;
+    if (!relic && !mourns && stops.length === 0 && !walkers.some((id) => this.paths.goods.loadOf(id))) return this.comeIn(walkers);
     this.end();
-    this.brings = relic;
-    this.mourns = mourns;
-    this.over = 0;
-    this.gathering = { ...company, toPlace: walkers, since: 0 };
-    for (const id of this.everybodyIn(company)) this.paths.goings.lend(id, () => null);
+    this.brings = relic && { ...relic, hasSetOut: false };
+    this.waited = this.over = 0;
+    const bearer = relic ? [relic.bearerId] : [];
+    // A relic comes first, with the others behind it. But those who go to the graves don't walk behind it: it comes after them, as they are quicker.
+    const inOrder = mourns ? [...walkers, ...bearer] : [...bearer, ...walkers];
+    // Whoever is to step up to somebody at the gate goes ahead of all: they would have to come through the others there.
+    const everybody = [...new Set([...stops.flatMap(({ caller }) => caller?.id ?? []), ...inOrder])];
+    this.underWay = { ...company, everybody, isHidden: true, toPlace: stops.length > 0 ? [] : [...bearer, ...walkers] };
+    for (const id of everybody) this.paths.goings.lend(id, () => null);
+    this.gate.begin(stops, everybody);
   }
 
   /** Lets so many seconds pass. */
   pass(seconds: number): void {
-    if (this.gathering) this.gather(this.gathering, seconds);
-    if (this.gathering) return;
-    if (this.brings) this.relic.pass(seconds, this.paths.windowOf(this.brings.lootId), this.mourns || this.lookingOn.areThere);
-    if (!this.relic.isGoingOn) this.brings = null;
+    this.paths.clock.pass(seconds);
+    this.paths.goods.pass();
+    if (this.underWay?.isHidden) this.gather(this.underWay, seconds);
+    if (this.underWay?.isHidden) return;
+    this.goOnFromTheGate();
+    this.placeNext(seconds);
+    this.haveMoreToPlace(this.selling.pass());
+    if (this.brings) this.relic.pass(seconds, this.paths.windowOf(this.brings.lootId), this.underWay?.mourns === true || this.areLookingOn);
+    if (this.brings?.hasSetOut && !this.relic.isGoingOn) this.brings = null;
     this.seeThemOff(seconds);
   }
 
-  /** Has all of it be over at once: everybody is where they belong, and the relic in its window. */
+  /** Has all of it be over at once: everybody is where they belong, what they had is sold, and the relic in its window. */
   end(): void {
-    for (const id of this.gathering ? this.everybodyIn(this.gathering) : []) this.paths.goings.putInPlace(id);
-    this.gathering = this.brings = null;
+    for (const id of this.underWay?.everybody ?? []) this.paths.goings.putInPlace(id);
+    this.underWay = this.brings = null;
+    this.gate.end();
+    this.selling.end();
     this.lookingOn.end();
     this.relic.end();
   }
 
   /** Finds everybody a place to go, one in each picture, as that takes a while; then all of them come in. */
-  private gather(gathering: Gathering, seconds: number): void {
-    const { walkers, relic, toPlace, since } = gathering;
-    const { goings } = this.paths;
-    this.gathering = { ...gathering, since: since + seconds };
-    if (!this.areReady(gathering)) return;
-    if (relic && !this.relic.isGoingOn) {
-      const window = this.paths.windowOf(relic.lootId);
-      if (window === "not yet" && since < PATIENCE) return;
-      if (window && window !== "not yet" && this.relic.bring(relic.bearerId, window) !== false) return;
-      // There is nowhere to set it in: it is where it is kept, and whoever wanted it walks home like everybody else.
-      this.gathering = { ...gathering, relic: null, walkers: this.everybodyIn(gathering) };
-      this.brings = null;
-      return;
-    }
-    const [next, ...others] = toPlace;
-    const sight = this.sight();
-    if (next !== undefined && sight) {
-      if (this.lookingOn.call(next, sight, goings.passageFor(walkers))) this.gathering = { ...gathering, toPlace: others };
-      return;
-    }
-    const everybody = this.everybodyIn(gathering);
-    for (const id of everybody) goings.giveBack(id, true);
-    this.gathering = null;
-    this.comeIn(everybody);
+  private gather(underWay: UnderWay, seconds: number): void {
+    if (!this.areReady(underWay)) return;
+    if (this.gate.isGoingOn) {
+      if (!this.gate.areSent()) return;
+    } else if (this.placeNext(seconds)) return;
+    for (const id of underWay.everybody) this.paths.goings.giveBack(id, true);
+    this.underWay = { ...underWay, toPlace: [], isHidden: false };
+    this.comeIn(underWay.everybody);
   }
 
   /** Whether all of them have the moves at hand that say how much room they take, on their way and there. */
-  private areReady({ walkers, relic }: Gathering): boolean {
-    const movesOf = (id: string) => [STROLL.stands.clip, STROLL.walk, POSES[LookingOn.doingOf(id, { doings: this.doings })].clip];
-    return [...(relic ? [this.paths.hasReady(relic.bearerId, RelicOnItsWay.moves)] : []), ...walkers.map((id) => this.paths.hasReady(id, movesOf(id)))].every(Boolean);
+  private areReady({ everybody, relic, stops, mourns }: UnderWay): boolean {
+    const doings = mourns ? MOURNING : WATCHING;
+    const movesOf = (id: string) => (id === relic?.bearerId ? RelicOnItsWay.moves : [STROLL.stands.clip, STROLL.walk, POSES[LookingOn.doingOf(id, { doings })].clip]);
+    const atTheGate = (id: string) => stops.flatMap((stop) => stop.movesOf(id));
+    const hosts = stops.flatMap((stop) => stop.hosts.map(({ id }) => id));
+    return [...everybody.map((id) => this.paths.hasReady(id, [...movesOf(id), ...atTheGate(id), ...this.movesForGoods(id)])), ...hosts.map((id) => this.paths.hasReady(id, atTheGate(id)))].every(Boolean);
   }
 
-  private get doings(): Sight["doings"] {
-    return this.mourns ? MOURNING : WATCHING;
+  private movesForGoods(id: string): readonly string[] {
+    const { stands, walk } = this.gaitOf(id);
+    const load = this.paths.goods.loadOf(id);
+    return [stands.clip, walk, ...(load ? movesOfThrowing(load) : [])];
   }
 
-  /** What those who come home go to see; null where there is nothing. */
-  private sight(): Sight | null {
-    if (this.mourns) return { places: alongTheFence, doings: this.doings };
+  private gaitOf(id: string): Gait {
+    return this.brings?.bearerId === id ? LADEN : this.paths.goods.gaitOf(id);
+  }
+
+  /** Once nothing keeps them at the gate any more, everybody is to be told where to go. */
+  private goOnFromTheGate(): void {
+    const { underWay } = this;
+    const wasGoingOn = this.gate.isGoingOn;
+    this.gate.pass();
+    if (underWay && wasGoingOn && !this.gate.isGoingOn) this.haveMoreToPlace([...(underWay.relic ? [underWay.relic.bearerId] : []), ...underWay.walkers]);
+  }
+
+  private haveMoreToPlace(ids: readonly string[]): void {
+    if (this.underWay && ids.length > 0) this.underWay = { ...this.underWay, toPlace: [...this.underWay.toPlace, ...ids] };
+  }
+
+  /** Tells the next one where to go from here, if that is known by now; false once nobody is left to tell. */
+  private placeNext(seconds: number): boolean {
+    const [next, ...others] = this.underWay?.toPlace ?? [];
+    if (!this.underWay || next === undefined) return false;
+    const isTold = next === this.brings?.bearerId ? this.setsOutWithRelic(this.brings, seconds) : this.goesOn(next, this.underWay);
+    if (isTold) this.underWay = { ...this.underWay, toPlace: others };
+    return true;
+  }
+
+  /** Has whoever brings the relic set out for its window; false while it isn't known whether they can. */
+  private setsOutWithRelic(brings: RelicHome, seconds: number): boolean {
+    const window = this.paths.windowOf(brings.lootId);
+    this.waited += seconds;
+    if (window === "not yet" && this.waited < PATIENCE) return false;
+    const sent = window && window !== "not yet" ? this.relic.bring(brings.bearerId, window) : false;
+    if (sent === "not yet") return false;
+    // Where there is nowhere to set it in, it is where it is kept, and whoever wanted it walks home like everybody else.
+    this.brings = sent ? { ...brings, hasSetOut: true } : null;
+    if (!sent) this.paths.goings.send(brings.bearerId, null);
+    return true;
+  }
+
+  /** Has somebody go on to whatever they have to do first: sell what they have, look on, or go where they belong. False while it isn't known yet where there is room for them. */
+  private goesOn(id: string, { walkers, mourns }: UnderWay): boolean {
+    const { goings, goods } = this.paths;
+    const passage = goings.passageFor(walkers);
+    const sells = this.selling.call(id, passage);
+    if (sells !== false) return sells === true;
+    if (goods.loadOf(id)) goods.forget(id);
+    const sight = this.sight(mourns);
+    if (sight) return this.lookingOn.call(id, sight, passage);
+    goings.send(id, null);
+    return true;
+  }
+
+  /** What those who come home go to see; null where there is nothing, or nothing any more. */
+  private sight(mourns: boolean): Sight | null {
+    if (mourns) return this.underWay?.isHidden || this.paths.isLayingToRest() ? { places: alongTheFence, doings: MOURNING } : null;
     const { window, stands } = this.relic;
-    return window && stands ? { places: roundIt(window, apart(window, stands) + BEHIND, this.paths.plan.road), doings: this.doings, rounds: IN_PROCESSION } : null;
+    return window && stands ? { places: roundIt(window, apart(window, stands) + BEHIND, this.paths.plan.road), doings: WATCHING, rounds: IN_PROCESSION } : null;
+  }
+
+  /** Whether all who are to see the relic set in are there. */
+  private get areLookingOn(): boolean {
+    return this.underWay?.toPlace.length === 0 && !this.selling.isAnybody && this.lookingOn.areThere;
   }
 
   /** Those who look on go where they belong once it has been over for a while. */
   private seeThemOff(seconds: number): void {
     if (!this.lookingOn.isAnybody) return;
-    const isOver = this.lookingOn.areThere && !(this.mourns ? this.paths.isLayingToRest() : this.relic.isOut);
+    const isOver = this.lookingOn.areThere && !(this.underWay?.mourns ? this.paths.isLayingToRest() : this.relic.isOut);
     this.over = isOver ? this.over + seconds : 0;
     if (this.over >= LINGERS) this.lookingOn.leave();
-  }
-
-  /** A relic comes first, with the others behind it. But those who go to the graves don't walk behind it: it comes after them, as they are quicker. */
-  private everybodyIn({ walkers, relic }: Pick<Company, "walkers" | "relic">): readonly string[] {
-    const bearer = relic ? [relic.bearerId] : [];
-    return this.mourns ? [...walkers, ...bearer] : [...bearer, ...walkers];
   }
 
   private comeIn(ids: readonly string[]): void {

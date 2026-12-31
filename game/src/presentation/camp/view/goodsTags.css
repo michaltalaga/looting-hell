@@ -1,0 +1,44 @@
+/* What a thing fetches rises from it as it is sold, and is gone again. */
+.view-overlay > .find-price {
+  position: absolute;
+  color: var(--gold);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1;
+  text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 12px #000;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.view-overlay > .find-price.told {
+  opacity: 1;
+}
+
+/* Whoever had the mission done: over their head their name and what they wait for, then whether they pay. */
+.client-tag {
+  pointer-events: none;
+}
+.client-tag .plate {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: 240px;
+  transform: translate(-50%, -2px);
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+.client-says {
+  color: var(--muted);
+  font-size: 1rem;
+}
+.client-tag.served .client-says {
+  color: var(--gold);
+}
+.client-tag.refuses .client-says {
+  color: #e2806b;
+}

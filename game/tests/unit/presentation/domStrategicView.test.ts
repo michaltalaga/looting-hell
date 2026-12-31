@@ -376,7 +376,7 @@ describe("DOM strategic view: aftermath", () => {
     expect(heard).toEqual(["opened", "closed"]);
   });
 
-  it("tells what the battle brought once the loot is in, and goes back to camp", async () => {
+  it("tells what the battle brought, and goes back to camp", async () => {
     const state = mustered(ctx, camp);
     const battle = report(state, {
       loot: [{ lootId: "mammons-gold", amount: 15 }],
@@ -390,7 +390,7 @@ describe("DOM strategic view: aftermath", () => {
     expect(testId("after-battle").textContent).toContain("Victory");
     expect(testId("after-battle").textContent).toContain("Silence the cantor");
     // One sum, the bonus in it; what it is made of is in the details.
-    expect(testId("takings").textContent).toBe(String(fought.lastAftermath?.fundsGained ?? 0));
+    expect(testId("brought").textContent).toContain(String(fought.lastAftermath?.fundsGained ?? 0));
     expect(fought.lastAftermath?.fundsGained).toBeGreaterThan(50);
     button("Back to camp").click();
     expect(intents).toEqual([{ type: "enterCamp" }]);
@@ -427,12 +427,11 @@ describe("DOM strategic view: aftermath", () => {
     expect(intents).toEqual([{ type: "showDetails" }, { type: "showStatistics", of: "last" }, { type: "closeDetails" }]);
   });
 
-  it("says when nothing was carried off", async () => {
+  it("says nothing of what was brought where nothing was", async () => {
     const state = mustered(ctx, camp);
     await showAfterBattle(run(state, { type: "recordBattle", report: report(state, { winner: "them" }) }, ctx));
     button("Skip").click();
-    expect(root.textContent).toContain("Nothing was carried off");
-    expect(root.querySelector('[data-testid="aftermath-total"]')).toBeNull();
+    expect(root.querySelector('[data-testid="brought"]')).toBeNull();
   });
 });
 

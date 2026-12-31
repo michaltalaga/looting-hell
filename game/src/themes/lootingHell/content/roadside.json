@@ -11,7 +11,12 @@
   { "model": "props/breaking-wheel", "x": 17, "z": 25.5, "turn": -30, "scale": 1.2 },
   { "model": "props/hanging-cage", "x": 5, "z": 56.2, "turn": -20, "scale": 1.2, "unless": "tenant" },
   {
-    "model": "camp/tenants-cage", "x": 5, "z": 56.2, "turn": -20, "scale": 1.2, "during": "tenant",
+    "model": "camp/tenants-cage",
+    "x": 5,
+    "z": 56.2,
+    "turn": -20,
+    "scale": 1.2,
+    "during": "tenant",
     "keepers": [{ "villager": "tenant", "x": -0.28, "out": 0.28, "turn": -19, "doing": "sit", "high": 0.76 }]
   },
   { "model": "props/skull-stand", "x": 8.6, "z": 57.6, "turn": -20, "scale": 1.3 },

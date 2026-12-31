@@ -1,14 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { figureOf } from "../../../src/application/presenters/figures";
-import type { ClientModel, Fate, LootLineModel } from "../../../src/application/view/viewModel";
+import type { Fate } from "../../../src/application/view/viewModel";
 import { campLooks } from "../../../src/composition/campLooks";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import type { Fought } from "../../../src/presentation/afterBattle/afterBattleView";
 import { bandAtGate } from "../../../src/presentation/afterBattle/atGate/bandAtGate";
-import { CLIENT } from "../../../src/presentation/afterBattle/atGate/figuresSeen";
-import { ClientTag } from "../../../src/presentation/afterBattle/clientTag";
-import { haulOf } from "../../../src/presentation/afterBattle/haulOf";
 import { babylonCamps } from "../../../src/presentation/camp/babylon/babylonCamp";
 import { pixelArt } from "../../../src/presentation/camp/babylon/campArt";
 import { neverJumps } from "../../../src/presentation/camp/framePace";
@@ -17,7 +14,7 @@ import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { musterAtGate } from "../../../src/presentation/muster/musterAtGate";
 import { elementOf } from "../../../src/presentation/dom/ui/pageSurface";
 import { TagOver } from "../../../src/presentation/ui/parts/tagOver";
-import { box, pressable } from "../../../src/presentation/ui/pieces";
+import { pressable } from "../../../src/presentation/ui/pieces";
 import { pageView } from "../../../src/presentation/dom/ui/pageView";
 import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
@@ -38,7 +35,7 @@ const [FIRST, SECOND] = [playedWarband(0).id, playedWarband(1).id];
 const FRAME = 100;
 const TIMES = 2;
 const LOOKS_A_SECOND = 1000 / FRAME;
-/** How long everybody is watched once the last of the loot is in the chest, in frames: until all are back in their places. */
+/** How long everybody is watched once the last fate is told, in frames: until all are back in their places. */
 const GOING_BACK = 60;
 const FATES: Readonly<Record<string, Fate>> = { D: "dead", R: "recovered", W: "wounded", S: "scarred" };
 
@@ -56,44 +53,32 @@ const A_LINE = 21;
 /** Whoever is picked goes straight ahead: no further than this from the line to their place, nor back from where they stood, in metres. */
 const ASTRAY = 0.3;
 
-/** What the band brought, each thing by whoever of them has it, by their place in it; and whoever waits for one of them to bring what they asked for, or word of it. */
-const paid = (lootId: string, pieces: number): LootLineModel => ({ lootId, isCoin: pieces > 1, pieces, by: null, inBothArms: false, isPay: true, isTakenHome: false, name: lootId, detail: "", funds: 60, amount: "+60" });
-const found = (lootId: string, by: number, pieces = 1): LootLineModel => ({ ...paid(lootId, pieces), isCoin: lootId === "mammons-gold", by: String(by), inBothArms: lootId === "painting" || lootId === "mammons-gold", isPay: false });
-const client = (villagerId: string, isServed: boolean, brings: number | null): ClientModel => ({ villagerId, name: villagerId, trade: villagerId, waits: "", verdict: "", isServed, takes: brings === null ? null : { propId: "iron-strongbox", broughtBy: String(brings) } });
-const NOTHING_LOST = [found("painting", 0), found("painting", 2), found("mammons-gold", 5, 40), found("silver-chalice", 7, 2), found("brass-candlestick", 8, 2), found("painting", 9)];
-const MANY_HANDS = [found("painting", 0), found("mammons-gold", 2, 90), found("painting", 3), found("painting", 4), found("silver-chalice", 5)];
-
-/** Whoever looks on never waits longer than this, in seconds of the field's own time, until the next thing is thrown down, paid or sold. */
+/** Whoever looks on never waits longer than this for the next one's fate to be told, in seconds of the field's own time. */
 const LONGEST_PAUSE = 16;
-/** More bands are made up from these numbers alone: a few more are worth a try after a change to how they bring what they found (`BANDS=1,2,3`, half a minute each). In the first of these the leader once walked right through the brute at the pile. */
+/** More bands are made up from these numbers alone: a few more are worth a try after a change to how they go about there (`BANDS=1,2,3`, half a minute each). */
 const BANDS = (process.env["BANDS"] ?? "17").split(",").map(Number);
 
-type AfterBattle = readonly [warbandId: string, plan: string, name: string, loot: readonly LootLineModel[], waiting: ClientModel | null];
+type AfterBattle = readonly [warbandId: string, plan: string];
 
-/** A band of three to eight, some of them fallen, who have a thing in both arms or something in their pack, or both, and mostly a client. */
+/** A band of three to eight, some of them fallen. */
 function byChance(number: number): AfterBattle {
   const random = new SeededRandom(number);
   const below = (most: number) => Math.floor(random.next() * most);
-  const plan = Array.from({ length: 3 + below(6) }, (_, index) => (index > 0 && below(4) === 0 ? "DRWS".charAt(below(4)) : ".")).join("");
-  const up = plan.split("").flatMap((letter, index) => (letter === "." ? [index] : []));
-  const bringer = below(4) === 0 ? null : up[below(up.length)] ?? null;
-  const large = up.filter((index) => index !== bringer && below(2) === 0).map((index) => found(below(5) === 0 ? "mammons-gold" : "painting", index));
-  const small = up.filter(() => below(2) === 0).map((index) => found("silver-chalice", index, 1 + below(3)));
-  return [below(3) === 0 ? SECOND : FIRST, plan, `what chance gave band ${number}`, [paid("mammons-gold", 60), ...large, ...small], bringer === null ? null : client("fence", true, bringer)];
+  const plan = Array.from({ length: 3 + below(6) }, (_, index) => (index > 0 && below(3) === 0 ? "DRWS".charAt(below(4)) : ".")).join("");
+  return [below(3) === 0 ? SECOND : FIRST, plan];
 }
 
-/** All of them together go at least so far in each scene, in metres: for each who fought, and as a team is picked. */
-const GO_FAR = { fought: 1.5, picked: 20 } as const;
+/** All of them together go at least so far in each scene, in metres: for each who fell, and as a team is picked. */
+const GO_FAR = { fell: 1, picked: 20 } as const;
 
 describe("nobody goes through anybody else or through things, slides over the ground, or marches in step with anybody, as they are drawn", () => {
   // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell.
   it.each<AfterBattle>([
-    [FIRST, ".D.RW.S...", "a strongbox for the fence, and much besides", [paid("mammons-gold", 60), paid("toe-of-st-servatius", 1), ...NOTHING_LOST], client("fence", true, 7)],
-    [SECOND, ".D.R..", "what they found alone", MANY_HANDS, null],
-    [SECOND, "..W.", "word for the priest, who pays", [paid("mammons-gold", 60)], client("priest", true, null)],
-    [FIRST, "D...", "nothing for the sutler, who doesn't pay", [found("silver-chalice", 2)], client("sutler", false, null)],
+    [FIRST, ".D.RW.S..."],
+    [SECOND, ".D.R.."],
+    [FIRST, "D..."],
     ...BANDS.map(byChance),
-  ])("after a battle: %s, %s, with %s", async (warbandId, plan, _, loot, waiting) => {
+  ])("after a battle: %s, %s", async (warbandId, plan) => {
     stage = new NullStage(1366, 633);
     const shown = vi.spyOn(CampBand.prototype, "show");
     const look = campLooks().lookFor(warbandId);
@@ -108,23 +93,14 @@ describe("nobody goes through anybody else or through things, slides over the gr
       figure: { ...figureOf(`F ${index}`, { name: "Anybody", hireable: true }), leader: index === 0 },
       over: new TagOver(`${index}`, () => ({ tag: pressable({ press: () => undefined }) })),
     }));
-    const named = (index: string | null) => fought[Number(index)]?.id ?? null;
-    const brought = {
-      loot: loot.map((line) => ({ ...line, by: line.by && named(line.by) })),
-      client: waiting && { ...waiting, takes: waiting.takes && { ...waiting.takes, broughtBy: named(waiting.takes.broughtBy) } },
-      total: { label: "", funds: 0, currency: "gold", ifNothing: "" },
-    };
-    const haul = haulOf(brought, box({}), brought.client && new ClientTag(brought.client));
-    const view = bandAtGate({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read: readModel }, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: nowhere(), sheet: nowhere() });
+    const view = bandAtGate({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read: readModel }, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, { room: nowhere(), sheet: nowhere() });
     const page = elementOf(view.piece);
     document.body.replaceChildren(page);
     while (page.dataset["state"] !== "ready") await stage.draw(1, FRAME);
     view.hurry(TIMES);
     const [band] = shown.mock.contexts as readonly CampBand[];
-    const things = thingsIn(stage.scene.meshes);
     const inHand = new DrawnBand(sceneOfModels(onTestFinished).library);
     await inHand.load(shown.mock.lastCall![0].flatMap(({ figure }) => figure.held));
-    const chest = { name: "the chest", body: solidOf(surfaceOf(things.get("chest")!)) };
     const fates = new Map(fought.map(({ id }, index) => [id, FATES[plan[index]!]]));
 
     const [overlaps, slides, marching] = [new Overlaps(), new Slides(), new Marching(LOOKS_A_SECOND)];
@@ -138,9 +114,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
         // What lies on the ground lies clear of whoever laid it there, too: only a hand on its way to it or from it may be in it.
         const laid = everybody.flatMap(({ one, id, putDown }) => (putDown ? [{ name: `what ${id} laid down`, body: one.held, isOnItsWay: putDown.share < 1 }] : []));
         const isItsOwn = (one: string, other: string) => laid.some(({ name, isOnItsWay }) => isOnItsWay && name === other && name === `what ${one} laid down`);
-        // Whoever brings something puts it in the client's hands.
-        const isHandedOver = (one: string, other: string) => [one, other].includes(CLIENT) && [one, other].includes(brought.client?.takes?.broughtBy ?? CLIENT);
-        overlaps.look(`${doing}, frame ${frames}`, [...people, ...laid], [chest], (one, other) => isItsOwn(one, other) || isHandedOver(one, other));
+        overlaps.look(`${doing}, frame ${frames}`, [...people, ...laid], [], isItsOwn);
         slides.look(`${doing}, frame ${frames}`, band!, shown.mock.lastCall![0]);
         marching.look(band!, shown.mock.lastCall![0]);
       }
@@ -153,22 +127,20 @@ describe("nobody goes through anybody else or through things, slides over the gr
       await watch(doing, () => isDone);
     };
 
+    const told = [frames];
     for (const { id } of fought.filter(({ fell }) => fell)) {
       await until(`somebody goes to ${id}`, view.awaitFate(id));
       await until(`${id} is found`, view.showFate(id, fates.get(id)!).over);
+      told.push(frames);
     }
-    const happened = [frames];
-    const happens = () => {
-      happened.push(frames);
-    };
-    await until("the loot comes in", view.bringLoot({ answered: happens, thrownDown: happens, landed: happens }));
-    const pauses = [...happened, frames].slice(1).map((frame, index) => ((frame - happened[index]!) * TIMES) / LOOKS_A_SECOND);
+    view.goBack();
     const last = frames + GOING_BACK;
-    await watch("everybody goes back", () => frames >= last);
+    await watch("everybody goes back to their places", () => frames >= last);
+    const pauses = told.slice(1).map((frame, index) => ((frame - told[index]!) * TIMES) / LOOKS_A_SECOND);
     view.dispose();
     expect(overlaps.all).toEqual([]);
     expect(slides.all).toEqual([]);
-    expect(slides.metres).toBeGreaterThan(GO_FAR.fought * plan.length);
+    expect(slides.metres).toBeGreaterThan(GO_FAR.fell * fought.filter(({ fell }) => fell).length);
     expect(marching.all).toEqual([]);
     expect(Math.max(...pauses)).toBeLessThan(LONGEST_PAUSE);
   });

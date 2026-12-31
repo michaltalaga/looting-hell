@@ -10,10 +10,6 @@ export type AfterBattleMoment =
   | { readonly type: "fateBefalls"; readonly fate: Fate }
   /** It is put into words. */
   | { readonly type: "fateRevealed"; readonly fate: Fate }
-  /** Something the band carried out is thrown onto the pile. */
-  | { readonly type: "findThrownDown"; readonly isLarge: boolean }
-  /** Some loot falls into the chest: gold, or a thing the mission was paid with. */
-  | { readonly type: "lootLands"; readonly isCoin: boolean }
   | { readonly type: "levelReached" }
   | { readonly type: "closed" };
 

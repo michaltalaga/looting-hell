@@ -171,6 +171,13 @@ export class RoadCamera {
     this.whereabouts.view = allowed(view, this.reach);
   }
 
+  /** Is at a view at once, or as near to it as the camp lets the viewer. */
+  cutTo(view: CampView): void {
+    this.goTo(view);
+    this.at = this.bound;
+    this.stand();
+  }
+
   /** Lets the viewer go this many metres to the left of the road, where the graves are, which grow in number. */
   reachLeft(metres: number): void {
     this.reach = metres;

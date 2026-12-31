@@ -4,7 +4,7 @@ import { POSES } from "../camp/road/poses";
 import type { MovesAsked } from "../figures/moves/recordedMove";
 import { MOVES } from "./troupe/acts";
 
-const ANY_OF_THEM = [POSES.stand.clip, ...MOVES.onFeet, ...MOVES.fallen, ...MOVES.laden];
+const ANY_OF_THEM = [POSES.stand.clip, ...MOVES.onFeet, ...MOVES.fallen];
 
 /** The moves that those who go into a battle may have to play once it is over, whatever comes of it. */
 export function movesOnceOver(look: CampLook, going: readonly FighterLikeness[]): readonly MovesAsked[] {

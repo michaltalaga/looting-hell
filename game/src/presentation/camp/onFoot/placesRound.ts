@@ -17,7 +17,7 @@ const NEVER = 100;
 /** No more people than this are ever placed round a thing at once. */
 const AT_ONCE = 5;
 /** Whoever gets up from a seat stands no further from it than so many times so far, in metres, on one of these sides of it, in degrees: the likeliest first. */
-const BY = { step: 0.08, steps: 12, ways: [0, 45, -45, 90, -90, 135, -135, 180] } as const;
+const BY = { step: 0.08, steps: 14, ways: [0, 45, -45, 90, -90, 135, -135, 180] } as const;
 
 /** A thing people gather round, the ways from its middle they may stand, in degrees, as things stand: 180 is behind it, and what else takes room about it, whose it is if somebody's. */
 export interface Gathered {

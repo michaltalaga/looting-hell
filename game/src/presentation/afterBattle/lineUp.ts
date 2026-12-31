@@ -3,10 +3,6 @@ import type { GroundPoint, Standing } from "../camp/road/ground";
 import { fromMiddleOut, inRows } from "../camp/road/rows";
 import { FIRST_ROW } from "../gate/gateGround";
 
-/** How far before the first row the chest stands that the band's gold goes into, on the viewer's side, in metres; how far to its left the finds are thrown on a pile, and how far to its right and behind it whoever had the mission done waits, who looks across behind the chest and a little toward the viewer. */
-const CHEST_BEFORE = 2.7;
-const PILE_BESIDE = 1.75;
-const CLIENT = { beside: 2.3, behind: 1.05, looks: { left: 1, before: 0.3 } } as const;
 /** The fallen lie across, side by side: how far apart, how far one row is behind another, and how far each is turned from the viewer, in degrees. */
 const FALLEN = { apart: 2.3, behind: 1.5, turned: 58 } as const;
 /** Those on their feet stand behind them: how far behind the last who fell, how far apart at least, and how far one row is behind another. */
@@ -23,12 +19,9 @@ export interface LinedUp {
   readonly leads: boolean;
 }
 
-/** Where everybody lies or stands, where the chest for the gold stands, the pile for the finds is and whoever had the mission done waits, and how far to each side of the road's middle they reach, in metres. */
+/** Where everybody lies or stands, and how far to each side of the road's middle they reach, in metres. */
 export interface LineUp {
   readonly spots: ReadonlyMap<string, Standing>;
-  readonly chest: Standing;
-  readonly pile: Standing;
-  readonly client: Standing;
   readonly halfWide: number;
 }
 
@@ -46,14 +39,8 @@ export function lineUp(fighters: readonly LinedUp[], aspect: number, passage = 0
   const apart = Math.max(ON_FEET.apart, passage);
   const standing = placed(inFewRows(onFeet, mostInRow(IN_A_ROW.onFeet, aspect)), { ...ON_FEET, apart }, behindFallen).map(({ id, at }) => ({ id, ...at, turn: turnToward(at, { x: 0, z: FIRST_ROW - LOOKED_AT }) }));
   const everyone = [...lying, ...standing];
-  // Where one lies in the middle it stands before the gap beside them, so that it hides nobody.
-  const chest = { x: (fallenRows[0]?.length ?? 0) % 2 === 0 ? 0 : FALLEN.apart / 2, z: FIRST_ROW - CHEST_BEFORE, turn: 0 };
-  const client = { x: chest.x + CLIENT.beside, z: chest.z + CLIENT.behind };
   return {
     spots: new Map(everyone.map(({ id, x, z, turn }) => [id, { x, z, turn }])),
-    chest,
-    pile: { ...chest, x: chest.x - PILE_BESIDE },
-    client: { ...client, turn: turnToward(client, { x: client.x - CLIENT.looks.left, z: client.z - CLIENT.looks.before }) },
     halfWide: Math.max(0, ...lying.map(({ x }) => Math.abs(x) + FALLEN.apart / 2), ...standing.map(({ x }) => Math.abs(x) + apart / 2)),
   };
 }

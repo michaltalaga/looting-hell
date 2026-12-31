@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { shareOut } from "../../../../../src/presentation/afterBattle/troupe/pockets";
-import type { Dropped } from "../../../../../src/presentation/afterBattle/troupe/pockets";
+import { shareOut } from "../../../../../src/presentation/camp/loot/pockets";
+import type { Dropped } from "../../../../../src/presentation/camp/loot/pockets";
 
 const coin = (pieces: number) => ({ pieces, isCoin: true });
 const relic = (pieces: number) => ({ pieces, isCoin: false });
@@ -14,7 +14,7 @@ describe("sharing out what is paid among the times a hand opens", () => {
     ["coin and relics", [coin(80), relic(1), relic(3)], 12],
     ["more relics than hands", [coin(80), relic(9)], 4],
     ["more kinds of coin than hands", [coin(8), coin(8), coin(8)], 2],
-  ])("brings all of it into the chest: %s", (_, loot, hands) => {
+  ])("brings all of it: %s", (_, loot, hands) => {
     const dropped = shareOut(loot, throws(hands));
     for (const share of shares(dropped, loot.length)) expect(share).toBeCloseTo(1);
     expect(dropped.map(({ at }) => at)).toEqual(dropped.map(({ at }) => at).toSorted((a, b) => a - b));

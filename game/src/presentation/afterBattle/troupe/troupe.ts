@@ -1,24 +1,14 @@
 import type { Fate } from "../../../application/view/viewModel";
 import type { Stance } from "../../camp/onFoot/performer";
-import { STANDS } from "../../camp/onFoot/rooms";
+import { STANDS, WALKS } from "../../camp/onFoot/rooms";
 import { stays } from "../../camp/onFoot/walking";
-import { Bringing } from "./bringing";
-import type { Thrown } from "./bringing";
 import { Comrades } from "./comrades";
-import { deal, roomOfClient, settledWith } from "./dealing";
-import type { Answer, Deal } from "./dealing";
 import { Fallen } from "./fallen";
 import { Field } from "./field";
 import type { OnField } from "./field";
-import type { Load } from "./loads";
-import type { Member, Thing } from "./member";
+import { goBack } from "./goingBack";
+import type { Member } from "./member";
 import { exult } from "./risers";
-
-/** What stands before the band: the chest its gold goes into, and the pile of what it carried out; null for what isn't there. */
-export interface Before {
-  readonly chest: Thing | null;
-  readonly pile: Thing | null;
-}
 
 /**
  * Everybody on the field once a battle is over: where each of them is and what they do, moment by moment. It draws
@@ -29,23 +19,16 @@ export class Troupe {
   private readonly field: Field;
   private readonly fallen: Fallen;
   private readonly comrades: Comrades;
-  private readonly bringing: Bringing;
-  private readonly client: string | null;
 
-  /** `loads`: what each of them has to throw onto the pile. */
-  constructor(members: readonly Member[], { chest, pile }: Before, loads: ReadonlyMap<string, Load>, by: OnField) {
-    this.field = new Field(members, [chest, pile].filter((thing) => thing !== null), by);
+  constructor(members: readonly Member[], by: OnField) {
+    this.field = new Field(members, by);
     this.fallen = new Fallen(this.field);
     this.comrades = new Comrades(this.field, this.fallen);
-    this.bringing = new Bringing(this.field, pile, loads);
-    this.client = members.find(({ isClient }) => isClient)?.id ?? null;
   }
 
   /** Finds out beforehand how much room everybody takes in all they may do, so that nothing stands still for it once they go. */
   measure(): void {
-    for (const id of this.field.members.keys()) for (const poses of [STANDS, this.field.walking(id)]) this.field.rooms(id, poses);
-    for (const id of this.bringing.who) this.bringing.roomAtPile(id);
-    if (this.client) roomOfClient(this.field, this.client);
+    for (const id of this.field.members.keys()) for (const poses of [STANDS, WALKS]) this.field.rooms(id, poses);
   }
 
   /** How far to a side of the road's middle what fell from anybody's hands reaches, in metres. */
@@ -67,15 +50,10 @@ export class Troupe {
     return this.comrades.tell(fallenId, fate, now);
   }
 
-  /** Whoever had the mission done gets what they asked for, or word of it, and pays or doesn't; null where nobody did. */
-  deal(answer: Answer, now: number): Deal | null {
-    return this.client === null ? null : deal(this.field, this.client, answer, now);
-  }
-
-  /** Everybody who has something to throw onto the pile does, and all go to their places who are anywhere else; says when each thing is let go of. */
-  bring(now: number): readonly Thrown[] {
-    this.comrades.allGoBack(now, this.bringing.who);
-    return this.bringing.bring(now);
+  /** Nobody stays beside the fallen any longer: all go back to their places. */
+  goBack(now: number): void {
+    this.comrades.leave();
+    goBack(this.field, now);
   }
 
   /** These raise what they hold to the sky, one after another; says when each does. */
@@ -83,14 +61,10 @@ export class Troupe {
     return exult(this.field, ids, now, within);
   }
 
-  /** Everybody is at once where they will be once all is told. `clientHas`: whether the client has what they asked for. */
-  settle(fates: ReadonlyMap<string, Fate>, now: number, clientHas = false): void {
+  /** Everybody is at once where they will be once all is told. */
+  settle(fates: ReadonlyMap<string, Fate>, now: number): void {
     this.comrades.leave();
     for (const [id, fate] of fates) this.field.meets(id, fate);
-    for (const [id, { isClient }] of this.field.members) {
-      this.field.unburden(id);
-      const settled = isClient ? settledWith(this.field.spotOf(id), clientHas) : this.fallen.after(id, fates.get(id) ?? null);
-      this.field.performerOf(id).instead(now, stays(settled, 0));
-    }
+    for (const id of this.field.members.keys()) this.field.performerOf(id).instead(now, stays(this.fallen.after(id, fates.get(id) ?? null), 0));
   }
 }

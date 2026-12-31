@@ -1,8 +1,8 @@
-import type { ClientModel } from "../../application/view/viewModel";
-import { Changes } from "../ui/changes";
-import { plate } from "../ui/parts/plate";
-import type { PieceOf } from "../ui/piece";
-import { group, line, live } from "../ui/pieces";
+import type { ClientModel } from "../../../application/view/haulModel";
+import { Changes } from "../../ui/changes";
+import { plate } from "../../ui/parts/plate";
+import type { PieceOf } from "../../ui/piece";
+import { group, line, live } from "../../ui/pieces";
 
 /** What is laid over whoever had the mission done: who they are, what they wait for, and once they have heard of it, what comes of that. */
 export class ClientTag {

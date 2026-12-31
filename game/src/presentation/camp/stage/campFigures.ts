@@ -1,15 +1,30 @@
+import { wearingPack } from "../../battle/fighterFigure";
 import type { CampSceneModel } from "../campScene";
 import type { CampFigure, CampLook } from "../road/campLook";
-import { bringingHome } from "../road/campLook";
+import { bringing, bringingHome } from "../road/campLook";
+
+/** What somebody has with them besides what is their own, each by its model: in both arms, with its front to whoever comes up to them where it `isShown`, and a pack on their back. */
+export interface Burden {
+  readonly inArms: { readonly model: string; readonly isShown: boolean } | null;
+  readonly pack: string | null;
+}
+
+/** How somebody looks with something on them, and how without. */
+interface Laden {
+  readonly without: CampFigure;
+  readonly burden: Burden;
+  readonly figure: CampFigure;
+}
+
+const isSame = (one: Burden, other: Burden) => one.pack === other.pack && one.inArms?.model === other.inArms?.model && one.inArms?.isShown === other.inArms?.isShown;
 
 /** How everybody looks who may be seen in the camp, by their ids: the band and its dead, those who live there, and those who come to lend a hand. */
 export class CampFigures {
   private readonly look: Pick<CampLook, "figureOf" | "lendAHand">;
   private figures: ReadonlyMap<string, CampFigure | null> = new Map();
-  /** Whoever brings something home, and what. */
-  private bringer: { readonly id: string; readonly model: string } | null = null;
-  /** How they look with it. */
-  private laden: { readonly without: CampFigure; readonly figure: CampFigure } | null = null;
+  /** What each of those has with them who have anything, and how they look with it. */
+  private burdens: ReadonlyMap<string, Burden> = new Map();
+  private readonly laden = new Map<string, Laden>();
 
   constructor(look: Pick<CampLook, "figureOf" | "lendAHand">) {
     this.look = look;
@@ -27,22 +42,30 @@ export class CampFigures {
 
   /** How somebody looks; null for one with no figure. */
   of(id: string): CampFigure | null {
-    const figure = this.figures.get(id) ?? null;
-    if (!figure || id !== this.bringer?.id) return figure;
+    const without = this.figures.get(id) ?? null;
+    const burden = this.burdens.get(id);
+    if (!without || !burden) return without;
+    const known = this.laden.get(id);
     // The same as long as they look the same: how it is held is worked out once for each.
-    if (this.laden?.without !== figure) this.laden = { without: figure, figure: bringingHome(figure, this.bringer.model) };
-    return this.laden.figure;
+    if (known?.without === without && isSame(known.burden, burden)) return known.figure;
+    const figure = withBurden(without, burden);
+    this.laden.set(id, { without, burden, figure });
+    return figure;
   }
 
-  /** From now on this one has something of this model with them, to hold in both arms, and nobody else has; null: nobody. */
-  bring(bringer: { readonly id: string; readonly model: string } | null): void {
-    if (bringer?.id === this.bringer?.id && bringer?.model === this.bringer?.model) return;
-    this.bringer = bringer;
-    this.laden = null;
+  /** From now on these have this with them, by their ids, and nobody else has anything. */
+  load(burdens: ReadonlyMap<string, Burden>): void {
+    this.burdens = burdens;
+    for (const id of this.laden.keys()) if (!burdens.has(id)) this.laden.delete(id);
   }
 
   /** Whether somebody has the camp's own moves, such as those of a bearer, not only those of a battle. */
   hasCampMoves(id: string): boolean {
     return this.of(id)?.campClips != null;
   }
+}
+
+function withBurden(without: CampFigure, { inArms, pack }: Burden): CampFigure {
+  const figure = pack ? wearingPack(without, pack) : without;
+  return inArms ? (inArms.isShown ? bringingHome : bringing)(figure, inArms.model) : figure;
 }

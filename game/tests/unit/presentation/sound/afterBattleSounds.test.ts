@@ -12,7 +12,7 @@ describe("the sounds of the screen after a battle", () => {
     const { player, announce } = setUp();
     announce({ type: "opened" });
     expect(player.heard()).toEqual([]);
-    expect([...player.prepared]).toEqual(expect.arrayContaining(["heartbeat", "soul-leaves", "slam", "bell", "coins", "relic-lands", "level-reached"]));
+    expect([...player.prepared]).toEqual(expect.arrayContaining(["heartbeat", "soul-leaves", "slam", "bell", "level-reached"]));
   });
 
   it("are one beat of a heart at a time, which stops dead for the dead alone", () => {
@@ -36,24 +36,10 @@ describe("the sounds of the screen after a battle", () => {
     expect(player.heard()).toEqual(["slam"]);
   });
 
-  it("are what falls into the chest, and a new level", () => {
+  it("are a new level", () => {
     const { player, announce } = setUp();
-    announce({ type: "lootLands", isCoin: true });
-    announce({ type: "lootLands", isCoin: false });
     announce({ type: "levelReached" });
-    expect(player.heard()).toEqual(["coins", "relic-lands", "level-reached"]);
-  });
-
-  it("are what is thrown onto the pile, heavier for a large thing", () => {
-    const { player, announce } = setUp();
-    announce({ type: "opened" });
-    announce({ type: "findThrownDown", isLarge: true });
-    const large = player.heard();
-    announce({ type: "findThrownDown", isLarge: false });
-    const small = player.heard();
-    expect([large.length, small.length]).toEqual([1, 1]);
-    expect(large).not.toEqual(small);
-    expect([...player.prepared]).toEqual(expect.arrayContaining([...large, ...small]));
+    expect(player.heard()).toEqual(["level-reached"]);
   });
 
   it("stop when the player leaves in the middle of a wait", () => {

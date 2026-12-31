@@ -23,7 +23,7 @@ import { bedRoom } from "./inTheWay";
 import type { Stance } from "./performer";
 import { Performer } from "./performer";
 import { firstFree, standsBy } from "./placesRound";
-import { FREE, STROLL } from "./rooms";
+import { FREE, roomThere, STROLL } from "./rooms";
 import type { Takes, Track } from "./takingTurns";
 import { APART, Turns } from "./takingTurns";
 import type { Walker } from "./walking";
@@ -177,6 +177,20 @@ export class Goings {
     if (!this.physique.knowsRoomOf(id, pose, but)) return "not yet";
     const found = firstFree(places, this.physique.roomOf(id, pose, but), this.surroundings.roundSomebody(id), this.surroundings.fences);
     return found && found.free >= FREE ? found.place : null;
+  }
+
+  /** The same for somebody who does all of this there, one thing after another, and keeps clear of these rooms too. */
+  firstClearFor(id: string, places: readonly Standing[], poses: readonly Pose[], besides: readonly Room[] = []): Standing | "not yet" | null {
+    const room = this.physique.roomDoing(id, poses);
+    if (room === "not yet") return room;
+    const found = firstFree(places, room, [...this.surroundings.roundSomebody(id), ...besides], this.surroundings.fences);
+    return found && found.free >= FREE ? found.place : null;
+  }
+
+  /** The room somebody takes who does all of this at a place; "not yet" while it isn't known. */
+  roomDoing(id: string, poses: readonly Pose[], at: Standing): Room | "not yet" {
+    const room = this.physique.roomDoing(id, poses);
+    return room === "not yet" ? room : roomThere(room, at);
   }
 
   /** How far apart two of these people must stand for any of them to walk through between, in metres. */

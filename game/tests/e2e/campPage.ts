@@ -151,7 +151,10 @@ async function sendEverybody(page: Page) {
 /** How long a click may take on a page drawn in 3D on a CPU, in milliseconds. */
 const ONE_CLICK = 10_000;
 
-/** After a battle: skips to where all of it is told, the fates of the fallen and what the battle brought. */
+/** What a battle brought, on the mission's sheet after it: things by name, and the gold it all came to. */
+export const brought = (page: Page) => page.getByTestId("brought");
+
+/** After a battle: skips to where all of it is told, the fates of the fallen and what everybody learnt. */
 export async function learnAll(page: Page, { timeout }: { readonly timeout?: number } = {}) {
   const afterBattle = page.getByTestId("after-battle");
   await expect(afterBattle.locator('[data-state="ready"]')).toBeAttached(timeout === undefined ? {} : { timeout });

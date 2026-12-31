@@ -30,10 +30,6 @@ th,
 td,
 .funds-amount,
 .funds-per-turn,
-.takings-amount {
-  background-color: #b8b4aa;
-}
-
 .painted-icon {
   background-image: none !important;
   filter: none;

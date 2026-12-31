@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { roundRoom } from "../../../../../../src/presentation/battle/room/room";
-import { Goings } from "../../../../../../src/presentation/camp/onFoot/goings";
-import { roundIt } from "../../../../../../src/presentation/camp/onFoot/home/lookingOn";
+import { Goods } from "../../../../../../src/presentation/camp/loot/goods";
+import { Clock } from "../../../../../../src/presentation/camp/onFoot/going/clock";
+import type { Goings } from "../../../../../../src/presentation/camp/onFoot/goings";
 import type { RelicWindow, WindowFor } from "../../../../../../src/presentation/camp/onFoot/home/relicWindow";
+import { roundIt } from "../../../../../../src/presentation/camp/onFoot/home/rows";
 import { WalkHome } from "../../../../../../src/presentation/camp/onFoot/home/walkHome";
 import { wayHome } from "../../../../../../src/presentation/camp/onFoot/routes";
 import { apart } from "../../../../../../src/presentation/camp/onFoot/wayRound";
@@ -11,15 +12,12 @@ import { CEMETERY_GATE } from "../../../../../../src/presentation/camp/road/ceme
 import { turnedBetween, turnToward } from "../../../../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../../../../src/presentation/camp/road/poses";
 import { layRoad, offRoad } from "../../../../../../src/presentation/camp/road/roadPlan";
-import { glideAlong } from "../../../../../../src/presentation/figures/footwork";
+import { onFootWorld } from "../../../../support/onFoot";
+import type { OnFootWorld } from "../../../../support/onFoot";
 
 const LOOK = 0.1;
-/** Longer than anybody needs to get anywhere here, in seconds. */
-const LONG = 300;
-const SAME = 0.05;
 /** Whoever is this near to the relic looks on at it, in metres. */
 const NEAR = 8;
-const SLIM = roundRoom(0.25, 1.8);
 const PLAN = layRoad([]);
 /** A window halfway down the road, beside it. */
 const HALFWAY = PLAN.road[Math.floor(PLAN.road.length / 2)]!;
@@ -33,6 +31,7 @@ const THREE = ["leader", "a", "b"];
 const at = (id: string, x: number): Placement => ({ id, doing: "stand", x, z: -2, turn: 0 });
 const PLACES = [...THREE, "keeper", "bearer"].map((id, index) => at(id, 2 * index));
 
+let world: OnFootWorld;
 let goings: Goings;
 let home: WalkHome;
 let window: WindowFor;
@@ -46,34 +45,19 @@ let cameIn: string[];
 
 beforeEach(() => {
   [window, isReady, isMeasured, isLayingToRest, busy, cameIn] = [WINDOW, true, true, false, new Set(), []];
-  goings = new Goings({
-    walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
-    hasReady: () => true,
-    rooms: Object.assign(() => SLIM, { knows: (_id: string, _poses: unknown, but?: "hands") => !but || isMeasured }),
-    things: () => [],
-  });
-  goings.settle({ fighters: PLACES, villagers: [], beds: [] }, null);
-  home = new WalkHome({ plan: PLAN, goings, hasReady: () => isReady, windowOf: () => window, isBusy: (id) => busy.has(id), isLayingToRest: () => isLayingToRest });
+  world = onFootWorld(PLACES, { goesOn: (seconds) => home.pass(seconds), isMeasured: () => isMeasured });
+  goings = world.goings;
+  const clock = new Clock();
+  home = new WalkHome({ plan: PLAN, goings, clock, goods: new Goods(clock, () => undefined), buyers: () => [], hasReady: () => isReady, windowOf: () => window, isBusy: (id) => busy.has(id), isLayingToRest: () => isLayingToRest });
 });
 
-const pass = () => {
-  home.pass(LOOK);
-  goings.pass(LOOK);
+const pass = () => world.pass();
+const until = (isSo: () => boolean) => world.until(() => {
   for (const { id } of PLACES) if (goings.stanceOf(id) && goings.isOnTheMove(id) && !cameIn.includes(id)) cameIn.push(id);
-};
-/** Lets time pass until something is so, and says for how long that was; fails if it never is. */
-function until(isSo: () => boolean, seconds = LONG): number {
-  for (let now = 0; now < seconds; now += LOOK) {
-    if (isSo()) return now;
-    pass();
-  }
-  throw new Error("It never was");
-}
-const isWhereTheyBelong = (id: string) => {
-  const [own, now] = [goings.ownPlaceOf(id)!, goings.stanceOf(id)];
-  return now !== null && apart(own, now) < SAME;
-};
-const isEverybodyHome = () => PLACES.every(({ id }) => isWhereTheyBelong(id));
+  return isSo();
+});
+const isWhereTheyBelong = (id: string) => world.isWhereTheyBelong(id);
+const isEverybodyHome = () => world.isEverybodyHome();
 const lookingOn = () => THREE.filter((id) => {
   const now = goings.stanceOf(id);
   return now && apart(now, WINDOW) < NEAR && !goings.isOnTheMove(id);
@@ -81,15 +65,15 @@ const lookingOn = () => THREE.filter((id) => {
 
 describe("coming home on foot", () => {
   it("is each to their own place at once, with nothing to bring and nobody to bury", () => {
-    home.begin({ walkers: THREE, relic: null, mourns: false });
+    home.begin({ walkers: THREE, relic: null, mourns: false, stops: [] });
     expect(home.relicOut).toBeNull();
     until(isEverybodyHome);
     expect(cameIn[0]).toBe("leader");
   });
 
   it("is together with a relic: whoever wanted it brings it, the others come along and look on, and then all go where they belong", () => {
-    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
-    expect(home.bringer).toEqual(RELIC);
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false, stops: [] });
+    expect(home.bringer).toMatchObject(RELIC);
     // Nobody is seen anywhere before they come in from the gate.
     pass();
     expect([...THREE, "keeper"].map((id) => goings.stanceOf(id))).toEqual([null, null, null, null]);
@@ -109,7 +93,7 @@ describe("coming home on foot", () => {
   });
 
   it("has the relic wait for whoever is to see it, but not for good", () => {
-    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false, stops: [] });
     until(() => goings.isInPlace("keeper") && goings.stanceOf("keeper") !== null && apart(goings.stanceOf("keeper")!, WINDOW) < 2);
     // Somebody is kept from getting there.
     goings.lend("b", () => ({ ...at("b", 40), pose: POSES.stand }));
@@ -119,7 +103,7 @@ describe("coming home on foot", () => {
   });
 
   it("doesn't wait for somebody who is needed to carry meanwhile", () => {
-    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false, stops: [] });
     until(() => goings.stanceOf("b") !== null);
     busy.add("b");
     goings.lend("b", () => ({ ...at("b", 40), pose: POSES.stand }));
@@ -129,7 +113,7 @@ describe("coming home on foot", () => {
 
   it("is to the graves for all but whoever has the relic, where there are dead to bury", () => {
     isLayingToRest = true;
-    home.begin({ walkers: THREE, relic: RELIC, mourns: true });
+    home.begin({ walkers: THREE, relic: RELIC, mourns: true, stops: [] });
     until(() => home.relicOut === null);
     expect(lookingOn()).toEqual([]);
     const isByTheGraves = (id: string) => goings.isInPlace(id) && Math.abs(goings.stanceOf(id)!.x - CEMETERY_GATE.x) < NEAR;
@@ -142,7 +126,7 @@ describe("coming home on foot", () => {
 
   it("is to the graves with no relic too", () => {
     isLayingToRest = true;
-    home.begin({ walkers: THREE, relic: null, mourns: true });
+    home.begin({ walkers: THREE, relic: null, mourns: true, stops: [] });
     until(() => THREE.every((id) => goings.stanceOf(id) !== null && goings.isInPlace(id)));
     expect(goings.stanceOf("leader")!.x).toBeLessThan(CEMETERY_GATE.x + NEAR);
     isLayingToRest = false;
@@ -151,20 +135,20 @@ describe("coming home on foot", () => {
 
   it("waits a little while for a building that is being put up, and is for everybody to their own place where the relic has none", () => {
     window = "not yet";
-    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false, stops: [] });
     const waited = until(() => home.bringer === null);
     expect(waited).toBeGreaterThan(5);
     expect(home.relicOut).toBeNull();
     until(isEverybodyHome);
     window = null;
-    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false, stops: [] });
     pass();
     expect(home.bringer).toBeNull();
     until(isEverybodyHome);
   });
 
   it("goes on to where the building's window is by then, and leaves off once that is gone", () => {
-    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false, stops: [] });
     until(() => goings.stanceOf("keeper") !== null);
     window = "not yet";
     for (let now = 0; now < 60; now += LOOK) pass();
@@ -181,7 +165,7 @@ describe("coming home on foot", () => {
 
   it("has whoever lifts it into a high window bear the long shovel all the way, and plant it where it is to stand once the relic is in", () => {
     window = HIGH;
-    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false, stops: [] });
     until(() => goings.stanceOf("keeper") !== null);
     const keeper = () => goings.stanceOf("keeper")!;
     until(() => {
@@ -197,7 +181,7 @@ describe("coming home on foot", () => {
     });
     expect(keeper().setUp).toMatchObject(SHOVEL);
     expect(apart(keeper(), SHOVEL)).toBeLessThan(0.6);
-    expect(home.bringer).toEqual(RELIC);
+    expect(home.bringer).toMatchObject(RELIC);
     until(() => home.bringer === null);
     until(isEverybodyHome);
     expect(keeper().pose.bears).toBeUndefined();
@@ -205,7 +189,7 @@ describe("coming home on foot", () => {
 
   it("waits until it is known from where the relic can be set in", () => {
     isMeasured = false;
-    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false, stops: [] });
     for (let now = 0; now < 20; now += LOOK) pass();
     expect([goings.stanceOf("keeper"), home.relicOut]).toEqual([null, RELIC.lootId]);
     isMeasured = true;
@@ -215,7 +199,7 @@ describe("coming home on foot", () => {
 
   it("is over at once while the shovel is being put back", () => {
     window = HIGH;
-    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false, stops: [] });
     until(() => home.relicOut === null);
     until(() => goings.stanceOf("keeper")!.setUp !== undefined);
     home.end();
@@ -226,7 +210,7 @@ describe("coming home on foot", () => {
   it("is over at once when nobody looks on", () => {
     for (const [seconds, at] of [[0, WINDOW], [1, WINDOW], [40, WINDOW], [0, HIGH], [40, HIGH]] as const) {
       window = at;
-      home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+      home.begin({ walkers: THREE, relic: RELIC, mourns: false, stops: [] });
       for (let now = 0; now < seconds; now += LOOK) pass();
       home.end();
       expect([home.relicOut, home.bringer]).toEqual([null, null]);
@@ -236,7 +220,7 @@ describe("coming home on foot", () => {
 
   it("waits until everybody can walk", () => {
     isReady = false;
-    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false, stops: [] });
     for (let now = 0; now < 20; now += LOOK) pass();
     expect(goings.stanceOf("leader")).toBeNull();
     isReady = true;

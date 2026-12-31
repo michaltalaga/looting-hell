@@ -14,10 +14,9 @@ const CROWD = 10;
 
 /**
  * How far the telling is: everybody still on their way out of the dark, whose fate to learn being up to the player,
- * waiting for one, looking at one just learnt, the loot being paid for, what everybody learnt being seen, or
- * all of it known.
+ * waiting for one, looking at one just learnt, what everybody learnt being seen, or all of it known.
  */
-export type Phase = "opening" | "choosing" | "awaiting" | "learnt" | "looting" | "learning" | "known";
+export type Phase = "opening" | "choosing" | "awaiting" | "learnt" | "learning" | "known";
 
 /** All there is of the screen after a battle at one moment of the telling. */
 export interface AfterBattleNow {
@@ -35,8 +34,6 @@ export interface AfterBattleNow {
   readonly fighters: number;
   /** Everybody as they are seen; null while they are made ready. */
   readonly view: Piece | null;
-  /** What the battle brought where there is no chest to count it over. */
-  readonly unchested: Child;
   /** The card of whoever is picked. */
   readonly card: Child;
   /** What the telling is hurried by. */
@@ -71,21 +68,8 @@ export function laidOut(now: AfterBattleNow): PieceOf<"part"> {
   };
 }
 
-/** What is told in the middle of its foot. */
-function atFoot({ phase, unchested }: AfterBattleNow): Child {
-  switch (phase) {
-    case "opening":
-      return null;
-    case "choosing":
-    case "awaiting":
-    case "learnt":
-      return paragraph({ name: "after-battle-hint heading" }, "Choose a fallen fighter to learn their fate");
-    case "looting":
-    case "learning":
-    case "known":
-      return unchested;
-  }
-}
+/** What the player is to do, in the middle of its foot, for as long as there is something. */
+const atFoot = ({ phase }: AfterBattleNow): Child => (phase === "choosing" || phase === "awaiting" || phase === "learnt") && paragraph({ name: "after-battle-hint heading" }, "Choose a fallen fighter to learn their fate");
 
 /** The ways to hurry the telling, and once all is known the way on, in the corner that was empty until then, so that nobody leaves who meant to press Skip once more. */
 function corners({ model: { details, continue: onward }, phase, speeds, emit }: AfterBattleNow): PieceOf<"part"> {

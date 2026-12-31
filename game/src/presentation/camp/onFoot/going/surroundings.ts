@@ -1,5 +1,7 @@
+import { linesApart } from "../../../battle/room/lines";
 import { between } from "../../../battle/room/room";
 import type { Room } from "../../../battle/room/room";
+import type { GroundPoint } from "../../road/ground";
 import { bedRoom } from "../inTheWay";
 import { postureOf } from "../postures/postures";
 import { inTheWayOf } from "../rooms";
@@ -58,8 +60,21 @@ export class Surroundings {
 
   /** The room that all takes that is to stay there but somebody: things, beds, and everybody else in their place, but for those who are yet to come there. */
   staysRound(id: string, things = this.ground.things(), comesLater: (other: Goer) => boolean = () => false): readonly Room[] {
+    return [...things, ...this.beds.there.map(bedRoom), ...this.othersInPlace(id, comesLater)];
+  }
+
+  /** As many of these places, to be passed one after another by somebody who takes so much room as they go, as nobody else is to stand on the way to. */
+  openAlong(id: string, room: Room, from: GroundPoint, past: readonly GroundPoint[]): readonly GroundPoint[] {
+    const inTheWay = this.othersInPlace(id).flatMap((taken) => inTheWayOf(room, taken));
+    const isShut = (to: GroundPoint, index: number) => inTheWay.some((obstacle) => linesApart({ from: past[index - 1] ?? from, to }, obstacle) < obstacle.clear);
+    const shut = past.findIndex(isShut);
+    return shut < 0 ? past : past.slice(0, shut);
+  }
+
+  /** The room that everybody else takes in their place, but for those who are yet to come there. */
+  private othersInPlace(id: string, comesLater: (other: Goer) => boolean = () => false): readonly Room[] {
     const others = this.everybody.all.filter((other) => other.bound.id !== id && !comesLater(other));
-    return [...things, ...this.beds.there.map(bedRoom), ...others.flatMap(({ bound }) => this.physique.roomIn(bound.id, inPlace(bound)))];
+    return others.flatMap(({ bound }) => this.physique.roomIn(bound.id, inPlace(bound)));
   }
 
   /** The room that those others take now who have yet to leave for their place. */

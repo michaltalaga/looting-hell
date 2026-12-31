@@ -2,34 +2,23 @@ import type { Fate } from "../../../application/view/viewModel";
 import { eased, within } from "../../../domain/shares";
 import { emptyHanded, ON_THE_GROUND } from "../../camp/onFoot/layingDown";
 import type { Act, Stance } from "../../camp/onFoot/performer";
-import { LADEN } from "../../camp/onFoot/rooms";
+import { standingDoes } from "../../camp/onFoot/onceDone";
 import { between, standing, stays } from "../../camp/onFoot/walking";
 import type { Standing } from "../../camp/road/ground";
-import type { Limb, Pose } from "../../camp/road/poses";
+import type { Pose } from "../../camp/road/poses";
 import { POSES } from "../../camp/road/poses";
 
-/** The arm that goes on holding what it holds while the other one does something. */
-const RIGHT_ARM: Limb = { from: "clavicle_r", on: "spine_03" };
 /** How long a move takes that is played once, in seconds. */
-export const LASTS = { emptyPocket: 2.7, unpack: 3.3, exult: 1.8, goLimp: 1.6, tend: 5.17, throwDown: 1.5, talk: 2.93, refuse: 2.5 } as const;
-/** When, in a move that throws down what is in a pocket or in a pack, the hand opens, once for each thing, and when, in the one that throws down what both arms hold, these let go of it, in seconds. */
-export const HAND_OPENS = { emptyPocket: [1.02, 2.14], unpack: [1.29, 2.73] } as const;
-export const ARMS_OPEN = 0.66;
-/** The clip that throws down what both arms hold. */
-const THROW_DOWN = "carry-throw";
+export const LASTS = { exult: 1.8, goLimp: 1.6, tend: 5.17 } as const;
 /** Down on a knee over somebody who lies on the ground, and up again. */
 const TENDING: Pose = { ...POSES.stand, clip: "tend" };
 /** The moves somebody may play here besides standing: once on their feet, and as long as they are down. */
 export const MOVES = {
-  onFeet: ["walk", TENDING.clip, "unpack", "exult", POSES.talk.clip, ON_THE_GROUND.clip],
+  onFeet: ["walk", TENDING.clip, "exult", ON_THE_GROUND.clip],
   fallen: ["cling", "go-limp", "get-up"],
-  laden: [LADEN.stands.clip, LADEN.walk, THROW_DOWN],
-  client: ["empty-pocket", POSES.refuse.clip, LADEN.stands.clip],
 } as const;
 /** From this far up, a fallen fighter sits rather than lies. */
 const SITS = 0.25;
-/** How long a move takes to be laid over how somebody stands, and to be left again, in seconds. */
-const OVERLAID = 0.18;
 /** Over a fallen fighter: how far through the move somebody is once they are down on a knee and busy, how long they take to get there, how long they are busy with it at most, and how long they take to rise, in seconds. */
 const TENDS = { kneels: 0.16, busyUntil: 0.8, kneeling: 0.85, rising: 1.05 } as const;
 /** How long it takes them to lay down what they hold, in seconds. */
@@ -64,28 +53,6 @@ export function rises(from: Stance, bows: number): readonly Act[] {
   ];
 }
 
-/** Does something with one arm and the body, standing: it is laid over how they stand, while the other arm holds what it holds. */
-function standingDoes(clip: string, lasts: number, keeps?: Limb): (at: Standing) => Act {
-  return (at) => ({
-    lasts,
-    at: (seconds) => standing(at, { ...POSES.stand, over: [{ clip, at: seconds / lasts, share: eased(Math.min(seconds, lasts - seconds) / OVERLAID), ...(keeps && { keeps }) }] }),
-  });
-}
-
-/** Throws what is in their pocket down before them, twice. */
-export const emptiesPockets = standingDoes("empty-pocket", LASTS.emptyPocket, RIGHT_ARM);
-/** Reaches over the shoulder into the pack on their back, and throws down what they take out of it, twice. */
-export const unpacks = standingDoes("unpack", LASTS.unpack, RIGHT_ARM);
-/** Throws down what they hold in both arms. */
-export const throwsDown = (at: Standing): Act => ({
-  lasts: LASTS.throwDown,
-  at: (seconds) => standing(at, { ...LADEN.stands, clip: THROW_DOWN, at: seconds / LASTS.throwDown, loaded: seconds < ARMS_OPEN }),
-});
-/** Does something once with all of their body, standing there. */
-const doesOnce = (pose: Pose, lasts: number) => (at: Standing): Act => ({ lasts, at: (seconds) => standing(at, { ...pose, at: seconds / lasts }) });
-/** Says what there is to say, or says no to it. */
-export const talks = doesOnce(POSES.talk, LASTS.talk);
-export const refuses = doesOnce(POSES.refuse, LASTS.refuse);
 /** Raises what they hold to the sky. */
 export const exults = standingDoes("exult", LASTS.exult);
 

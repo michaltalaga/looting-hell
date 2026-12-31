@@ -21,3 +21,7 @@ export function strikeBetween(part: PiecedPart, index: number, before: number, n
   const y = strikesGround(way, direction) ? 0 : low[1];
   return { way, direction, at: part.inWorld([(low[0] + high[0]) / 2, y, (low[2] + high[2]) / 2]), wide: Math.max(high[0] - low[0], high[2] - low[2]) };
 }
+
+/** What is set down by hand, hung up or lit raises no dust; whatever falls does. */
+const DUSTY: ReadonlySet<Strike["way"]> = new Set(["rise", "stand", "lower"]);
+export const raisesDust = ({ way, direction }: Strike): boolean => (direction === "up" ? DUSTY.has(way) : way !== "kindle");

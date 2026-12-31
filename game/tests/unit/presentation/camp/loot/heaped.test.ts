@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HEAP_REACH, heaped } from "../../../../src/presentation/afterBattle/heaped";
-import type { Lying, Rest } from "../../../../src/presentation/afterBattle/heaped";
+import { HEAP_REACH, heaped } from "../../../../../src/presentation/camp/loot/heaped";
+import type { Lying, Rest } from "../../../../../src/presentation/camp/loot/heaped";
 
 const CUP: Lying = { wide: 0.1, deep: 0.25, high: 0.1 };
 const PAINTING: Lying = { wide: 0.7, deep: 0.08, high: 0.9, stands: true };

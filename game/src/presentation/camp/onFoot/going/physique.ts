@@ -58,6 +58,12 @@ export class Physique {
     return this.bodies.rooms.knows?.(id, [byItself(pose)], but) !== false;
   }
 
+  /** The room somebody takes who does all of this, one thing after another; "not yet" until it can be measured. */
+  roomDoing(id: string, poses: readonly Pose[]): Room | "not yet" {
+    const room = this.bodies.rooms(id, poses);
+    return this.bodies.rooms.knows?.(id, poses) === false ? "not yet" : room;
+  }
+
   /** The room somebody takes where they are, as others have to keep clear of it; none of their own where what they are on takes it, such as a bed. */
   roomIn(id: string, stance: Stance): readonly Room[] {
     const there = floorOf(stance).fromTheGround(stance);

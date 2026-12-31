@@ -1,4 +1,4 @@
-/** Something somebody carried out, which is thrown onto the pile. */
+/** Something somebody carried out, which they bring home. */
 export interface Found {
   /** Who carried it; null where that isn't known. */
   readonly by: string | null;
@@ -6,13 +6,13 @@ export interface Found {
   readonly inArms: boolean;
 }
 
-/** What one of the band has on them as they are lined up: something in both arms, and what is in their pack, each by its place among all that was found. */
+/** What one of the band has on them as they come home: something in both arms, and what is in their pack, each by its place among all the finds. */
 export interface Load {
   readonly inArms: number | null;
   readonly inPack: readonly number[];
 }
 
-/** Who has what on them, who has what the mission was done for in their arms, and what lies on the pile from the beginning, as nobody has arms for it. */
+/** Who has what on them, who has what the mission was done for in their arms, and what nobody has arms for. */
 export interface Loads {
   readonly of: ReadonlyMap<string, Load>;
   readonly brings: string | null;
@@ -27,8 +27,8 @@ interface Carrier {
 }
 
 /**
- * Gives everybody what they carried out. In battle one may have had a thing in both arms and another on their back, but here
- * everything large is in somebody's arms: what is one too many goes to whoever has theirs free, or is on the pile already.
+ * Gives everybody what they carried out. In battle one may have had a thing in both arms and another on their back, but on the way home
+ * everything large is in somebody's arms: what is one too many goes to whoever has theirs free, or isn't seen.
  * `prize`: who had what the mission was done for, if the client is to have it.
  */
 export function loadsOf(finds: readonly Found[], band: readonly Carrier[], prize: { readonly broughtBy: string | null } | null): Loads {

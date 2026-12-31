@@ -1,6 +1,6 @@
-import { Changes } from "../ui/changes";
-import type { PieceOf } from "../ui/piece";
-import { line, live } from "../ui/pieces";
+import { Changes } from "../../ui/changes";
+import type { PieceOf } from "../../ui/piece";
+import { line, live } from "../../ui/pieces";
 
 /** What a thing fetches, read over it while it is sold; the sum it goes into is read out instead. */
 export class PriceTag {
