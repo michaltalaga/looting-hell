@@ -43,10 +43,11 @@ const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/freeMoveme
  */
 const HEAVY_3D_AT_ONCE = 2;
 /**
- * How many dots a side their 3D views draw to a pixel of the page. Drawing is what they spend most of their time on: with half
- * the dots five of them took 3.1 minutes in place of 4.9 (2026-12-29). A test that looks at finer parts asks for all of them.
+ * How many dots a side 3D views draw to a pixel of the page in every spec. Drawing is what those with one spend most of their time on: with half
+ * the dots five missions took 3.1 minutes in place of 4.9 (2026-12-29), and six tests of the editor 1.1 in place of 3.4 (2026-12-31), which had kept
+ * slow machines so busy that tests with no 3D in them ran out of time beside them. A test that looks at finer parts asks for all of them.
  */
-const HEAVY_3D_DOTS_A_PIXEL = 0.5;
+const DOTS_A_PIXEL = 0.5;
 /** How long those specs wait for what a frame draws, such as a tag over a fighter's head: one frame drawn on the CPU can take longer than what the others wait. */
 const HEAVY_3D_EXPECT_TIMEOUT_MS = 30_000;
 /** How long a click there waits for what it is to click: one that can never come then says so, in place of using up all of the test's five minutes and saying nothing. */
@@ -94,8 +95,8 @@ export default defineConfig<PageOptions>({
     trace: "off",
   },
   projects: [
-    { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: CHROMIUM },
-    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: { ...CHROMIUM, dotsAPixel: HEAVY_3D_DOTS_A_PIXEL, actionTimeout: HEAVY_3D_ACTION_TIMEOUT_MS }, dependencies: ["chromium"], workers: HEAVY_3D_AT_ONCE, retries: HEAVY_3D_RETRIES, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
+    { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: { ...CHROMIUM, dotsAPixel: DOTS_A_PIXEL } },
+    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: { ...CHROMIUM, dotsAPixel: DOTS_A_PIXEL, actionTimeout: HEAVY_3D_ACTION_TIMEOUT_MS }, dependencies: ["chromium"], workers: HEAVY_3D_AT_ONCE, retries: HEAVY_3D_RETRIES, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
     // The performance check (docs/engineering/performance.md): after every other test and one page at a
     // time, so nothing else runs on the machine while it times frames.
     { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium", "chromium-3d"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },
