@@ -13,13 +13,15 @@ import type { Bearer } from "../stretcher";
 import { byBearer, LIES, middleOf } from "../stretcher";
 import { plays } from "../walking";
 
-/** They take up who lies on the ground, and lay them down on something low: how long each takes, in seconds, from when to when the hands are under them and no longer, and how far before their feet that is, in metres. The moves are made for it (`pipeline/handling/loot.py`). */
-export const TAKES_UP = { clip: "carry-lift", lasts: 2.3, under: [1.0, 1.4], ahead: 0.5 } as const;
+/** They take up who lies on the ground, by a step up to them, and lay them down on something low: how long each takes, in seconds, from when to when the hands are under them and no longer, and how far before their feet that is, in metres: so far that nobody stands in anybody until then, however stout the one and wherever the arms of the other lie (`liftedBackOn.test.ts`). The moves are made for it (`pipeline/handling/loot.py`). */
+export const TAKES_UP = { clip: "carry-lift", lasts: 2.3, under: [1.0, 1.4], ahead: 0.88 } as const;
 const LAYS_DOWN = { clip: "carry-lay", lasts: 1.9, under: [0.75, 1.0], ahead: 0.6 } as const;
 /** Each of the two takes hold so far from the middle of whoever lies there, toward the head and toward the feet, in metres. */
 const TAKE_HOLD = { front: 0.46, rear: -0.46 } as const;
-/** On their way between the ends of the stretcher and the far side of whoever lies beside it they go round their head and their feet, by here, so far from its middle to that side and ahead, in metres. */
-const ROUND = { front: { aside: 1, ahead: 1.35 }, rear: { aside: 1, ahead: -1.55 } } as const;
+/** On their way from the ends of the stretcher to the far side of whoever lies beside it they go round their head and their feet: so far ahead of its middle, in metres, until they are on that side. */
+const ROUND = { front: 1.35, rear: -1.75 } as const;
+/** The one behind it stands right before it and whoever lies there, so they step back so far before they turn, in metres. */
+const STEPS_BACK = { front: 0, rear: 0.4 } as const;
 /** And back past the ends of its poles by here. */
 const PAST_THE_POLES = { front: { aside: 0.72, ahead: 1.15 }, rear: { aside: 0.72, ahead: -1.3 } } as const;
 
@@ -48,8 +50,9 @@ export function liftsBack({ places, goes }: Two, lying: Spilled): Deed {
   const together = new Together({ places, goes });
   together.lowers();
   together.standUp();
-  const across = byBearer((bearer) => besideOf(middle, facingIt(bearer, lying.aside, TAKES_UP.ahead + Math.abs(lying.aside))));
-  together.next((bearer, at) => goes[bearer](at, [by(ROUND[bearer]), across[bearer]], across[bearer].turn, EMPTY_HANDED));
+  const onTheFarSide = TAKES_UP.ahead + Math.abs(lying.aside);
+  const across = byBearer((bearer) => besideOf(middle, facingIt(bearer, lying.aside, onTheFarSide)));
+  together.next((bearer, at) => goes[bearer](at, [by({ aside: onTheFarSide, ahead: ROUND[bearer] }), across[bearer]], across[bearer].turn, EMPTY_HANDED, STEPS_BACK[bearer]));
   const takesUp = together.next((_, at) => plays(at, TAKES_UP.clip, TAKES_UP.lasts));
   const before = byBearer((bearer) => besideOf(middle, facingIt(bearer, lying.aside, LAYS_DOWN.ahead)));
   const carries = together.next((bearer, at) => goes[bearer](at, [before[bearer]], before[bearer].turn, BEARING));
