@@ -441,15 +441,32 @@ test("a preview fits its page at any window's size, so nothing scrolls on a page
 /** Where the forge's first level stands in the view, as shares of it, well clear of whoever stands beside the last, and of its own fire, which swells and fades. */
 const FIRST_LEVEL = { x: 0.1, y: 0.25, width: 0.14, height: 0.55 };
 
+/** How many looks at a standing building are taken, to see all the states that its fire is drawn in. */
+const STANDING_LOOKS = 24;
+
+/** Every picture of a standing building seen in a few looks: what shines by itself (a fire) is drawn in a few states, one after another. */
+async function picturesOfStanding(picture: () => Promise<Buffer>): Promise<Buffer[]> {
+  const seen: Buffer[] = [];
+  for (let look = 0; look < STANDING_LOOKS; look++) {
+    const now = await picture();
+    if (!seen.some((before) => before.equals(now))) seen.push(now);
+  }
+  return seen;
+}
+
 test("a building in camp is watched going up and coming down, and seen half-built", async ({ page }) => {
   // One with no flag on it, so that nothing else moves.
   await page.goto("/#record/camp/cauldron-forge");
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
   await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveText(["Stands"]);
   const picture = () => partOfView(page, FIRST_LEVEL);
-  const whole = await picture();
+  const standing = await picturesOfStanding(picture);
+  const looksStanding = async () => {
+    const now = await picture();
+    return standing.some((whole) => whole.equals(now));
+  };
   await choose(page, "Moves", "Half-built");
-  await expect.poll(async () => (await picture()).equals(whole), DRAWN).toBe(false);
+  await expect.poll(looksStanding, DRAWN).toBe(false);
   const half = await picture();
   expect((await picture()).equals(half), "it stays half-built").toBe(true);
   await choose(page, "Moves", "Goes up");
@@ -457,7 +474,7 @@ test("a building in camp is watched going up and coming down, and seen half-buil
   await choose(page, "Moves", "Comes down");
   await choose(page, "Moves", "Stands");
   await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveText(["Stands"]);
-  await expect.poll(async () => (await picture()).equals(whole), DRAWN).toBe(true);
+  await expect.poll(looksStanding, DRAWN).toBe(true);
 });
 
 /** Where the flag on the higher bell tower flies in the view, as shares of it. */
