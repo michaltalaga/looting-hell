@@ -57,11 +57,17 @@ describe("work done bit by bit", () => {
 
   it("does what somebody waits for first, then the rest as it was asked for", async () => {
     const all = Promise.all([work.add("a", stepsOf("a", 2)), work.add("b", stepsOf("b", 2)), work.add("c", stepsOf("c", 1))]);
-    work.goOn({ leastMs: STEP_MS, share: 0 }, new Set(["b"]));
+    work.goOn({ leastMs: STEP_MS, share: 0 }, { first: new Set(["b"]) });
     expect(done).toEqual(["b1"]);
     work.finish();
     expect(done).toEqual(["b1", "a1", "a2", "b2", "c1"]);
     expect(await all).toEqual(["a", "b", "c"]);
+  });
+
+  it("does what may wait only once nothing else is left", () => {
+    for (const name of ["a", "b", "c"]) void work.add(name, stepsOf(name, 1));
+    work.goOn({ leastMs: 4 * STEP_MS, share: 0 }, { last: new Set(["a"]) });
+    expect(done).toEqual(["b1", "c1", "a1"]);
   });
 
   it("passes on what goes wrong in one, and goes on with the others", async () => {

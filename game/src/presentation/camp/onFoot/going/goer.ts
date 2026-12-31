@@ -66,6 +66,8 @@ export const comingFrom = (start: Standing, bound: Bound): Goer => ({ ...atRest(
 export const toBeSent = (goer: Goer, now: number): Goer => ({ ...goer, waits: true, appears: isYetToCome(goer, now) ? Infinity : goer.appears });
 /** Somebody who is to be here from now on. */
 export const rebound = (goer: Goer, bound: Bound, now: number): Goer => ({ ...(isAlike(goer.bound, bound) ? goer : toBeSent(goer, now)), bound });
+/** Somebody who is still to be here, as the camp is laid out anew for others, or belongs elsewhere now: whoever was on their way there at leisure still is, so that nobody comes to wait for them. */
+export const laidOutAnew = (goer: Goer, bound: Bound, now: number): Goer => rebound(goer, goer.bound.atLeisure && isAlike(goer.bound, bound) ? { ...bound, atLeisure: true } : bound, now);
 
 const isAlike = (one: Bound, other: Bound): boolean => one.x === other.x && one.z === other.z && one.turn === other.turn && one.doing === other.doing && one.goes === other.goes;
 

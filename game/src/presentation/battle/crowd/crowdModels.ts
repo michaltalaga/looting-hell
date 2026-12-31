@@ -112,7 +112,7 @@ export class CrowdModels {
 
   /** Goes on making bodies ready, a little beside a picture that moves, more `inAHurry`: those of `first` before any other. */
   goOn(inAHurry: boolean, first: readonly FighterFigure[]): void {
-    this.work.goOn(inAHurry ? IN_A_HURRY : ASIDE, new Set(first.map(bodyName)));
+    this.work.goOn(inAHurry ? IN_A_HURRY : ASIDE, { first: new Set(first.map(bodyName)) });
   }
 
   /** Resolves once every model asked for so far has loaded (or failed to), all of them made ready at once. */

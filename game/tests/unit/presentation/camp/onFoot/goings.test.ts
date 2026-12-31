@@ -509,6 +509,27 @@ describe("going to another place in the camp", () => {
       expect(goings.stanceOf("dawdles")).toMatchObject({ x: expect.closeTo(-9, 1), z: expect.closeTo(4, 1) });
     });
 
+    it("waits for no move of somebody at leisure once the camp is laid out anew either, and has them made ready after everybody else's", () => {
+      const mayWait = new Set<string>();
+      const goings = camp({
+        hasReady: (id, _moves, atLeisure) => {
+          if (atLeisure) mayWait.add(id);
+          return id !== "strolls";
+        },
+      });
+      const villagers = [at("strolls", "stand", 0, 4)];
+      goings.settle({ villagers: [at("strolls", "stand", 0, 0)], fighters: [at("called", "stand", 9, 0)], beds: [] }, null);
+      goings.moveOn("strolls", { x: 0, z: 4, turn: 0, doing: "stand", atLeisure: true });
+      goings.settle({ villagers, fighters: [at("called", "stand", 9, 4)], beds: [] }, COMES_IN);
+      goings.pass(PICTURE);
+      expect([...mayWait]).toEqual(["strolls"]);
+      watch(goings, []);
+      expect(["strolls", "called"].map((id) => goings.isToBeSent(id))).toEqual([true, false]);
+      // Called somewhere else, they are waited for like anybody.
+      goings.settle({ villagers: [at("strolls", "stand", 0, 8)], fighters: [at("called", "stand", 9, 4)], beds: [] }, COMES_IN);
+      expect(goings.isAnybodyCalled).toBe(true);
+    });
+
     it("tries the other side of a bed only where it is near there that somebody would touch something", () => {
       const triedWith = (pen: Room) => {
         const goings = camp({ walker, things: () => [pen] });

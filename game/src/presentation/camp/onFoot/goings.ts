@@ -11,7 +11,7 @@ import { Dispatch } from "./going/dispatch";
 import { entranceFor } from "./going/entrance";
 import { Errands } from "./going/errands";
 import { Everybody } from "./going/everybody";
-import { atRest, comingFrom, inPlace, isYetToCome, rebound, stanceNow, toBeSent } from "./going/goer";
+import { atRest, comingFrom, inPlace, isYetToCome, laidOutAnew, rebound, stanceNow, toBeSent } from "./going/goer";
 import type { Errand, Goer, Kept } from "./going/goer";
 import { Line } from "./going/line";
 import { Movements } from "./going/movements";
@@ -90,7 +90,7 @@ export class Goings {
     }
     everybody.become(bounds.flatMap((bound) => {
       const goer = everybody.get(bound.id);
-      return goer ? [rebound(goer, bound, now)] : [];
+      return goer ? [laidOutAnew(goer, bound, now)] : [];
     }));
     const ways = this.movements.movers.map((goer) => this.movements.wayAhead(goer));
     for (const own of all) if (!everybody.get(own.id)) everybody.put(own.high === undefined ? comingFrom(this.entranceOf(own.id, comesIn, ways), own) : atRest(own));
