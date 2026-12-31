@@ -8,15 +8,18 @@ export type PostHogClient = Pick<PostHog, "capture" | "has_opted_out_capturing" 
 /** Records how the game is played at PostHog: the steps it is told, the clicks, the pages and errors it sees by itself, and the screen as it moves. */
 export class PostHogRecording implements PlayRecording {
   private readonly client: PostHogClient;
+  private readonly dotsAcross: () => number;
   private facts: PlayFacts = {};
   private isBegun = false;
 
-  constructor(client: PostHogClient) {
+  /** `dotsAcross`: how many dots of the screen the game's window is wide now. */
+  constructor(client: PostHogClient, dotsAcross: () => number) {
     this.client = client;
+    this.dotsAcross = dotsAcross;
   }
 
   start(): void {
-    if (!this.isBegun) this.client.init(PROJECT_KEY, postHogSettings(() => this.facts));
+    if (!this.isBegun) this.client.init(PROJECT_KEY, postHogSettings(() => this.facts, this.dotsAcross()));
     this.isBegun = true;
     // It remembers being stopped, on another page or an earlier visit too.
     if (this.client.has_opted_out_capturing()) this.client.opt_in_capturing({ captureEventName: false });
