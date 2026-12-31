@@ -9,6 +9,7 @@ import type { Deed } from "./deed";
 import { Deeds } from "./deeds";
 import type { Going } from "./pace";
 import { Pace, slowed, standsStill } from "./pace";
+import { Trail } from "./trail";
 
 /** Nearer to where they stop than this, in metres, they are there. */
 const THERE = 0.004;
@@ -25,9 +26,10 @@ export interface Progress extends Going {
   readonly seenTo: number;
 }
 
-/** What keeps them from going on: whether they stop where they are for whoever crosses their way, how far along it they are to wait, if anywhere, and whether they wait at its end, with those they set it down so for, until they are told to go on. */
+/** What keeps them from going on: whether they stop where they are for whoever crosses their way, at what share of their usual pace they go behind whoever is slower, how far along it they are to wait, if anywhere, and whether they wait at its end, with those they set it down so for, until they are told to go on. */
 export interface Held {
   readonly yields: boolean;
+  readonly pace: number;
   readonly waitsAt: number | null;
   readonly waitsThere: boolean;
 }
@@ -35,13 +37,15 @@ export interface Held {
 /** All that two with a stretcher do along a route, from one moment to the next. It changes nothing, so it says as well what is still to come. */
 export class Course {
   readonly route: Route;
+  readonly trail: Trail;
   private readonly pace: Pace;
   private readonly deeds: Deeds;
 
   constructor(route: Route, steps: Bearers<Steps>) {
     this.route = route;
-    this.pace = new Pace(route.way, Math.min(steps.front.stride, steps.rear.stride));
-    this.deeds = new Deeds(route, steps);
+    this.trail = new Trail(route.way);
+    this.pace = new Pace(this.trail, Math.min(steps.front.stride, steps.rear.stride));
+    this.deeds = new Deeds(route, this.trail, steps);
   }
 
   get begins(): Progress {
@@ -130,9 +134,9 @@ export class Course {
   }
 
   /** Goes on along the way, only as fast as they can still stop in time, or slow down for a bend. */
-  private walkedOn(progress: Progress, seconds: number, { yields, waitsAt }: Held): Progress {
+  private walkedOn(progress: Progress, seconds: number, { yields, pace, waitsAt }: Held): Progress {
     const stop = this.stop(progress, waitsAt);
-    if (!isAt(progress.along, stop)) return { ...progress, ...(yields ? slowed(progress, seconds, stop) : this.pace.wentOn(progress, seconds, stop)) };
+    if (!isAt(progress.along, stop)) return { ...progress, ...(yields ? slowed(progress, seconds, stop) : this.pace.wentOn(progress, seconds, stop, pace)) };
     const stands = { ...progress, along: stop, speed: 0 };
     if (stop === this.nextStop(progress)?.along) return { ...stands, doing: "see to it" };
     return isAt(stop, this.route.way.long) ? { ...stands, doing: this.route.aside === 0 ? "set down" : "aside" } : stands;

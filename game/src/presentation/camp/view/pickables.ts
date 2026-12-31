@@ -6,7 +6,7 @@ import { pressable } from "../../ui/pieces";
 import type { Ringed } from "../campEngine";
 import { RING_COLOURS } from "../campEngine";
 import type { CampTarget } from "../campScene";
-import { isSameTarget } from "../campScene";
+import { behind, isSameTarget } from "../campScene";
 import type { CampStage } from "../stage/campStage";
 import type { Overlay } from "./overlay";
 
@@ -109,10 +109,16 @@ export class Pickables {
   /** Covers each thing where it is seen now, lit or not as the stage says, and rings what is picked, as the viewer may have come up to it or gone. */
   cover(stage: CampStage): void {
     for (const [name, { target, isPart, over, outline, lit }] of this.all) {
-      this.overlay.cover(over.covering, outline?.(stage) ?? stage.outlines.of(target), lit?.(stage));
+      this.overlay.cover(over.covering, outline?.(stage) ?? stage.outlines.of(target), lit?.(stage), isPart ? this.wholeOf(target) : null);
       this.change(name, { lightsUp: stage.lightsUp(target) && (isPart === true || !this.host.isVisited(target)) });
     }
     this.ring();
+  }
+
+  /** What covers the thing that this one is a part of. */
+  private wholeOf(part: CampTarget): PieceOf<"live"> | null {
+    const whole = behind(part);
+    return [...this.all.values()].find(({ target }) => isSameTarget(target, whole))?.over.covering ?? null;
   }
 
   /** Shows what is picked. */

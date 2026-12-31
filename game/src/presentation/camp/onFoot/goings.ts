@@ -178,10 +178,10 @@ export class Goings {
     return own ? standsBy({ x: own.x, z: own.z, turn: own.turn }, this.physique.roomStanding(id), [...this.surroundings.roundSomebody(id), ...ways], STEPS_OUT_OF_THE_WAY).place : null;
   }
 
-  /** The first of these places where somebody who holds themselves so there is in nothing and nobody's way, `but` for their hands where those are to touch something; null where there is none, and "not yet" while it isn't known how much room they take so. */
-  firstClear(id: string, places: readonly Standing[], pose: Pose, but?: "hands"): Standing | "not yet" | null {
+  /** The first of these places where somebody who holds themselves so there is in nothing and nobody's way, `but` for their hands where those are to touch something, nor in what else is `kept` free; null where there is none, and "not yet" while it isn't known how much room they take so. */
+  firstClear(id: string, places: readonly Standing[], pose: Pose, but?: "hands", kept: readonly Room[] = []): Standing | "not yet" | null {
     if (!this.physique.knowsRoomOf(id, pose, but)) return "not yet";
-    const found = firstFree(places, this.physique.roomOf(id, pose, but), this.surroundings.roundSomebody(id), this.surroundings.fences);
+    const found = firstFree(places, this.physique.roomOf(id, pose, but), [...this.surroundings.roundSomebody(id), ...kept], this.surroundings.fences);
     return found && found.free >= FREE ? found.place : null;
   }
 
@@ -201,11 +201,12 @@ export class Goings {
     return found && found.free >= FREE ? found.place : null;
   }
 
-  /** Whether somebody may come to a place, and turn round there, with nobody so near who has been sent there for a while that they would brush against them: where people belong there is room for that. */
+  /** Whether somebody may come to a place, and turn round there, with nobody so near who has been sent there for a while, and nothing that stands there for a while, that they would brush against it: where people and things belong there is room for that. */
   isRoomToCome(id: string, to: Standing): boolean {
     const comes = roomThere(this.physique.roomComing(id), to);
     const visitors = this.everybody.all.filter(({ bound, lent }) => bound.id !== id && !lent && this.errands.isElsewhere(bound.id));
-    return !visitors.some(({ bound }) => this.physique.roomIn(bound.id, inPlace(bound)).some((taken) => between(comes, taken) < FREE));
+    const there = [...this.surroundings.standsForNow, ...visitors.flatMap(({ bound }) => this.physique.roomIn(bound.id, inPlace(bound)))];
+    return !there.some((taken) => between(comes, taken) < FREE);
   }
 
   /** The room somebody takes who does all of this at a place; "not yet" while it isn't known. */
@@ -245,6 +246,12 @@ export class Goings {
   /** Whether somebody is still to be sent where they are bound: nobody knows yet which way they will go. */
   isToBeSent(id: string): boolean {
     return this.everybody.get(id)?.waits ?? false;
+  }
+
+  /** Whether somebody who is bound elsewhere still is where they were: they have still to be sent, or let others by first. */
+  isYetToSetOff(id: string): boolean {
+    const goer = this.everybody.get(id);
+    return goer !== undefined && (goer.waits || this.clock.now < goer.setsOff);
   }
 
   /** Whether somebody is on their way to their place, or has only just come to it. */

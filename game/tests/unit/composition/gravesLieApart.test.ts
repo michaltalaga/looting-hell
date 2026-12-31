@@ -1,10 +1,13 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
+import { isOpenInTheWayTo } from "../../../src/presentation/camp/onFoot/graveWays";
+import { graveAt as holeAt, heapAt } from "../../../src/presentation/camp/onFoot/inTheWay";
 import { GRAVE_DEEP } from "../../../src/presentation/camp/onFoot/settingDown/byRopes";
 import { FROM_ITS_MIDDLE } from "../../../src/presentation/camp/onFoot/stretcher";
 import { BY_STRETCHER } from "../../../src/presentation/camp/onFoot/routes";
-import { BESIDE_GRAVE, CEMETERY_GATE, isInTheWayTo, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
+import { distanceTo } from "../../../src/presentation/camp/onFoot/wayRound";
+import { BESIDE_GRAVE, CEMETERY_GATE, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
 import type { Standing } from "../../../src/presentation/camp/road/ground";
 import { SUNK, turnOf } from "../../../src/presentation/camp/road/thing";
 import { sceneOfModels } from "../support/sceneOfModels";
@@ -13,6 +16,10 @@ import { sceneOfModels } from "../support/sceneOfModels";
 const BARE = 0.05;
 /** What of the gate one could walk into is lower than this, in metres: its roof is over it. */
 const HEAD_HIGH = 1.8;
+/** Earth lower than this is stepped over, and whoever walks right by the rest cuts a corner by a few centimetres, but has nothing of it this near to their middle, in metres. */
+const EARTH = { high: 0.2, off: 0.2 } as const;
+/** Where somebody may walk is tried at places so far apart, in metres. */
+const GRID = 0.05;
 /** So many dead that every place is taken. */
 const FULL = Array.from({ length: 1000 }, (_, dead) => dead).find((dead) => layCemetery(dead).next === null) ?? Number.NaN;
 
@@ -57,6 +64,7 @@ const covered = (points: readonly Vector3[]): Covered => {
 const graveAt = (at: Standing) => covered(MARKERS.flatMap((marker) => standing(marker, at)));
 /** What an open grave covers: the hole, and the earth out of it. */
 const dugAt = (at: Standing) => covered(["pit", "heap"].flatMap((name) => standing(name, at)));
+const range = (from: number, to: number) => Array.from({ length: Math.round((to - from) / GRID) + 1 }, (_, index) => from + index * GRID);
 const apart = (a: Covered, b: Covered) => Math.max(a.left - b.right, b.left - a.right, a.front - b.back, b.front - a.back);
 
 describe("the cemetery's graves, as large as their models are", () => {
@@ -73,10 +81,19 @@ describe("the cemetery's graves, as large as their models are", () => {
     const wide = BY_STRETCHER[0]!.reach;
     for (const [to, { x, z }] of graves.entries()) {
       const lane = { left: x + BESIDE_GRAVE - wide, right: x + BESIDE_GRAVE + wide, front, back: z + FROM_ITS_MIDDLE.front };
-      const open = graves.flatMap((at, index) => (index === to || isInTheWayTo(index, to) ? [] : [dugAt(at)]));
+      const open = graves.flatMap((at, index) => (index === to || isOpenInTheWayTo(to, index) ? [] : [dugAt(at)]));
       // Those of the rows behind don't reach up to it.
       expect(Math.min(...open.map((dug) => apart(lane, dug))), `to ${to}`).toBeGreaterThan(0);
     }
+  });
+
+  it("have all the earth heaped up on their left in the way of whoever walks by, round the ends of it too", () => {
+    const at = { x: 0, z: 0, turn: 0 };
+    const earth = standing("heap", at).filter(({ x, y }) => x < 0 && y > EARTH.high);
+    expect(earth.length).toBeGreaterThan(0);
+    const places = range(-2, 2).flatMap((x) => range(-2, 2).map((z) => ({ x, z })));
+    const free = places.filter((place) => [holeAt(at), heapAt(at)].every((line) => distanceTo(line, place) >= line.clear));
+    expect(Math.min(...free.map((place) => Math.min(...earth.map(({ x, z }) => Math.hypot(place.x - x, place.z - z)))))).toBeGreaterThan(EARTH.off);
   });
 
   it("are dug as deep as a stretcher goes down into them, and as large as it is, but no larger than its bearers can stand astride of", () => {

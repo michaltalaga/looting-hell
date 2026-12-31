@@ -29,7 +29,7 @@ interface Rounder {
  * Those in the camp who see to more than one thing: each stays a while at a place, doing what is done there, then walks to
  * the next, and after the last begins anew. Whoever is called elsewhere, such as to a funeral, goes on with it only once they are back,
  * and nobody sets off for their next place while others wait who have something to do. A place that somebody has been sent to stand
- * by is passed over, and whoever has no other stays where they are.
+ * by, or where a stretcher stands or is to wait, is passed over, and whoever has no other stays where they are.
  */
 export class Rounds {
   private readonly goings: Pick<Goings, "moveOn" | "isInPlace" | "isCalledAway" | "isAnybodyCalled" | "isRoomToCome">;
@@ -105,7 +105,7 @@ export class Rounds {
     }
   }
 
-  /** The next of their places that they can come to without brushing against anybody; undefined where there is none but the one they are at. */
+  /** The next of their places that they can come to without brushing against anybody or anything; undefined where there is none but the one they are at. */
   private nextOf(id: string, { stops, round }: Rounder): number | undefined {
     const at = this.at.get(id) ?? 0;
     const next = at + 1 < round ? at + 1 : 0;

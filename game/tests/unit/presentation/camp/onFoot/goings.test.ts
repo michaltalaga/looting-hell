@@ -926,9 +926,9 @@ describe("going to another place in the camp", () => {
     goings.settle({ villagers: [], fighters: [at("a", "stand", 2, 0), at("b", "stand", 4, 0)], beds: [] }, null);
     expect(goings.takesAhead(20)).toEqual([]);
     goings.send("a", { x: 2, z: 6, turn: 0, doing: "stand" });
-    expect(goings.isToBeSent("a")).toBe(true);
+    expect([goings.isToBeSent("a"), goings.isYetToSetOff("a"), goings.isYetToSetOff("b")]).toEqual([true, true, false]);
     watch(goings, ["a"], 1);
-    expect(goings.isToBeSent("a")).toBe(false);
+    expect([goings.isToBeSent("a"), goings.isYetToSetOff("a")]).toEqual([false, false]);
     const [track, ...others] = goings.takesAhead(20);
     expect(others).toEqual([]);
     const { of } = watch(goings, ["a"], 2);

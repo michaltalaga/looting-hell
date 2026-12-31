@@ -186,6 +186,8 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   stamp: [1, 2].map((take) => fading(0.12, { file: `wood/wood_hammer_0${take}.ogg`, filter: slowed(0.72) }, { file: `household/bookPlace${take}.ogg`, at: 0.01, gain: 2, filter: slowed(0.85) }, { file: "falls/stomp_01.ogg", at: 0.01, gain: -4, filter: "lowpass=f=900" })),
   quill: [scratched(0, 0.29), scratched(0.21, 0.5), scratched(0.65, 0.9), scratched(0.9, 1.18)],
   brush: [brushed(0, 0.29), brushed(0.21, 0.5), brushed(0.65, 0.9), brushed(0.9, 1.18)],
+  // A long, hard stick stood on earth: a dry knock, and the ground under it.
+  "stick-set-down": ["wood/wood_hit_01.ogg", "wood/wood_hit_03.ogg", "wood/wood_hit_05.ogg"].map((file, take) => fading(0.1, { file, filter: `${slowed(0.85)},highpass=f=220` }, { file: `steps/SandL${take + 1}.flac`, at: 0.01, gain: -7 })),
   "wax-breaks": [waxed([1, 4, 2, 6], 5), waxed([6, 2, 9, 4], 8)],
   // A stiff skin comes down on a table.
   "skin-lands": ["bookFlip2", "bookFlip3"].map((flip, take) => fading(0.2, { file: `household/${flip}.ogg`, filter: `${slowed(0.62)},lowpass=f=4200` }, { file: `household/bookPlace${take + 1}.ogg`, at: 0.02, gain: 2, filter: slowed(0.7) }, { file: "falls/stomp_01.ogg", at: 0.03, gain: -9, filter: "lowpass=f=700" })),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
 import type { Trip } from "../../../../../src/presentation/camp/onFoot/takingTurns";
-import { LOOKS, takesAlong, takingTurns, Turns, willMeet } from "../../../../../src/presentation/camp/onFoot/takingTurns";
+import { LOOKS, spreadOf, takesAlong, takingTurns, Turns, willMeet, willMeetAny } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 import { FOOTINGS_A_SECOND, glideAlong } from "../../../../../src/presentation/figures/footwork";
 
 const RISES = 2;
@@ -183,5 +183,15 @@ describe("taking turns on the way", () => {
     expect(willMeet(goesFirst, crosses(1.5))).toBe(false);
     expect(willMeet(goesFirst, crosses(1.5), LOOKS)).toBe(true);
     expect(willMeet(goesFirst, crosses(4), LOOKS)).toBe(false);
+  });
+
+  it("tells whether somebody meets any of several who go along together, whichever of them it is", () => {
+    const row = [0, 1, 2].map((behind) => Array.from({ length: 6 * LOOKS }, (_, look) => ({ x: look / LOOKS - behind, z: 0 })));
+    const ours = row.map((track) => takesAlong(track, roundRoom(0.2, 1.8)));
+    expect(spreadOf(row)).toBeCloseTo(2);
+    const standsAt = (z: number) => takesAlong([{ x: -1.5, z }], roundRoom(0.2, 1.8));
+    expect(willMeet(ours[0]!, standsAt(0))).toBe(false);
+    expect(willMeetAny(ours, spreadOf(row), standsAt(0))).toBe(true);
+    expect(willMeetAny(ours, spreadOf(row), standsAt(1))).toBe(false);
   });
 });

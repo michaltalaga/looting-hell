@@ -1,3 +1,4 @@
+import type { TallyModel } from "../../../application/view/tallyModel";
 import { Vector3 } from "../../space/vector3";
 import { levelPips } from "../../ui/parts/levelPips";
 import { plate, trade } from "../../ui/parts/plate";
@@ -10,8 +11,9 @@ import type { ShutIn } from "../components/shutIn";
 import { shutIn } from "../components/shutIn";
 import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE } from "../road/cemetery";
-import { missionBoardOf } from "../road/gathering";
+import { missionBoardOf, tallyBoardOf } from "../road/gathering";
 import { BOARD } from "../road/missionBoard";
+import { TALLY } from "../road/tallyBoard";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
 import { pointAt } from "../road/thing";
@@ -24,7 +26,7 @@ import type { Pickables } from "./pickables";
 import { isSmallThing } from "./smallThingButtons";
 
 /** How wide the rings are round what can be picked, in metres. */
-const RING = { person: 1.15, hire: 1, board: 3.6, building: 6.2, grave: 2.1, notice: 2 } as const;
+const RING = { person: 1.15, hire: 1, board: 3.6, tally: 1.5, building: 6.2, grave: 2.1, notice: 2 } as const;
 /** How high over a building's top its plate hangs, in metres. */
 const PLATE_ABOVE = 0.35;
 /** How high over the road the gate's plate hangs, in metres: over its mouth. */
@@ -72,7 +74,7 @@ export class CampButtons {
   /** Has a button for all that is in the camp now, and for nothing else. */
   show(model: CampSceneModel, { plan, places, bearers }: CampStage, graves: readonly GravePlace[]): void {
     this.model = model;
-    const present = new Set(["missions", ...(model.gate ? ["hell"] : []), "hire", ...model.notices.map(({ id }) => `notice ${id}`), ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id)), ...graves.map(({ id }) => `grave ${id}`)]);
+    const present = new Set(["missions", ...(model.tally ? ["tally"] : []), ...(model.gate ? ["hell"] : []), "hire", ...model.notices.map(({ id }) => `notice ${id}`), ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id)), ...graves.map(({ id }) => `grave ${id}`)]);
     this.showBuildings(model.buildings, plan);
     for (const grave of graves) this.showGrave(grave);
     for (const place of places) this.showPerson(place, shutIn(bearers, place.id));
@@ -80,6 +82,7 @@ export class CampButtons {
     this.showHire(plan);
     this.showBoard(plan);
     for (const notice of model.notices) this.showNotice(plan, notice);
+    if (model.tally) this.showTally(plan, model.tally);
     if (model.gate) this.showGate(plan, model.gate);
     this.pickables.keepOnly((name) => present.has(name) || isSmallThing(name));
   }
@@ -207,6 +210,16 @@ export class CampButtons {
     const at = pointAt(place, groundUnderfoot(plan, place));
     const button = this.pickables.put(`notice ${id}`, { target: { kind: "notice", id }, look: "camp-figure-button", key: `notice:${id}`, label: heading, at, ring: RING.notice, face: [plate("Notice")] });
     this.overlay.lay(button, at, NOTICE.tall, NOTICE.wide);
+  }
+
+  /** The coffin lid that missions without a death are counted on, where it stands. */
+  private showTally(plan: RoadPlan, { counts, count }: TallyModel): void {
+    const board = tallyBoardOf(this.look.gathering);
+    if (!board) return;
+    const at = pointAt(board, groundUnderfoot(plan, board));
+    const says = `${counts}: ${count}`;
+    const button = this.pickables.put("tally", { target: { kind: "tally" }, look: "camp-figure-button tally", key: "tally", label: says, at, ring: RING.tally, face: [plate(says)] });
+    this.overlay.lay(button, at, TALLY.high, TALLY.wide / TALLY.high);
   }
 
   /** The gate opens the map of what lies behind it. */

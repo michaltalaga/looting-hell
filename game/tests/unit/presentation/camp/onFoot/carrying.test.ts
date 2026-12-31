@@ -8,6 +8,7 @@ import { BY_ROPES } from "../../../../../src/presentation/camp/onFoot/settingDow
 import { ON_THE_GROUND } from "../../../../../src/presentation/camp/onFoot/settingDown/onTheGround";
 import { APART, LIES, waitingOn } from "../../../../../src/presentation/camp/onFoot/stretcher";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import { turnedBetween, turnToward } from "../../../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../../../src/presentation/camp/road/poses";
 import { glidesOn } from "../../../support/glides";
 import { repeatUntil } from "../../../support/repeatUntil";
@@ -15,6 +16,10 @@ import { repeatUntil } from "../../../support/repeatUntil";
 const LOOK = 0.05;
 /** Farther than anybody gets from one look to the next, in metres. */
 const JUMP = 0.12;
+/** The one behind gets no further than this in a fifth of a second round a bend as sharp as there are any, in metres. */
+const MOST_IN_A_FIFTH = 0.5;
+/** Whoever looks further beside the line they walk than this, as a sine, walks sideways. */
+const SIDEWAYS = 0.35;
 const STEPS = { front: { stride: 1.4, settles: 0.2, goes: glidesOn }, rear: { stride: 1.2, settles: 0.6, goes: glidesOn } };
 const WAY = new RoundedWay([{ x: 0, z: 20 }, { x: 0, z: 0 }, { x: 8, z: 0 }], 2);
 const route = (more: Partial<Route> = {}): Route => ({ way: WAY, from: APART, waitsAt: null, aside: 0, setDown: ON_THE_GROUND, takesUp: false, ...more });
@@ -46,6 +51,15 @@ describe("two who carry somebody on a stretcher", () => {
     for (const who of ["front", "rear", "carried"] as const) expect(jumps(looks.map((look) => look[who]))).toBeLessThan(JUMP);
   });
 
+  it("go so slowly round a sharp bend that the one behind walks round it too, and isn't there at once", () => {
+    // As before a bed that they pass before they come to its foot.
+    const SHARP = new RoundedWay([{ x: 0, z: 12 }, { x: 0, z: 0 }, { x: 2, z: 7 }], 1.8);
+    const FIFTH = 0.2 / LOOK;
+    const behind = watch(carry(false, { way: SHARP })).map(({ rear }) => rear);
+    const goes = behind.slice(FIFTH).map((at, before) => apart(at, behind[before]!));
+    expect(Math.max(...goes)).toBeLessThan(MOST_IN_A_FIFTH);
+  });
+
   it("take steps as long as their legs are, and have both feet under them where they stop", () => {
     const { walking } = movesOf("front");
     const walked = watch(carry(false)).map(({ front }) => front.pose).filter(({ clip }) => clip === walking);
@@ -53,6 +67,22 @@ describe("two who carry somebody on a stretcher", () => {
     expect((WAY.long - APART) / rounds).toBeGreaterThan(STEPS.front.stride * 0.95);
     expect((WAY.long - APART) / rounds).toBeLessThan(STEPS.front.stride * 1.05);
     expect((((walked.at(-1)!.at! - STEPS.front.settles) * 2) % 1 + 1.5) % 1 - 0.5).toBeCloseTo(0, 1);
+  });
+
+  it("swing round a bend that doubles back at a walk, whoever is behind looking where they go and taking a step for every bit of the long way that is for them", () => {
+    const way = new RoundedWay([{ x: 0, z: 10 }, { x: 0, z: 0 }, { x: 0.5, z: 0 }, { x: 0.5, z: 10 }], 2);
+    const { walking } = movesOf("rear");
+    const rears = watch(carry(false, { way })).map(({ rear }) => rear).filter(({ pose }) => pose.clip === walking);
+    expect(jumps(rears)).toBeLessThan(JUMP);
+    const [first, last] = [rears[0]!, rears.at(-1)!];
+    expect(apart(first, last)).toBeLessThan(way.long / 4);
+    const gone = rears.slice(1).reduce((sum, at, index) => sum + apart(at, rears[index]!), 0);
+    expect(gone).toBeGreaterThan(way.long - APART);
+    // Forward or back, they look along the line they walk, but for a step as they turn from one to the other.
+    const sideways = rears.slice(1).filter((at, index) => Math.abs(Math.sin((turnedBetween(turnToward(rears[index]!, at), at.turn) * Math.PI) / 180)) > SIDEWAYS);
+    expect(sideways.length * jumps(rears)).toBeLessThan(STEPS.rear.stride);
+    const steps = rears.slice(1).map(({ pose }, index) => ((pose.at! - rears[index]!.pose.at! + 1.5) % 1) - 0.5);
+    expect(gone / steps.reduce((sum, step) => sum + Math.abs(step), 0)).toBeCloseTo(STEPS.rear.stride, 1);
   });
 
   it("say ahead where they will be, up to where they wait and then to where they are done", () => {
@@ -101,7 +131,7 @@ describe("two who carry somebody on a stretcher", () => {
     expect(looks[held.findIndex((share) => share > 0)]!.front.pose).toMatchObject({ clip: lowering });
     expect(looks[held.findIndex((share) => share > 0)]!.front.pose.at).toBeGreaterThan(0.8);
     expect([looks.at(-1)!.front.pose.clip, carrying.isStopped, carrying.gone]).toEqual([standing, true, 0]);
-    carrying.giveWay(false);
+    carrying.goAt(1);
     watch(carrying);
     expect(carrying.isOver).toBe(true);
   });
@@ -120,10 +150,10 @@ describe("two who carry somebody on a stretcher", () => {
     const carrying = carry(false);
     watch(carrying, 5);
     expect(carrying.stands).toEqual([]);
-    carrying.giveWay(true);
+    carrying.giveWay();
     const [willStand] = carrying.stands;
     // Whoever comes behind them goes by where they stop, not by how they would go on.
-    const [stops, goesOn] = [carrying.ahead(40)[0]!.at(-1)!, carrying.ahead(40, "goOn")[0]!.at(-1)!];
+    const [stops, goesOn] = [carrying.ahead(40)[0]!.at(-1)!, carrying.ahead(40, { yields: false })[0]!.at(-1)!];
     const looks = watch(carrying, 4);
     const stood = looks.at(-1)!;
     expect(apart(looks[0]!.front, stood.front)).toBeLessThan(1);
@@ -133,9 +163,27 @@ describe("two who carry somebody on a stretcher", () => {
     expect(apart(willStand!.to, stood.front)).toBeLessThan(0.05);
     expect(apart(stops, stood.front)).toBeLessThan(0.05);
     expect(apart(goesOn, stood.front)).toBeGreaterThan(2);
-    carrying.giveWay(false);
+    carrying.goAt(1);
     watch(carrying);
     expect(carrying.isOver).toBe(true);
+  });
+
+  it("go slower behind somebody, and as fast as usual again after that, both by and by, as they say ahead", () => {
+    const carrying = carry(false);
+    const speeds = (looks: readonly Look[]) => looks.slice(1).map(({ front }, index) => apart(front, looks[index]!.front) / LOOK);
+    const usual = speeds(watch(carrying, 5)).at(-1)!;
+    const wouldBeAt = carrying.ahead(40, { pace: 0.5 })[0]!.at(-1)!;
+    carrying.goAt(0.5);
+    const slower = watch(carrying, 3.9);
+    expect(apart(slower.at(-1)!.front, wouldBeAt)).toBeLessThan(0.1);
+    expect([carrying.pace, carrying.isYielding, carrying.stands]).toEqual([0.5, false, []]);
+    expect(speeds(slower).at(-1)! / usual).toBeCloseTo(0.5, 1);
+    carrying.goAt(1);
+    const quicker = watch(carrying, 3);
+    expect(speeds(quicker).at(-1)! / usual).toBeCloseTo(1, 1);
+    const all = speeds([...slower, ...quicker]);
+    expect(Math.max(...all.slice(1).map((speed, index) => Math.abs(speed - all[index]!)))).toBeLessThan(0.15);
+    expect(slower.every(({ front }) => front.pose.clip === movesOf("front").walking)).toBe(true);
   });
 
   it("say where they stop for somebody and where they wait after that, so that nobody goes round the one through the other", () => {
@@ -143,12 +191,12 @@ describe("two who carry somebody on a stretcher", () => {
     const at = (along: number) => expect.objectContaining({ x: expect.closeTo(carrying.soFar!.way.at(along).x, 1), z: expect.closeTo(carrying.soFar!.way.at(along).z, 1) });
     watch(carrying, 3);
     expect(carrying.stands).toMatchObject([{ to: at(10) }]);
-    carrying.giveWay(true);
+    carrying.giveWay();
     watch(carrying, 3);
     expect(carrying.stands).toMatchObject([{ to: at(carrying.soFar!.along) }, { to: at(10) }]);
-    carrying.giveWay(false);
+    carrying.goAt(1);
     watch(carrying, 30);
-    carrying.giveWay(true);
+    carrying.giveWay();
     expect(carrying.stands).toMatchObject([{ to: at(10) }]);
   });
 
@@ -156,7 +204,7 @@ describe("two who carry somebody on a stretcher", () => {
     const carrying = carry(true, { waitsAt: 22 });
     watch(carrying, 5);
     expect(carrying.isStopped).toBe(false);
-    carrying.giveWay(true);
+    carrying.giveWay();
     watch(carrying, 3);
     expect(carrying.isStopped).toBe(true);
     const { way, along } = carrying.soFar!;
@@ -164,7 +212,7 @@ describe("two who carry somebody on a stretcher", () => {
     const stood = carrying.stanceOf("f")!;
     carrying.turnTo(route({ way: other, waitsAt: along + 6 }));
     expect(apart(carrying.stanceOf("f")!, stood)).toBeLessThan(0.01);
-    carrying.giveWay(false);
+    carrying.goAt(1);
     const looks = watch(carrying, 30);
     expect(jumps([stood, ...looks.map(({ front }) => front)])).toBeLessThan(JUMP);
     expect(apart(looks.at(-1)!.front, other.at(along + 6))).toBeLessThan(0.05);

@@ -14,6 +14,8 @@ import type { CampDrawnWith } from "../presentation/camp/view/roadCampScene";
 import { roadCampScene } from "../presentation/camp/view/roadCampScene";
 import { isAutomated } from "../presentation/dom/automatedBrowser";
 import { prefersStillness } from "../presentation/dom/prefersStillness";
+import { pageTools } from "../presentation/dom/board/pageTools";
+import { pageChalk } from "../presentation/dom/camp/chalk";
 import { pageView } from "../presentation/dom/ui/pageView";
 import { musterAtGate } from "../presentation/muster/musterAtGate";
 import type { MusterViewMaker } from "../presentation/muster/musterView";
@@ -30,7 +32,7 @@ const drawnWith = (models: ModelSource, drawn: CampDrawingMaker): CampDrawnWith 
 
 /** The 3D camp drawn with WebGL in this art, loaded only when the player looks at it. */
 export function webglRoadCamp(models: ModelSource, { camp }: CampArt): CampSceneMaker {
-  return roadCampScene(drawnWith(models, camp));
+  return roadCampScene({ ...drawnWith(models, camp), chalk: pageChalk(pageTools()) });
 }
 
 /** The band before the gate of Hell once a battle is over, drawn with WebGL in this art. */

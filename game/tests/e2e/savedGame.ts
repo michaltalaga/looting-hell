@@ -14,21 +14,25 @@ interface Changes {
   readonly drolleries?: readonly string[];
   /** What everybody in the band has learnt so far, too little for a level. */
   readonly experience?: number;
+  /** The mission that a team is being picked for, by its id: it is in the camp otherwise. */
+  readonly picksFor?: string;
 }
 
-/** Has the game that is open saved with these changes and opens it again in the camp. */
+/** Has the game that is open saved with these changes and opens it again, in the camp or where a team is picked. */
 async function changeSave(page: Page, changes: Changes): Promise<void> {
-  const isSaved = await page.evaluate(async ({ missionsDone, relics, built, drolleries, experience }) => {
+  const isSaved = await page.evaluate(async ({ missionsDone, relics, built, drolleries, experience, picksFor }) => {
     const game = `/api/games/${new URLSearchParams(window.location.search).get("game")}`;
     const { state } = (await (await fetch(game)).json()) as { state: { campaign: { warband: { fighters: readonly object[] }; home: { levels: object } } } };
     const { warband, home } = state.campaign;
     const fighters = warband.fighters.map((fighter) => ({ ...fighter, ...(experience === undefined ? {} : { experience }) }));
-    const campaign = { ...state.campaign, phase: "camp", warband: { ...warband, fighters, ...(missionsDone ? { missionsDone } : {}), ...(relics ? { stash: relics.map((lootId) => ({ lootId, amount: 1 })) } : {}) }, home: { ...home, levels: { ...home.levels, ...built } }, ...(drolleries ? { drolleries: { byChance: {}, switchedOn: drolleries } } : {}) };
+    const now = picksFor === undefined ? { phase: "camp" } : { phase: "muster", missionId: picksFor };
+    const funny = drolleries ? { drolleries: { byChance: {}, switchedOn: drolleries } } : {};
+    const campaign = { ...state.campaign, ...now, ...funny, warband: { ...warband, fighters, ...(missionsDone ? { missionsDone } : {}), ...(relics ? { stash: relics.map((lootId) => ({ lootId, amount: 1 })) } : {}) }, home: { ...home, levels: { ...home.levels, ...built } } };
     return (await fetch(game, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ summary: {}, state: { ...state, campaign }, steps: [] }) })).ok;
   }, changes);
   expect(isSaved).toBe(true);
   await page.reload();
-  await expect(page.getByTestId("camp-screen")).toBeVisible();
+  await expect(page.getByTestId(changes.picksFor === undefined ? "camp-screen" : "muster-screen")).toBeVisible();
 }
 
 /** The band has done these missions. */
@@ -51,3 +55,6 @@ export function hasPapers(page: Page, many: number): Promise<void> {
 
 /** These funny things are there, as an admin switches them on, with whatever else the band has behind it. */
 export const hasDrolleries = (page: Page, drolleries: readonly string[], others: Changes = {}) => changeSave(page, { ...others, drolleries });
+
+/** The player picks a team for this mission, with this going on that is funny, all by their ids. */
+export const picksATeam = (page: Page, picksFor: string, drolleries: readonly string[]) => hasDrolleries(page, drolleries, { picksFor });

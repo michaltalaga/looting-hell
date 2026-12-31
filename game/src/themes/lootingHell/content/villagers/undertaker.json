@@ -8,6 +8,11 @@
     "Tall, are you? No reason. No reason at all.",
     "They all complain about the food here. Nobody ever complains about my work."
   ],
+  "sayingsMeasuring": [
+    "Don't mind me.",
+    "Oak or pine? I only ask.",
+    "Stand up straight, will you. It saves on wood later."
+  ],
   "figure": {
     "id": "undertaker",
     "body": {

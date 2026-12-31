@@ -497,6 +497,16 @@ describe("the camp screen", () => {
     });
   });
 
+  it("tells of the board that counts missions without a death, for as long as it stands there", async () => {
+    open();
+    await settle();
+    screen.show({ ...model, tally: { counts: "Without a death", count: 3, best: "Best: 5" } }, () => undefined);
+    sceneNow().pick({ kind: "tally" });
+    expect(card()?.textContent).toBe("Without a death3Best: 5");
+    screen.show({ ...model, tally: null }, () => undefined);
+    expect(card()).toBeNull();
+  });
+
   describe("a villager who is picked", () => {
     const SMITH = { kind: "villager", id: "smith" } as const;
     const words = () => sceneNow().said.map(({ by, words }) => `${by}: ${words}`);

@@ -49,6 +49,13 @@ const YARD = { right: -19.6, front: -9.6, wide: 5, deep: 6, most: 3 } as const;
  * round with a halberd. The ground before the first row stays free: it is the way from the gate.
  */
 const ROWS = { columns: 5, rows: 4, across: 2, along: 2.95, fromBack: 2.5 } as const;
+/**
+ * Which places of a row are taken one after another, counted to the right of its middle. The earth out of a grave lies where
+ * whoever is brought to the one beside it comes by, so of those who die together one would have to wait for the other's to
+ * be filled in: no place is beside the one before, the first three of a row are all apart, and whoever is brought to the
+ * last one comes by clear of where the next row begins.
+ */
+const FILLED_IN_TURN = [0, -2, 2, -1, 1] as const;
 /** Whoever is carried to a grave comes up beside it, so far to its right, in metres, and is then taken over it. */
 export const BESIDE_GRAVE = 0.9;
 /** No two graves are dug quite alike: each is off its place by up to this much, in metres and degrees. */
@@ -71,10 +78,10 @@ export const CEMETERY_GATE: Standing = { x: YARD.right + PORCH, z: YARD.front + 
 /** At the back, this one of the lengths of the fence, counted from the right, is left out: there whoever digs the graves comes from their hut. */
 const BACK_WAY = 1;
 
-/** The places in the order they are filled: yard by yard from the gate on, in a yard row by row from its back toward the viewer, so that nobody is ever carried past or over those who lie there, and in a row from its middle outward. */
+/** The places in the order they are filled: yard by yard from the gate on, in a yard row by row from its back toward the viewer, so that nobody is ever carried past or over those who lie there, and in a row as `FILLED_IN_TURN` says. */
 const PLACES: readonly GroundPoint[] = Array.from({ length: YARD.most * ROWS.rows * ROWS.columns }, (_, index) => {
   const row = Math.floor(index / ROWS.columns);
-  return placeIn(Math.floor(row / ROWS.rows), row % ROWS.rows, fromTheMiddle(index % ROWS.columns));
+  return placeIn(Math.floor(row / ROWS.rows), row % ROWS.rows, FILLED_IN_TURN[index % ROWS.columns] as number);
 });
 
 /** How far to the left the cemetery may ever come, in metres: the valley is as wide. */
@@ -119,18 +126,10 @@ export function graveOf(index: number): Standing {
 /** Where what marks a grave stands. */
 export const headOf = (grave: Standing): Standing => besideOf(grave, { x: 0, out: -HEAD, turn: 0 });
 
-/** In which order those are buried who are brought together, by their graves' numbers: row by row, and in a row from its right end on, as whoever is carried comes up to the right of their grave, where the earth out of the next one lies. */
-export function inTurn(one: number, other: number): number {
+/** Which of two graves is nearer to the back, by their numbers, or, in the same row, to its right end: less than 0 where the first is. */
+export function fromTheBack(one: number, other: number): number {
   const [row, otherRow] = [one, other].map((index) => Math.floor(index / ROWS.columns)) as [number, number];
   return row - otherRow || graveOf(other).x - graveOf(one).x;
-}
-
-/** Whether a grave with its heap of earth would be in the way of those who carry somebody to another one, who come from the front of the yard and up to the right of it. */
-export function isInTheWayTo(grave: number, to: number): boolean {
-  if (grave === to) return false;
-  const [at, bound] = [graveOf(grave), graveOf(to)];
-  const [right, back] = [(at.x - bound.x) / ROWS.across, (at.z - bound.z) / ROWS.along];
-  return back < 0.5 && right > -0.5 && right < 1.5;
 }
 
 /** What the band puts on somebody's grave: the more they had come to be, the more it is. */
@@ -143,11 +142,6 @@ export function markerOf({ id, led, advances }: Buried): Marker {
 
 function yardOf({ x }: GroundPoint): number {
   return Math.floor((YARD.right - x) / yardWide);
-}
-
-/** The middle first, then one to the right of it, one to the left, the second to the right and so on. */
-function fromTheMiddle(nth: number): number {
-  return (nth % 2 === 1 ? 1 : -1) * Math.ceil(nth / 2);
 }
 
 function placeIn(yard: number, rowFromBack: number, column: number): GroundPoint {

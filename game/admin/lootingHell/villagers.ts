@@ -22,7 +22,7 @@ export const VILLAGERS: Collection = {
       { kind: "text", key: "trade", label: "Trade" },
       { kind: "texts", key: "sayings", label: "What they say" },
       figureField(),
-      { kind: "group", key: "components", label: "What they are to others", hidden: true, optional: true, fields: [] },
+      { kind: "texts", key: "sayingsMeasuring", label: "What they say as they measure the living, where they do", advanced: true },
       { kind: "boolean", key: "lendsAHand", label: "Carries the dead and wounded when nobody in the band can", advanced: true },
       { kind: "group", key: "components", label: "What goes on between them and others in the camp", hidden: true, optional: true, fields: [] },
     ],

@@ -10,12 +10,13 @@ import { CampStyles } from "../../../../src/presentation/camp/campStyles";
 import type { CampFigure, CampLook, Likeness, Villager } from "../../../../src/presentation/camp/road/campLook";
 import type { BuildingLife, CemeteryLife, Gathering } from "../../../../src/presentation/camp/road/gathering";
 import type { PictureRoom } from "../../../../src/presentation/ui/piece";
+import { GATHERINGS } from "../../../../src/themes/lootingHell/camp";
 
 // A small made-up camp for the camp's tests: two groups to sit in, a healer, a smithy and a shrine.
 
 export const YARD: Gathering = {
   id: "yard",
-  scenery: [{ model: "props/board", x: 4, z: 4, turn: 0, opens: "missions" }, { model: "camp/table", x: -3, z: 0, turn: 0, scale: 2 }],
+  scenery: [{ model: "props/board", x: 4, z: 4, turn: 0, opens: "missions" }, { model: "camp/table", x: -3, z: 0, turn: 0, scale: 2 }, { model: "camp/lid", x: 8, z: 4, turn: 0, opens: "tally", during: "counted" }],
   lamp: { x: 2, z: 2, high: 3 },
   leader: { x: 0, z: 0, turn: 5, doing: "stand" },
   groups: { table: { x: -3, z: 0 }, dice: { x: 3, z: 0 } },
@@ -126,8 +127,11 @@ export const buildingsAt = (improvements: readonly { readonly id: string; readon
 /** So many fighters, of these types in turn: `f0` leads them, and the first so many after them are hurt. */
 export const bandOf = (recruits: readonly { readonly id: string }[], size: number, hurt = 0): SceneFighter[] => Array.from({ length: size }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= hurt }));
 
-/** A camp whose band has nobody dead, has yet to fight and has no missions on offer, unless told otherwise. */
-export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ dead: [], lastBattle: YET_TO_FIGHT, missions: [], gate: null, drolleries: [], notices: [], finds: [], selected: null, ...about });
+/** Those drolleries that put something down where a band of the game gathers, for people to keep clear of. */
+const PUT_DOWN = Object.values(GATHERINGS).flatMap(({ scenery }) => scenery.flatMap((thing) => ("during" in thing && thing.during ? [thing.during] : [])));
+
+/** A camp whose band has nobody dead, has yet to fight and has no missions on offer, unless told otherwise. All that may stand where it gathers by chance does. */
+export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ dead: [], lastBattle: YET_TO_FIGHT, missions: [], gate: null, tally: null, drolleries: PUT_DOWN, notices: [], finds: [], selected: null, ...about });
 
 export const CAMP: CampSceneModel = quietCamp({
   buildings: [building("smithy", 1), building("healer", 1), building("shrine", 0)],

@@ -75,7 +75,7 @@ export function waitingOn(carried: Carried, bearers: Bearers<string>, places: Be
 }
 
 /** Where the middle of a stretcher is once the one in front is so far along a way. */
-export const middleAt = (way: RoundedWay, along: number): Standing => middleOf({ front: way.at(along), rear: way.at(way.behind(along, APART)) });
+export const middleAt = (way: RoundedWay, along: number): Standing => middleOf({ front: way.at(along), rear: way.trailing(along, APART) });
 
 /** The middle of a stretcher between two who stand here, on the ground; it faces the way they go. */
 export function middleOf({ front, rear }: Bearers<Standing>): Standing {

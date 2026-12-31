@@ -1,5 +1,5 @@
 import type { Speech } from "../../speech/speech";
-import type { Eulogize } from "../onFoot/home/burials";
+import type { Eulogize } from "../onFoot/home/blessings";
 import type { EulogyWords } from "../road/eulogy";
 import { eulogyOver } from "../road/eulogy";
 import type { CampFigures } from "./campFigures";

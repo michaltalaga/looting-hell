@@ -41,8 +41,8 @@ const BEND = { cemetery: 2.1, bed: 1.8 } as const;
 const AT_THE_GATE = { x: -0.3, out: 3.4, turn: 0 } as const;
 /** How much of the way to a bed is straight before the one behind has come to their place, in metres: or more of it, where they would have to turn too sharply just before. */
 const STRAIGHT_TO_BED = [1.9, 2.5, 3.1, 3.7] as const;
-/** The one behind goes no more than so many times as fast as the one in front round any bend: where one doubles back they would be flung round it. A way that has them do so counts as one that touches something by so much, in metres: better than walking right into a thing, worse than any that is clear. */
-const FLUNG = { times: 4, costs: 0.05 } as const;
+/** The one behind goes no more than so many times as fast as the one in front round any bend: where one doubles back they would be flung round it. A way that has them do so counts as one that touches something, by so much for each time as fast, in metres: better than walking right into a thing, worse than any that is clear, and the worse the further they are flung. */
+const FLUNG = { times: 4, costs: 0.01 } as const;
 /** So far before that they wait until those before them have left the beds, in metres. */
 const BEFORE_BEDS = 4;
 /** Those who are carried go down the road this far behind each other, and wait as far behind each other, in metres. */
@@ -110,10 +110,16 @@ export function fetchedFrom(plan: RoadPlan, nth: number): Start {
 
 /** From the gate of Hell through that of the cemetery and up to a grave, head first. They wait before the cemetery's gate, behind so many others. */
 export function wayToGrave(plan: RoadPlan, grave: GroundPoint, inTheWay: readonly Obstacle[], others: number, { start = startOf(plan), gone }: From = {}, setDown: SettingDown = BY_ROPES): Route {
+  const [gate, ...inside] = intoTheCemetery(grave);
+  const way = roomiest(downToTheCamp(plan, start), [gate], inTheWay, inside, BEND.cemetery, gone);
+  return { way, from: APART, waitsAt: waitingIn(way, plan, way.nearest(gate), others), aside: BESIDE_GRAVE - setDown.beside, setDown, takesUp: start.isOnGround };
+}
+
+/** The corners of the last of the way to a grave: before the cemetery's gate, in front of the graves, and beside this one. */
+export function intoTheCemetery(grave: GroundPoint): readonly [gate: GroundPoint, front: GroundPoint, beside: GroundPoint] {
   const gate = besideOf(CEMETERY_GATE, AT_THE_GATE);
   const lane = grave.x + BESIDE_GRAVE;
-  const way = roomiest(downToTheCamp(plan, start), [gate], inTheWay, [{ x: lane, z: gate.z }, { x: lane, z: grave.z + FROM_ITS_MIDDLE.front }], BEND.cemetery, gone);
-  return { way, from: APART, waitsAt: waitingIn(way, plan, way.nearest(gate), others), aside: BESIDE_GRAVE - setDown.beside, setDown, takesUp: start.isOnGround };
+  return [gate, { x: lane, z: gate.z }, { x: lane, z: grave.z + FROM_ITS_MIDDLE.front }];
 }
 
 /** From the gate of Hell to where somebody's bed would be, head first from its foot. Whoever has others brought to their beds before them waits for that, behind so many others; null for whoever needn't wait. */
@@ -146,7 +152,8 @@ function roomiest(road: readonly GroundPoint[], places: readonly GroundPoint[], 
   const measured = (way: RoundedWay): Measured => {
     const starts = isOnRoad ? way.nearest(leaves) : gone.along;
     const room = roomOn(way, starts, usual, inTheWay);
-    return { way, room: flings(way, starts) ? Math.min(0, room) - FLUNG.costs : room };
+    const times = flungOn(way, starts);
+    return { way, room: times > FLUNG.times ? Math.min(0, room) - FLUNG.costs * times : room };
   };
   const before = gone && measured(gone.way);
   if (before && (before.room >= 0 || gone.along + STRAIGHT_ON >= gone.way.nearest(usual))) return gone.way;
@@ -179,10 +186,10 @@ interface Measured {
   readonly room: number;
 }
 
-/** Whether the one behind would be flung round a bend of a way, from so far along it on. */
-function flings(way: RoundedWay, starts: number): boolean {
-  const behind = Array.from({ length: Math.ceil((way.long - starts) / LOOKED_AT) + 1 }, (_, look) => way.at(way.behind(Math.min(way.long, starts + look * LOOKED_AT), APART)));
-  return behind.some((at, index) => index > 0 && apart(at, behind[index - 1] as GroundPoint) > FLUNG.times * LOOKED_AT);
+/** How many times as fast as the one in front the one behind goes round the sharpest bend of a way, from so far along it on. */
+function flungOn(way: RoundedWay, starts: number): number {
+  const behind = Array.from({ length: Math.ceil((way.long - starts) / LOOKED_AT) + 1 }, (_, look) => way.trailing(Math.min(way.long, starts + look * LOOKED_AT), APART));
+  return Math.max(...behind.slice(1).map((at, before) => apart(at, behind[before] as GroundPoint))) / LOOKED_AT;
 }
 
 /** How much nearer to things a stretcher could be than it comes to any on its way from so far along to a place, in metres; less than 0 if it touches something. What stands close to where it goes may be as near as it is there. */
@@ -192,7 +199,7 @@ function roomOn(way: RoundedWay, starts: number, to: GroundPoint, inTheWay: read
   let least = Infinity;
   for (let look = 0; look <= Math.ceil((ends - starts) / LOOKED_AT); look += 1) {
     const along = Math.min(ends, starts + look * LOOKED_AT);
-    const litter = { from: way.at(along), to: way.at(way.behind(along, APART)) };
+    const litter = { from: way.at(along), to: way.trailing(along, APART) };
     const wide = apart(litter.from, litter.to);
     // Most of what stands in a camp is so far off that this is seen from one end of it.
     for (const { obstacle, near, long } of things) if (apart(litter.from, obstacle.from) - wide - long - near < least) least = Math.min(least, linesApart(litter, obstacle) - near);

@@ -2,6 +2,8 @@ import { isMissionDone } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
 import { hasDone, swappedIn } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
+import { dangerOf, MOST_DANGER } from "../danger";
+import { chosenMission } from "../queries";
 
 /** When there may be something to see of a drollery, which names it in the content (`needs`, `suits`). A new one is a new entry in the list of them. */
 export interface Occasion {
@@ -44,5 +46,18 @@ const NOBODY_FETCHED_YET: Occasion = {
   },
 };
 
+/** From so much danger on, a mission is one of those that everybody in camp has their own thoughts about. */
+const DANGEROUS = MOST_DANGER - 1;
+
+/** The mission that a team is picked for has more guards, or worse ones, than most. */
+const DANGEROUS_MISSION: Occasion = {
+  id: "dangerous-mission",
+  name: "a dangerous mission",
+  isNow: (state, context) => {
+    const mission = state.phase === "muster" ? chosenMission(context, state) : null;
+    return mission !== null && dangerOf(mission.guards, context) >= DANGEROUS;
+  },
+};
+
 /** Every occasion there is today. */
-export const OCCASIONS: readonly Occasion[] = [GRAVE, SEASONED, LADEN, NOBODY_DIED, NOBODY_FETCHED_YET];
+export const OCCASIONS: readonly Occasion[] = [GRAVE, SEASONED, LADEN, NOBODY_DIED, NOBODY_FETCHED_YET, DANGEROUS_MISSION];

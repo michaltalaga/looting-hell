@@ -1,5 +1,5 @@
 """Adds to a build's library of moves those it lacks: a run at the pace of a battle, more ways to fall dead, and those for what it holds: weapons for both hands, and blows of one.
-Adds to the camp's clips of that build what is done after a battle, at a grave, at an anvil, with crossed arms, on a ladder, at the desk of Hell's customs and before it, and by whoever carries somebody, tips them into their grave or loses them on the way, or carries what marks a grave.
+Adds to the camp's clips of that build what is done after a battle, at a grave, at an anvil, with crossed arms, on a ladder, at the desk of Hell's customs and before it, by whoever measures the others, and by whoever carries somebody, tips them into their grave or loses them on the way, or carries what marks a grave.
 
 Makes the camp's clips of the stray dog, on four legs, from nothing (`dog_tricks.py`), the trot among them that its model takes from there.
 
@@ -30,6 +30,7 @@ import greatsword
 import gun
 import loot
 import markers
+import measuring
 import one_hand
 import paperwork
 import peel
@@ -53,14 +54,14 @@ STRAY, STRAYS_BONES = "cur", REPOSITORY / "game" / "public" / "models" / "trial"
 ARMS_FULL = REPOSITORY / "game" / "public" / "models" / "moves"
 """Where the moves are of whoever carries something in both arms through a battle, for a fighter to be lent once there is such a thing."""
 MOVES = one_hand.MOVES | gun.MOVES | bow.MOVES | crossbow.MOVES | pole.MOVES | greatsword.MOVES | paperwork.MOVES
-CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | tipping.MOVES | spilling.MOVES | markers.MOVES | smithy.MOVES | sickbed.MOVES | chores.MOVES | customs.MOVES
-SLOW = {*sickbed.MOVES, *chores.MOVES}
+CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | tipping.MOVES | spilling.MOVES | markers.MOVES | smithy.MOVES | sickbed.MOVES | chores.MOVES | customs.MOVES | measuring.MOVES
+SLOW = {*sickbed.MOVES, *chores.MOVES, *measuring.MOVES}
 FOLD_ARMS = "fold-arms"
 RIGHT_FINGERS = tuple(f"_0{joint}_r" for joint in (1, 2, 3))
 FAR = 0.02
 """How far off its hold a hand may be before it is said, in metres."""
 UNHURRIED = 15
-"""How many times a second it is written how the body is in a chore or asleep: half as often as in other moves, as nothing there is quick."""
+"""How many times a second it is written how the body is in a chore or asleep, or as somebody is measured: half as often as in other moves, as nothing there is quick."""
 
 
 def builds() -> list[str]:

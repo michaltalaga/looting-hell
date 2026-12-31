@@ -18,6 +18,8 @@ import type { Physique } from "./physique";
 export interface Ground {
   /** The room that all takes that stands there. */
   things(): readonly Room[];
+  /** What of that stands there for a while only, or is about to, such as a stretcher. */
+  standsForNow?(): readonly Room[];
   /** Where nobody can walk, whatever stands there. */
   fences?(): readonly Obstacle[];
 }
@@ -45,6 +47,11 @@ export class Surroundings {
   /** Those whose way something has come to stand in and who have yet to find another: nobody needs to keep clear of the one they were on. */
   get yetToTurnOff(): readonly string[] {
     return this.everybody.waiting.filter(({ isCutOff }) => isCutOff).map(({ bound }) => bound.id);
+  }
+
+  /** The room that all takes that stands there for a while only, or is about to. */
+  get standsForNow(): readonly Room[] {
+    return this.ground.standsForNow?.() ?? [];
   }
 
   /** What somebody who takes so much room as they go has to go round: these things, beds, and everybody else in their place, whether or not they are back there yet. */

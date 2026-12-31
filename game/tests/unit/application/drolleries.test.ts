@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MILESTONES, milestonesModel } from "../../../src/application/debug/milestones";
+import { dangerOf, MOST_DANGER } from "../../../src/application/danger";
 import { drolleriesNow, isDrolleryNow } from "../../../src/application/drolleries/drolleries";
+import { OCCASIONS } from "../../../src/application/drolleries/occasions";
 import { strategicViewModel } from "../../../src/application/presenters/strategicViewModel";
 import { applyEvent } from "../../../src/domain/applyEvent";
 import type { CampaignState } from "../../../src/domain/model/campaign";
@@ -51,6 +53,19 @@ describe("drolleries in a campaign", () => {
   it("tells every screen of them, and what follows a battle", () => {
     const there = afterBattle(camp);
     for (const phase of ["camp", "muster", "aftermath"] as const) expect(strategicViewModel({ ...there, phase }, ctx, { notice: null, busy: false }).screen, phase).toMatchObject({ drolleries: ["ghost"] });
+  });
+});
+
+describe("a dangerous mission", () => {
+  const isDangerous = (state: CampaignState) => OCCASIONS.find(({ id }) => id === "dangerous-mission")!.isNow(state, ctx);
+
+  it("is one of the hardest that the band has picked, and none before that", () => {
+    const picked = ctx.theme.missions.map(({ id, guards }) => ({ danger: dangerOf(guards, ctx), dangerous: isDangerous({ ...camp, phase: "muster", missionId: id }) }));
+    expect(isDangerous(camp)).toBe(false);
+    expect(new Set(picked.map(({ dangerous }) => dangerous)).size).toBe(2);
+    const [hardest, easiest] = [Math.min(...picked.filter(({ dangerous }) => dangerous).map(({ danger }) => danger)), Math.max(...picked.filter(({ dangerous }) => !dangerous).map(({ danger }) => danger))];
+    expect(hardest).toBeGreaterThan(easiest);
+    expect(hardest).toBeLessThan(MOST_DANGER);
   });
 });
 

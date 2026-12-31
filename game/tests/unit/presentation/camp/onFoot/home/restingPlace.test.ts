@@ -19,7 +19,7 @@ const LONG = 240;
 const PLAN = layRoad([]);
 const at = (id: string, x: number): Placement => ({ id, doing: "stand", x, z: -2, turn: 0 });
 
-/** Places before an altar, which neither a bed nor a grave is: whoever is brought there is prayed for as their bearers stand by, and then for a while more. */
+/** Places before an altar, which neither a bed nor a grave is: whoever is brought there is prayed for as their bearers stand by, and then for a while more, one after another. */
 class BeforeAltar implements PlaceKind {
   static readonly PRAYED = 3;
   static readonly LEFT = 5;
@@ -27,6 +27,8 @@ class BeforeAltar implements PlaceKind {
   readonly told: string[] = [];
   private readonly prayers = new Map<string, number>();
   private readonly left = new Map<string, number>();
+  /** Who is still carried there, the first of them first. */
+  private carried: readonly string[] = [];
 
   private readonly spots: ReadonlyMap<string, Standing>;
 
@@ -42,10 +44,13 @@ class BeforeAltar implements PlaceKind {
     const spot = this.spots.get(id);
     if (!spot) return null;
     const leftFor = () => this.left.get(id) ?? 0;
+    const isNext = () => this.carried[0] === id;
     return {
       kind: this,
       isForTheDead: true,
-      isReady: true,
+      get isReady() {
+        return isNext();
+      },
       setDown: ON_THE_GROUND,
       showsStretcher: true,
       keepsStretcher: false,
@@ -56,7 +61,6 @@ class BeforeAltar implements PlaceKind {
         this.prayers.set(id, (this.prayers.get(id) ?? 0) + seconds);
         return this.prayers.get(id)! >= BeforeAltar.PRAYED;
       },
-      isLeft: () => void this.told.push(`${id} is left`),
       get isTheirs() {
         return leftFor() > 0;
       },
@@ -73,6 +77,7 @@ class BeforeAltar implements PlaceKind {
     this.told.push("fewer");
   }
   see(comers: Parameters<PlaceKind["see"]>[0]): void {
+    this.carried = comers.filter(({ doing }) => doing !== "left" && doing !== "over").map(({ brought }) => brought.id);
     for (const { brought: { id }, doing } of comers) if (doing === "left" && !this.left.has(id)) this.left.set(id, 0);
   }
   pass(seconds: number): void {
@@ -121,7 +126,7 @@ describe("a kind of place nobody was ever brought to before", () => {
     expect(home.litters).toEqual([]);
   });
 
-  it("has the next one bound for it wait until the one before is there for good", () => {
+  it("has the next one bound for it wait until it is ready for them, as it is here once the one before is there for good", () => {
     const altar = new BeforeAltar(new Map([["saint", spot], ["sinner", { ...spot, x: -4.4 }]]));
     const { home, until } = campWith(altar);
     home.bring([{ id: "saint" }, { id: "sinner" }], { inHell: ["a", "b", "c", "d"], inCamp: [], areReady: true });

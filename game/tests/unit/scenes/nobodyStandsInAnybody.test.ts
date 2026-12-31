@@ -12,7 +12,6 @@ import { ON_THE_GROUND } from "../../../src/presentation/camp/onFoot/layingDown"
 import { neverJumps } from "../../../src/presentation/camp/framePace";
 import { CampBand } from "../../../src/presentation/camp/people/campBand";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
-import { musterAtGate } from "../../../src/presentation/muster/musterAtGate";
 import { elementOf } from "../../../src/presentation/dom/ui/pageSurface";
 import { TagOver } from "../../../src/presentation/ui/parts/tagOver";
 import { pressable } from "../../../src/presentation/ui/pieces";
@@ -20,21 +19,19 @@ import { pageView } from "../../../src/presentation/dom/ui/pageView";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
-import { choice, hurt } from "../presentation/muster/musterModels";
 import { Marching } from "../support/marching";
+import { FRAME, musterScene } from "../support/musterScene";
 import { Overlaps, present } from "../support/overlaps";
-import { nowhere, placeAt } from "../support/placeAt";
+import { nowhere } from "../support/placeAt";
 import { readModel } from "../support/publicFiles";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { Slides } from "../support/slides";
-import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
-import { thingsIn } from "../support/thingsThere";
+import { DrawnBand } from "../support/solids";
 import { PLAYED_WARBANDS, playedWarband } from "../support/warbands";
 
 /** Whose scenes are played: two warbands' where there are two to play with. */
 const [FIRST, SECOND] = [playedWarband(0).id, playedWarband(1).id];
-/** A frame, in milliseconds, and how many times as fast the field's own time goes. */
-const FRAME = 100;
+/** How many times as fast the field's own time goes. */
 const TIMES = 2;
 const LOOKS_A_SECOND = 1000 / FRAME;
 /** How long everybody is watched once the last fate is told, in frames: until all are back in their places. */
@@ -52,8 +49,6 @@ afterEach(async () => {
 const PICKS_EVERY = 4;
 const LOOKS_EVERY = 2;
 const LIT = 0.95;
-/** The mission's sheet grows by a line and shrinks again as the bill on it changes, in pixels. */
-const A_LINE = 21;
 /** Whoever is picked goes straight ahead: no further than this from the line to their place, as when somebody broad stands beside it already, nor back from where they stood, in metres. */
 const ASTRAY = 0.5;
 
@@ -155,43 +150,19 @@ describe("nobody goes through anybody else or through things, slides over the gr
 
   it.each([[FIRST, 14, 3], [SECOND, 9, 0], [SECOND, 16, 0]])("as a team is picked: %s, %i with %i hurt", async (warbandId, many, hurtOnes) => {
     stage = new NullStage(1366, 633);
-    const shown = vi.spyOn(CampBand.prototype, "show");
-    const { recruits } = PLAYED_WARBANDS.find(({ id }) => id === warbandId)!;
     const fit = many - hurtOnes;
-    const picked = new Set<number>();
-    const band = () => Array.from({ length: many }, (_, index) => {
-      const recruit = recruits[index % recruits.length]!;
-      const about = { recruitId: recruit.id, checked: picked.has(index), figure: { ...figureOf(`F ${index}`, { name: "Anybody" }), leader: index === 0 } };
-      return index < fit ? choice(`${index} ${recruit.id}`, about) : hurt(`${index} ${recruit.id}`, about);
-    });
-    const [room, sheet] = [placeAt(() => new DOMRect(24, 84, 1318, 469)), placeAt(() => new DOMRect(18, 12, 316, 270 + (picked.size % 2) * A_LINE))];
-    const view = musterAtGate({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read: readModel }, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, sheet, press: () => undefined });
-    const page = elementOf(view.piece);
-    document.body.replaceChildren(page);
-    page.getBoundingClientRect = () => new DOMRect(0, 0, 1366, 633);
-    view.show(band());
-    while (page.dataset["state"] !== "ready") await stage.draw(1, FRAME);
-    const [people] = shown.mock.contexts as readonly CampBand[];
-    const things = thingsIn(stage.scene.meshes);
-    const cast = () => shown.mock.lastCall![0];
-    const inHand = new DrawnBand(sceneOfModels(onTestFinished).library);
-    await inHand.load(cast().flatMap(({ figure }) => figure.held));
-    const benches = [...things].flatMap(([name, meshes]) => (name.startsWith("bench") ? [{ name, body: solidOf(surfaceOf(meshes)) }] : []));
+    const { view, picked, showBand, people, cast, inHand, benches } = await musterScene(stage, { warbandId, many, hurtOnes });
 
     const [overlaps, slides, marching] = [new Overlaps(), new Slides(), new Marching(LOOKS_A_SECOND)];
     const ways = new Map<string, GroundPoint[]>(cast().map(({ id }) => [id, []]));
-    const showBand = () => {
-      view.show(band());
-      stage.resized();
-    };
     const watch = async (doing: string, frames: number) => {
       for (let frame = 1; frame <= frames; frame += 1) {
         await stage.draw(1, FRAME);
-        slides.look(`${doing}, frame ${frame}`, people!, cast());
-        marching.look(people!, cast());
+        slides.look(`${doing}, frame ${frame}`, people, cast());
+        marching.look(people, cast());
         for (const { id, x, z } of cast()) ways.get(id)!.push({ x, z });
         if (frame % LOOKS_EVERY > 0) continue;
-        const drawn = inHand.now(people!).map((one, index) => present(cast()[index]!.id, one));
+        const drawn = inHand.now(people).map((one, index) => present(cast()[index]!.id, one));
         // Whoever is hurt sits on a bench.
         overlaps.look(`${doing}, frame ${frame}`, drawn.slice(0, fit), benches);
         overlaps.look(`${doing}, frame ${frame}`, drawn);

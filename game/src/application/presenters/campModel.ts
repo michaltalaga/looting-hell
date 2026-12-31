@@ -26,6 +26,7 @@ import { lootOf } from "./lootLine";
 import { missionCard } from "./missionModel";
 import { noticesUp } from "./noticesUp";
 import { relicsKept } from "./relicsKept";
+import { tallyModel } from "./tally";
 import { describeRefusal, levelAfter, missionName, money, plural, signedMoney } from "./words";
 
 /** What the player may do in camp by hand, to test the game. */
@@ -59,6 +60,7 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     toMap: context.theme.hell ? commandAction(skin.phaseNames.map, { type: "goTo", phase: "map" }, state, context) : null,
     gateName: skin.gateName,
     promptsVillagers,
+    tally: tallyModel(state, context),
     drolleries: drolleriesNow(state, context),
     notices: noticesUp(state, context),
     talkOfTheCamp: talkOfTheCamp(state, context),

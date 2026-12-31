@@ -63,6 +63,7 @@ export class CampPaths {
       rooms: roomsOf(band, (id) => figures.of(id)),
       roundsOf: (id) => figures.of(id)?.creature?.rounds,
       things: () => [...things.all, ...brought()],
+      standsForNow: brought,
       fences,
       onLoft,
     };

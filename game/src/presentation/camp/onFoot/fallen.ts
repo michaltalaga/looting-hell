@@ -1,7 +1,8 @@
 import type { CampSceneModel } from "../campScene";
 import type { Arrangement } from "../road/arrangeBand";
-import { hasOwnGrave, inTurn, markerOf } from "../road/cemetery";
+import { hasOwnGrave, markerOf } from "../road/cemetery";
 import type { Fallen, SeenBand } from "../road/seenBand";
+import { inTurn } from "./graveWays";
 import type { ToGrave } from "./home/burials";
 import { isToGrave } from "./home/burials";
 import type { ToBed } from "./home/sickbeds";
@@ -52,7 +53,10 @@ const HURT: Belonging = {
 /** The dead, of whom only those are brought who have a grave of their own, in the order in which they are buried. */
 const DEAD: Belonging = {
   walksInCamp: false,
-  since: (before, { dead }) => dead.flatMap(({ id, figure, advances }, grave): readonly ToGrave[] => (!before.dead.has(id) && hasOwnGrave(grave) ? [{ id, grave, marker: markerOf({ id, led: figure.leader, advances }) }] : [])).toSorted((one, other) => inTurn(one.grave, other.grave)),
+  since: (before, { dead }) => {
+    const brought = new Map(dead.flatMap(({ id, figure, advances }, grave): readonly (readonly [number, ToGrave])[] => (!before.dead.has(id) && hasOwnGrave(grave) ? [[grave, { id, grave, marker: markerOf({ id, led: figure.leader, advances }) }]] : [])));
+    return inTurn([...brought.keys()]).flatMap((grave) => brought.get(grave) ?? []);
+  },
   isStill: (brought, { dead }) => isToGrave(brought) && dead[brought.grave]?.id === brought.id,
 };
 

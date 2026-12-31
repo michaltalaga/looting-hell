@@ -4,10 +4,11 @@ import type { Marker } from "../road/cemetery";
 import { graveOf, headOf } from "../road/cemetery";
 import type { Standing } from "../road/ground";
 import { besideOf } from "../road/ground";
-import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import type { Setting } from "./bearing";
 import { BEARINGS, BEHIND_IT, EMPTY_HANDED } from "./bearing";
+import type { Deed } from "./deeds";
+import { Deeds } from "./deeds";
 import type { Errand } from "./going/goer";
 import type { Goings } from "./goings";
 import type { Left, Stance } from "./performer";
@@ -35,30 +36,10 @@ const LEAVES_SPADE = { clip: "leave-spade", takes: 1.6, stands: 1 } as const;
 /** Something is taken up so many times as fast as it is set up: nothing has to be pushed into the earth. */
 const TAKES_UP = 1.3;
 
-/** Something done on the spot. */
-interface Deed {
-  /** In seconds. */
-  readonly takes: number;
-  /** How whoever does it is so many seconds into it, and once it is done. */
-  readonly at: (seconds: number) => Omit<Stance, keyof Standing>;
-  readonly ends: Pose;
-  /** What is otherwise from so many seconds into it on. */
-  readonly turns: { readonly after: number; readonly so: () => void };
-}
-
 /** What is to be done next: where, or null for right there, and what. */
 interface Step {
   readonly by: Errand | null;
   readonly deed: Deed;
-}
-
-/** Whoever does a deed, where they stand, for how long they have been at it, and whether it has turned things yet. */
-interface Doing {
-  readonly id: string;
-  readonly stands: Standing;
-  readonly deed: Deed;
-  readonly since: number;
-  readonly hasTurned: boolean;
 }
 
 const goingTo = (at: Standing, goes: Gait): Errand => ({ ...at, doing: "stand", goes });
@@ -82,12 +63,13 @@ export class Gravestones {
   /** What is out of the stock: borne, or being taken up or set up. */
   private borne: Unmarked | null = null;
   private step: Step | null = null;
-  private doing: Doing | null = null;
+  private readonly deeds: Deeds;
   /** Whether whoever digs is at it: they have no hands for anything else until the spade is back in them. */
   private isAtIt = false;
 
   constructor(goings: Goings, gravedigger: () => string | null, paths: MarkerPaths) {
     this.goings = goings;
+    this.deeds = new Deeds(goings);
     this.gravedigger = gravedigger;
     this.paths = paths;
   }
@@ -130,8 +112,8 @@ export class Gravestones {
     this.spade =
       this.borne =
       this.step =
-      this.doing =
         null;
+    this.deeds.forget();
   }
 
   /** Lets so many seconds pass. */
@@ -144,15 +126,18 @@ export class Gravestones {
     }
     // Made ready from the first on: nobody is to stop halfway and wait for it.
     const isReady = this.hasReady(id);
-    if (this.doing) this.goOn(this.doing, seconds);
-    if (this.doing) return;
+    this.deeds.pass(seconds);
+    if (this.deeds.isGoingOn) return;
     this.step ??= this.nextFor(id);
-    if (this.step && isReady && this.goings.isInPlace(id)) this.begin(id, this.step.deed);
+    if (!this.step || !isReady || !this.goings.isInPlace(id)) return;
+    const { deed } = this.step;
+    this.step = null;
+    this.deeds.begin(id, deed);
   }
 
   /** What is to be done next, whoever does it being sent there, or back to where they belong once there is nothing. */
   private nextFor(id: string): Step | null {
-    const step = this.next();
+    const step = this.next(id);
     if (step?.by) this.goings.send(id, step.by);
     if (!step && this.isAtIt) this.goings.send(id, null);
     this.isAtIt = step !== null;
@@ -160,11 +145,11 @@ export class Gravestones {
   }
 
   /** Whoever bears something sets it up. Nothing more is fetched while anybody is still to be buried: that takes the spade. */
-  private next(): Step | null {
+  private next(id: string): Step | null {
     const { borne, spade } = this;
     if (borne) return { by: goingTo(behind(headOf(graveOf(borne.grave))), BEARINGS[borne.marker].gait), deed: this.settingUp(borne) };
     const due = this.unmarked.every(({ isFilled }) => isFilled) ? this.unmarked.find(({ grave }) => !this.marked.has(grave)) : undefined;
-    if (due) return spade ? { by: goingTo(behind(this.paths.stock[due.marker]), EMPTY_HANDED), deed: this.takingUp(due) } : { by: null, deed: this.leavingSpade() };
+    if (due) return spade ? { by: goingTo(behind(this.paths.stock[due.marker]), EMPTY_HANDED), deed: this.takingUp(due) } : { by: null, deed: this.leavingSpade(id) };
     return spade && { by: goingTo(standingOf(spade.left), EMPTY_HANDED), deed: this.takingSpade() };
   }
 
@@ -175,40 +160,19 @@ export class Gravestones {
     }).every(Boolean);
   }
 
-  private begin(id: string, deed: Deed): void {
-    const stance = this.goings.stanceOf(id);
-    if (!stance) return;
-    const stands = standingOf(stance);
-    this.step = null;
-    this.doing = { id, stands, deed, since: 0, hasTurned: false };
-    this.goings.lend(id, () => ({ ...stands, ...(this.doing ? deed.at(Math.min(this.doing.since, deed.takes)) : { pose: deed.ends }) }));
-    this.goOn(this.doing, 0);
-  }
-
-  private goOn(doing: Doing, seconds: number): void {
-    const { id, deed } = doing;
-    const since = doing.since + seconds;
-    const hasTurned = since >= deed.turns.after;
-    if (hasTurned && !doing.hasTurned) deed.turns.so();
-    this.doing = since < deed.takes ? { ...doing, since, hasTurned } : null;
-    if (!this.doing) this.goings.giveBack(id, true);
-  }
-
   /** What is borne is gone, and whoever bore it goes on with whatever is next. */
   private drop(): void {
-    const { doing } = this;
-    this.borne = this.step = this.doing = null;
-    if (doing) this.goings.giveBack(doing.id, true);
+    this.borne = this.step = null;
+    this.deeds.drop();
   }
 
-  private leavingSpade(): Deed {
+  private leavingSpade(id: string): Deed {
     const { clip, takes, stands } = LEAVES_SPADE;
-    const so = () => {
-      if (!this.doing) return;
-      const left = { ...this.doing.stands, clip, at: stands / takes };
-      this.spade = { left, room: this.paths.roomLeft(this.doing.id, left) };
+    const so = (at: Standing) => {
+      const left = { ...at, clip, at: stands / takes };
+      this.spade = { left, room: this.paths.roomLeft(id, left) };
     };
-    return { takes, at: (seconds) => ({ pose: { ...POSES.stand, clip, at: seconds / takes } }), ends: EMPTY_HANDED.stands, turns: { after: stands, so } };
+    return { takes, at: (seconds) => ({ pose: { ...POSES.stand, clip, at: seconds / takes } }), ends: EMPTY_HANDED.stands, turns: [{ after: stands, so }] };
   }
 
   private takingSpade(): Deed {
@@ -216,7 +180,7 @@ export class Gravestones {
     const so = () => {
       this.spade = null;
     };
-    return { takes, at: (seconds) => ({ pose: { ...POSES.stand, clip, at: 1 - seconds / takes } }), ends: POSES.stand, turns: { after: takes - stands, so } };
+    return { takes, at: (seconds) => ({ pose: { ...POSES.stand, clip, at: 1 - seconds / takes } }), ends: POSES.stand, turns: [{ after: takes - stands, so }] };
   }
 
   private takingUp(due: Unmarked): Deed {
@@ -225,7 +189,7 @@ export class Gravestones {
     const so = () => {
       this.borne = due;
     };
-    return { takes, at: (seconds) => settingUpAt(sets, due.marker, stands, sets.takes - seconds * TAKES_UP), ends: gait.stands, turns: { after: 0, so } };
+    return { takes, at: (seconds) => settingUpAt(sets, due.marker, stands, sets.takes - seconds * TAKES_UP), ends: gait.stands, turns: [{ after: 0, so }] };
   }
 
   private settingUp({ grave, marker }: Unmarked): Deed {
@@ -235,7 +199,7 @@ export class Gravestones {
       this.borne = null;
       this.marked.add(grave);
     };
-    return { takes: sets.takes, at: (seconds) => settingUpAt(sets, marker, stands, seconds), ends: EMPTY_HANDED.stands, turns: { after: sets.takes, so } };
+    return { takes: sets.takes, at: (seconds) => settingUpAt(sets, marker, stands, seconds), ends: EMPTY_HANDED.stands, turns: [{ after: sets.takes, so }] };
   }
 }
 

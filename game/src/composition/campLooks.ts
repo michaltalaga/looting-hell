@@ -9,6 +9,7 @@ import { CLINGS } from "../presentation/camp/onFoot/stretcher";
 import { POSES } from "../presentation/camp/road/poses";
 import type { FigureSource } from "../presentation/battle/figureSource";
 import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, CREATURES_IN_CAMP, FIND_MODELS, GATHERINGS, LOOT_MODELS, NOTICES, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS, VILLAGERS_FILED } from "./theme";
+import type { HandsFull } from "./theme";
 import { FIGURE_SETS } from "./figureSets";
 import { GAME_LOOKS } from "./gameLooks";
 import { weaponModels } from "./weaponModels";
@@ -137,9 +138,14 @@ function bonesClips(figureId: string): string | null {
 /** What everybody takes up for the moves that need a tool, whatever they hold otherwise. */
 function toolsOf(figures: FigureSource): NonNullable<CampFigure["tools"]> {
   return Object.fromEntries(
-    Object.entries(CAMP_TOOLS).flatMap(([clip, whose]) => {
-      const held = figures(whose)?.held;
+    Object.entries(CAMP_TOOLS).flatMap(([clip, tool]) => {
+      const held = typeof tool === "string" ? figures(tool)?.held : inEachHand(tool);
       return held ? [[clip, held]] : [];
     }),
   );
 }
+
+const inEachHand = ({ right, left }: HandsFull): readonly HeldPart[] => [
+  { model: campModel(right), bone: SOCKETS.rightHand, fit: null },
+  { model: campModel(left), bone: SOCKETS.leftHand, fit: null },
+];

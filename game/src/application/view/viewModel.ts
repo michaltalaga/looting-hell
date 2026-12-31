@@ -9,6 +9,7 @@ import type { MissionCardModel, MissionOfferModel } from "./missionCardModel";
 import type { NoticeModel } from "./noticeModel";
 import type { RelicModel } from "./relicModel";
 import type { StatisticsModel } from "./statisticsViewModel";
+import type { TallyModel } from "./tallyModel";
 
 export type { AftermathScreenModel, BattleOutcome, FallenModel, Fate, FillModel, GrowthModel, VeteranModel } from "./aftermathModel";
 
@@ -201,6 +202,8 @@ export interface CampScreenModel {
   readonly gateName: string;
   /** Whether villagers can be told on their cards what to do next, for whoever wants to see it. */
   readonly promptsVillagers: boolean;
+  /** For how many missions nobody has died, where a board in the camp says so; null while there is none. */
+  readonly tally: TallyModel | null;
   /** The drolleries to be seen now, by id. */
   readonly drolleries: readonly string[];
   /** What hangs at the gate of Hell for all to read. */

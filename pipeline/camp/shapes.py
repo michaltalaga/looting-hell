@@ -11,6 +11,7 @@ import gate
 import gathering
 import lodging
 import loot
+import measuring
 import notice
 import peel
 import plots
@@ -58,11 +59,13 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "stretcher": sick.stretcher,
     "rope": sick.let_down_by,
     **peel.SHAPES,
+    **measuring.SHAPES,
     "kegs": gathering.kegs,
     "whetstone": gathering.whetstone,
     "mission-board": gathering.mission_board,
     "permit-notice": notice.notice,
     "customs-desk": customs.customs_desk,
+    "tally-board": gathering.tally_board,
     **cemetery.GRAVES,
     **anvil_work.HOT,
     **anvil_work.COLD,

@@ -27,7 +27,7 @@ const PLACES = 8;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
-const CONTROLS = [".options-toggle", ".battle-bar > .button:last-of-type", ".ways .button", "[aria-label='Fighters a side']", "[aria-label='How fighters move']", ".moods", "[data-testid=place-picker] button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first", ".side-panel.enemies"];
+const CONTROLS = [".options-toggle", ".battle-bar > .button:last-of-type", ".ways .button", "[aria-label='Fighters a side']", "[aria-label='How fighters move']", ".moods", "[data-testid=place-picker] button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first", ".tactics .side-slot.last"];
 /** How far a fighter near the middle of the screen moves, in pixels, once the view has gone elsewhere for sure; as it is dragged to one side they go up or down by no more. */
 const VIEW_MOVED = 50;
 /** How far the mouse drags the board, and its wheel turns to go nearer, in pixels. */
@@ -94,10 +94,24 @@ async function openTrial(page: Page, options = "", seed = SEED): Promise<Locator
   return skipOpening(page);
 }
 
-/** Which of the controls run off the screen or lie over one another. */
+/**
+ * Which of the controls run off the screen or lie over one another, however many enemies are in sight: as that goes by how far
+ * the band got before it was noticed, their row is filled for as long as the look takes.
+ */
 async function clashes(page: Page): Promise<readonly string[]> {
   const { width, height } = page.viewportSize()!;
-  const boxes = await Promise.all(CONTROLS.map(async (name) => ({ name, box: (await page.locator(name).first().boundingBox(MEASURED))! })));
+  const boxes = await page.evaluate(({ names, most }) => {
+    const row = document.querySelector(".enemies .portraits");
+    const [one, more] = [row?.firstElementChild, Math.max(0, most - (row?.childElementCount ?? 0))];
+    const others = one ? Array.from({ length: more }, () => one.cloneNode(true) as Element) : [];
+    row?.append(...others);
+    const measured = names.map((name) => {
+      const { x, y, width, height } = document.querySelector(name)!.getBoundingClientRect();
+      return { name, box: { x, y, width, height } };
+    });
+    for (const other of others) other.remove();
+    return measured;
+  }, { names: CONTROLS, most: OPENING_BAND });
   const cutOff = boxes.filter(({ box }) => box.x < 0 || box.y < 0 || box.x + box.width > width || box.y + box.height > height).map(({ name }) => `${name} is cut off`);
   const over = boxes.flatMap(({ name, box }, index) =>
     boxes.slice(index + 1)

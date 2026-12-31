@@ -1,23 +1,32 @@
 import type { Room } from "../../../battle/room/room";
 import type { Carrying, Stands } from "../carrying";
+import type { Held } from "../carrying/course";
 import type { Goings } from "../goings";
 import { bedRoom } from "../inTheWay";
 import type { Start } from "../routes";
 import { BEHIND, BETWEEN_BEARERS, BY_STRETCHER } from "../routes";
 import { APART } from "../stretcher";
 import type { Takes, Track } from "../takingTurns";
-import { LOOKS, takesAlong, willMeet } from "../takingTurns";
+import { LOOKS, spreadOf, takesAlong, willMeetAny } from "../takingTurns";
 import type { Comers, Homecomer } from "./comers";
-import { isHome, isWithBearers } from "./comers";
+import { isWithBearers } from "./comers";
 import type { StretcherWays } from "./stretcherWays";
-import { BEARERS } from "./trips";
 
-/** Those with a stretcher stop for whoever is to come too near to them within so many looks from now: longer than they take to stop, or to get all of the stretcher across somebody's way from where they stand. */
+/** Those with a stretcher let by whoever is to come too near to them within so many looks from now: longer than they take to stop, or to get all of the stretcher across somebody's way from where they stand. */
 const LOOKS_AHEAD = 4 * LOOKS;
-/** Once stopped, they go on only when the way will be free for this many looks more, or they would set off and stop again at every moment, their feet dragged along. */
+/** They do so as they walk, at the first of these shares of their usual pace at which nobody comes too near, as behind whoever is slower than they are; only where none will do they stop. */
+const PACES = [1, 0.85, 0.7, 0.55, 0.4] as const;
+/** Once stopped, or slower, they go on, or quicker, only when the way will be free for this many looks more, or they would set off and stop again at every moment, their feet dragged along. */
 const GOES_ON = LOOKS;
 /** And only when it would be as free if somebody were so many looks early or late: nobody goes quite as was foreseen. */
 const TO_SPARE = 0.4 * LOOKS;
+
+/** How far those who wait are to go on, in looks, at which paces they try it, and what else holds them no longer then. */
+interface GoingOn {
+  readonly looks: number;
+  readonly paces: readonly number[];
+  readonly held?: Partial<Held>;
+}
 
 /** Who goes before whom where stretchers are on the road: when each may set off, whom it stops for, and who waits for it to go by. */
 export class RightOfWay {
@@ -29,6 +38,10 @@ export class RightOfWay {
   /** How long ago those who carry last looked out for others, in seconds, and whether they do now: every frame would be a waste. */
   private sinceLook = 0;
   private isLookingOut = false;
+  /** Those who are to go all of the rest of their way with nobody coming near try one pace at each look, as working all of that out for every pace at once would hold up the picture. */
+  private tries = 0;
+  /** Where everybody else will be who is on the move, for so many looks, worked out once for all who look out at a time. */
+  private foreseen: { readonly looks: number; readonly others: readonly Takes[] } | null = null;
 
   constructor(comers: Comers, ways: StretcherWays, goings: Goings, isAnybodyToCome: () => boolean) {
     this.comers = comers;
@@ -39,9 +52,12 @@ export class RightOfWay {
 
   /** Lets so many seconds pass. */
   pass(seconds: number): void {
+    this.foreseen = null;
     this.sinceLook += seconds;
     this.isLookingOut = this.sinceLook >= 1 / LOOKS;
-    if (this.isLookingOut) this.sinceLook = 0;
+    if (!this.isLookingOut) return;
+    this.sinceLook = 0;
+    this.tries = (this.tries + 1) % PACES.length;
   }
 
   /** Whether somebody may be carried out of the gate of Hell now: it is their turn, and nobody is near who has just come out. */
@@ -50,18 +66,19 @@ export class RightOfWay {
     return this.isNext(index, start) && this.isFree([start.front, start.rear].map((at) => Array.from({ length: LOOKS_AHEAD }, () => at)), index);
   }
 
-  /** Those with a stretcher go on from where they wait once it is their turn and the way is free, and stop for whoever crosses it, unless something of theirs is in the air. */
+  /** Those with a stretcher go on from where they wait once their place is ready for them and the way is free, and are slower or stop for whoever crosses it, unless something of theirs is in the air. */
   lookOut(comer: Homecomer, carrying: Carrying, index: number): void {
     if (!this.isLookingOut) return;
-    if (carrying.isHeldUp && this.isLetIn(comer, index) && this.mayGoOn(comer, carrying, index, Infinity, "letThrough")) {
+    if (carrying.isHeldUp && comer.place.isReady && this.paceToGoOn(comer, carrying, index, { looks: Infinity, paces: PACES.slice(this.tries, this.tries + 1), held: { waitsAt: null } }) !== null) {
       carrying.letThrough();
       this.clearTheWay(carrying);
     }
-    if (carrying.isYielding) {
-      const isTheirTurn = carrying.gone > 0 || this.isNext(index, this.ways.startFor(comer));
-      if (!carrying.isStopped || !isTheirTurn || !this.mayGoOn(comer, carrying, index, LOOKS_AHEAD + GOES_ON, "goOn")) return;
-    } else if (carrying.isAtIt || carrying.isInTheAir || this.isFree(carrying.ahead(LOOKS_AHEAD, "goOn"), index)) return;
-    carrying.giveWay(!carrying.isYielding);
+    const isKept = carrying.isYielding;
+    if (isKept ? !this.mayStir(comer, carrying, index) : carrying.isAtIt || carrying.isInTheAir) return;
+    const pace = isKept ? this.paceToGoOn(comer, carrying, index, { looks: LOOKS_AHEAD + GOES_ON, paces: PACES }) : this.paceFor(carrying, index);
+    if (pace === (isKept ? null : carrying.pace)) return;
+    if (pace === null) carrying.giveWay();
+    else carrying.goAt(pace);
     this.clearTheWay(carrying);
   }
 
@@ -81,18 +98,29 @@ export class RightOfWay {
     });
   }
 
-  /** Whether those who wait may go on so far now. Before they do, they look for a way round what has come to stand on theirs meanwhile: only then, as that takes a while. */
-  private mayGoOn(comer: Homecomer, carrying: Carrying, index: number, ...ahead: Parameters<Carrying["ahead"]>): boolean {
-    const isFree = () => this.isFree(carrying.ahead(...ahead), index, TO_SPARE);
-    if (!isFree()) return false;
-    const { soFar } = carrying;
-    if (soFar) carrying.turnTo(this.ways.routeOf(comer, index, soFar));
-    return isFree();
+  /** Whether those who have stopped stand still by now, and may go on once their way is free. */
+  private mayStir(comer: Homecomer, carrying: Carrying, index: number): boolean {
+    return carrying.isStopped && (carrying.gone > 0 || this.isNext(index, this.ways.startFor(comer)));
   }
 
-  /** Whether it is somebody's turn: their place is ready, and whoever is brought to the same kind before them lies in theirs, with their bearers on their way back. */
-  private isLetIn(comer: Homecomer, index: number): boolean {
-    return comer.place.isReady && this.comers.boundLike(comer, index).every((other) => isHome(other) && !BEARERS.some((bearer) => this.goings.isToBeSent(other.bearers[bearer])));
+  /** At which of these paces those who wait may go on so far now, held no longer; null where they may not. Before they do, they look for a way round what has come to stand on theirs meanwhile: only then, as that takes a while. Where they may not after all, they may have to wait elsewhere on the new way, and all others have to know. */
+  private paceToGoOn(comer: Homecomer, carrying: Carrying, index: number, { looks, paces, held }: GoingOn): number | null {
+    const free = () => paces.find((pace) => this.isFree(carrying.ahead(looks, { yields: false, ...held, pace }), index, TO_SPARE)) ?? null;
+    if (free() === null) return null;
+    const { soFar } = carrying;
+    const goesAnotherWay = soFar !== null && carrying.turnTo(this.ways.routeOf(comer, index, soFar));
+    const pace = free();
+    if (goesAnotherWay && pace === null) this.clearTheWay(carrying);
+    return pace;
+  }
+
+  /** At which pace those who walk go on with nobody coming too near: a quicker one again once there is time to spare for that, or else theirs while it will do, or a slower one; null where only stopping helps. */
+  private paceFor(carrying: Carrying, index: number): number | null {
+    const isFree = (pace: number, looks: number, late?: number) => this.isFree(carrying.ahead(looks, { pace }), index, late);
+    const now = PACES.findIndex((pace) => pace === carrying.pace);
+    const quicker = PACES[now - 1];
+    if (quicker !== undefined && isFree(quicker, LOOKS_AHEAD + GOES_ON, TO_SPARE)) return quicker;
+    return PACES.slice(now).find((pace) => isFree(pace, LOOKS_AHEAD)) ?? null;
   }
 
   /** Whether nobody on the move, nor any stretcher that set off before this one, comes too near to one that goes these ways from now on. */
@@ -101,7 +129,14 @@ export class RightOfWay {
     const stretchers = this.comers.before(index).flatMap((comer) => (comer.carrying && isWithBearers(comer) ? comer.carrying.ahead(looks) : []));
     const take = (track: Track): Takes => takesAlong(track, BY_STRETCHER);
     const ours = tracks.map(take);
-    return ![...this.goings.takesAhead(looks), ...stretchers.map(take)].some((other) => ours.some((track) => willMeet(track, other, late)));
+    const spread = spreadOf(tracks);
+    return ![...this.othersAhead(looks), ...stretchers.map(take)].some((other) => willMeetAny(ours, spread, other, late));
+  }
+
+  /** Where everybody on the move on their own feet will be for so many looks from now on, or more. */
+  private othersAhead(looks: number): readonly Takes[] {
+    if (!this.foreseen || this.foreseen.looks < looks) this.foreseen = { looks, others: this.goings.takesAhead(looks) };
+    return this.foreseen.others;
   }
 }
 

@@ -3,18 +3,21 @@ import type { Route } from "../carrying";
 import type { Stop } from "../mishaps/mishap";
 import type { SetDown } from "../settingDown/settingDown";
 import type { Bearers, Steps } from "../stretcher";
-import { APART, aside, byBearer } from "../stretcher";
+import { aside, byBearer } from "../stretcher";
 import type { Deed, Two } from "./deed";
+import type { Trail } from "./trail";
 
 /** What two do with their stretcher wherever they stand for a while on a route. Each is worked out as it is asked for the first time, as their steps take a while. */
 export class Deeds {
   private readonly route: Route;
+  private readonly trail: Trail;
   private readonly steps: Bearers<Steps>;
   private readonly atStops = new Map<Stop, Deed>();
   private atTheEnd: SetDown | null = null;
 
-  constructor(route: Route, steps: Bearers<Steps>) {
+  constructor(route: Route, trail: Trail, steps: Bearers<Steps>) {
     this.route = route;
+    this.trail = trail;
     this.steps = steps;
   }
 
@@ -35,6 +38,6 @@ export class Deeds {
   private twoAt(along: number, left: number): Two {
     const { way } = this.route;
     const place = (at: Standing) => ({ ...at, ...aside(at, left) });
-    return { places: { front: place(way.at(along)), rear: place(way.at(way.behind(along, APART))) }, goes: byBearer((bearer) => this.steps[bearer].goes) };
+    return { places: { front: place(way.at(along)), rear: place(this.trail.at(along)) }, goes: byBearer((bearer) => this.steps[bearer].goes) };
   }
 }

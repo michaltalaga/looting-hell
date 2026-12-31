@@ -107,11 +107,11 @@ export class BoardVisit implements StandingBoard {
     if (!visit) return;
     const { way, eye, fromSpot } = stage.camera;
     const [now, close] = [this.cornersSeen(lookOf(eye)), this.cornersSeen(fromSpot)];
-    const nailed = (stage.sheets?.corners ?? []).flatMap((corners) => {
+    const nailed = (stage.boards.sheets?.corners ?? []).flatMap((corners) => {
       const last = close(corners);
       return last ? [{ now: now(corners), close: last }] : [];
     });
-    stage.sheets?.setShown(!visit.sheets.follow(nailed, way));
+    stage.boards.sheets?.setShown(!visit.sheets.follow(nailed, way));
     if (visit.back && way === 0) this.end();
   }
 
@@ -129,6 +129,6 @@ export class BoardVisit implements StandingBoard {
   private end(): void {
     this.visit?.back?.();
     this.visit = null;
-    this.host.stage()?.sheets?.setShown(true);
+    this.host.stage()?.boards.sheets?.setShown(true);
   }
 }

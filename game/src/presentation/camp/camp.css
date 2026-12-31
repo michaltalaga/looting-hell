@@ -89,7 +89,7 @@
   color: var(--lit);
 }
 .view-overlay > :not(.coverings):is(.selected, .pointed, :hover, :focus-visible) {
-  z-index: 2000 !important;
+  z-index: 200000 !important;
 }
 /* What covers a thing that is picked by a click takes the pointer within the thing's own outline. */
 .view-overlay .covering[data-covers] {
@@ -455,6 +455,16 @@
 :is(.fighter-card, .building-card) .card-top {
   flex-direction: column;
   gap: 0;
+}
+
+/* As many missions as nobody has died in, as large as the board has it in chalk. */
+.tally-card :is(.tally-count, .muted) {
+  display: block;
+  text-align: center;
+}
+.tally-count {
+  font-size: 4.5rem;
+  line-height: 1;
 }
 
 /* The missions on offer, on the card beside the scene. */

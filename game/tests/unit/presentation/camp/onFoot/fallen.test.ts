@@ -4,9 +4,12 @@ import type { ToGrave } from "../../../../../src/presentation/camp/onFoot/home/b
 import { isToGrave } from "../../../../../src/presentation/camp/onFoot/home/burials";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import { graveOf, hasOwnGrave, markerOf } from "../../../../../src/presentation/camp/road/cemetery";
+import type { Standing } from "../../../../../src/presentation/camp/road/ground";
 import { NOTHING_SEEN } from "../../../../../src/presentation/camp/road/seenBand";
 import { fighter, YET_TO_FIGHT } from "../campFixtures";
 
+/** So many lie side by side. */
+const ROW = 5;
 const lying = (id: string, x: number): Placement => ({ id, doing: "lie", x, z: 1, turn: 90 });
 const BAND = [fighter("a"), fighter("b", { recovering: true }), fighter("c", { recovering: true })];
 const PLACES = { fighters: [lying("b", 1), lying("c", 2)] };
@@ -51,15 +54,20 @@ describe("who has fallen since the player saw the camp last", () => {
     expect(fallenSince(before, { band: BAND, dead: [fighter("x"), fighter("y")] }, PLACES, true).map(({ id }) => id)).toEqual(["y"]);
   });
 
-  it("are buried from the right end of a row on, and a row further back before the next", () => {
-    const dead = Array.from({ length: 8 }, (_, index) => fighter(`d${index}`));
-    const brought = fallenSince({ dead: new Set(["d0"]), hurt: new Set() }, { band: [], dead }, { fighters: [] });
-    const places = brought.filter(isToGrave).map(({ grave }) => graveOf(grave));
-    expect(places).toHaveLength(7);
-    for (const [index, next] of places.slice(1).entries()) {
-      const isInNextRow = next.z < places[index]!.z - 1;
-      expect(isInNextRow || (Math.abs(next.z - places[index]!.z) < 0.5 && next.x < places[index]!.x)).toBe(true);
-    }
+  it("are buried from the right end of a row on, and a row further back before the next, but where the earth of one would be in the way of the next", () => {
+    const placesOf = (before: number, count: number) => {
+      const dead = Array.from({ length: before + count }, (_, index) => fighter(`d${index}`));
+      const brought = fallenSince({ dead: new Set(dead.slice(0, before).map(({ id }) => id)), hurt: new Set() }, { band: [], dead }, { fighters: [] }).filter(isToGrave).map(({ grave }) => grave);
+      expect(brought.toSorted((one, other) => one - other)).toEqual(dead.slice(before).map((_, index) => before + index));
+      return brought.map(graveOf);
+    };
+    const three = placesOf(0, 3).map(({ x }) => x);
+    expect(three).toEqual(three.toSorted((one, other) => other - one));
+    const [one, other] = placesOf(ROW - 1, 2) as [Standing, Standing];
+    expect(other.z).toBeLessThan(one.z - 1);
+    // Side by side they would each have to wait for the one to their right.
+    const full = placesOf(0, ROW).map(({ x }) => x);
+    expect(full).toEqual(full.toSorted((left, right) => left - right));
   });
 
   it("is nobody once that was seen", () => {
