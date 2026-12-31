@@ -21,14 +21,14 @@ export class StretcherWays {
   private readonly plan: RoadPlan;
   private readonly comers: Comers;
   private readonly inTheWayOf: (id: string) => readonly Obstacle[];
-  private readonly goesWrong: (comer: Homecomer) => MishapKind | null;
+  private readonly mayGoWrong: (comer: Homecomer) => MishapKind | null;
 
-  /** `inTheWayOf`: what this one of the band has to go round; `goesWrong`: what goes wrong with somebody's stretcher, nothing unless told otherwise. */
-  constructor(plan: RoadPlan, comers: Comers, inTheWayOf: (id: string) => readonly Obstacle[], goesWrong: (comer: Homecomer) => MishapKind | null = () => null) {
+  /** `inTheWayOf`: what this one of the band has to go round; `mayGoWrong`: what goes wrong with somebody's stretcher unless something does with another's, nothing unless told otherwise. */
+  constructor(plan: RoadPlan, comers: Comers, inTheWayOf: (id: string) => readonly Obstacle[], mayGoWrong: (comer: Homecomer) => MishapKind | null = () => null) {
     this.plan = plan;
     this.comers = comers;
     this.inTheWayOf = inTheWayOf;
-    this.goesWrong = goesWrong;
+    this.mayGoWrong = mayGoWrong;
   }
 
   /** Where the next one lies who is to be fetched: further up than all who still lie at the gate of Hell, so that they aren't in anybody's way. */
@@ -59,6 +59,12 @@ export class StretcherWays {
     const inTheWay = this.inTheWayOf(comer.brought.id);
     const route = comer.place.wayThere(inTheWay, before, { start: this.startFor(comer), gone });
     return { ...route, mishap: this.goesWrong(comer)?.on(route, gone?.along ?? route.from, inTheWay) ?? undefined };
+  }
+
+  /** What goes wrong with somebody's stretcher: once at most among all who are brought home, also where more fall while others are still on their way. */
+  private goesWrong(comer: Homecomer): MishapKind | null {
+    const isAnotherOne = this.comers.all.some(({ brought, carrying }) => brought.id !== comer.brought.id && carrying?.goesWrong);
+    return isAnotherOne ? null : this.mayGoWrong(comer);
   }
 
   /** All the room that those with this stretcher take on their whole way there, with nobody to wait for. */

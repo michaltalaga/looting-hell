@@ -62,6 +62,8 @@ export class Carrying {
   private steps: Bearers<CountedSteps>;
   private progress: Progress;
   private held: Held;
+  /** Whether something went wrong on a way they have turned off since. */
+  private wentWrong = false;
 
   constructor(carried: Carried, bearers: Bearers<string>, route: Route, steps: Bearers<Steps>) {
     this.carried = carried;
@@ -101,6 +103,7 @@ export class Carrying {
     if (route.way === course.route.way || progress.along >= (trouble?.begins ?? Infinity)) return;
     const waitsAt = isHeldUp && route.waitsAt !== null ? Math.max(progress.along, route.waitsAt) : null;
     const turned = { ...route, from, takesUp, setDown, aside: steps, waitsAt, mishap: trouble && route.mishap };
+    this.wentWrong ||= mishap !== undefined && !trouble;
     this.course = new Course(turned, this.walks);
     this.steps = byBearer((bearer) => this.steps[bearer].turnedAt(alongOf(bearer, turned, progress.along), stopsOf(bearer, turned)));
     if (isHeldUp) this.held = { ...this.held, waitsAt };
@@ -109,6 +112,11 @@ export class Carrying {
   /** Whether something has yet to go wrong on their way, or to be put right. */
   get isToGoWrong(): boolean {
     return this.course.isToGoWrong(this.progress);
+  }
+
+  /** Whether something goes wrong with them, be it still to come or put right by now. */
+  get goesWrong(): boolean {
+    return this.wentWrong || this.route.mishap !== undefined;
   }
 
   /** Whether they can't stop now for anybody. */
@@ -291,5 +299,4 @@ export class Carrying {
 const alongOf = (bearer: Bearer, { way }: Pick<Route, "way">, along: number): number => (bearer === "front" ? along : way.behind(along, APART));
 
 /** Everywhere on the way that one of the two comes to a stop, whatever else may stop them. */
-const stopsOf = (bearer: Bearer, route: Route): readonly number[] =>
-  [...(route.mishap?.stops.map(({ along }) => along) ?? []), ...(route.waitsAt === null ? [] : [route.waitsAt]), route.way.long].map((stop) => alongOf(bearer, route, stop));
+const stopsOf = (bearer: Bearer, route: Route): readonly number[] => [...(route.mishap?.stops.map(({ along }) => along) ?? []), ...(route.waitsAt === null ? [] : [route.waitsAt]), route.way.long].map((stop) => alongOf(bearer, route, stop));

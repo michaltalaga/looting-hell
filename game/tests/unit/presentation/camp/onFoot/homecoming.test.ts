@@ -528,6 +528,17 @@ describe("somebody falling off the stretcher on the way", () => {
     expect(lostOf(onTheWay, "hurt")).toEqual([]);
   });
 
+  it("happens to one alone, also where another is brought after them once they have fallen, but again to somebody who falls after all that is over", () => {
+    home.bring([toGrave(0)], { inHell: ["a", "b"], inCamp: [], areReady: true });
+    until(() => stanceOf("dead0")?.pose.raised === 0);
+    home.bring([toGrave(1)], { inHell: [], inCamp: ["c", "d"], areReady: false });
+    const looks = until(isOver);
+    expect(whole(looks, "dead1").length).toBeGreaterThan(0);
+    expect(lostOf(looks, "dead1").length).toBe(0);
+    home.bring([{ ...toGrave(2), id: "dead1" }], { inHell: ["a", "b"], inCamp: [], areReady: true });
+    expect(lostOf(until(isOver), "dead1").length).toBeGreaterThan(0);
+  });
+
   it("never happens where nothing distracts those who carry them", () => {
     bearers.settle([]);
     home.bring([toGrave(0)], { inHell: HANDS, inCamp: [], areReady: true });
