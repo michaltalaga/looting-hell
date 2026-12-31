@@ -65,6 +65,9 @@ async function press(button: Locator): Promise<void> {
   await button.dispatchEvent("click", {}, QUICKLY).catch(() => {});
 }
 
+/** What the line under the board says once an order can't be carried out after all. */
+const CALLED_OFF = "is called off";
+
 /** How far below its name tag a fighter's head is in a small window, in pixels: whoever stands before them may hide the rest. */
 const HEAD_BELOW_TAG = 20;
 
@@ -107,17 +110,23 @@ export const toldOfActing = async (page: Page): Promise<string> => (await chips(
  * Has the one acting attack whoever's head is at this spot by a click, by hand or by a shot, and waits until the line of news has told of it in these
  * words, once the blow has landed, and they may go on with fewer action points or are done for this round. The page itself looks for the words at every
  * frame: an enemy may strike three seconds later, and the line then tells of that instead, all that a slow machine's looks from outside may find.
+ * Says whether they attacked: whoever has to walk up first may find that it can't be done any more, as when an enemy moved or stood there unseen.
  */
-export async function attackByClick(page: Page, { x, y }: { readonly x: number; readonly y: number }, attack: "strike" | "shoot", told: string): Promise<void> {
+export async function attackByClick(page: Page, { x, y }: { readonly x: number; readonly y: number }, attack: "strike" | "shoot", told: string): Promise<boolean> {
   await page.mouse.move(x, y);
   await expectToAim(page, attack);
   const before = await toldOfActing(page);
-  const isTold = page.waitForFunction((words) => document.querySelector('[data-testid="news-line"]')?.textContent?.includes(words), told, { polling: "raf", ...ENEMY_TURN });
-  await Promise.all([isTold, page.mouse.click(x, y)]);
+  const isTold = page.waitForFunction(({ told, calledOff }) => {
+    const says = (line: string, words: string) => document.querySelector(`[data-testid="${line}"]`)?.textContent?.includes(words);
+    return says("news-line", told) ? "attacked" : says("hint", calledOff) && "called off";
+  }, { told, calledOff: CALLED_OFF }, { polling: "raf", ...ENEMY_TURN });
+  const [answer] = await Promise.all([isTold, page.mouse.click(x, y)]);
+  if ((await answer.jsonValue()) === "called off") return false;
   await expect.poll(async () => {
     const left = await toldOfActing(page);
     return left === "" || (left !== before && (await isYourTurn(page)));
   }, ENEMY_TURN).toBe(true);
+  return true;
 }
 
 /** Has the view go to an enemy, by their portrait, as they may stand under a button or beyond the window's edge, and says where their head is then. */
@@ -126,16 +135,16 @@ async function headOfEnemy(page: Page, id: string): Promise<{ readonly x: number
   return headUnder(await atRest(page.locator(`[data-testid="fighter-tag"][data-fighter="${id}"]`)));
 }
 
-/** Has the one acting, of this name, strike an enemy in reach by a click on them, and waits until the blow has landed; says whether there was any. They may have the action points for another then. */
+/** Has the one acting, of this name, strike an enemy in reach by a click on them, and waits until the blow has landed; says whether they struck. They may have the action points for another then. */
 export async function strikeInReach(page: Page, name: string): Promise<boolean> {
   const odds = page.getByTestId("hit-chance");
   if ((await odds.count()) === 0) return false;
   await expect(odds.first()).toHaveText(/^\d+%$/);
   const id = (await page.getByTestId("fighter-tag").filter({ has: odds }).first().getAttribute("data-fighter")) ?? "";
-  await attackByClick(page, await headOfEnemy(page, id), "strike", `${name} strikes`);
+  const isStruck = await attackByClick(page, await headOfEnemy(page, id), "strike", `${name} strikes`);
   // What else they may strike shows a frame later.
   await framesDrawn(page);
-  return true;
+  return isStruck;
 }
 
 /** Has the next of the player's fighters strike for as long as an enemy is in reach and their action points last, and ends their turn then. */
