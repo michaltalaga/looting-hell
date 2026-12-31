@@ -25,12 +25,14 @@ const ORDER = Number(process.env["ORDER"] ?? 0);
 it.each(CAMPS)("the stray gets something from $where and carries it home, through nobody and nothing", { timeout: 300_000 }, async ({ level, from: finds }) => {
   const from = [...finds.slice(ORDER % finds.length), ...finds.slice(0, ORDER % finds.length)];
   const { stage, whereabouts, campWith, goOnTo, goOnUntil, overlaps, slides } = watchedCamp(playedWarband(0));
-  const campAfter = (count: number) => campWith(1, level, undefined, { finds: from.slice(0, count), dead: [fighter(DEAD)] });
+  // He fetches but one thing after a battle, unless an admin has just switched on another.
+  const campAfter = (count: number) => campWith(1, level, undefined, { finds: from.map((find, index) => ({ ...find, isWanted: index < count })), dead: [fighter(DEAD)] });
   const where = () => stage.places.find(({ id }) => id === STRAY)!.ground;
   const beside = () => stage.places.filter(({ id, ground }) => id !== STRAY && Math.hypot(ground.x - where().x, ground.z - where().z) < ALONE).map(({ id }) => id);
   const lying = () => stage.residents.thieving.seen.map(({ find }) => find.id);
   await goOnTo("at first", campAfter(0), false);
-  const { at: den } = stage.bearers.with("hoards")[2]!;
+  const places = stage.bearers.with("hoards");
+  const { at: den } = places.at(-1)!;
   for (const [index, { id, whose }] of from.entries()) {
     const camp = campAfter(index + 1);
     stage.settle(camp, true);
@@ -47,7 +49,7 @@ it.each(CAMPS)("the stray gets something from $where and carries it home, throug
     await goOnUntil(`lying at the ${id}`, () => !stage.walkers.some((walker) => walker.id === STRAY));
     expect(Math.hypot(where().x - lies.x, where().z - lies.z)).toBeLessThan(0.1);
   }
-  expect(lying()).toEqual(from.map(({ id }) => id));
+  expect(lying(), "the oldest made room for the others").toEqual(from.map(({ id }) => id).slice(-places.length));
   expect(overlaps.all).toEqual([]);
   expect(slides.all).toEqual([]);
 });

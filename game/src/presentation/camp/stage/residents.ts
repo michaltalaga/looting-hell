@@ -37,12 +37,12 @@ export class Residents {
   }
 
   /** Finds each of them something to do in the camp as it is from now on, and says who and what has components there. */
-  settle({ dead, drolleries, finds }: Pick<CampSceneModel, "dead" | "drolleries" | "finds">, buildings: readonly LivelyPlace[], { bedsides }: Pick<BandArrangement, "bedsides">): readonly Placement[] {
+  settle({ dead, drolleries, finds, lastBattle }: Pick<CampSceneModel, "dead" | "drolleries" | "finds" | "lastBattle">, buildings: readonly LivelyPlace[], { bedsides }: Pick<BandArrangement, "bedsides">): readonly Placement[] {
     const { look, bearers, stanceOf } = this.camp;
     const there = { buildings, cemetery: layCemetery(dead.length), drolleries, dead: dead.map(({ id }) => id) };
     const villagers = arrangeVillagers(look, { ...there, bedsides });
     bearers.settle([...thingsWithComponents(look, there), ...villagersWithComponents(look, villagers.map(({ id }) => id), stanceOf)]);
-    return this.thieving.settle(finds, villagers);
+    return this.thieving.settle({ finds, lastBattle }, villagers);
   }
 
   /** Whether nobody is at work there: at a grave, or on a building that goes up or comes down. */

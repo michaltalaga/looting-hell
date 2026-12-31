@@ -3,7 +3,7 @@ import type { FindModel } from "../../../../src/application/view/findModel";
 import type { SettingStore } from "../../../../src/domain/ports/settingStore";
 import { Hoard, KeptHoard } from "../../../../src/presentation/camp/road/hoard";
 
-const PLACES = 5;
+const PLACES = 3;
 const find = (id: string): FindModel => ({ id, kind: id, name: id, story: "", opens: "", whose: null, isWanted: true });
 const [HORN, HAND, BOOT, GOOSE] = ["horn", "hand", "boot", "goose"].map(find) as [FindModel, FindModel, FindModel, FindModel];
 /** What each is stolen from; anything else is from Hell, as the horn is. */
@@ -16,22 +16,37 @@ function settings(): SettingStore {
   return { read: (key) => kept.get(key) ?? null, write: (key, value) => void kept.set(key, value) };
 }
 
-/** A stray in a camp that the player comes into. */
-function stray(store = settings(), chance = 0) {
+/** A stray in a camp that the player comes into after a battle. */
+function stray({ store = settings(), chance = 0, battle = "b1", places = PLACES } = {}) {
   const hoard = new Hoard(new KeptHoard(store, "game"), chance);
   const settle = (finds: readonly FindModel[], { near = finds, isBringing = false }: { readonly near?: readonly FindModel[]; readonly isBringing?: boolean } = {}) => {
-    hoard.settle({ finds, sourceOf: (one) => (near.includes(one) ? sourceOf(one) : null), places: PLACES, isBringing });
+    hoard.settle({ finds, sourceOf: (one) => (near.includes(one) ? sourceOf(one) : null), places, battle, isBringing });
     return hoard;
   };
-  return { hoard, settle, lying: () => hoard.lying.map(({ find: { id } }) => id) };
+  const lying = () => hoard.lying.map(({ find: { id } }) => id);
+  /** Has him watched until he goes for nothing more, and says what he fetched meanwhile. */
+  const watch = (finds: readonly FindModel[]) => {
+    const fetched: string[] = [];
+    for (settle(finds); hoard.next; settle(finds)) {
+      fetched.push(hoard.next.id);
+      hoard.lay();
+    }
+    return fetched;
+  };
+  return { hoard, settle, lying, watch };
 }
 
-/** A stray whose player comes in and watches until he goes for nothing more. */
-function comesIn(store: SettingStore, finds: readonly FindModel[]) {
-  const { hoard, settle, lying } = stray(store);
-  for (settle(finds); hoard.next; settle(finds)) hoard.lay();
-  return { hoard, settle, lying };
+/** One whose player has come in after each of so many battles, and watched him. */
+function watchedAfter(battles: number, finds: readonly FindModel[], store = settings()) {
+  const visits = Array.from({ length: battles }, (_, index) => {
+    const visit = stray({ store, battle: `b${index}` });
+    return { ...visit, fetched: visit.watch(finds) };
+  });
+  return visits.at(-1)!;
 }
+
+/** Things from Hell, more of them than there are places. */
+const MANY = Array.from({ length: 12 }, (_, index) => find(`f${index}`));
 
 describe("what a stray has dragged to its den", () => {
   it("is something already as the player comes in, and it goes for something else", () => {
@@ -48,61 +63,70 @@ describe("what a stray has dragged to its den", () => {
     expect(lying()).toEqual([]);
   });
 
-  it("grows by what it lays down, each thing in a place of its own, until there is no place left", () => {
-    const all = Array.from({ length: PLACES + 2 }, (_, index) => find(`f${index}`));
-    const { hoard, settle } = stray();
-    for (settle(all); hoard.next; settle(all)) hoard.lay();
-    expect(hoard.lying.map(({ place }) => place)).toEqual([...Array(PLACES).keys()]);
-    expect(new Set(hoard.lying.map(({ find: { id } }) => id)).size).toBe(PLACES);
+  it("grows by one thing after each battle, however long he is watched and however often the player comes back meanwhile, until there is no place left", () => {
+    const store = settings();
+    const counts = ["b1", "b2", "b3", "b4"].map((battle) => {
+      const fetched = [0, 1, 2].map(() => stray({ store, battle }).watch(MANY).length);
+      expect(fetched, battle).toEqual([1, 0, 0]);
+      return stray({ store, battle }).settle(MANY).lying.length;
+    });
+    expect(counts, "one lay there already").toEqual([2, 3, 3, 3]);
+    expect(new Set(stray({ store, battle: "b4" }).settle(MANY).lying.map(({ place }) => place))).toEqual(new Set(Array(PLACES).keys()));
   });
 
   it("never has the same thing twice, but brings it again once it is gone", () => {
     const store = settings();
-    const all = Array.from({ length: PLACES + 1 }, (_, index) => find(`f${index}`));
-    const seen: string[] = [];
-    for (let visit = 0; visit < all.length * 2; visit += 1) {
-      const { lying } = comesIn(store, all);
+    const all = MANY.slice(0, PLACES + 1);
+    watchedAfter(PLACES, all, store);
+    const fetched = Array.from({ length: all.length * 2 }, (_, index) => {
+      const { watch, lying } = stray({ store, battle: `later ${index}` });
+      const [one] = watch(all);
       expect(new Set(lying()).size).toBe(PLACES);
-      seen.push(lying().at(-1)!);
-    }
-    for (const { id } of all) expect(seen.filter((one) => one === id)).toHaveLength(2);
+      return one;
+    });
+    for (const { id } of all) expect(fetched.filter((one) => one === id)).toHaveLength(2);
   });
 
   it("is all still there when the player comes back, each thing in its place, whether or not he is after more of it", () => {
     const store = settings();
-    const first = stray(store);
-    first.settle([HORN, HAND, BOOT, GOOSE]);
-    first.hoard.lay();
+    const first = stray({ store });
+    first.watch([HORN, HAND, BOOT, GOOSE]);
     const there = first.hoard.lying;
-    for (const isWanted of [true, false, true]) {
-      const again = stray(store);
+    for (const [index, isWanted] of [true, false, true].entries()) {
+      const again = stray({ store, battle: `later ${index}` });
       again.settle([HORN, HAND, BOOT, GOOSE].map((one) => ({ ...one, isWanted })), { near: isWanted ? undefined : [] });
       expect(again.hoard.lying.map(({ find: { id }, place }) => [id, place])).toEqual(there.map(({ find: { id }, place }) => [id, place]));
       expect(again.hoard.next !== null).toBe(isWanted);
     }
   });
 
-  it("loses only the oldest thing, and only where he has no other place for something new, which then lies there", () => {
+  it("loses only the oldest thing, and only as he goes for something new that has no other place, which then lies there", () => {
     const store = settings();
-    const all = Array.from({ length: 12 }, (_, index) => find(`f${index}`));
-    const before = comesIn(store, all).hoard.lying;
+    const { hoard: { lying: before } } = watchedAfter(PLACES, MANY, store);
     expect(before).toHaveLength(PLACES);
-    const idle = stray(store);
-    idle.settle(all, { near: [] });
-    expect(idle.hoard.lying, "he is after nothing").toEqual(before);
-    const sated = stray(store);
-    sated.settle(all, { near: before.map((one) => one.find) });
-    expect(sated.hoard.lying, "all that he is after lies there already").toEqual(before);
-    const after = comesIn(store, all).hoard.lying;
-    expect(after.slice(0, -1)).toEqual(before.slice(1));
-    expect(after.at(-1)?.place).toBe(before[0]?.place);
-    expect(before.map((one) => one.find)).not.toContain(after.at(-1)?.find);
+    const lyingFor = (battle: string, near: readonly FindModel[]) => stray({ store, battle }).settle(MANY, { near }).lying;
+    expect(lyingFor("next", []), "he is after nothing").toEqual(before);
+    expect(lyingFor("next", before.map((one) => one.find)), "all that he is after lies there already").toEqual(before);
+    expect(lyingFor(`b${PLACES - 1}`, MANY), "he has fetched something since that battle").toEqual(before);
+    const { watch, hoard } = stray({ store, battle: "next" });
+    const [fetched] = watch(MANY);
+    expect(hoard.lying.slice(0, -1)).toEqual(before.slice(1));
+    expect(hoard.lying.at(-1)).toMatchObject({ find: { id: fetched }, place: before[0]?.place });
+    expect(before.map((one) => one.find.id)).not.toContain(fetched);
+  });
+
+  it("is gone with its place, where a den has fewer of them than before", () => {
+    const store = settings();
+    const { hoard: { lying: before } } = watchedAfter(PLACES, MANY, store);
+    const { hoard } = stray({ store, places: PLACES - 1 });
+    hoard.settle({ finds: MANY, sourceOf: () => null, places: PLACES - 1, battle: null, isBringing: false });
+    expect(hoard.lying).toEqual(before.filter(({ place }) => place < PLACES - 1));
   });
 
   it("is gone with whose it was, as somebody who isn't dead after all", () => {
     const store = settings();
-    comesIn(store, [HORN, BOOT]);
-    const { hoard, settle } = stray(store);
+    stray({ store }).watch([HORN, BOOT]);
+    const { hoard, settle } = stray({ store });
     settle([HORN, BOOT], { near: [] });
     const [, second] = hoard.lying;
     settle([second!.find], { near: [] });
@@ -111,7 +135,7 @@ describe("what a stray has dragged to its den", () => {
 
   it("belongs to one game", () => {
     const store = settings();
-    stray(store).settle([HORN]);
+    stray({ store }).settle([HORN]);
     expect(new KeptHoard(store, "another").brought).toBeNull();
   });
 
@@ -146,6 +170,14 @@ describe("what a stray goes for", () => {
     }
   });
 
+  it("is nothing before the next battle, once it has fetched something, even where more has come within its reach", () => {
+    const store = settings();
+    const { settle, watch } = stray({ store });
+    watch([HORN, HAND]);
+    expect(settle([HORN, HAND, BOOT, GOOSE]).next).toBeNull();
+    expect(stray({ store, battle: "b2" }).settle([HORN, HAND, BOOT, GOOSE]).next).not.toBeNull();
+  });
+
   it("is what an admin has just switched on, rather than what it was about to fetch", () => {
     const { hoard, settle } = stray();
     settle([HORN, HAND]);
@@ -153,18 +185,29 @@ describe("what a stray goes for", () => {
     expect(settle([HORN, HAND, GOOSE]).next?.id).toBe("goose");
   });
 
-  it("is that even where all places are taken, as the oldest thing makes room for it alone", () => {
-    const all = Array.from({ length: PLACES }, (_, index) => find(`f${index}`));
-    const { hoard, settle } = comesIn(settings(), all);
+  it("is that even where it has fetched something since the last battle and all places are taken, as the oldest thing makes room for it alone", () => {
+    const { hoard, settle, watch } = watchedAfter(PLACES, MANY);
     expect(hoard.next).toBeNull();
     const [oldest, ...others] = hoard.lying;
-    settle([...all, GOOSE], { near: [...all, GOOSE] });
-    expect(hoard.lying, "nothing vanishes for what has only come within his reach").toHaveLength(PLACES);
-    settle([...all, { ...GOOSE, isWanted: false }], { near: all });
-    settle([...all, GOOSE]);
+    settle([...MANY, { ...GOOSE, isWanted: false }], { near: MANY });
+    expect(hoard.lying).toHaveLength(PLACES);
+    settle([...MANY, GOOSE]);
     expect(hoard.next?.id).toBe("goose");
     expect(hoard.nextPlace).toBe(oldest?.place);
     expect(hoard.lying).toEqual(others);
+    expect(watch([...MANY, GOOSE]), "and nothing more after it").toEqual(["goose"]);
+  });
+
+  it("is that the second time an admin switches it on too", () => {
+    const { settle, watch } = stray();
+    const off = [HORN, { ...BOOT, isWanted: false }, { ...GOOSE, isWanted: false }];
+    settle([HORN]);
+    for (const wanted of [BOOT, GOOSE, BOOT]) {
+      settle(off, { near: [HORN] });
+      const on = off.map((one) => (one.id === wanted.id ? wanted : one));
+      expect(settle(on, { near: [HORN, wanted] }).next?.id).toBe(wanted.id);
+    }
+    expect(watch([HORN, BOOT, GOOSE])).toHaveLength(1);
   });
 
   it("is what has only just come within its reach, such as at a building that now stands, but for the first time alone", () => {
@@ -177,20 +220,13 @@ describe("what a stray goes for", () => {
   });
 
   it("is from elsewhere than the last thing, where it can be", () => {
-    const { hoard, settle } = stray();
-    settle([HORN, HAND, BOOT, GOOSE]);
-    const from = hoard.lying.map((one) => sourceOf(one.find));
-    while (hoard.next && from.length < 3) {
-      from.push(sourceOf(hoard.next));
-      hoard.lay();
-      settle([HORN, HAND, BOOT, GOOSE]);
-    }
+    const from = watchedAfter(PLACES - 1, [HORN, HAND, BOOT, GOOSE]).hoard.lying.map((one) => sourceOf(one.find));
+    expect(from).toHaveLength(PLACES);
     for (const [index, source] of from.slice(1).entries()) expect(source).not.toBe(from[index]);
   });
 
   it("comes of chance", () => {
-    const all = Array.from({ length: 8 }, (_, index) => find(`f${index}`));
-    const goals = [0, 0.2, 0.4, 0.6, 0.8].map((chance) => stray(settings(), chance).settle(all).next?.id);
+    const goals = [0, 0.2, 0.4, 0.6, 0.8].map((chance) => stray({ chance }).settle(MANY).next?.id);
     expect(new Set(goals).size).toBeGreaterThan(2);
   });
 });

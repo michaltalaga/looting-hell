@@ -1,6 +1,7 @@
 import type { FindModel } from "../../../application/view/findModel";
 import { apart } from "../../battle/room/lines";
 import type { Vector3 } from "../../space/vector3";
+import type { CampSceneModel } from "../campScene";
 import { bearersOf } from "../components/bearers";
 import type { CampBearers, Found } from "../components/bearers";
 import { villagersWithComponents } from "../components/bearersInCamp";
@@ -56,15 +57,15 @@ export class Thieving {
     this.camp = camp;
   }
 
-  /** These may lie there, and those of them that are wanted are to be had from now on; says where everybody is about then, the thief among them on their way to steal, and nobody in their way there, or by where they are to be alone. A camp has one: any others stay honest. */
-  settle(finds: readonly FindModel[], residents: readonly Placement[]): readonly Placement[] {
+  /** These may lie there, and those of them that are wanted are to be had from now on, one after each battle; says where everybody is about then, the thief among them on their way to steal, and nobody in their way there, or by where they are to be alone. A camp has one: any others stay honest. */
+  settle({ finds, lastBattle }: Pick<CampSceneModel, "finds" | "lastBattle">, residents: readonly Placement[]): readonly Placement[] {
     const { whereabouts: { hoard }, look, stanceOf } = this.camp;
     this.thief = bearersOf("robs", villagersWithComponents(look, residents.map(({ id }) => id), (id) => residents.find((resident) => resident.id === id) ?? null))[0] ?? null;
     const { thief, places } = this;
     if (!thief) return residents;
     const open = this.camp.bearers.with("robbed").filter((there) => this.camp.isLeftAlone(there));
     const sourceOf = ({ kind, whose, isWanted }: FindModel) => (isWanted ? open : []).find((there) => there.says.finds.includes(kind) && (whose === null || there.whose === whose));
-    hoard.settle({ finds, sourceOf: (find) => sourceOf(find)?.id ?? null, places: places.length, isBringing: stanceOf(thief.id)?.pose.inMouth !== undefined });
+    hoard.settle({ finds, sourceOf: (find) => sourceOf(find)?.id ?? null, places: places.length, battle: lastBattle.id, isBringing: stanceOf(thief.id)?.pose.inMouth !== undefined });
     this.put();
     const source = hoard.next && sourceOf(hoard.next);
     const { next, nextPlace, lying } = hoard;

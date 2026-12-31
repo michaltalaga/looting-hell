@@ -12,6 +12,8 @@ interface Lying {
 export interface Brought {
   readonly ids: readonly string[];
   readonly lying: readonly Lying[];
+  /** After which battle he fetched something last, by its id; null for before the first one, and nothing where he never has. */
+  readonly after?: string | null;
 }
 
 /** Where that is kept; null of a stray that has brought nothing yet, as far as is known. */
@@ -34,14 +36,17 @@ interface ToBeHad {
   /** What he can steal each of them from now, by its id; null for what he isn't after or can't get at. */
   readonly sourceOf: (find: FindModel) => string | null;
   readonly places: number;
+  /** The battle fought last, by its id; null before the first one. */
+  readonly battle: string | null;
   /** Whether he has what he went for in his mouth already. */
   readonly isBringing: boolean;
 }
 
 /**
- * What the camp's stray has dragged to his den, and what he goes for next. It lies where he put it, after he has stopped
- * going for such things too: only the oldest of it goes, and only when he is after something new that has no other place.
- * As he begins something lies there already, or nobody would see more than he can fetch while they watch.
+ * What the camp's stray has dragged to his den, and what he goes for next: one thing from one battle to the next, however
+ * long he is watched, and another once an admin has him go for it. It lies where he put it, after he has stopped going for
+ * such things too: only the oldest of it goes, and only when he is after something new that has no other place. As he begins
+ * something lies there already, or nobody would see more than he can fetch while they watch.
  */
 export class Hoard {
   private readonly memory: HoardMemory;
@@ -51,6 +56,9 @@ export class Hoard {
   /** All that he could get at some time since the player came in, by its id, and what each was to be had from then. */
   private readonly sources = new Map<string, string>();
   private goal: FindModel | null = null;
+  private battle: string | null = null;
+  /** Whether an admin has switched on something that he hasn't fetched since. */
+  private isSent = false;
 
   constructor(memory: HoardMemory, chance: number) {
     this.memory = memory;
@@ -78,29 +86,34 @@ export class Hoard {
     });
   }
 
-  /** From now on this is to be had. He stays at what he is bound for, unless that is gone, or there is something elsewhere that he has never seen here before. */
-  settle({ finds, sourceOf, places, isBringing }: ToBeHad): void {
+  /** From now on this is to be had. He stays at what he is bound for, unless that is gone, or there is something elsewhere that he has never seen here before, or was only now sent for. */
+  settle({ finds, sourceOf, places, battle, isBringing }: ToBeHad): void {
     const before = this.finds;
     const isComingIn = before === null;
     this.finds = new Map(finds.map((find) => [find.id, find]));
+    this.battle = battle;
+    this.forget(({ id, place }) => !this.finds?.has(id) || place >= places);
     const near = finds.filter((find) => sourceOf(find) !== null);
-    const unseen = isComingIn ? [] : near.filter(({ id }) => !this.sources.has(id));
+    const sentFor = this.notThere(near).filter(({ id }) => before?.get(id)?.isWanted === false);
+    const fresh = isComingIn ? [] : this.notThere(near).filter((find) => sentFor.includes(find) || !this.sources.has(find.id));
     for (const find of near) this.sources.set(find.id, sourceOf(find) as string);
-    this.forget((id) => !this.finds?.has(id));
+    this.isSent ||= sentFor.length > 0;
+    const goesOut = this.isSent || this.brought.after !== battle;
     // While the player looks on nothing vanishes, but for an admin who has just switched on what he is to fetch.
-    const comesNew = isComingIn ? near : near.filter(({ id }) => before?.get(id)?.isWanted === false);
-    if (this.notThere(comesNew).length > 0) this.makeRoom(places);
+    if (goesOut && this.notThere(isComingIn ? near : sentFor).length > 0) this.makeRoom(places);
     if (isComingIn && this.brought.lying.length === 0) this.add(this.choose(near));
     const goal = this.goal && this.finds.get(this.goal.id);
-    const isStill = goal && (isBringing || (near.includes(goal) && !unseen.some((find) => this.isFromElsewhere(find, goal))));
-    if (this.brought.lying.length >= places) this.goal = null;
-    else this.goal = isStill ? goal : this.choose(unseen.length > 0 ? unseen : near);
+    const isStill = goal && (isBringing || (near.includes(goal) && !fresh.some((find) => this.isFromElsewhere(find, goal))));
+    if (!goesOut || this.brought.lying.length >= places) this.goal = null;
+    else this.goal = isStill ? goal : this.choose(fresh.length > 0 ? fresh : near);
   }
 
   /** He has laid down what he went for. */
   lay(): void {
     this.add(this.goal);
+    this.memory.brought = { ...this.brought, after: this.battle };
     this.goal = null;
+    this.isSent = false;
   }
 
   private get brought(): Brought {
@@ -108,22 +121,22 @@ export class Hoard {
   }
 
   /** What of all that lies there is gone from now on. */
-  private forget(isGone: (id: string) => boolean): void {
-    const { ids, lying } = this.brought;
-    if (lying.some(({ id }) => isGone(id))) this.memory.brought = { ids, lying: lying.filter(({ id }) => !isGone(id)) };
+  private forget(isGone: (thing: Lying) => boolean): void {
+    const { lying } = this.brought;
+    if (lying.some(isGone)) this.memory.brought = { ...this.brought, lying: lying.filter((thing) => !isGone(thing)) };
   }
 
   /** Has a place free for the next thing: where there is none, the oldest is eaten, buried or had back by whose it was. */
   private makeRoom(places: number): void {
     const { lying } = this.brought;
-    const oldest = lying.slice(0, Math.max(0, lying.length + 1 - places)).map(({ id }) => id);
-    this.forget((id) => oldest.includes(id));
+    const oldest = lying.slice(0, Math.max(0, lying.length + 1 - places));
+    this.forget((thing) => oldest.includes(thing));
   }
 
   private add(find: FindModel | null): void {
     if (!find) return;
     const { ids, lying } = this.brought;
-    this.memory.brought = { ids: [...ids.filter((id) => id !== find.id), find.id].slice(-REMEMBERED), lying: [...lying, { id: find.id, place: this.nextPlace }] };
+    this.memory.brought = { ...this.brought, ids: [...ids.filter((id) => id !== find.id), find.id].slice(-REMEMBERED), lying: [...lying, { id: find.id, place: this.nextPlace }] };
   }
 
   /** One of these that he hasn't there: what he never brought before anything else, then what he brought longest ago, and from elsewhere than the last time if he can. */
@@ -176,8 +189,8 @@ export class KeptHoard implements HoardMemory {
 function readBrought(text: string | null): Brought | null {
   if (!text) return null;
   try {
-    const { ids, lying } = (JSON.parse(text) as Partial<Brought> | null) ?? {};
-    return Array.isArray(ids) && Array.isArray(lying) ? { ids, lying } : null;
+    const { ids, lying, after } = (JSON.parse(text) as Partial<Brought> | null) ?? {};
+    return Array.isArray(ids) && Array.isArray(lying) ? { ids, lying, ...(after !== undefined && { after }) } : null;
   } catch {
     return null;
   }
