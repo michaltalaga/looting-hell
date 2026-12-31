@@ -106,9 +106,8 @@ test.describe("on the computer that serves the game", () => {
     await learnAll(page, DRAWN);
 
     // All of it is written down: what was promised, and what was found beside that.
-    await expect(brought(page)).toContainText(/Painting|Silver chalice|Brass candlestick/);
-    expect(Number(/(\d+) gold$/.exec((await brought(page).textContent()) ?? "")?.[1])).toBeGreaterThan(PROMISED_FOR_THE_FARM);
-    const coffer = await funds(page).textContent();
+    await expect(brought(page)).toContainText(/Painting|Silver chalice|Brass candlestick|\d things/);
+    expect(Number(/(\d+) gold( in all)?$/.exec((await brought(page).textContent()) ?? "")?.[1])).toBeGreaterThan(PROMISED_FOR_THE_FARM);
     const sold = page.waitForFunction(() => document.querySelector(".find-price.told") !== null, undefined, { polling: "raf", timeout: TEST_IN_3D_MS });
     await page.getByRole("button", { name: "Back to camp" }).click();
 
@@ -116,10 +115,11 @@ test.describe("on the computer that serves the game", () => {
     await expect(client).toContainText("Grete Huber", DRAWN);
     await expect(client).toBeInViewport();
     // It is theirs from the start, whether or not anybody looks on.
-    await expect(funds(page)).toHaveText(coffer ?? "");
+    const coffer = (await funds(page).textContent()) ?? "";
     const waiting = (await client.textContent()) ?? "";
     await expect(client).not.toHaveText(waiting, PLAYED_OUT);
     await sold;
     await expect(client).toHaveCount(0);
+    await expect(funds(page)).toHaveText(coffer);
   });
 });

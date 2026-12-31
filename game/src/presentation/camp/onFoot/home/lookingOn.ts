@@ -4,6 +4,10 @@ import { POSES } from "../../road/poses";
 import type { Goings } from "../goings";
 import type { Places } from "./rows";
 
+/** What people do who see a relic set in, and who see somebody buried. */
+export const WATCHING: readonly Doing[] = ["stand", "pray", "fold-arms", "stand"];
+export const MOURNING: readonly Doing[] = ["pray", "stand", "pray"];
+
 /** Something to look on at: where one may stand for that, the best place first, given how far apart people have to be, what they do there, and at how many rounds of steps a second they go there, unless as usual. */
 export interface Sight {
   readonly places: Places;

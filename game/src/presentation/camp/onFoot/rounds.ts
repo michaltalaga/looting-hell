@@ -1,8 +1,9 @@
 import { fractionOf } from "../../battle/fraction";
 import type { Arrangement, Placement } from "../road/arrangeBand";
 import type { Doing, Stop } from "../road/gathering";
-import { isSamePlace } from "./samePlace";
+import type { Errand } from "./going/goer";
 import type { Goings } from "./goings";
+import { isSamePlace } from "./samePlace";
 
 /** How long somebody stays at one place before they go on to the next, in seconds: never twice as long, and nobody as long as another. */
 const STAYS = { least: 14, most: 34 } as const;
@@ -26,23 +27,27 @@ interface Rounder {
 
 /**
  * Those in the camp who see to more than one thing: each stays a while at a place, doing what is done there, then walks to
- * the next, and after the last begins anew. Whoever is called elsewhere, such as to a funeral, goes on with it only once they are back.
+ * the next, and after the last begins anew. Whoever is called elsewhere, such as to a funeral, goes on with it only once they are back,
+ * and nobody sets off for their next place while others wait who have something to do.
  */
 export class Rounds {
-  private readonly goings: Pick<Goings, "moveOn" | "isInPlace" | "isCalledAway">;
+  private readonly goings: Pick<Goings, "moveOn" | "isInPlace" | "isCalledAway" | "isAnybodyCalled">;
   /** At which of their places each of them is, by their ids; remembered elsewhere, for a camp drawn anew. */
   private readonly at: Map<string, number>;
   /** What is left to chance, such as how long everybody stays: a number from 0 to 1. */
   private readonly chance: number;
   /** Whether somebody has something more pressing before them, such as a funeral: they stay at the first of their places until it is over. */
   private readonly isKept: (id: string) => boolean;
+  /** Whether the band is about to come home: looking for anybody else's way, or making their moves ready, would keep it waiting. */
+  private readonly isBandExpected: () => boolean;
   private rounders: ReadonlyMap<string, Rounder> = new Map();
 
-  constructor(goings: Rounds["goings"], at: Map<string, number>, chance: number, isKept: Rounds["isKept"] = () => false) {
+  constructor(goings: Rounds["goings"], at: Map<string, number>, chance: number, isKept: Rounds["isKept"] = () => false, isBandExpected: Rounds["isBandExpected"] = () => false) {
     this.goings = goings;
     this.at = at;
     this.chance = chance;
     this.isKept = isKept;
+    this.isBandExpected = isBandExpected;
   }
 
   /** Takes note of who goes round where from now on, and says where everybody is to be meanwhile: whoever is at one of their places already stays there. */
@@ -81,17 +86,19 @@ export class Rounds {
     }
     const about = free.filter(([id]) => !this.goings.isCalledAway(id));
     const there = about.filter(([id]) => this.goings.isInPlace(id));
+    const areOthersFirst = this.goings.isAnybodyCalled || this.isBandExpected();
     let walking = about.length - there.length;
     for (const [id, rounder] of there) {
       const [next, ...asked] = rounder.asked;
       if (id === spokenTo && next === undefined) continue;
       const stays = rounder.stays - seconds;
-      if (stays > 0 || (walking >= ON_THEIR_WAY && next === undefined)) {
+      if (stays > 0 || ((areOthersFirst || walking >= ON_THEIR_WAY) && next === undefined)) {
         this.set(id, { ...rounder, stays });
         continue;
       }
       if (next !== undefined) this.set(id, { ...rounder, asked });
-      this.moveTo(id, next ?? this.nextOf(id, rounder));
+      if (next === undefined) this.moveTo(id, this.nextOf(id, rounder), { atLeisure: true });
+      else this.moveTo(id, next);
       walking += 1;
     }
   }
@@ -101,12 +108,12 @@ export class Rounds {
     return next < round ? next : 0;
   }
 
-  private moveTo(id: string, stop: number): void {
+  private moveTo(id: string, stop: number, how: Pick<Errand, "atLeisure"> = {}): void {
     const rounder = this.rounders.get(id) as Rounder;
     const gone = rounder.gone + 1;
     this.at.set(id, stop);
     this.set(id, { ...rounder, gone, stays: rounder.asked.length > 0 ? SHOWN_FOR : this.stayOf(id, gone) });
-    this.goings.moveOn(id, rounder.stops[stop] as Stop);
+    this.goings.moveOn(id, { ...(rounder.stops[stop] as Stop), ...how });
   }
 
   private rounderOf(id: string, goesRound: readonly Stop[], whenAsked: readonly Stop[], before: Rounder | undefined): Rounder {

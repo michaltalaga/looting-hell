@@ -23,9 +23,11 @@ export interface Errand extends Pick<Placement, "x" | "z" | "turn" | "doing" | "
   readonly goes?: Gait;
   /** How many rounds of steps they take a second on their way there, who go as they usually do; as many as usual unless told otherwise. */
   readonly rounds?: number;
+  /** Whether nobody waits for them there, as on a villager's round: whoever has something to do is sent first. */
+  readonly atLeisure?: true;
 }
 /** Where somebody is to be, and how they are to go there. */
-export type Bound = Placement & Pick<Errand, "goes" | "rounds">;
+export type Bound = Placement & Pick<Errand, "goes" | "rounds" | "atLeisure">;
 
 /** Somebody in the camp: where they belong, and how they get there. */
 export interface Goer {

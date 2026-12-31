@@ -12,7 +12,7 @@ import { wayHome } from "../routes";
 import { apart } from "../wayRound";
 import { AtTheGate } from "./gate/atTheGate";
 import type { GateStop } from "./gate/gateStop";
-import { LookingOn } from "./lookingOn";
+import { LookingOn, MOURNING, WATCHING } from "./lookingOn";
 import type { Sight } from "./lookingOn";
 import { RelicOnItsWay } from "./relicOnItsWay";
 import type { WindowFor } from "./relicWindow";
@@ -53,9 +53,6 @@ const BEHIND = 1.4;
 const LINGERS = 4;
 /** Whoever goes with a relic goes no faster than it is carried: with so many rounds of steps a second. */
 const IN_PROCESSION = 0.76;
-/** What people do who see a relic set in, and who see somebody buried. */
-const WATCHING = ["stand", "pray", "fold-arms", "stand"] as const;
-const MOURNING = ["pray", "stand", "pray"] as const;
 
 /** Those who are on their way home: who, in the order they come in, whether nobody sees them yet, as a place to go has still to be found for each, and who has still to be told where to go next. */
 interface UnderWay extends Company {
@@ -98,9 +95,14 @@ export class WalkHome {
     return this.brings;
   }
 
-  /** Whether any of them have yet to come home, whom nobody sees meanwhile, or are still at the gate, where others would have to come by. */
+  /** Whether they have yet to come home: nobody sees them meanwhile. */
+  get isExpected(): boolean {
+    return this.underWay?.isHidden === true;
+  }
+
+  /** Whether they have yet to come home, or are still at the gate, where others would have to come by. */
   get isAtTheGate(): boolean {
-    return this.underWay?.isHidden === true || this.isMet;
+    return this.isExpected || this.isMet;
   }
 
   /** Whether somebody waits for them at the gate, or they stand round there for that. */

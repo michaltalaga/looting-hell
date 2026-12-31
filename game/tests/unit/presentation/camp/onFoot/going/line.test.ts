@@ -57,6 +57,17 @@ describe("who goes next", () => {
     expect(line.next()).toMatchObject({ goer: { bound: { id: "ahead" } }, how: "may wait" });
   });
 
+  it("is whoever has something to do before those at leisure, who hold up only somebody who could go", () => {
+    const strolls = (id: string, from: number, to: number): Goer => rebound(atRest(at(id, from)), { ...at(id, to), atLeisure: true }, 0);
+    const [first, second, called] = [strolls("first", 0, 5), strolls("second", 10, 15), bound("called", 20, 25)];
+    const { line } = lineOf(first, second, called);
+    expect(line.next()).toMatchObject({ goer: { bound: { id: "called" } } });
+    expect([first, second, called].map((goer) => line.isHoldingUp(goer))).toEqual([true, true, false]);
+    line.letsGoFirst("called", true);
+    expect(line.next()).toMatchObject({ goer: { bound: { id: "first" } } });
+    expect(line.isHoldingUp(second)).toBe(false);
+  });
+
   it("is nobody while somebody lent out is in the only one's place, but not for ever", () => {
     const { line, clock } = lineOf(bound("a", 0, 5), { ...atRest(at("b", 9)), lent: () => inPlace(at("b", 5)) });
     expect(line.next()).toBeNull();

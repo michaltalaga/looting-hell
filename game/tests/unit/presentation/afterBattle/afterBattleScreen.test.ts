@@ -45,7 +45,7 @@ const MODEL: AftermathScreenModel = {
   fallen: [{ ...fallen("c", "dead"), growth: null }, fallen("b", "wounded"), fallen("a", "recovered")],
   standing: [veteran("d"), veteran("e", learnt([{ label: "Level 2", gain: "+1 Toughness" }]))],
   loot: [],
-  brought: "Brought home: Painting · 170 gold",
+  brought: "Brought home: Painting, 170 gold in all",
   upkeepNote: "",
   details: { open: { label: "Details", intent: { type: "showDetails" }, enabled: true, reason: null }, close: { label: "Close", intent: { type: "closeDetails" }, enabled: true, reason: null }, isOpen: false },
   statistics: { label: "Statistics", intent: { type: "showStatistics", of: "last" }, enabled: true, reason: null },

@@ -10,6 +10,7 @@ import type { StatisticsModel, StatisticsSheetModel } from "../../../src/applica
 import type { HistoryModel, StrategicViewModel } from "../../../src/application/view/viewModel";
 import { PLAIN_VIEWS } from "../../../src/composition/plainViews";
 import type { CampaignState } from "../../../src/domain/model/campaign";
+import { movesHome } from "../../../src/presentation/camp/onFoot/home/movesHome";
 import { movesOnceOver } from "../../../src/presentation/afterBattle/movesOnceOver";
 import type { CampSceneMaker } from "../../../src/presentation/camp/campScene";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
@@ -364,6 +365,20 @@ describe("DOM strategic view: aftermath", () => {
     const next = run(again, { type: "recordBattle", report: { ...report(again, { takenOut: [fell] }), id: "next" } }, ctx);
     await showAfterBattle(next);
     expect(isKnown()).toBe(false);
+  });
+
+  it("has the moves of the way home worked out meanwhile, once", async () => {
+    const ahead = vi.fn();
+    const styles = new CampStyles(["3d", "pixel"].map((id) => ({ ...style(id, PICTURES, plainly), ahead })), twoLooks());
+    view = new DomStrategicView(root, { ...CAMP, styles }, QUESTS);
+    const state = mustered(ctx, camp);
+    const fought = run(state, { type: "recordBattle", report: report(state, { takenOut: [matriarch.id] }) }, ctx);
+    await showAfterBattle(fought);
+    view.render(modelOf(withFunds(fought, 1000)));
+    const { screen } = modelOf(fought);
+    if (screen.kind !== "aftermath") throw new Error("No battle to come home from");
+    expect(ahead).toHaveBeenCalledTimes(1);
+    expect(ahead.mock.calls[0]?.[0]).toEqual(movesHome(styles.settingFor(state.warband.typeId).look, screen));
   });
 
   it("says what happens there to whoever listens, and that it is over once another screen opens", async () => {

@@ -24,6 +24,7 @@ const NOT_SHOWN: Readonly<Record<string, RegExp>> = {
   "moves, with nothing to see": /(^|\/)(clips(-\w+)?|moves\/[\w-]+)\.glb$/,
   "the first fighters' bodies, clothes and gear, drawn only for a fighter type without a dressed figure": /^(bodies|fighters|parts)\//,
   "the first pixel fighters": /^pixel-fighters\//,
+  "the chest a battle's loot went into, before it was sold in the camp": /^camp\/war-chest\.glb$/,
   "the skeletons made whole, before there was one to dress": /^trial\/((sculpted\/)?skeleton(-swordsman)?|creatures\/\w+\/(nailed-skeleton|held\/notched-sword))\.glb$/,
   "mouths by themselves, seen only as icons: whoever bites with one has it on its own model": /^trial\/creatures\/pixel\/held\/(jaws|maw)\.glb$/,
   "models of the style before the grim one, which only the trial battle still fields": /^trial\/(sculpted\/)?(dog|peasant-woman|three-armed-man|worm)\.glb$/,

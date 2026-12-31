@@ -7,8 +7,9 @@ const NAMED = 3;
 
 /** What a battle brought, in a line: the things by name, how many of them where they are of many kinds, and all the gold it came to; null for nothing. */
 export function broughtHome(loot: readonly LootLineModel[], funds: number, context: CampaignContext): string | null {
-  const told = [thingsAmong(loot), funds > 0 && money(funds, context)].filter(Boolean).join(" · ");
-  return told ? `Brought home: ${told}` : null;
+  const [things, gold] = [thingsAmong(loot), funds > 0 ? money(funds, context) : ""];
+  if (!things && !gold) return null;
+  return `Brought home: ${things && gold ? `${things}, ${gold} in all` : things || gold}`;
 }
 
 /** The things among all this, coin left out but for what somebody carried it out in. */

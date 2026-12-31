@@ -32,7 +32,7 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await expect(screen.locator("[data-fate]")).toHaveCount(0);
   await expect(screen).not.toContainText("Dead");
   // It is theirs already: what it was is on the mission's sheet, and all the gold in the coffer.
-  await expect(brought(page)).toHaveText(/^Brought home: .*\d gold$/);
+  await expect(brought(page)).toHaveText(/^Brought home: .*\d gold( in all)?$/);
   const coffer = await funds(page).innerText();
   await expect(page).toHaveScreenshot("after-battle.png", KIT_LAYOUT);
 

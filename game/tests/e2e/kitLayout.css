@@ -29,7 +29,10 @@ button,
 th,
 td,
 .funds-amount,
-.funds-per-turn,
+.funds-per-turn {
+  background-color: #b8b4aa;
+}
+
 .painted-icon {
   background-image: none !important;
   filter: none;

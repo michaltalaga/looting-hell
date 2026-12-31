@@ -15,7 +15,7 @@ interface Sending {
   readonly by: number | null;
 }
 
-/** Sends those off who wait, one at a time and a little in each picture, as working out a walk takes a while. */
+/** Sends those off who wait, one at a time and a little in each picture, as working out a walk takes a while: seconds, for some. So the looking for a way for whoever goes at leisure is left as soon as somebody else could go. */
 export class Dispatch {
   private readonly everybody: Everybody;
   private readonly errands: Errands;
@@ -39,6 +39,7 @@ export class Dispatch {
     const { turnsOff } = this.line;
     if (turnsOff && !isUnderWay(turnsOff, this.clock.now)) this.callBack(turnsOff);
     else if (turnsOff && (this.sending?.by ?? null) === null) this.sending = { goer: turnsOff, steps: this.departures.send(turnsOff, false), by: this.clock.now + WALKS_ON };
+    if (this.sending?.by === null && this.line.isHoldingUp(this.sending.goer)) this.sending = null;
     this.sending ??= this.sendingNext();
     this.lookForWay();
   }
