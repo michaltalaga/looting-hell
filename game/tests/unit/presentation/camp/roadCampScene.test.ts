@@ -1044,6 +1044,38 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect((healer?.z ?? Number.NaN) - camera().position.z).toBeGreaterThan(6);
   });
 
+  describe("somebody who goes round the camp", () => {
+    /** Waits until they have gone on to the next place of their round. */
+    const goesOn = async (id: string) => {
+      const begun = whereabouts.rounds.get(id);
+      await vi.waitUntil(async () => {
+        await draw(10);
+        return whereabouts.rounds.get(id) !== begun;
+      });
+    };
+
+    it.each(["porter", "bonesetter"])("moves the viewer nowhere at a click, however far on they are since the camp last changed (%s)", async (id) => {
+      scene.show(CAMP);
+      await draw();
+      const view = camera().position.clone();
+      await goesOn(id);
+      scene.show({ ...CAMP, selected: { kind: "villager", id } });
+      await draw(30);
+      expect(camera().position.equalsWithEpsilon(view)).toBe(true);
+    });
+
+    it("moves the viewer nowhere when the camp changes for others, though they have gone on while they were picked", async () => {
+      const camp = { ...CAMP, buildings: [], selected: { kind: "fighter", id: "carer" }, band: [fighter("carer"), ...["a", "b"].map((id) => ({ ...fighter(id), recovering: true }))] } as const;
+      scene.show(camp);
+      await draw();
+      const view = camera().position.clone();
+      await goesOn("carer");
+      scene.show({ ...camp, band: [...camp.band, fighter("new")] });
+      await draw(30);
+      expect(camera().position.equalsWithEpsilon(view)).toBe(true);
+    });
+  });
+
   it("lets a player who goes elsewhere leave the fighter they went with", async () => {
     const selected = { kind: "fighter", id: "c" } as const;
     scene.show({ ...CAMP, selected });
