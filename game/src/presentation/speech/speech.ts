@@ -23,8 +23,8 @@ interface Talk {
   readonly since: number;
 }
 
-/** How long a line stays, in seconds: as long as it takes to notice it and to read this many letters a second, but never shorter or longer than so. */
-const READING = { noticed: 1.2, letters: 17, least: 2, most: 6 } as const;
+/** How long a line stays, in seconds: as long as it takes to notice it and to read this many letters a second, without any hurry, but never shorter or longer than so. */
+const READING = { noticed: 2.4, letters: 8.5, least: 4, most: 12 } as const;
 /** How long before it is over a line begins to go, in seconds. */
 const GOING = 0.25;
 

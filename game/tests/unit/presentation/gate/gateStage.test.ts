@@ -9,6 +9,7 @@ import { pageView } from "../../../../src/presentation/dom/ui/pageView";
 import { FIRST_ROW } from "../../../../src/presentation/gate/gateGround";
 import type { GatePlay } from "../../../../src/presentation/gate/gateStage";
 import { GateStage } from "../../../../src/presentation/gate/gateStage";
+import { secondsOf } from "../../../../src/presentation/speech/speech";
 import { box } from "../../../../src/presentation/ui/pieces";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { CAMP_CLIPS, LOOK } from "../camp/campFixtures";
@@ -52,16 +53,18 @@ afterEach(async () => {
 
 describe("the road's end before the gate", () => {
   it("has people say things over their heads, one after another, from when the player can see them", async () => {
-    gate.speech.say([{ by: "devil", words: "Anything to declare?" }, { by: "leader", words: "No." }]);
+    const [question, answer] = ["Anything to declare?", "No."];
+    const untilSaid = (words: string) => stage.draw(Math.ceil((secondsOf(words) * 1000) / FRAME_TIME), FRAME_TIME);
+    gate.speech.say([{ by: "devil", words: question }, { by: "leader", words: answer }]);
     gate.begin(play);
     expect(said()).toEqual([]);
     while (!gate.isOpen) await stage.draw(1, FRAME_TIME);
     await stage.draw(3, FRAME_TIME);
-    expect(said()).toEqual([["devil", "Anything to declare?", false]]);
+    expect(said()).toEqual([["devil", question, false]]);
     named = "leader";
-    await stage.draw(25, FRAME_TIME);
-    expect(said()).toEqual([["leader", "No.", true]]);
-    await stage.draw(25, FRAME_TIME);
+    await untilSaid(question);
+    expect(said()).toEqual([["leader", answer, true]]);
+    await untilSaid(answer);
     expect(said()).toEqual([]);
   });
 });
