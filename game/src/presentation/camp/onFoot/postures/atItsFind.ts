@@ -8,8 +8,8 @@ import { standing } from "../walking";
 import { backsOff, comesUpTo } from "./onAllFours";
 import type { Posture } from "./posture";
 
-/** What a dog brought lies so far before the middle of its feet as it lies there itself, in metres: under its jaws, as they are in both of its looks. */
-const AT_ITS_PAWS = 0.62;
+/** What a dog brought lies so far before the middle of its feet as it lies there itself, in metres: under the end of its muzzle, which then bites it and doesn't sink into it. */
+const AT_ITS_PAWS = 0.8;
 /** How long it takes to get its jaws to the ground, and to let go, in seconds. */
 const TAKES = { stooping: 0.7, lettingGo: 0.25 } as const;
 /** A dog has its nose right at the ground as it begins this move. */

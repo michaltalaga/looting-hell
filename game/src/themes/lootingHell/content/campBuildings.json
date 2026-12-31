@@ -147,8 +147,8 @@
     "models": 2,
     "components": {
       "robbed": [
-        { "beside": { "x": 0.27, "out": 1.08, "turn": 156 }, "levels": [1], "doing": "steal-high", "finds": ["stall-candlestick"] },
-        { "beside": { "x": -0.53, "out": 1.62, "turn": 156 }, "levels": [2], "doing": "steal-high", "finds": ["stall-candlestick"] }
+        { "beside": { "x": 0.24, "out": 1.08, "turn": 164 }, "levels": [1], "doing": "steal-high", "finds": ["stall-candlestick"] },
+        { "beside": { "x": -0.53, "out": 1.6, "turn": 160 }, "levels": [2], "doing": "steal-high", "finds": ["stall-candlestick"] }
       ],
       "buys": [
         { "wide": 2.0, "beside": { "x": -0.2, "out": 1.3, "turn": 0 }, "levels": [1] },

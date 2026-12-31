@@ -29,11 +29,11 @@
       "turn": -12,
       "components": {
         "hoards": [
-          { "beside": { "x": 1.4, "out": 0.83, "turn": -23 } },
-          { "beside": { "x": 2.25, "out": -0.02, "turn": 32 } },
-          { "beside": { "x": 2.89, "out": -0.36, "turn": 72 } },
-          { "beside": { "x": -0.2, "out": 2.19, "turn": 142 } },
-          { "beside": { "x": 2.61, "out": 1.23, "turn": 62 } }
+          { "beside": { "x": 1.47, "out": 0.66, "turn": -23 } },
+          { "beside": { "x": 2.15, "out": -0.17, "turn": 32 } },
+          { "beside": { "x": 2.72, "out": -0.42, "turn": 72 } },
+          { "beside": { "x": -0.31, "out": 2.33, "turn": 142 } },
+          { "beside": { "x": 2.45, "out": 1.15, "turn": 62 } }
         ]
       }
     }
