@@ -69,6 +69,42 @@ describe("a dangerous mission", () => {
   });
 });
 
+describe("a drollery that comes with another", () => {
+  const JOKE = drollery("joke", { needs: "grave" });
+  const [forGood, forOne] = ([["host", "for-good"], ["guest", 1]] as const).map(([id, lasts]): Drollery => ({ id, name: id, tells: id, follows: JOKE.id, lasts }));
+  const theirs = (whims: RandomSource | null) => context(withDrolleries([JOKE, forGood!, forOne!]), new SeededRandom(DEFAULT_SEED), whims);
+  const fight = (state: CampaignState, whims: RandomSource | null = WHIMS) => {
+    const here = theirs(whims);
+    const team = mustered(here, { ...state, phase: "camp" });
+    return run(team, { type: "recordBattle", report: report(team) }, here);
+  };
+  const now = (state: CampaignState) => drolleriesNow(state, theirs(WHIMS));
+
+  it("is there as soon as there is anything to see of that one, and stays for as long as it lasts once that is gone", () => {
+    const before = fight(newCampaign(theirs(WHIMS)));
+    // It has turned up, but nobody sees it without a grave.
+    expect(now(before)).toEqual([]);
+    const seen = bury(before);
+    expect(now(seen)).toEqual(["joke", "host", "guest"]);
+    const next = fight(seen);
+    expect(now(next)).toEqual(["host", "guest"]);
+    expect(now(fight(next))).toEqual(["joke", "host", "guest"]);
+    expect(now(fight(fight(next)))).toEqual(["host", "guest"]);
+  });
+
+  it("never comes by itself, or where nothing was to be seen of the other", () => {
+    expect(now(fight(fight(newCampaign(theirs(WHIMS)))))).toEqual([]);
+  });
+
+  it("comes with one that an admin switched on too, and stays where nothing is left to chance", () => {
+    const on = applyEvent(bury(newCampaign(theirs(null))), { type: "drollerySwitchedOn", drolleryId: JOKE.id });
+    expect(now(on)).toEqual(["joke", "host", "guest"]);
+    const after = fight(on, null);
+    expect(now(applyEvent(after, { type: "drollerySwitchedOff", drolleryId: JOKE.id }))).toEqual(["host", "guest"]);
+    expect(now(applyEvent(applyEvent(after, { type: "drollerySwitchedOff", drolleryId: JOKE.id }), { type: "drollerySwitchedOff", drolleryId: "host" }))).toEqual(["guest"]);
+  });
+});
+
 describe("an admin's switch", () => {
   it("has one there at once and for good, whatever chance makes of the others", () => {
     const on = switchOn(camp, "ghost");

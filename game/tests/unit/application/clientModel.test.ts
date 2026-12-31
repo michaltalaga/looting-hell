@@ -41,6 +41,11 @@ describe("whoever has a mission done", () => {
     expect(clientModel(record({ missionId: kill!.id, objectiveMet: true }), ctx)).toMatchObject({ isServed: true, takes: null });
   });
 
+  it("takes nobody into their arms who was brought home on their own feet", () => {
+    const rescue = ctx.theme.missions.find((mission) => mission.rescue)!;
+    expect(clientModel(record({ missionId: rescue.id, objectiveMet: true, broughtBy: "a" }), ctx)).toMatchObject({ villagerId: rescue.client, isServed: true, takes: null });
+  });
+
   it("pays nothing for a battle won without it, or lost", () => {
     for (const mission of [bring!, kill!]) {
       for (const more of [{ objectiveMet: false }, { outcome: "lost" as const, objectiveMet: false }, { outcome: "lost" as const }]) {

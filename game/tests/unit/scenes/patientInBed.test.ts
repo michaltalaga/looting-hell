@@ -11,9 +11,10 @@ import { spotIn } from "../../../src/presentation/space/matrix";
 import type { Spot } from "../../../src/presentation/space/vector3";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { bandOf, buildingsAt, fighter, quietCamp } from "../presentation/camp/campFixtures";
+import { bandOf, buildingsAt, fighter } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
+import { sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { DrawnBand, shared, solidOf, surfaceOf } from "../support/solids";
 
@@ -40,7 +41,7 @@ describe("a devil whom the bearers took for one of the band", () => {
     const [leader] = LOOTING_HELL.warbandTypes.find(({ id }) => id === MOB)!.recruits;
     const buildings = buildingsAt(improvements, 0);
     stage.build(buildings);
-    stage.settle(quietCamp({ buildings, band: [...bandOf([leader!], 1), fighter(DEVIL, { recruitId: LOOTING_HELL.mixUp!.foes[0]!, recovering: true })] }), false);
+    stage.settle(sceneCamp({ buildings, band: [...bandOf([leader!], 1), fighter(DEVIL, { recruitId: LOOTING_HELL.mixUp!.foes[0]!, recovering: true })] }), false);
     await drawn();
 
     const pose = stage.band.poses.find(({ id }) => id === DEVIL)!;
@@ -70,7 +71,7 @@ describe("a devil whom the bearers took for one of the band", () => {
     const buildings = buildingsAt(improvements, 1);
     const band = [...bandOf(recruits, 5), fighter(DEVIL, { recruitId: LOOTING_HELL.mixUp!.foes[0]!, recovering: true })];
     stage.build(buildings);
-    stage.settle(quietCamp({ buildings, band, lastBattle: { id: "b1", team: [DEVIL], relic: null, haul: null } }), false);
+    stage.settle(sceneCamp({ buildings, band, lastBattle: { id: "b1", team: [DEVIL], relic: null, haul: null } }), false);
     await drawn(false);
 
     const bodies = new DrawnBand(models.library);

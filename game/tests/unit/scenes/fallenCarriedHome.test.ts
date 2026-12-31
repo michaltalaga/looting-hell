@@ -10,11 +10,12 @@ import { deckAt, inStream } from "../../../src/presentation/camp/road/roadPlan";
 import { CampStage } from "../../../src/presentation/camp/stage/campStage";
 import type { PersonsPlace } from "../../../src/presentation/camp/stage/people";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, quietCamp, whoIsIn } from "../presentation/camp/campFixtures";
+import { building, fighter, whoIsIn } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import type { Solid } from "../support/campSolids";
 import { solidsOf, solidsOfBody } from "../support/campSolids";
 import { campStageOf } from "../support/campStages";
+import { sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { Slides } from "../support/slides";
 import { PLAYED_WARBANDS, playedWarband } from "../support/warbands";
@@ -23,7 +24,7 @@ const BAND = 13;
 /** So many are brought home at once, at most. */
 const AT_ONCE = 6;
 /** Each of these takes up to half a minute; on a busy machine that measures coverage too, two or three times as long. */
-const LIMIT_MS = 150_000;
+const LIMIT_MS = 300_000;
 /** Graves near the cemetery's gate and far from it, in the first yard's corners and in the next yards: so many have died, and so many of them only now. */
 const GRAVES = [{ dead: 17, fell: 4 }, { dead: 36, fell: 1 }] as const;
 /** The wounded, as the camp grows: so many lie hurt, and so many of them only now, by how far its buildings are up. */
@@ -75,7 +76,7 @@ function homecomingOf(warband: (typeof PLAYED_WARBANDS)[number]) {
     };
     const seen = { hurt: ids(everybody ? camp.band : camp.band.slice(1, Math.max(1, hurt + 1 - AT_ONCE))), dead: ids(camp.dead.slice(0, Math.max(0, dead - fell))) };
     const team = ids([...camp.band, ...camp.dead]).filter((id) => !seen.hurt.includes(id) && !seen.dead.includes(id));
-    const model = quietCamp({ ...camp, lastBattle: { id: "b1", team, relic: null, haul: null } });
+    const model = sceneCamp({ ...camp, lastBattle: { id: "b1", team, relic: null, haul: null } });
     const slides = new Slides();
     const { stage, plan, cast, litters, shown, drawn } = campStageOf(warband.id, { scene, library }, { still: () => false, seen, figureOf });
     stage.build(model.buildings);

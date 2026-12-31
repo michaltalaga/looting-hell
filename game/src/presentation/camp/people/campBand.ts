@@ -83,6 +83,11 @@ export class CampBand {
     return this.moves.hasReady(figure, clips, isInSight);
   }
 
+  /** Has these moves of somebody at leisure made ready after everybody else's, in the next frame. */
+  letWait(figure: CampFigure, clips: readonly string[]): void {
+    this.moves.letWait(figure, clips);
+  }
+
   /** Whether something that is borne is at hand; it is made ready if not. */
   hasBorne(burden: Burden): boolean {
     return this.things.hasBorne(burden);

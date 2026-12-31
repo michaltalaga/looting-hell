@@ -1,14 +1,17 @@
 import type { Spot } from "../space/spot";
 import type { Piece } from "./piece";
+import type { Size } from "./wholeIn";
 
 /** Where a piece laid over a picture is now. */
 export interface LaidAt {
   /** The spot that the middle of its foot stands on; at an edge only how far down it counts. */
   readonly spot: Spot;
   /** How large it is, where that goes by what it is laid over; as large as what is on it otherwise. */
-  readonly size?: { readonly width: number; readonly height: number };
+  readonly size?: Size;
   /** The size of the picture, for what is to be whole in it: at an edge it is moved aside as far as that takes. */
-  readonly within?: { readonly width: number; readonly height: number };
+  readonly within?: Size;
+  /** How far over that it is held, in pixels, to keep clear of something else there. */
+  readonly lift?: number;
   /** The edge of the picture that it hangs at. */
   readonly edge?: "left" | "right";
   /** Of two that lie on one another, the one with the larger number is on top. */
@@ -17,6 +20,8 @@ export interface LaidAt {
 
 /** A piece laid over a picture. */
 export interface LaidPiece {
+  /** How large it is as it is drawn, in pixels. */
+  readonly takes: Size;
   /** Has another of its kind there in its place. */
   show(piece: Piece): void;
   /** Has it be there from now on; null while what it belongs to can't be seen. */

@@ -13,6 +13,8 @@ The joke is the end: the player collects papers for a whole campaign, gets ready
 ## "Anything to declare?"
 
 - **Only after a battle that killed nobody**, as a joke right after a death falls flat.
-- **The joke is told by what they do**: the only words are the devil's, bare over his head (`.claude/rules/speech.md`).
+- **It is quick** (Michal, 31 December 2026, who saw the leader stand there for long before a word was said): neither the question nor whoever pays next waits for the last of the band.
+- **The joke is told by what they do**, with few words, bare over their heads (`.claude/rules/speech.md`); that the band answers, having nothing to declare, is Michal's (the same day).
 - **Nobody loses anything by it**: customs never take or cost anything, so the player isn't punished by a joke.
+- **The devil stays at his desk for good** once he has appeared (Michal, 31 December 2026), but stops the band no more often for that, or the question wears out. So the question and the desk are two drolleries, the second coming with the first.
 - **Whoever has the component `inspects` is who the band is asked by**: another camp puts somebody else there by its content alone.

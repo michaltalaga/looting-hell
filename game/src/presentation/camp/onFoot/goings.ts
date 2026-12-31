@@ -11,7 +11,7 @@ import { Dispatch } from "./going/dispatch";
 import { entranceFor } from "./going/entrance";
 import { Errands } from "./going/errands";
 import { Everybody } from "./going/everybody";
-import { atRest, comingFrom, inPlace, isYetToCome, rebound, stanceNow, toBeSent } from "./going/goer";
+import { atRest, comingFrom, inPlace, isYetToCome, laidOutAnew, rebound, stanceNow, toBeSent } from "./going/goer";
 import type { Errand, Goer, Kept } from "./going/goer";
 import { Line } from "./going/line";
 import { Movements } from "./going/movements";
@@ -90,7 +90,7 @@ export class Goings {
     }
     everybody.become(bounds.flatMap((bound) => {
       const goer = everybody.get(bound.id);
-      return goer ? [rebound(goer, bound, now)] : [];
+      return goer ? [laidOutAnew(goer, bound, now)] : [];
     }));
     const ways = this.movements.movers.map((goer) => this.movements.wayAhead(goer));
     for (const own of all) if (!everybody.get(own.id)) everybody.put(own.high === undefined ? comingFrom(this.entranceOf(own.id, comesIn, ways), own) : atRest(own));
@@ -100,7 +100,7 @@ export class Goings {
   /** Has these come in to where they belong, one after another, each by the way given for how manieth they are; nobody sees them before they set off. */
   comeIn(ids: readonly string[], by: (nth: number) => Kept): void {
     const comers = ids.flatMap((id) => this.everybody.get(id) ?? []).filter(({ lent }) => !lent);
-    this.everybody.put(...comers.map(({ bound }, nth) => {
+    this.everybody.askAnew(...comers.map(({ bound }, nth) => {
       const comesBy = by(nth);
       return { ...comingFrom(comesBy.start, bound), comesBy, appears: Infinity };
     }));
@@ -133,7 +133,12 @@ export class Goings {
 
   /** Has whoever is already on their way past where something comes to stand look for another way from where they are: it takes this room. Whoever comes to it first does so first, or those behind would choose theirs before those they walk behind. */
   standsInTheWay(room: Room): void {
-    this.everybody.put(...this.movements.comingBy(room).map((goer) => ({ ...toBeSent(goer, this.clock.now), isCutOff: true })));
+    this.cutOff(this.movements.comingBy(room));
+  }
+
+  /** Has whoever is already on their way and would walk into something that goes these ways, starting now, look for another way or another pace from where they are: it can go no otherwise. */
+  cannotGiveWay(tracks: readonly Track[], room: Room): void {
+    this.cutOff(this.movements.meeting(tracks, room));
   }
 
   /** What somebody who takes so much room as they go has to go round: these things, beds, and everybody else in their place, whether or not they are back there yet. */
@@ -287,11 +292,17 @@ export class Goings {
   pass(seconds: number): void {
     this.clock.pass(seconds);
     this.beds.putOut((bed) => this.movements.isInTheWayOf(bed));
+    this.cutOff(this.movements.lookingAgain);
     const { waiting } = this.everybody;
     const ready = waiting.filter((goer) => this.physique.areMovesReady(goer));
     const isAllKnown = !this.physique.isMeasuring(this.everybody.byId) && waiting.every((goer) => goer.bound.atLeisure || ready.includes(goer));
     const sent = isAllKnown ? ready : ready.filter(({ isCutOff }) => isCutOff);
     if (isAllKnown || sent.length > 0) this.dispatch.goOn(sent);
+  }
+
+  /** These can't go on as they were. */
+  private cutOff(goers: readonly Goer[]): void {
+    this.everybody.put(...goers.map((goer) => ({ ...toBeSent(goer, this.clock.now), isCutOff: true })));
   }
 
   private known(id: string): { readonly goer: Goer | undefined; readonly own: Placement | null } {

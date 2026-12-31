@@ -7,14 +7,14 @@ import type { CampFigure } from "../../../../../../src/presentation/camp/road/ca
 
 const figureOf = ({ recruitId }: { readonly recruitId?: string }) => (recruitId === "unseen" ? null : ({ body: `${recruitId}.glb`, campClips: recruitId === "hound" ? null : "clips.glb", worn: [] } as unknown as CampFigure));
 const card = (fighterId: string, about: { readonly recruitId?: string; readonly dead?: boolean; readonly recovering?: boolean } = {}) => ({ fighterId, recruitId: "rioter", lastingInjuries: [], dead: false, recovering: false, ...about });
-/** By the road sits somebody who inspects, while the drollery "customs" is there. */
+/** By the road sits somebody who inspects, once they have come to stay. */
 const LOOK = {
   figureOf: (likeness: { readonly recruitId?: string; readonly villagerId?: string }) => figureOf({ recruitId: likeness.villagerId ?? likeness.recruitId }),
   gathering: { scenery: [], villagers: [] },
-  roadside: [{ model: "desk", during: "customs", keepers: [{ villager: "officer" }] }],
+  roadside: [{ model: "desk", during: "customs-desk", keepers: [{ villager: "officer" }] }],
   cemeteryLife: { gate: [], graveside: [] },
   lifeAt: () => null,
-  villager: (id: string) => (id === "officer" ? { components: { inspects: { asks: "?", concludes: "!" } } } : null),
+  villager: (id: string) => (id === "officer" ? { components: { inspects: { asks: "?", answered: "No", concludes: "!" } } } : null),
 } as unknown as Parameters<typeof movesHome>[0];
 type Outcome = Omit<Parameters<typeof movesHome>[1], "drolleries"> & { readonly drolleries?: readonly string[] };
 const clips = (outcome: Outcome) => movesHome(LOOK, { drolleries: [], ...outcome }).flatMap((asked) => [...asked.clips.keys()].map((clip) => ({ clip, body: asked.model })));
@@ -40,10 +40,10 @@ describe("the moves of the way home that are worked out ahead", () => {
   });
 
   it("are those of having nothing to declare only where somebody asks, and there is anything", () => {
-    const outcome = { cards: [card("a")], brought: "a chalice", drolleries: ["customs"] };
-    const [free, laden, stamps] = [DECLARING_MOVES.free[0]!, DECLARING_MOVES.laden[0]!, DECLARING_MOVES.stamps.at(-1)!];
-    expect(clips(outcome).filter(({ clip }) => [free, laden, stamps].includes(clip))).toEqual([{ clip: free, body: "rioter.glb" }, { clip: laden, body: "rioter.glb" }, { clip: stamps, body: "officer.glb" }]);
-    for (const other of [{ ...outcome, drolleries: [] }, { ...outcome, brought: null }]) expect([names(other).has(free), names(other).has(stamps)]).toEqual([false, false]);
+    const outcome = { cards: [card("a")], brought: "a chalice", drolleries: ["customs", "customs-desk"] };
+    const [looksAway, answers, stamps] = [DECLARING_MOVES.looksAway[0]!, DECLARING_MOVES.answers[0]!, DECLARING_MOVES.stamps.at(-1)!];
+    expect(clips(outcome).filter(({ clip }) => [looksAway, answers, stamps].includes(clip))).toEqual([{ clip: looksAway, body: "rioter.glb" }, { clip: answers, body: "rioter.glb" }, { clip: stamps, body: "officer.glb" }]);
+    for (const other of [{ ...outcome, drolleries: ["customs-desk"] }, { ...outcome, brought: null }]) expect([names(other).has(looksAway), names(other).has(stamps)]).toEqual([false, false]);
   });
 
   it("are left out for whoever can't do them, or isn't drawn at all", () => {

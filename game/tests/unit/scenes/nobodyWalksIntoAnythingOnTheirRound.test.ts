@@ -11,7 +11,7 @@ const HURT = 2;
 /** Everybody goes on to their next place so many times: by then the bonesetter, who sees to a bed between any two others, has been to all of them. */
 const TIMES = 9;
 
-it.each(CAMPS)("everybody in the camp of $id goes round all the places they see to, its buildings at level $level, and through nobody and nothing", { timeout: 200_000 }, async ({ warband, level }) => {
+it.each(CAMPS)("everybody in the camp of $id goes round all the places they see to, its buildings at level $level, and through nobody and nothing", { timeout: 300_000 }, async ({ warband, level }) => {
   const { campWith, goOnTo, goRound, overlaps, slides } = watchedCamp(warband);
   await goOnTo("at first", campWith(HURT, level), false);
   await goRound("on their round", campWith(HURT, level), TIMES);

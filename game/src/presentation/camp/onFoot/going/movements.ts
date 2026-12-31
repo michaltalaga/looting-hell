@@ -2,12 +2,12 @@ import { between } from "../../../battle/room/room";
 import type { Room } from "../../../battle/room/room";
 import { floorOf } from "../floors/floors";
 import { placed } from "../rooms";
-import type { Takes, Turns } from "../takingTurns";
-import { HERE, LOOKS, taking } from "../takingTurns";
+import type { Takes, Track, Turns } from "../takingTurns";
+import { firstMeeting, HERE, LOOKS, takesAlong, taking } from "../takingTurns";
 import type { Clock } from "./clock";
 import type { Everybody } from "./everybody";
 import type { Goer } from "./goer";
-import { isMoving } from "./goer";
+import { isMoving, isNearlyThere } from "./goer";
 import type { Physique } from "./physique";
 
 /** Where those on the move will be from now on, and what room they take there. */
@@ -35,6 +35,12 @@ export class Movements {
     return this.everybody.about.filter((goer) => !goer.lent && isMoving(goer, this.clock.now));
   }
 
+  /** Everybody who will meet somebody on the way they go, and is to look for a better one by now. */
+  get lookingAgain(): readonly Goer[] {
+    const { now } = this.clock;
+    return this.movers.filter((goer) => !goer.waits && goer.looksAgain <= now && !isNearlyThere(goer, now));
+  }
+
   /** The room that somebody on the move takes from now on until they come to their place, and where. */
   wayAhead(goer: Goer): Takes {
     return this.takesOf(goer, Math.ceil((goer.arrives - this.clock.now) * LOOKS));
@@ -44,6 +50,13 @@ export class Movements {
   comingBy(room: Room): readonly Goer[] {
     const coming = this.everybody.all.filter(({ waits }) => !waits).map((goer) => ({ goer, looks: this.looksUntilBy(goer, room) })).filter(({ looks }) => looks >= 0);
     return coming.toSorted((one, other) => one.looks - other.looks).map(({ goer }) => goer);
+  }
+
+  /** Everybody who comes too near, on the way they go, to something that takes this room and goes these ways from now on, and isn't to go another already. */
+  meeting(tracks: readonly Track[], room: Room): readonly Goer[] {
+    const looks = Math.max(...tracks.map(({ length }) => length));
+    const passing = tracks.map((track) => takesAlong(track, room));
+    return this.movers.filter((goer) => !goer.waits && firstMeeting(passing, this.takesOf(goer, looks), looks) < Infinity);
   }
 
   /** Whether anybody is where something is to be put down who doesn't belong there, or is still to come by there, carried or before they turn off to another way: those who bring it do, and whoever sits down on it. */

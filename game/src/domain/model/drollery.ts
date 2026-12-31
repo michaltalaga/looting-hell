@@ -10,8 +10,10 @@ export interface Drollery {
   readonly name: string;
   /** What there is to see of it and where, for an admin. */
   readonly tells: string;
-  /** How likely it is to turn up with a battle's end, from 0 to 1. */
-  readonly chance: number;
+  /** How likely it is to turn up with a battle's end, from 0 to 1. One that `follows` another has none of its own. */
+  readonly chance?: number;
+  /** The one it comes with, by id, in place of a chance of its own: it is there whenever there is anything to see of that one, and from then on for as long as it lasts, that one gone or not. So somebody who came for the sake of a joke may stay. */
+  readonly follows?: string;
   /** For how many battles it is there, one unless said; or for good, from the first time on. */
   readonly lasts?: number | "for-good";
   /** The occasion without which there is nothing to see of it, not even for an admin who switched it on, such as a grave for somebody to dig at. */
@@ -22,7 +24,7 @@ export interface Drollery {
 
 /** Those there are in a campaign, whatever the occasion. */
 export interface DrolleriesThere {
-  /** Those that turned up by chance, with how many battles the band had fought by then. */
+  /** Those that turned up by chance, or came with one that did and stay, with how many battles the band had fought by then. */
   readonly byChance: Readonly<Record<string, number>>;
   /** Those that an admin switched on, there until switched off. */
   readonly switchedOn: readonly string[];
@@ -33,7 +35,7 @@ const NONE_THERE: DrolleriesThere = { byChance: {}, switchedOn: [] };
 /** Of a campaign saved before there were any, there are none. */
 export const drolleriesThere = (there: DrolleriesThere | undefined): DrolleriesThere => there ?? NONE_THERE;
 
-/** Those that chance has there now, after so many battles: whoever was there before has been since then. */
+/** Those that chance has there now, or that have stayed after one they came with, after so many battles: whoever was there before has been since then. */
 export function turnedUp({ byChance, switchedOn }: DrolleriesThere, ids: readonly string[], battles: number): DrolleriesThere {
   return { byChance: Object.fromEntries(ids.map((id) => [id, byChance[id] ?? battles])), switchedOn };
 }

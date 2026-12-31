@@ -23,6 +23,11 @@ export function refuse3d(): void {
   prototype.getContext = new Proxy(prototype.getContext, { apply: (contextOf, canvas, [kind, ...options]: [string, ...unknown[]]) => (kind.includes("webgl") ? null : Reflect.apply(contextOf, canvas, [kind, ...options])) });
 }
 
+/** Runs in the page: the threads that work out how everybody moves have nothing to run. Where no 3D is drawn nobody sees those moves, and they took more of the machine than the page itself. */
+function restMoves(): void {
+  window.Worker = new Proxy(window.Worker, { construct: (Thread, [program, options]: [string | URL, WorkerOptions?]) => (String(program).includes("recordingThread") ? new Thread(URL.createObjectURL(new Blob([])), options) : new Thread(program, options)) });
+}
+
 /** Runs in the page: puts a style of the tests' own over the page's. */
 function addStyle(rules: string): void {
   const style = new CSSStyleSheet();
@@ -42,7 +47,10 @@ const NO_CURSOR = ".drawn-cursor { visibility: hidden !important; }";
 const UNSMOOTHED = "canvas { image-rendering: pixelated !important; }";
 
 async function setUp(page: Page, { framesPerSecond, draws3d, dotsAPixel, showsCursor }: PageOptions): Promise<void> {
-  if (!draws3d) await page.addInitScript(refuse3d);
+  if (!draws3d) {
+    await page.addInitScript(refuse3d);
+    await page.addInitScript(restMoves);
+  }
   if (dotsAPixel !== 1) {
     await page.addInitScript(drawInDots, dotsAPixel);
     await page.addInitScript(addStyle, UNSMOOTHED);

@@ -48,7 +48,7 @@ beforeEach(() => {
   world = onFootWorld(PLACES, { goesOn: (seconds) => home.pass(seconds), isMeasured: () => isMeasured });
   goings = world.goings;
   const clock = new Clock();
-  home = new WalkHome({ plan: PLAN, goings, clock, goods: new Goods(clock, () => undefined), buyers: () => [], hasReady: () => isReady, windowOf: () => window, isBusy: (id) => busy.has(id), isLayingToRest: () => isLayingToRest });
+  home = new WalkHome({ plan: PLAN, goings, clock, goods: new Goods(clock, () => undefined), buyers: () => [], keepsAt: () => null, hasReady: () => isReady, windowOf: () => window, isBusy: (id) => busy.has(id), isLayingToRest: () => isLayingToRest });
 });
 
 const pass = () => world.pass();

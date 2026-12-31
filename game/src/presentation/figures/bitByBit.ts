@@ -23,6 +23,12 @@ export const ASIDE: Pace = { leastMs: 4, share: 1 / 3 };
 /** While somebody who should be in the picture waits for it, or nothing is shown yet. */
 export const IN_A_HURRY: Pace = { leastMs: 25, share: 1 };
 
+/** Whose turn it is among the work there is, by name: some before all else, some only once nothing else is left; the rest as it came. */
+export interface Turns {
+  readonly first?: ReadonlySet<string>;
+  readonly last?: ReadonlySet<string>;
+}
+
 /** Longer than any frame takes: a page left and come back to doesn't stand still to make up for the time it was away. */
 const LONGEST_AWAY_MS = 500;
 
@@ -61,17 +67,17 @@ export class BitByBit {
     });
   }
 
-  /** Works a little, at least one step, on what bears one of these names first. Called once a frame. */
-  goOn({ leastMs, share }: Pace, first: ReadonlySet<string> = new Set()): void {
+  /** Works a little, at least one step, on what has its turn. Called once a frame. */
+  goOn({ leastMs, share }: Pace, turns: Turns = {}): void {
     const start = this.now();
     const away = Math.min(start - this.stoppedAt, LONGEST_AWAY_MS);
-    this.workFor(Math.max(leastMs, away * share), start, first);
+    this.workFor(Math.max(leastMs, away * share), start, turns);
     this.stoppedAt = this.now();
   }
 
   /** Does all that is left now. */
   finish(): void {
-    this.workFor(Infinity, this.now(), new Set());
+    this.workFor(Infinity, this.now(), {});
   }
 
   /** Drops what is left. */
@@ -79,10 +85,10 @@ export class BitByBit {
     this.jobs = [];
   }
 
-  private workFor(ms: number, start: number, first: ReadonlySet<string>): void {
+  private workFor(ms: number, start: number, { first, last }: Turns): void {
     if (this.jobs.length === 0) return;
     do {
-      const job = this.jobs.find(({ name }) => first.has(name)) ?? this.jobs[0];
+      const job = (first && this.jobs.find(({ name }) => first.has(name))) ?? (last && this.jobs.find(({ name }) => !last.has(name))) ?? this.jobs[0];
       if (!job) break;
       if (job.step()) this.jobs = this.jobs.filter((each) => each !== job);
     } while (this.now() - start < ms);

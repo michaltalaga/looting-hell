@@ -3,7 +3,7 @@ import { Agenda } from "../onFoot/going/agenda";
 import type { Clock } from "../onFoot/going/clock";
 import type { Act } from "../onFoot/performer";
 import type { Gait } from "../onFoot/rooms";
-import { LADEN, STROLL } from "../onFoot/rooms";
+import { BRISK } from "../onFoot/rooms";
 import { HANDS_COME_DOWN } from "../onFoot/walking";
 import type { Standing } from "../road/ground";
 import { LANDS, SOLD } from "./courses";
@@ -67,6 +67,8 @@ export class Goods {
   private paid: readonly Paid[] = [];
   private handed: Passed | null = null;
   private awaited: ClientSeen | null = null;
+  /** Whether what the mission was done for is where whoever wanted it keeps it. */
+  private isAway = false;
 
   constructor(clock: Clock, hear: CampListener) {
     this.clock = clock;
@@ -85,6 +87,7 @@ export class Goods {
     this.loads = of;
     this.sold = this.paid = [];
     this.handed = null;
+    this.isAway = false;
     this.awaited = haul?.client ?? null;
     if (haul?.client || of.size > 0) this.hear({ type: "lootBrought" });
     const loaded = [...of.keys()].map((id) => [id, seenOf(of, id)] as const);
@@ -105,6 +108,17 @@ export class Goods {
   /** Whoever had the mission done has done with the band. */
   isSettled(): void {
     this.awaited = null;
+  }
+
+  /** Whoever has in their arms what the mission was done for, once they have done with the band; null for nobody. */
+  get keeper(): string | null {
+    const client = this.awaited ? undefined : this.brought?.client?.villagerId;
+    return client !== undefined && this.seen.get(client)?.inArms === "prize" ? client : null;
+  }
+
+  /** Whether what the mission was done for has yet to come to where whoever wanted it keeps it. */
+  get isPrizeOut(): boolean {
+    return !this.isAway && [...this.seen.values()].some(({ inArms }) => inArms === "prize");
   }
 
   /** Whether nobody has anything left to sell, and all that was thrown down is sold. */
@@ -143,9 +157,9 @@ export class Goods {
     return (this.seen.get(id) ?? NOTHING).inArms !== null;
   }
 
-  /** How somebody goes about with what they have. */
+  /** How somebody goes about with what they have, until they are rid of it. */
   gaitOf(id: string): Gait {
-    return this.isLaden(id) ? LADEN : STROLL;
+    return this.isLaden(id) ? BRISK.laden : BRISK.stroll;
   }
 
   /** Has something happen at a moment of the camp's time. */
@@ -194,6 +208,14 @@ export class Goods {
     this.handed = { from, to, at };
     this.at(at + PASSING + HANDS_COME_DOWN, () => this.emptyArms(from));
     return at + PASSING;
+  }
+
+  /** Whoever keeps what the mission was done for sets it down where it belongs: it is there from then on, and they have done with it once that is `over`. */
+  putAway(id: string, at: number, over: number): void {
+    this.at(at, () => {
+      this.isAway = true;
+    });
+    this.at(over, () => this.emptyArms(id));
   }
 
   private emptyArms(id: string): void {

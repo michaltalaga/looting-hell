@@ -9,11 +9,12 @@ import { movesOf } from "../carrying/moves";
 import { LADEN, STROLL } from "../rooms";
 import { DECLARING_MOVES } from "./gate/declaring";
 import { LookingOn, MOURNING, WATCHING } from "./lookingOn";
+import { DROLLERIES } from "./whatGoesWrong";
 
 /** What somebody may do on the way home besides walking: bring what they carried out, and carry whoever fell. */
 const BRINGING_LOOT: readonly string[] = [LADEN.stands.clip, LADEN.walk, ...movesOfThrowing({ inArms: 0, inPack: [0] })];
 const CARRYING_SOMEBODY: readonly string[] = [...movesOf("front").all, ...movesOf("rear").all];
-const DECLARING: readonly string[] = [...DECLARING_MOVES.free, ...DECLARING_MOVES.answers, ...DECLARING_MOVES.laden];
+const DECLARING: readonly string[] = [...DECLARING_MOVES.looksAway, ...DECLARING_MOVES.answers];
 
 /** What came of a battle, as far as it says who comes home how. */
 interface Outcome extends Pick<AftermathScreenModel, "brought" | "drolleries"> {
@@ -29,7 +30,7 @@ type Look = Pick<CampLook, "figureOf" | "villager"> & Parameters<typeof villager
 export function movesHome(look: Look, { cards, brought, drolleries }: Outcome): readonly MovesAsked[] {
   const walkers = cards.filter(({ dead, recovering }) => !dead && !recovering);
   const doings = cards.some(({ dead }) => dead) ? MOURNING : WATCHING;
-  const officers = brought === null ? [] : villagersOf(look, [], drolleries).filter((id) => look.villager(id)?.components?.inspects);
+  const officers = brought === null || !drolleries.includes(DROLLERIES.stopped) ? [] : villagersOf(look, [], drolleries).filter((id) => look.villager(id)?.components?.inspects);
   const inTurn = [
     (id: string) => [STROLL.stands.clip, STROLL.walk, POSES[LookingOn.doingOf(id, { doings })].clip],
     () => (brought === null ? [] : BRINGING_LOOT),

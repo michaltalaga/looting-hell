@@ -18,12 +18,13 @@ export function isDrolleryNow(id: string, state: CampaignState, context: Campaig
   return all(context).some((drollery) => drollery.id === id && isThere(drollery, state, context));
 }
 
-/** What chance makes of them as a battle ends; nothing where they are left out, as in tests and simulated campaigns. */
+/** What becomes of them as a battle ends: those that came with another one stay after it, and the rest are up to chance, which leaves all as it is in tests and simulated campaigns. */
 export function rollDrolleries(state: CampaignState, context: CampaignContext): readonly StateEvent[] {
-  if (!context.whims) return [];
   const there = drolleriesThere(state.drolleries);
-  const ids = context.ruleset.drolleries.turnUp(all(context), there, state.warband.battlesPlayed, context.whims);
   const before = Object.keys(there.byChance);
+  const byChance = context.whims ? context.ruleset.drolleries.turnUp(all(context), there, state.warband.battlesPlayed, context.whims) : before;
+  const staying = all(context).filter((drollery) => there.byChance[drollery.id] === undefined && isWithAnother(drollery, state, context));
+  const ids = [...byChance, ...staying.map(({ id }) => id)];
   const isSame = ids.length === before.length && ids.every((id) => before.includes(id));
   return isSame ? [] : [{ type: "drolleriesTurnedUp", drolleryIds: ids }];
 }
@@ -35,8 +36,12 @@ export function hasOccasion(occasionId: string | undefined, state: CampaignState
 
 const all = ({ theme }: CampaignContext): readonly Drollery[] => theme.drolleries ?? [];
 
-function isThere({ id, needs, suits }: Drollery, state: CampaignState, context: CampaignContext): boolean {
+function isThere(drollery: Drollery, state: CampaignState, context: CampaignContext): boolean {
+  const { id, needs, suits } = drollery;
   const { byChance, switchedOn } = drolleriesThere(state.drolleries);
-  const isUp = switchedOn.includes(id) || (byChance[id] !== undefined && hasOccasion(suits, state, context));
+  const isUp = switchedOn.includes(id) || ((byChance[id] !== undefined || isWithAnother(drollery, state, context)) && hasOccasion(suits, state, context));
   return isUp && hasOccasion(needs, state, context);
 }
+
+/** Whether the one it follows is there now. */
+const isWithAnother = ({ follows }: Drollery, state: CampaignState, context: CampaignContext): boolean => follows !== undefined && isDrolleryNow(follows, state, context);

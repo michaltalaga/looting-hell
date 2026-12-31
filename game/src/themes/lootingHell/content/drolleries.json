@@ -17,10 +17,17 @@
   {
     "id": "customs",
     "name": "Anything to declare?",
-    "tells": "As the band comes home with something large in its arms, a devil of Hell's customs sits at a desk before the gate. The leader says no, everybody looks at the sky, and the paper is stamped.",
+    "tells": "As the band comes home with something large in its arms, a devil of Hell's customs stops it at his desk before the gate. The leader says there is nothing to declare, all others look at the sky, and the paper is stamped. He stays there from then on.",
     "chance": 0.3,
     "needs": "laden",
     "suits": "nobody-died"
+  },
+  {
+    "id": "customs-desk",
+    "name": "Hell's customs stay",
+    "tells": "The devil of Hell's customs is at his desk before the gate, asleep or going through his papers, and lets the band by. A click on him has him say something official. He is there for good once he has stopped the band.",
+    "follows": "customs",
+    "lasts": "for-good"
   },
   {
     "id": "falls-off-the-stretcher",

@@ -20,6 +20,8 @@ import { choice, hurt } from "./musterModels";
 const FRAME_TIME = 100;
 /** Frames enough to have everybody made ready, or to walk there. */
 const LONG = 45;
+/** Whoever comes back turns round in their place, a step past it and back where there is no room beside somebody. */
+const TURNS_ROUND = 15;
 const BENCH = "/camp/bench.glb";
 
 let art = smoothArt;
@@ -131,7 +133,7 @@ describe("the band before the gate as a team is picked", () => {
   it("has whoever is called back walk home into the dark, where the others stand", async () => {
     await show([choice("a"), choice("b", { checked: true })]);
     view.show([choice("a"), choice("b")]);
-    await draw(LONG);
+    await draw(LONG + TURNS_ROUND);
     const [one, other] = drawn();
     expect(one!.z).toBeCloseTo(other!.z, 0);
     expect(one!.lit).toBeCloseTo(other!.lit);

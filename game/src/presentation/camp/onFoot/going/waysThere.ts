@@ -2,7 +2,7 @@ import type { Room } from "../../../battle/room/room";
 import type { Steps } from "../../../figures/bitByBit";
 import type { GroundPoint, Standing } from "../../road/ground";
 import type { Tried } from "../clearSteps";
-import { bestOf, HARDLY, stepsTried, touchedOn, touchesOn } from "../clearSteps";
+import { bestOf, HARDLY, stepsTried, TOO_NEAR, touchedOn, touchesOn } from "../clearSteps";
 import type { Stance } from "../performer";
 import type { GetsUp, GoesDown } from "../postures/posture";
 import { postureOf } from "../postures/postures";
@@ -87,6 +87,11 @@ export class WaysThere {
   /** Whether something has come to stand in a way since it was found. */
   isCutOff({ footings, since, touches }: WayThere, goer: Goer): boolean {
     return touchesOn(footings, this.physique.roomWalking(goer.bound), this.surroundings.metBy(goer), since, this.surroundings.fences) > touches + HARDLY;
+  }
+
+  /** Whether a way leads right through something, and not only too near by it. */
+  leadsThroughSomething({ footings, since }: WayThere, goer: Goer): boolean {
+    return touchedOn(footings, this.physique.roomWalking(goer.bound), this.surroundings.metBy(goer), since, this.surroundings.fences).some(({ deep }) => deep > TOO_NEAR);
   }
 
   /** Where somebody may get to their feet, if they aren't on them yet, and where they may go down in their place, the likeliest first: there may be room to stand on a side of a bed, but no way out from there. */

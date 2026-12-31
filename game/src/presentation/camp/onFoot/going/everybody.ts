@@ -49,6 +49,12 @@ export class Everybody {
     this.note(goers);
   }
 
+  /** The same, as if they were asked to go only now, in this order. */
+  askAnew(...goers: readonly Goer[]): void {
+    for (const { bound: { id } } of goers) this.asked.delete(id);
+    this.put(...goers);
+  }
+
   private note(goers: readonly Goer[]): void {
     for (const { bound: { id }, waits } of goers) {
       if (waits) this.asked.add(id);

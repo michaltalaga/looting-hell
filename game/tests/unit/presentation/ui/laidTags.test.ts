@@ -6,6 +6,7 @@ import { box } from "../../../../src/presentation/ui/pieces";
 
 /** What lies over a picture that nobody sees: each piece, where it is, and whether it was taken away. */
 class Laid implements LaidPiece {
+  readonly takes = { width: 10, height: 4 };
   piece: Piece;
   at: LaidAt | null = null;
   isTaken = false;
@@ -61,5 +62,10 @@ describe("tags over a picture", () => {
     expect(laid.map((each) => each.isTaken)).toEqual([true, false]);
     tags.show([tagOf("a", 1), tagOf("b", 2)]);
     expect(laid).toHaveLength(3);
+  });
+
+  it("may be put elsewhere by how much room all of them take, in the order they are given", () => {
+    tags.show([tagOf("a", 1), tagOf("b", 2)], (all) => all.map(({ at: { spot, order }, takes }, index) => ({ spot: { x: spot.x + index * takes.width, y: 0 }, order })));
+    expect(laid.map((each) => each.at)).toEqual([at(1), at(12)]);
   });
 });

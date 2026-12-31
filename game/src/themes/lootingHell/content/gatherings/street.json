@@ -34,7 +34,8 @@
           { "beside": { "x": 2.72, "out": -0.42, "turn": 72 } }
         ]
       }
-    }
+    },
+    { "x": 9.1, "z": -5.1, "turn": -30, "components": { "stows": { "whose": "goosewife" } } }
   ],
   "lamp": { "x": 8.8, "z": 0.4, "high": 3.4 },
   "leader": { "x": -0.4, "z": 0.7, "turn": 6, "doing": "stand" },
@@ -55,7 +56,7 @@
     { "group": "table", "x": -4.1, "z": 1.84, "doing": "sit-talk", "alone": "sit", "turn": 8 },
     { "group": "dice", "x": -0.4, "z": -3.4, "doing": "crouch", "alone": "crouch" },
     { "group": "dice", "x": 1.55, "z": -3.3, "doing": "drink", "alone": "drink" },
-    { "group": "plunder", "x": 5.7, "z": 1.0, "doing": "fold-arms", "alone": "fold-arms" },
+    { "group": "plunder", "x": 6.0, "z": 0.75, "doing": "fold-arms", "alone": "fold-arms" },
     { "group": "table", "x": -5.0, "z": 0.1, "doing": "sit-talk", "alone": "sit", "turn": 188 },
     { "group": "whetstone", "x": 7.72, "z": -1.76, "doing": "hammer", "alone": "hammer", "turn": -25 },
     { "group": "whetstone", "x": 8.75, "z": -1.7, "doing": "nod", "alone": "lean" },

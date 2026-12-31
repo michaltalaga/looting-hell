@@ -5,10 +5,15 @@
   "sayings": [
     "Closed for lunch. Lunch is eternal.",
     "One copy for you, one for us, one for the fire.",
-    "Four hundred years at this desk, and nobody has ever had anything to declare."
+    "Four hundred years at this desk, and nobody has ever had anything to declare.",
+    "I was not asleep. I was considering your application.",
+    "Goods in, form nine. Goods out, form nine as well. They are different forms.",
+    "Complaints are heard on Thursdays. Hell has no Thursdays.",
+    "Do not lean on the desk. It is evidence."
   ],
   "components": {
-    "inspects": { "asks": "Anything to declare?", "concludes": "Nothing to declare. Next!" }
+    "inspects": { "asks": "Anything to declare?", "answered": "No. Nothing to declare.", "concludes": "So noted. Next!" },
+    "whenSpeaking": { "doing": "keep-desk" }
   },
   "figure": {
     "id": "customs-devil",

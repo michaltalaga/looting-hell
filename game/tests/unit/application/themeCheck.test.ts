@@ -266,6 +266,16 @@ describe("theme check of drolleries", () => {
     expect(problems(drollery, { ...drollery, id: "two", chance: 1, lasts: 3, needs: "grave" }, { ...drollery, id: "three", lasts: "for-good", suits: "grave" })).toEqual([]);
   });
 
+  it("takes one that comes with another in place of a chance of its own, and finds one that has both, or comes with none that turns up by itself", () => {
+    const { chance: _chance, ...without } = drollery;
+    const comes = (follows: string, id = "comes"): Drollery => ({ ...without, id, follows });
+    expect(problems(drollery, comes("ghost"))).toEqual([]);
+    expect(problems(without)).toHaveLength(1);
+    expect(problems(drollery, { ...comes("ghost"), chance: 0.5 })).toHaveLength(1);
+    expect(problems(drollery, comes("nobody"))).toHaveLength(1);
+    expect(problems(drollery, comes("ghost"), comes("comes", "third"))).toHaveLength(1);
+  });
+
   it("finds two of one id, those that never turn up or are gone at once, and those that wait for no occasion there is", () => {
     expect(problems(drollery, drollery)).toHaveLength(1);
     for (const broken of [{ chance: 0 }, { chance: 2 }, { lasts: 0 }, { needs: "full moon" }, { suits: "full moon" }]) expect(problems({ ...drollery, ...broken }), JSON.stringify(broken)).toHaveLength(1);
