@@ -473,6 +473,9 @@ test("a band comes home from a battle out of the gate of Hell, also when the pag
   await expect(others.first()).toBeInViewport(WALKED);
   const first = band(page).and(page.locator(`[data-fighter="${await others.first().getAttribute("data-fighter")}"]`));
   const [dead, grave] = [scene(page).locator(`[data-body="${id}"]`), scene(page).locator(`[data-grave="${id}"]`)];
+  // The viewer stands near the gate for as long as the band is met there, so nobody is where they were on the screen once that is over: a player who has seen enough of it goes back to the camp.
+  await page.keyboard.press("Escape");
+  await atRest(scene(page).getByRole("button", { name: "The gate of Hell" }));
   const setOut = await downTheScreen(first);
   await expect.poll(() => downTheScreen(first), WALKED).toBeGreaterThan(setOut + CARRIED_ON);
   await expect(dead).toBeInViewport(WALKED);
