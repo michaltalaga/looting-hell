@@ -1,5 +1,6 @@
 [
   { "model": "camp/gravediggers-hut", "x": -27, "z": 8, "turn": 0 },
+  { "model": "camp/tally-board", "x": -19.15, "z": -10.09, "turn": 0, "opens": "tally", "during": "missions-without-a-death" },
   { "model": "props/grim-dead-tree", "x": -7.6, "z": 11.2, "turn": 40 },
   { "model": "props/grim-rock", "x": 5.2, "z": 15.6, "turn": 0 },
   { "model": "props/grim-rock", "x": -4.6, "z": 9.2, "turn": 120 },

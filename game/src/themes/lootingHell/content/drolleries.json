@@ -78,7 +78,7 @@
   {
     "id": "missions-without-a-death",
     "name": "Missions without a death",
-    "tells": "A coffin lid in the camp, with the number of missions in a row that nobody died on in chalk.",
+    "tells": "A coffin lid by the cemetery's gate, with a stroke in chalk for each mission in a row that nobody died on.",
     "chance": 0.25,
     "lasts": "for-good"
   }

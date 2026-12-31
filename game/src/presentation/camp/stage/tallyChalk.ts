@@ -11,7 +11,7 @@ const CORNERS = [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
 const PICTURED = CORNERS.flatMap(([left, up]) => [(1 - left) / 2, (1 + up) / 2]);
 const FACES = [0, 2, 1, 1, 2, 3];
 
-/** The number chalked on the board that counts missions without a death, where it stands. */
+/** The strokes chalked on the board that counts missions without a death, where it stands. */
 export class TallyChalk {
   private readonly engine: Pick<ThingEngine, "hang">;
   private readonly changed: () => void;
@@ -34,7 +34,7 @@ export class TallyChalk {
   }
 }
 
-/** The room for a number, on the board's own axes: its front looks along +Z there, and its right, as one looks at it, is -X. */
+/** The room for strokes, on the board's own axes: its front looks along +Z there, and its right, as one looks at it, is -X. */
 function roomOnLid(): readonly number[] {
   const lean = (LID.leans * Math.PI) / 180;
   return CORNERS.flatMap(([left, up]) => {

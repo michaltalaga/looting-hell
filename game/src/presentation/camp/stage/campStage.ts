@@ -152,7 +152,7 @@ export class CampStage implements Curtained {
     this.cemetery = new Cemetery(models, plan, look, this.dug, burials);
     this.residents = new Residents({ models, plan, look, whereabouts, bearers: this.bearers, sites: this.sites, cemetery: this.cemetery, stanceOf: (id) => this.people.stanceOf(id) });
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
-    this.boards = new WrittenBoards(engine.things, look.gathering, (at) => groundUnderfoot(plan, at), restood);
+    this.boards = new WrittenBoards(engine.things, look, (at) => groundUnderfoot(plan, at), restood);
     this.outlines = new Outlines({ things: engine.things, camera: this.camera, models, sites: this.sites, band: this.band, furnishings: this.furnishings, notices: this.furnishings.notices, cemetery: this.cemetery });
     this.furnishings.putDown(look);
     this.cemetery.putMarkersReady(look.cemeteryLife);
