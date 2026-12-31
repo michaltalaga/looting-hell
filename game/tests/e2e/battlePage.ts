@@ -16,10 +16,14 @@ export const ENEMY_TURN = { timeout: 120_000 };
 const FOLLOWED = { timeout: 240_000 };
 /** How long to look for a button that may just have gone. */
 const QUICKLY = { timeout: 5_000 };
-/** How far out the view goes for the whole field to be in the window, in the pixels a wheel reports, and what it goes away from, as shares of the window's width and of its height from the top. */
-const FAR_OUT = { wheel: 700, across: 0.6, down: 0.85 };
-/** Where the band then goes, one after another: up the middle of the field, then round it, clear of the panels. */
-const ROUND_THE_FIELD: readonly (readonly [across: number, down: number])[] = [[0.55, 0.5], [0.72, 0.45], [0.7, 0.25], [0.5, 0.22], [0.38, 0.25], [0.36, 0.6], [0.55, 0.65], [0.76, 0.7]];
+/** More than the wheel ever has to turn, in the pixels it reports: the view goes as far out, or as near, as the game lets it, wherever it was. */
+const ALL_THE_WAY = 3000;
+/** Where the band stands in the window as a battle begins, as shares of its width and of its height from the top: the view goes away from there, as far as it can, for the whole field to be in the window. */
+const BAND_COMES_IN = { across: 0.5, down: 0.72 };
+/** How far out from the nearest it can be the view is for a fight, about as near as a battle begins, in the pixels a wheel reports. */
+const NEAR_BY = 700;
+/** Where the band goes with the whole field in the window, one after another: up the middle of the field, then round it, clear of the panels. */
+const ROUND_THE_FIELD: readonly (readonly [across: number, down: number])[] = [[0.5, 0.55], [0.63, 0.45], [0.63, 0.3], [0.5, 0.26], [0.38, 0.3], [0.36, 0.55], [0.5, 0.65], [0.64, 0.66]];
 /** How often it goes round at most: guards may be elsewhere on their round as it comes by. */
 const ROUNDS = 3;
 /** How long the view takes at most to get where it is going, in seconds, and in frames where few are drawn. */
@@ -182,8 +186,14 @@ export async function turnWheel(page: Page, wheel: number, across: number, down:
   await viewArrived(page);
 }
 
-/** Goes so far out that the whole field is in the window. */
-const seeTheWholeField = (page: Page): Promise<void> => turnWheel(page, FAR_OUT.wheel, FAR_OUT.across, FAR_OUT.down);
+/** Goes so far out that the whole field is in the window, however large it is and however near the view was. */
+const seeTheWholeField = (page: Page): Promise<void> => turnWheel(page, ALL_THE_WAY, BAND_COMES_IN.across, BAND_COMES_IN.down);
+
+/** Comes as near again as a fight is looked at, whatever the field and the band. */
+async function comeNear(page: Page): Promise<void> {
+  await turnWheel(page, -ALL_THE_WAY, 0.5, 0.5);
+  await turnWheel(page, NEAR_BY, 0.5, 0.5);
+}
 
 /** Has the page press Pause whenever the band has stopped, as a quick player would, so that what the guards do meanwhile doesn't go by how long a machine takes from one step of a test to the next. For a test that then calls "Go on". */
 export async function pauseAtEveryStop(page: Page): Promise<void> {
@@ -227,7 +237,7 @@ async function enemyInSight(page: Page): Promise<{ readonly x: number; readonly 
 
 /**
  * Walks the whole band up the field and round it, seen from so far that all of it is in the window, until the fight begins; then the view
- * comes as near again as it was. Whenever an enemy is in sight as they stop, they attack: to go on until they are noticed is a matter of
+ * comes near again. Whenever an enemy is in sight as they stop, they attack: to go on until they are noticed is a matter of
  * luck, as guards may look the other way each time they come by.
  */
 export async function meetTheEnemy(page: Page): Promise<void> {
@@ -246,5 +256,5 @@ export async function meetTheEnemy(page: Page): Promise<void> {
   }
   await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-phase", "fighting");
   await viewArrived(page);
-  await turnWheel(page, -FAR_OUT.wheel, 0.5, 0.5);
+  await comeNear(page);
 }
