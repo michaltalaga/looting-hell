@@ -27,6 +27,12 @@ const MIGHTY = weaponOf("maul", { damage: [9, 9] });
 const cup = (id: string, at: Point, more: Partial<Find> = {}): Find => ({ id, lootId: "cup", amount: 1, name: "the cup", propId: "cup", bulk: "pocket", worth: 45, at, carrierId: null, isKnown: true, ...more });
 const painting = (id: string, at: Point, more: Partial<Find> = {}): Find => cup(id, at, { lootId: "painting", name: "the painting", bulk: "hands", worth: 120, ...more });
 
+/** What a battle goes by where nobody stands on cells. */
+function onFreeGround() {
+  const free = new FreeSpace(board);
+  return { space: free, walk: new BandOnFoot(board, free, () => USUAL_PACE, new StandardTacticalRules()) };
+}
+
 /** A battle in which these lie about, or are on somebody already. */
 function battle(places: Readonly<Record<string, Point>>, finds: readonly Find[], more: Partial<TacticalState> = {}, on = board, rules: Partial<TacticalKnowledge> = {}) {
   const plunder: Plunder = { sideId: "south", wayOut: [OUT, cell(8, 1)], finds };
@@ -72,9 +78,7 @@ describe("things worth taking, while the band walks about freely", () => {
   });
 
   it("are taken up one after the other, however near to each other they lie", () => {
-    const space = new FreeSpace(board);
-    const rules = { space, walk: new BandOnFoot(board, space, () => USUAL_PACE, new StandardTacticalRules()) };
-    const { take, until, has } = battle({ a: { x: 10, z: 4 }, x: FAR }, [cup("one", { x: 10, z: 10 }), cup("other", { x: 10.6, z: 10.3 })], {}, board, rules);
+    const { take, until, has } = battle({ a: { x: 10, z: 4 }, x: FAR }, [cup("one", { x: 10, z: 10 }), cup("other", { x: 10.6, z: 10.3 })], {}, board, onFreeGround());
     for (const id of ["one", "other"]) {
       expect(take(id, "a"), id).toBeNull();
       expect(until(() => has("a").includes(id)), id).toBe(true);
@@ -132,8 +136,15 @@ describe("things worth taking, while the band walks about freely", () => {
   });
 });
 
-describe("something put down in a crowd", () => {
-  it("lies beyond those who stand round, and not under whoever put it down, who would have it again at once", () => {
+describe("something put down", () => {
+  it("lies far enough off on ground without cells for nobody to have it again at once", () => {
+    const { refusal, has, until } = battle({ a: { x: 10, z: 10 }, x: FAR }, [painting("p", FAR, { carrierId: "a" })], {}, board, onFreeGround());
+    expect(refusal({ type: "putDown", sideId: "south", fighterId: "a" })).toBeNull();
+    until(() => has("a").length > 0);
+    expect(has("a")).toEqual([]);
+  });
+
+  it("lies beyond those who stand round in a crowd, and not under whoever put it down, who would have it again at once", () => {
     const round = space.neighbours(HERE);
     const { refusal, has, session, until } = battle({ a: HERE, ...Object.fromEntries(round.map((at, index) => [`f${index}`, at])), x: FAR }, [painting("p", FAR, { carrierId: "a" })]);
     expect(refusal({ type: "putDown", sideId: "south", fighterId: "a" })).toBeNull();
