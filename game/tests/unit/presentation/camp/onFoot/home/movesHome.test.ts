@@ -1,13 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { movesOf } from "../../../../../../src/presentation/camp/onFoot/carrying/moves";
+import { DECLARING_MOVES } from "../../../../../../src/presentation/camp/onFoot/home/gate/declaring";
 import { movesHome } from "../../../../../../src/presentation/camp/onFoot/home/movesHome";
 import { LADEN, STROLL } from "../../../../../../src/presentation/camp/onFoot/rooms";
 import type { CampFigure } from "../../../../../../src/presentation/camp/road/campLook";
 
 const figureOf = ({ recruitId }: { readonly recruitId?: string }) => (recruitId === "unseen" ? null : ({ body: `${recruitId}.glb`, campClips: recruitId === "hound" ? null : "clips.glb", worn: [] } as unknown as CampFigure));
 const card = (fighterId: string, about: { readonly recruitId?: string; readonly dead?: boolean; readonly recovering?: boolean } = {}) => ({ fighterId, recruitId: "rioter", lastingInjuries: [], dead: false, recovering: false, ...about });
-type Outcome = Parameters<typeof movesHome>[1];
-const clips = (outcome: Outcome) => movesHome({ figureOf: figureOf as never }, outcome).flatMap((asked) => [...asked.clips.keys()].map((clip) => ({ clip, body: asked.model })));
+/** By the road sits somebody who inspects, while the drollery "customs" is there. */
+const LOOK = {
+  figureOf: (likeness: { readonly recruitId?: string; readonly villagerId?: string }) => figureOf({ recruitId: likeness.villagerId ?? likeness.recruitId }),
+  gathering: { scenery: [], villagers: [] },
+  roadside: [{ model: "desk", during: "customs", keepers: [{ villager: "officer" }] }],
+  cemeteryLife: { gate: [], graveside: [] },
+  lifeAt: () => null,
+  villager: (id: string) => (id === "officer" ? { components: { inspects: { asks: "?", concludes: "!" } } } : null),
+} as unknown as Parameters<typeof movesHome>[0];
+type Outcome = Omit<Parameters<typeof movesHome>[1], "drolleries"> & { readonly drolleries?: readonly string[] };
+const clips = (outcome: Outcome) => movesHome(LOOK, { drolleries: [], ...outcome }).flatMap((asked) => [...asked.clips.keys()].map((clip) => ({ clip, body: asked.model })));
 const names = (outcome: Outcome) => new Set(clips(outcome).map(({ clip }) => clip));
 
 describe("the moves of the way home that are worked out ahead", () => {
@@ -27,6 +37,13 @@ describe("the moves of the way home that are worked out ahead", () => {
     expect(names({ cards: [card("a")], brought: "a chalice" }).has(laden)).toBe(true);
     const mourning = names({ cards: [card("a"), card("b"), card("d", { dead: true })], brought: null });
     expect([mourning.has(front), mourning.has("pray"), mourning.has(laden)]).toEqual([true, true, false]);
+  });
+
+  it("are those of having nothing to declare only where somebody asks, and there is anything", () => {
+    const outcome = { cards: [card("a")], brought: "a chalice", drolleries: ["customs"] };
+    const [free, laden, stamps] = [DECLARING_MOVES.free[0]!, DECLARING_MOVES.laden[0]!, DECLARING_MOVES.stamps.at(-1)!];
+    expect(clips(outcome).filter(({ clip }) => [free, laden, stamps].includes(clip))).toEqual([{ clip: free, body: "rioter.glb" }, { clip: laden, body: "rioter.glb" }, { clip: stamps, body: "officer.glb" }]);
+    for (const other of [{ ...outcome, drolleries: [] }, { ...outcome, brought: null }]) expect([names(other).has(free), names(other).has(stamps)]).toEqual([false, false]);
   });
 
   it("are left out for whoever can't do them, or isn't drawn at all", () => {

@@ -40,7 +40,7 @@ it.each(PLAYED_WARBANDS)("the first of $id come out of Hell at once after a batt
   const { stage, improvements, look } = campStageOf(warbandId, models, { still: () => false, seen: {}, figures: FIGURE_SETS.pixel, moves });
   const likeness = (index: number) => ({ recruitId: recruits[index % recruits.length]!.id, lastingInjuries: [] });
   const fought = (ids: readonly string[], dead: boolean) => ids.map((fighterId, index) => ({ ...likeness(index), fighterId, dead, recovering: false }));
-  const ahead = movesHome(look, { cards: [...fought(WENT, false), ...fought(DIED, true)], brought: null });
+  const ahead = movesHome(look, { cards: [...fought(WENT, false), ...fought(DIED, true)], brought: null, drolleries: [] });
   for (const each of ahead) moves.ahead(each);
   await done();
 
