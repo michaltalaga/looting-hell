@@ -49,8 +49,9 @@ const SLIDES = 0.3;
 /** They come to lie on their face, not quite, and the stretcher upside down on them, not quite either: so far turned over, in degrees, and so deep, in metres. */
 const LIE = { turnedOver: 172, sunk: 0.92 } as const;
 const LITTER_LIES = { turnedOver: 168, sunk: 0.86 } as const;
-/** They tip it from so far to the right of the grave's middle, in metres. */
-const BESIDE = 0.3;
+/** They tip it from so far to the right of the grave's middle, which leaves the priest room between it and the next grave, and whoever falls comes to lie so far to the left of there, in metres. */
+const BESIDE = 0.15;
+const LANDS = 0.25;
 /** They look at each other over the stretcher for so long at least before they tip it, in seconds. */
 const LOOKS = 0.3;
 
@@ -106,7 +107,7 @@ function thrownIn(seconds: number): Omit<DeedSoFar, "stances"> {
     tips: {
       leans: 1,
       turnedOver: LITTER_LIES.turnedOver * shareOf(seconds, flung, clatters),
-      rider: { slid: SLIDES * fallen(seconds, slides, leaves), loose: fallen(seconds, leaves, lands), turnedOver: LIE.turnedOver * eased(shareOf(seconds, leaves - 0.1, lands)), aside: BESIDE, sunk: LIE.sunk },
+      rider: { slid: SLIDES * fallen(seconds, slides, leaves), loose: fallen(seconds, leaves, lands), turnedOver: LIE.turnedOver * eased(shareOf(seconds, leaves - 0.1, lands)), aside: LANDS, sunk: LIE.sunk },
     },
   };
 }
