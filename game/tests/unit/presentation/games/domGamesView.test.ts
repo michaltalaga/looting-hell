@@ -104,6 +104,13 @@ describe("games screen in the DOM", () => {
     expect(intents).toEqual([{ type: "continue", gameId: "g1" }, { type: "askDelete", gameId: "g1" }, { type: "newGame" }, { type: "back" }]);
   });
 
+  it("names everybody once, though a drawing with a name of its own stands in for a picture that can't be taken", async () => {
+    view.render(listOf(false));
+    await expect.poll(() => troop("g1")?.querySelectorAll("svg.figure").length).toBe(BAND.length);
+    const heard = [...troop("g1")?.querySelectorAll('[role="img"]') ?? []].filter((one) => !one.closest('[aria-hidden="true"]'));
+    expect(heard.map((one) => one.getAttribute("aria-label"))).toEqual(["Mother Geertruy, Matriarch", "Grietje, Rioter"]);
+  });
+
   it("goes on with a game when its band is clicked, but not while it waits or asks whether to delete it", () => {
     view.render({ ...listOf(false), busy: true });
     pictureOf("g1")?.click();

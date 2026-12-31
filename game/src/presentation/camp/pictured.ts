@@ -7,6 +7,8 @@ import type { Likeness } from "./road/campLook";
 interface Shown {
   readonly name: string;
   readonly standIn?: Child;
+  /** Whoever hears the page read has been told already whom or what it shows. */
+  readonly unread?: boolean;
 }
 
 /** Each is of the look, not of the pictures: those are others at each drawing (`CampStyles.settingFor`), though they show the same. */

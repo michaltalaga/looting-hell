@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { atRest } from "./atRest.ts";
 import { band, funds, hire } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { SEED } from "./dice.ts";
@@ -48,6 +49,8 @@ test("everybody is drawn at one size, a leader alone as those in a whole band, h
   const leaders = games.getByRole("img", { name: /Matriarch/ });
   for (const width of [1500, 1000, 700, 390]) {
     await page.setViewportSize({ width, height: 800 });
+    // And they stay so: they went from one size to another and back for good where their words came out on more lines in one of the two (2026-12-31).
+    await atRest(leaders.first());
     await expect.poll(async () => {
       const [one, other] = await leaders.evaluateAll((drawn) => drawn.map((leader) => Math.round(leader.getBoundingClientRect().height)));
       return one === other && one! > 0;

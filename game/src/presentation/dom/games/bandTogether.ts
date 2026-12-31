@@ -31,7 +31,7 @@ export function bandTogether(setting: CampSetting, band: readonly BandMember[]):
     return el(
       "span",
       { className: "together-place", attrs: { role: "img", "aria-label": name }, tip: name },
-      elementOf(pictureOfPerson(setting, fighter, fighter.recovering, { name: "together-figure", standIn: doll(figure, STAND_IN_HEIGHT) })),
+      elementOf(pictureOfPerson(setting, fighter, fighter.recovering, { name: "together-figure", standIn: doll(figure, STAND_IN_HEIGHT), unread: true })),
     );
   });
   const element = el("div", { className: "band-together" }, ...places);

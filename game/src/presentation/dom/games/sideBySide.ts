@@ -3,9 +3,6 @@ import type { StandingBand } from "./bandTogether";
 
 /** The most pixels a metre of a front row takes: larger, the pictures of ordinary 3D would blur. */
 const LARGEST_METRE = 320;
-/** How often the bands are placed again because the words under them came out on another number of lines in their new columns. */
-const TRIES = 3;
-
 /** The grid they stand in the cells of. */
 const GRID = ".troops";
 
@@ -28,18 +25,20 @@ export class SideBySide {
     this.grid = grid;
     this.bands = bands;
     if (!grid) return;
-    // Even columns to begin with, for the grid to have its lines and so its height.
-    grid.style.gridTemplateColumns = `repeat(auto-fit, minmax(${this.least}px, 1fr))`;
     this.place();
     for (const element of [grid, ...bands.map((band) => band.element)]) this.sizes.observe(element);
   }
 
+  /**
+   * Always from even columns on, so that how large everybody is depends on the window alone, not on how they stood before. In their new columns the
+   * words under a band may come out on more lines and leave it less room, so it is placed once more for that, but never for more room than it had:
+   * placed for more, larger bands made narrower columns, those longer words and these smaller bands, in turn and for good.
+   */
   private place(): void {
-    for (let tried = 0, before = 0; tried < TRIES; tried += 1) {
-      const high = Math.min(...this.bands.map(({ element }) => element.clientHeight));
-      if (!this.grid || this.grid.clientWidth === 0 || high === 0 || high === before) return;
-      before = high;
-      const between = Number.parseFloat(getComputedStyle(this.grid).columnGap) || 0;
+    if (!this.grid || this.grid.clientWidth === 0) return;
+    this.grid.style.gridTemplateColumns = `repeat(auto-fit, minmax(${this.least}px, 1fr))`;
+    const between = Number.parseFloat(getComputedStyle(this.grid).columnGap) || 0;
+    for (let [before, high] = [Number.POSITIVE_INFINITY, this.room()]; high > 0 && high < before; [before, high] = [high, this.room()]) {
       const { metre, columns, portraits } = atOneSize(this.bands.map((band) => band.portraits), { wide: this.grid.clientWidth, high, between, least: this.least }, LARGEST_METRE);
       this.grid.style.gridTemplateColumns = columns.map((column) => `${column}px`).join(" ");
       this.bands.forEach((band, index) => {
@@ -47,5 +46,10 @@ export class SideBySide {
         if (portrait) band.stand(portrait, metre);
       });
     }
+  }
+
+  /** How high the place of the band with the least room is now. */
+  private room(): number {
+    return Math.min(...this.bands.map(({ element }) => element.clientHeight));
   }
 }
