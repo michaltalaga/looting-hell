@@ -16,6 +16,7 @@ import type { Errands } from "./errands";
 import type { Bound, Goer } from "./goer";
 import { inPlace, isUnderWay, isYetToCome, WALKS_ON } from "./goer";
 import type { Physique } from "./physique";
+import { PACES, slowed } from "./slowed";
 import type { Surroundings } from "./surroundings";
 import type { WaysThere, WayThere } from "./waysThere";
 
@@ -102,18 +103,20 @@ export class Departures {
     return { ...goer, waits: false, isCutOff: false, rises: free, setsOff: free, arrives: free, leaves: null, rests: goer.performer.from(free, ...getsUp, stays(place, 0)) + COMES_TO_REST };
   }
 
-  /** Has somebody go this way as soon as it is their turn; null where whoever walks already can't turn to it, as they would meet somebody. */
-  private setOff(goer: Goer, { stance, place, way, getsDown, getsOnto, free, isWalking }: Leaving): Goer | null {
+  /** Has somebody go this way as soon as it is their turn; null where whoever walks already can't turn to it, as they would meet somebody. Whoever's way was cut off can't go on as they were, so they go slower to let others by, or among them where that doesn't help. */
+  private setOff(goer: Goer, leaving: Leaving): Goer | null {
+    const { isWalking, free, way } = leaving;
+    if (!isWalking) return this.goes(goer, leaving);
+    const paces = (goer.isCutOff ? PACES : [1]).map((pace) => ({ ...leaving, way: { ...way, footings: slowed(way.footings, pace) } }));
+    const clear = paces.find((each) => this.needs.turns.isClearFor(free, this.partsOf(goer, each).trip));
+    return clear || goer.isCutOff ? this.goes(goer, clear ?? leaving) : null;
+  }
+
+  /** Has somebody go this way, from their turn on. */
+  private goes(goer: Goer, leaving: Leaving): Goer {
+    const { stance, place, way: { up, footings }, free, isWalking } = leaving;
     const { bound, performer } = goer;
-    const { up, down, footings } = way;
-    const room = this.needs.physique.roomWalking(bound);
-    const before = [...getsDown, ...up.acts];
-    const there = endOf(footings, down.by);
-    const after = [...down.acts(there), ...getsOnto];
-    const bed = postureOf(place.pose).on?.(bound);
-    // Until they are down there they stand beside it, where nobody is to come by.
-    const trip: Trip = { id: bound.id, rises: lastingOf(before), there: footings, stays: lastingOf(after), back: [], rooms: { walking: room, there: room }, ...(bed && { bed }) };
-    if (isWalking && !goer.isCutOff && !this.needs.turns.isClearFor(free, trip)) return null;
+    const { before, after, there, trip } = this.partsOf(goer, leaving);
     const turn = isWalking ? this.needs.turns.goesOn(free, trip) : this.needs.turns.after(Math.max(free, this.needs.clock.now, this.nextFrom), trip);
     const { setsOff } = turn;
     const walk = walks(footings, this.needs.physique.gaitOf(bound));
@@ -125,6 +128,18 @@ export class Departures {
     const began = isWalking ? { rises: goer.rises, setsOff: goer.setsOff } : turn;
     const leaves = postureOf(stance.pose).on ? { x: stance.x, z: stance.z, turn: stance.turn } : null;
     return { ...goer, waits: false, isCutOff: false, ...began, arrives: setsOff + walk.lasts, rests, appears: isYetToCome(goer, this.needs.clock.now) ? setsOff : goer.appears, leaves };
+  }
+
+  /** What somebody does before they walk and after it, where their steps end, and what others need to know of all that to keep clear of them. */
+  private partsOf({ bound }: Goer, { place, way: { up, down, footings }, getsDown, getsOnto }: Leaving) {
+    const room = this.needs.physique.roomWalking(bound);
+    const before = [...getsDown, ...up.acts];
+    const there = endOf(footings, down.by);
+    const after = [...down.acts(there), ...getsOnto];
+    const bed = postureOf(place.pose).on?.(bound);
+    // Until they are down there they stand beside it, where nobody is to come by.
+    const trip: Trip = { id: bound.id, rises: lastingOf(before), there: footings, stays: lastingOf(after), back: [], rooms: { walking: room, there: room }, ...(bed && { bed }) };
+    return { before, after, there, trip };
   }
 
   /** The place somebody is sent to, or the nearest to it where they are in nothing: whoever sends them needn't know what else stands there. Where people belong is arranged so already. */
