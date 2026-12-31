@@ -7,7 +7,7 @@ import { browserSettings } from "./composition/browserSettings";
 import { composeCursor } from "./composition/composeCursor";
 import { composeOptions } from "./composition/composeOptions";
 import { battleSplashes, composeSound, hearBattle } from "./composition/composeSound";
-import { bandSizeFrom, composeTrial, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialPlaces } from "./composition/composeTrial";
+import { bandSizeFrom, composeTrial, firstFrom, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialPlaces } from "./composition/composeTrial";
 import type { Mood } from "./composition/looksByMood";
 import { MOVEMENT_CHOICE, movementOn, movementsOn } from "./composition/movements";
 import { THEME } from "./composition/theme";
@@ -48,6 +48,7 @@ const { screen } = battleScreen(root, { look, place: place.name, announce: battl
 showIn(mood);
 const trial = composeTrial({
   fightersASide,
+  first: firstFrom(search),
   place,
   movement,
   view: screen,

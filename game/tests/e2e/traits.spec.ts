@@ -10,6 +10,8 @@ import { expectTold } from "./tooltips.ts";
 
 /** A battlefield on which the two meet in the open, one with a pan on each side. */
 const ONE_AGAINST_ONE = "/trial?seed=35&fighters=1";
+/** The same field, where the player's one has an arquebus. */
+const WITH_AN_ARQUEBUS = `${ONE_AGAINST_ONE}&first=arquebusier`;
 const SMALL_WINDOW = { width: 960, height: 540 };
 /** Turns the player takes at most until a Boing hits: seven of ten do, once the enemy is within reach. */
 const MOST_TURNS = 12;
@@ -85,4 +87,38 @@ test("a blow that does something of its own is asked for over the fighter's head
   }
   await expect(enemyDoes(page)).not.toHaveText("Stunned", ENEMY_TURN);
   expect(await turnsOfTheStunned(page)).toBe(0);
+});
+
+/** Goes on with the turns of the player's only fighter, doing this in each of them, until it says that it is done. */
+async function untilDone(page: Page, act: () => Promise<boolean>): Promise<void> {
+  for (let turn = 0; turn < MOST_TURNS; turn += 1) {
+    if (!(await toldOfActing(page))) await chooseNext(page);
+    if (await act()) return;
+    await endActivation(page);
+  }
+  throw new Error("It wasn't done in all these turns");
+}
+
+test("whoever has shot an arquebus is shown and told how to load it, and does so by the button over their head", async ({ page }) => {
+  await page.goto(WITH_AN_ARQUEBUS);
+  await skipOpening(page);
+  await moveVeryFast(page);
+  await meetTheEnemy(page);
+
+  // They may have shot already as they met. Whoever has walked far for a shot has to wait for their next turn to load.
+  const load = asked(page, "Load");
+  const mayLoad = async () => (await load.count()) > 0 && load.isEnabled();
+  const shoots = () => strikeInReach(page, "Arquebusier", "Arquebus", "shoot");
+  await untilDone(page, async () => (await mayLoad()) || ((await load.count()) === 0 && (await shoots()) && mayLoad()));
+  await expect(load).toHaveText(/^Load \d points?$/);
+  await expect(page.getByTestId("ail")).toHaveText("Not loaded");
+  await expect(page.getByTestId("hint")).toContainText("The Arquebus is empty: click Load over their head");
+  await expectTold(page, load, /is empty/);
+  await expectToFit(page, "a fight with a weapon to load");
+
+  await load.click();
+  await expect(load).toHaveCount(0, DRAWN);
+  await expect(page.locator(".band .tactics-chip")).not.toContainText("not loaded");
+  // What is loaded shoots again, in this turn or a later one.
+  await untilDone(page, shoots);
 });

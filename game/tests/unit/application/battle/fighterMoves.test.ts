@@ -11,15 +11,16 @@ import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom
 import { FreeSpace } from "../../../../src/rules/battle/free/freeSpace";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { boardOf, fighterOf, obstacleOn, struckFor, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { having, traitOf } from "../../support/traitsAtWork";
 
 const HERE: Point = { x: 5, z: 10 };
 /** As far as an average fighter's whole turn takes them, in metres. */
 const FAR = 4 * METRES_A_STEP;
 const fighter = fighterOf("a", "south", { at: HERE });
 
-function movesOn(board: Board, others: readonly BattleFighter[] = [], isFree = true, { arms = [], did = [] }: { arms?: readonly Weapon[]; did?: readonly Deed[] } = {}): { readonly moves: FighterMoves; readonly knowledge: TacticalKnowledge } {
+function movesOn(board: Board, others: readonly BattleFighter[] = [], isFree = true, { arms = [], did = [], shooter = fighter }: { arms?: readonly Weapon[]; did?: readonly Deed[]; shooter?: BattleFighter } = {}): { readonly moves: FighterMoves; readonly knowledge: TacticalKnowledge } {
   const knowledge = { ...tacticalContext(new SeededRandom(1), board), space: isFree ? new FreeSpace(board) : new HexSpace(board), edges: [] };
-  return { moves: new FighterMoves(tacticalOf([fighter, ...others], { arms: { a: arms } }), fighter, { fighterId: fighter.id, did }, knowledge), knowledge };
+  return { moves: new FighterMoves(tacticalOf([shooter, ...others], { arms: { a: arms } }), shooter, { fighterId: fighter.id, did }, knowledge), knowledge };
 }
 
 describe("what a fighter can be told to do where nobody sees any cells", () => {
@@ -97,6 +98,15 @@ describe("what a fighter can be told to do where nobody sees any cells", () => {
     // The line round what a weapon reaches is that of those there is enough left for: a knife still, no bow.
     expect(moves.strikingAfter(near)?.arms).toEqual([knife, bow]);
     expect(moves.strikingAfter(far)?.arms).toEqual([knife]);
+  });
+
+  it("tells the same of loading, once there is a weapon to load and no attack left", () => {
+    const gun = { ...having(weaponOf("gun", { reach: 7, points: 3 }), traitOf("loads", { points: 2 })), shoots: "arrow" } as const;
+    const { moves } = movesOn(boardOf(), [], true, { arms: [gun], shooter: { ...fighter, unloaded: ["gun"] } });
+    const [near, far] = [moves.goingTo({ x: 5, z: 9 })!, moves.goingTo({ x: 5, z: 7.5 })!];
+    expect([near.points, far.points]).toEqual([1, 3]);
+    expect([moves.ready.includes(near.to), moves.ready.includes(far.to), moves.walks.includes(far.to)]).toEqual([true, false, true]);
+    expect([near.leaves, far.leaves]).toEqual(["can still load", "can't load after that"]);
   });
 
   it("says nothing of attacks once there are none left to lose", () => {

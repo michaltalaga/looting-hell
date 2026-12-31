@@ -18,7 +18,7 @@ import { takesUp } from "../../../domain/battle/thingsLying";
 import { turnLeft } from "../../../domain/battle/turnLeft";
 import { walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
-import { call, strike } from "./blows";
+import { call, load, strike } from "./blows";
 import type { TacticalOutcome } from "./commandOutcome";
 import { accepted, refused, underWay } from "./commandOutcome";
 import { lettingGoOf } from "./lettingGo";
@@ -61,6 +61,8 @@ export function handleTacticalCommand(state: TacticalState, command: TacticalCom
       return strike(state, command, context);
     case "call":
       return call(state, command, context);
+    case "load":
+      return load(state, command, context);
     case "endActivation":
       return endActivation(state, command, context);
     case "retreat":

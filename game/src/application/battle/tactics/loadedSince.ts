@@ -1,10 +1,9 @@
 import type { BattleFighterId } from "../../../domain/battle/battleState";
 import { findBattleFighter } from "../../../domain/battle/battleState";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
-import { armsOf, isLoaded } from "../../../domain/battle/strikes";
 import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import { loadingOf } from "../../../domain/battle/traits";
+import { toLoad } from "../../../domain/battle/toLoad";
 import { turnLeft } from "../../../domain/battle/turnLeft";
 
 /** What whoever is done with their turn loads again with the action points they leave: nobody has to tell them to. After a free blow there is no turn left for it. */
@@ -13,10 +12,9 @@ export function loadedSince(state: TacticalState, fighterId: BattleFighterId, co
   const fighter = findBattleFighter(battle, fighterId);
   if (!fighter?.unloaded || activation?.fighterId !== fighterId) return [];
   let left = activation.isFree ? 0 : turnLeft(battle, fighter, activation, context).effort.points;
-  return armsOf(state, fighter, context).flatMap((weapon): readonly TacticalFact[] => {
-    const takes = loadingOf(fighter, weapon, context);
-    if (isLoaded(weapon, fighter) || takes > left) return [];
-    left -= takes;
+  return toLoad(state, fighter, context).flatMap(({ weapon, points }): readonly TacticalFact[] => {
+    if (points > left) return [];
+    left -= points;
     return [{ type: "loaded", fighterId, weaponId: weapon.id }];
   });
 }

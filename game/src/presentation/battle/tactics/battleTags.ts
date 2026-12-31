@@ -35,7 +35,7 @@ export function battleTags({ fighters, lookedAt, active, turn, asks }: BattlePic
   const asksOf = ({ id }: FighterShown) => asks.filter(({ fighterId }) => fighterId === id);
   return {
     fighters: fighters.filter((fighter) => isMeant(fighter) || isElsewhere(fighter) || ailsOf(fighter).length > 0),
-    shown: (fighter) => `${fighter.name} ${isMeant(fighter) ? `${fighter.woundsLeft}/${fighter.wounds}` : ""} ${aimAt(fighter)?.chance ?? ""} ${aimAt(fighter)?.cost ?? ""} ${whyNot(fighter) ?? ""} ${alsoHit(fighter) ?? ""} ${turnOf(fighter) ? `${turnOf(fighter)?.left}/${turnOf(fighter)?.whole}-${spends}` : ""} ${floorsUp(fighter)} ${ailsOf(fighter).map(({ name }) => name).join()} ${asksOf(fighter).map(({ label, enabled, isAsked }) => `${label}${enabled}${isAsked}`).join()}`,
+    shown: (fighter) => `${fighter.name} ${isMeant(fighter) ? `${fighter.woundsLeft}/${fighter.wounds}` : ""} ${aimAt(fighter)?.chance ?? ""} ${aimAt(fighter)?.cost ?? ""} ${whyNot(fighter) ?? ""} ${alsoHit(fighter) ?? ""} ${turnOf(fighter) ? `${turnOf(fighter)?.left}/${turnOf(fighter)?.whole}-${spends}` : ""} ${floorsUp(fighter)} ${ailsOf(fighter).map(({ name }) => name).join()} ${asksOf(fighter).map(({ label, cost, enabled, isAsked }) => `${label}${cost}${enabled}${isAsked}`).join()}`,
     label: (fighter) => {
       const aim = aimAt(fighter);
       const arrow = arrowTo(fighter.at, storeys);

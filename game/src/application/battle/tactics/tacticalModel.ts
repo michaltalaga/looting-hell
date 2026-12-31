@@ -104,7 +104,12 @@ function isYetToActThen({ id }: BattleFighter, { state, outlook = state, context
   return then !== undefined && turns.isYetToAct(outlook, then);
 }
 
-function statusOf(fighter: BattleFighter, standing: FighterStanding, { state: { battle }, sideId, turnLeft }: TacticalSnapshot): string {
+function statusOf(fighter: BattleFighter, standing: FighterStanding, snapshot: TacticalSnapshot): string {
+  const doing = doingOf(fighter, standing, snapshot);
+  return fighter.unloaded && isStanding(fighter) ? `${doing}, not loaded` : doing;
+}
+
+function doingOf(fighter: BattleFighter, standing: FighterStanding, { state: { battle }, sideId, turnLeft }: TacticalSnapshot): string {
   if (standing === "acting" && fighter.sideId === sideId) return turnLeft;
   if (isStanding(fighter) && ailmentOf(fighter, "stunned")) return "Stunned";
   const held = inBothHands(battle, fighter);

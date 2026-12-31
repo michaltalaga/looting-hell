@@ -27,6 +27,8 @@ export type TacticalIntent =
   | { readonly type: "putDown"; readonly fighterId: string }
   // This one does something of their own: a call at once; a blow at the enemy the player clicks next, or a plain one after all, asked for again.
   | { readonly type: "askFor"; readonly fighterId: string; readonly traitId: string }
+  // This one loads this weapon again, which they have shot with.
+  | { readonly type: "load"; readonly fighterId: string; readonly weaponId: string }
   | { readonly type: "endActivation" }
   // Nobody is picked any more, or in a fight chosen to act. What was ordered ahead and hasn't begun yet is taken back before that, one thing at a time.
   | { readonly type: "letGo" }

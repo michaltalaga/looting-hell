@@ -20,6 +20,8 @@ export type TacticalCommand =
   | { readonly type: "strike"; readonly sideId: string; readonly fighterId: string; readonly targetId: string; readonly trait?: string }
   /** This one calls somebody with one of their traits, as by ringing a bell; in a fight, it has to be the one acting. */
   | { readonly type: "call"; readonly sideId: string; readonly fighterId: string; readonly trait: string }
+  /** The one acting loads this weapon of theirs again, which they have shot with. */
+  | { readonly type: "load"; readonly sideId: string; readonly fighterId: string; readonly weaponId: string }
   | { readonly type: "endActivation"; readonly sideId: string }
   | { readonly type: "retreat"; readonly sideId: string }
   /** This side has the field to itself and has seen enough of it, or has killed the one it came for: the battle is won. */

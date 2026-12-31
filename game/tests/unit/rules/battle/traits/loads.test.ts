@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { handleTacticalCommand } from "../../../../../src/application/battle/tactics/tacticalCommands";
 import { applyTacticalEvents } from "../../../../../src/domain/battle/applyTacticalEvent";
 import type { BattleFighter } from "../../../../../src/domain/battle/battleState";
 import type { TacticalState } from "../../../../../src/domain/battle/tacticalState";
@@ -10,6 +11,7 @@ const GUN = having(weaponOf("gun", { reach: 8, points: 2, damage: [3, 3] }), tra
 const CLUB = weaponOf("club", { points: 2, damage: [1, 1] });
 const context = tacticalContext(HITTING());
 const fight = (more: Partial<TacticalState> = {}, shooter: Partial<BattleFighter> = {}) => fightWith([sturdy("a", "south", 10, 4, context, shooter), sturdy("b", "south", 4, 4, context), sturdy("x", "north", 10, 9, context)], { a: [GUN, CLUB] }, more);
+const LOAD = { type: "load", sideId: "south", fighterId: "a", weaponId: "gun" } as const;
 /** After a step there is a point too little to load again. */
 const STEPPED = { activation: { fighterId: "a", did: [walkedBy(1)] } };
 /** The turn of the shooter ends after a shot. */
@@ -37,6 +39,30 @@ describe("a weapon that has to be loaded", () => {
     expect(one(state, "a").unloaded).toEqual(["gun"]);
     expect(told(strikes(nextTurnOf(state)).events, "swung")[0]).toMatchObject({ points: 6 });
     expect(refusalOf(orderedToStrike({ ...nextTurnOf(state), ...STEPPED }, {}, context))).toBe("tooFewPoints");
+  });
+
+  it("is loaded when told to, for the same points, and whoever did it goes on with what is left of their turn", () => {
+    const shot = strikes(fight({}, { stats: { ...AVERAGE, points: 8 } })).state;
+    const { state, events } = orders(shot, LOAD, context);
+    expect(told(events, "loaded")).toEqual([{ type: "loaded", fighterId: "a", weaponId: "gun", points: 4 }]);
+    expect(state.activation?.fighterId).toBe("a");
+    // Two of the eight are left: enough for a shot, now that it is loaded.
+    expect(told(strikes(state).events, "swung")[0]).toMatchObject({ points: 2 });
+    expect(refusalOf(handleTacticalCommand(state, LOAD, context))).toBe("nothingToLoad");
+  });
+
+  it("isn't loaded for more points than are left, nor by anybody whose turn it isn't", () => {
+    const { state } = strikes(fight(STEPPED));
+    expect(refusalOf(handleTacticalCommand(state, LOAD, context))).toBe("tooFewPoints");
+    expect(refusalOf(handleTacticalCommand({ ...state, activation: { fighterId: "b", did: [] } }, LOAD, context))).toBe("notActing");
+    expect(refusalOf(handleTacticalCommand(fight(), LOAD, context))).toBe("nothingToLoad");
+    expect(refusalOf(handleTacticalCommand(fight(), { ...LOAD, weaponId: "club" }, context))).toBe("nothingToLoad");
+  });
+
+  it("is a deed of their turn: whoever has loaded has begun it", () => {
+    const empty = fight({}, { unloaded: ["gun"] });
+    const { state } = orders(empty, LOAD, context);
+    expect(refusalOf(handleTacticalCommand(state, { type: "deactivate", sideId: "south" }, context))).toBe("alreadyBegun");
   });
 
   it("takes fewer points of somebody quick at it", () => {

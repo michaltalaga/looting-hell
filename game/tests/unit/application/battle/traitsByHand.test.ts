@@ -3,7 +3,7 @@ import type { TacticalState } from "../../../../src/domain/battle/tacticalState"
 import { FreeSpace } from "../../../../src/rules/battle/free/freeSpace";
 import { weaponOf } from "../../support/battleFixtures";
 import { FIELD, fightOf, IDLE } from "../../support/fightByHand";
-import { having, HITTING, traitOf } from "../../support/traitsAtWork";
+import { having, HITTING, one, traitOf } from "../../support/traitsAtWork";
 
 const BOING = traitOf("stun", { share: 0.5 }, { id: "boing", name: "Boing" });
 const RING = traitOf("ring", { points: 3 }, { id: "ring", name: "Ring the bell" });
@@ -11,6 +11,8 @@ const PAN = having(weaponOf("Pan", { points: 2, damage: [2, 2] }), BOING);
 const BELL = having(weaponOf("Bell", { points: 2, noise: 60 }), RING);
 const NAILS = traitOf("nails", { share: 0.5, metres: 6, degrees: 90 }, { id: "nails", name: "Nails" });
 const GUN = having(weaponOf("Gun", { points: 2, reach: 9, damage: [2, 2] }), traitOf("loads", { points: 2 }), NAILS);
+const PLAIN_GUN = having(weaponOf("Gun", { points: 2, reach: 9, damage: [2, 2] }), traitOf("loads", { points: 2 }));
+const SHOOTING = { a: [12, 4], z: [12, 10] } as const;
 /** Longer than any blow and what the enemy does after it, in seconds. */
 const LONG = 12;
 
@@ -165,5 +167,54 @@ describe("a weapon that has to be loaded, as the player sees it", () => {
     const labels = (actions: typeof usual) => actions.map(({ label }) => label);
     expect(labels(usual)).toContain("End activation");
     expect(labels(view.last.actions)).toContain("Load and end");
+  });
+
+  it("offers loading over the head of whoever has shot, for the points they have left", () => {
+    const { asks, battle, choose, heard, one, strike, view, wait } = armedWith(PLAIN_GUN, SHOOTING);
+    const statusOf = (id: string) => view.last.fighters.find((card) => card.id === id)?.status;
+    choose("a");
+    expect(asks()).toEqual([]);
+    const loaded = statusOf("a");
+    strike("z");
+    wait(2);
+    expect(asks()).toEqual([{ label: "Load", enabled: true, isAsked: false }]);
+    expect(battle.asks[0]?.cost).toBe("2 points");
+    expect(statusOf("a")).toMatch(/not loaded/);
+    expect(loaded).not.toMatch(/not loaded/);
+
+    battle.handle(battle.asks[0]!.intent);
+    expect(heard).toContain("loaded a");
+    expect(asks()).toEqual([]);
+    expect(one("a").unloaded).toBeUndefined();
+    // Nothing is left of their turn, which is over by itself.
+    wait(1, () => heard.includes("activationEnded a"));
+    expect(heard).toContain("activationEnded a");
+  });
+
+  it("goes on saying that it is empty once there is too little left to load it, and why it can't be", () => {
+    const { asks, battle, choose, go, strike, view, wait } = armedWith(PLAIN_GUN, SHOOTING);
+    choose("a");
+    strike("z");
+    wait(2);
+    const whenItCould = view.last.hint;
+    go(12, 3);
+    wait(2);
+    expect(asks()).toEqual([{ label: "Load", enabled: false, isAsked: false }]);
+    expect(battle.asks[0]?.reason).toBeTruthy();
+    battle.handle(battle.asks[0]!.intent);
+    expect(battle.state.battle.fighters.find(({ id }) => id === "a")?.unloaded).toEqual(["Gun"]);
+    expect(view.last.hint).not.toBe(whenItCould);
+  });
+
+  it("takes the order to load while the shot is still on its way, and has it done after that", () => {
+    const { battle, choose, heard, strike, wait } = armedWith(PLAIN_GUN, SHOOTING);
+    choose("a");
+    strike("z");
+    expect(battle.asks).toHaveLength(1);
+    battle.handle(battle.asks[0]!.intent);
+    expect(heard).not.toContain("loaded a");
+    wait(3, () => heard.includes("loaded a"));
+    expect(heard).toContain("loaded a");
+    expect(one(battle.state, "z").woundsLeft).toBeLessThan(9);
   });
 });

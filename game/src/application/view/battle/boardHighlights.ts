@@ -38,7 +38,7 @@ export interface WayShown {
   readonly points: number;
   /** The same as it is said, such as "2 points". */
   readonly cost: string;
-  /** Whether they could still attack from there, such as "can still shoot"; null for whoever can't attack at all, as with both hands full. */
+  /** Whether they could still attack from there, such as "can still shoot", or, with no attack left, load what they have shot with; null for whoever can do neither as it is, as with both hands full. */
   readonly leaves: string | null;
 }
 
@@ -61,7 +61,7 @@ export interface BoardHighlights extends GroundCells {
   readonly watched: WatchedCells;
   /** Where the one acting may walk. */
   readonly walks: readonly Point[];
-  /** Those of these spots from where they could still attack: with a weapon that shoots, where they have one. */
+  /** Those of these spots from where they could still attack: with a weapon that shoots, where they have one; or, with no attack left, load that again. */
   readonly ready: readonly Point[];
   /** On ground without cells one can see, how far the weapons reach of the one acting, from where a click where the player points would have them stop; or of those picked, while they walk about freely and the player looks the ground over or points at an enemy. */
   readonly reach: ReachedCells;

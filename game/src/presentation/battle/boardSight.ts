@@ -93,3 +93,8 @@ export class SightKeeper {
     return this.kept.get(board.pieces) ?? this.opening?.(board) ?? null;
   }
 }
+
+/** Whether the board is looked at in the very same way. */
+export function isSameSight(one: Sight, other: Sight): boolean {
+  return one.aim.x === other.aim.x && one.aim.z === other.aim.z && one.yaw === other.yaw && one.pitch === other.pitch && one.metresHigh === other.metresHigh;
+}

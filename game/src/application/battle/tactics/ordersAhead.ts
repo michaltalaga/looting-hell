@@ -21,7 +21,7 @@ import { takingUp } from "./takingUp";
 import { isUsedUp } from "./turns";
 
 /** What a side may be told to do in its turn. */
-export type FightCommand = Extract<TacticalCommand, { type: "activate" | "walk" | "strike" | "call" | "useDoor" | "putDown" | "endActivation" }>;
+export type FightCommand = Extract<TacticalCommand, { type: "activate" | "walk" | "strike" | "call" | "load" | "useDoor" | "putDown" | "endActivation" }>;
 
 /** An order not carried out yet, and whose it is. */
 interface Order {

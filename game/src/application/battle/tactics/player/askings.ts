@@ -15,6 +15,7 @@ import type { TacticalSession } from "../tacticalSession";
 import { describeTacticalRefusal } from "../whyNot";
 import type { Asked } from "./asked";
 import type { Chosen } from "./chosen";
+import { loadingShown } from "./loadingShown";
 
 /** What it takes to know what there is to ask for, and of whom. */
 interface AskingsBy {
@@ -30,7 +31,7 @@ interface Told {
   readonly activation: Activation | null;
 }
 
-/** What the player can tell a fighter of theirs to do besides walking and striking plain blows: the one acting in a fight, or the one picked alone while the band walks about freely. */
+/** What the player can tell a fighter of theirs to do besides walking and striking plain blows, loading among it: the one acting in a fight, or the one picked alone while the band walks about freely. */
 export class Askings {
   private readonly session: TacticalSession;
   private readonly by: AskingsBy;
@@ -44,7 +45,8 @@ export class Askings {
   get now(): readonly AskShown[] {
     const { told, by: { asked } } = this;
     if (!told) return [];
-    return this.of(told).map((asking) => {
+    const { state, fighter, activation: turn } = told;
+    const own = this.of(told).map((asking): AskShown => {
       const { trait } = asking;
       const { fighter: { id: fighterId }, activation } = told;
       const points = this.pointsFor(asking, told.fighter);
@@ -52,6 +54,7 @@ export class Askings {
       return {
         fighterId,
         label: trait.name,
+        cost: activation && asking.kind.asked === "call" ? pointsTold(points) : null,
         intent: { type: "askFor", fighterId, traitId: trait.id },
         enabled: !refusal,
         reason: refusal && describeTacticalRefusal(refusal),
@@ -59,6 +62,7 @@ export class Askings {
         isAsked: asked.of(fighterId)?.id === trait.id,
       };
     });
+    return turn ? [...loadingShown(state, fighter, this.session.context), ...own] : own;
   }
 
   /** This one of them, if there is such a one to be asked for. */
