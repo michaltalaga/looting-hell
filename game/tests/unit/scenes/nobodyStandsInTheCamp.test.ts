@@ -8,7 +8,7 @@ import { handsIn, TOOL_AT_WORK } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps, present } from "../support/overlaps";
-import { sceneCamp } from "../support/sceneCamp";
+import { isStowed, sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
@@ -42,7 +42,7 @@ describe("nobody in their place in the camp stands in anybody else, nor in a thi
       const now = thingsNow();
       return stage.models.names.map((name) => {
         const body = solids.get(name) ?? solidOf(surfaceOf(now.get(name) ?? []));
-        if (!GROWS_IN_NUMBER.test(name)) solids.set(name, body);
+        if (!GROWS_IN_NUMBER.test(name) && !isStowed(name)) solids.set(name, body);
         return { name, body };
       });
     };
@@ -59,6 +59,10 @@ describe("nobody in their place in the camp stands in anybody else, nor in a thi
       };
       await settled();
       const things = thingsThere();
+      // What they were brought stands beside everything else.
+      const { stowed = [], others = [] } = Object.groupBy(things, ({ name }) => (isStowed(name) ? "stowed" : "others"));
+      expect(stowed.length).toBeGreaterThan(0);
+      overlaps.look(`level ${level}`, stowed, others);
       const everybody = new Map<string, Present & Pick<CastMember, "pose">>();
       await atEachStop(whereabouts, settled, async (stop, isLookedAt) => {
         await inHand.load(stage.band.poses.flatMap(({ held }) => held.map(({ part }) => part)));

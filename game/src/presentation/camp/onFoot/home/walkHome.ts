@@ -20,6 +20,8 @@ import type { WindowFor } from "./relicWindow";
 import { roundIt } from "./rows";
 import { Selling } from "./selling";
 import type { Buyers } from "./selling";
+import type { Lies } from "./settingDownThere";
+import { Stowing } from "./stowing";
 
 /** Those who come home from a battle on their own feet, whoever leads them first, the relic they bring, if any, whether they have dead to bury, and what all of them stop for at the gate, one thing after another. */
 export interface Company {
@@ -40,6 +42,8 @@ export interface WalkHomePaths {
   /** Whether somebody has all of these moves at hand; those they lack are made ready. */
   readonly hasReady: (id: string, moves: readonly string[]) => boolean;
   windowOf(lootId: string): WindowFor;
+  /** Where somebody who lives in the camp puts away what they are given; null where they have no place for it. */
+  keepsAt(id: string): Lies | null;
   /** Whether somebody carries now, or is about to. */
   isBusy(id: string): boolean;
   /** Whether any of the dead still has to be buried. */
@@ -64,7 +68,7 @@ interface UnderWay extends Company {
 
 /**
  * Those who come home from a battle on foot, all together. They stop at the gate for whoever waits for them there; then
- * everybody goes on by themselves: whoever has something to sell sells it, whoever wanted a relic they won carries it to its
+ * everybody goes on by themselves: whoever has something to sell sells it, whoever was given something puts it away, whoever wanted a relic they won carries it to its
  * window and sets it in, and the others go there to see that, or to the graves where they have dead to bury. Then everybody
  * goes where they belong. It draws nothing.
  */
@@ -73,6 +77,7 @@ export class WalkHome {
   private readonly relic: RelicOnItsWay;
   private readonly gate: AtTheGate;
   private readonly selling: Selling;
+  private readonly stowing: Stowing;
   private readonly lookingOn: LookingOn;
   private underWay: UnderWay | null = null;
   /** The relic brought home, as long as whoever brings it has to do with it, and whether they have set out for its window; null while there is none. */
@@ -88,6 +93,7 @@ export class WalkHome {
     this.relic = new RelicOnItsWay(paths);
     this.gate = new AtTheGate({ goings, clock, gaitOf: (id) => this.gaitOf(id), isWithThem });
     this.selling = new Selling({ goings, goods, buyers, from: plan.gate, isWithThem });
+    this.stowing = new Stowing({ goings, goods, keepsAt: (id) => paths.keepsAt(id), hasReady: paths.hasReady, isWithThem });
     this.lookingOn = new LookingOn(goings, (id) => paths.isBusy(id));
   }
 
@@ -147,6 +153,7 @@ export class WalkHome {
     this.goOnFromTheGate();
     this.placeNext(seconds);
     this.haveMoreToPlace(this.selling.pass());
+    this.stowing.pass();
     if (this.brings) this.relic.pass(seconds, this.paths.windowOf(this.brings.lootId), this.underWay?.mourns === true || this.areLookingOn);
     if (this.brings?.hasSetOut && !this.relic.isGoingOn) this.brings = null;
     this.seeThemOff(seconds);
@@ -158,6 +165,7 @@ export class WalkHome {
     this.underWay = this.brings = null;
     this.gate.end();
     this.selling.end();
+    this.stowing.end();
     this.lookingOn.end();
     this.relic.end();
   }

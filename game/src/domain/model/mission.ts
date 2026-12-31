@@ -84,6 +84,12 @@ export function relicWonBy(mission: Pick<MissionDefinition, "reward">, loot: rea
   return keepsake && isRelic(keepsake) ? keepsake : undefined;
 }
 
+/** What whoever had a mission done is handed as it is brought home, by the prop it is; none where they wanted somebody dead, or back, who comes home with the band on their own feet. */
+export const handedToClient = ({ objective, rescue }: Pick<MissionDefinition, "objective" | "rescue">): string | null => (objective?.type === "bring" && !rescue ? objective.propId : null);
+
+/** What of that is theirs from then on, not the band's, as a relic is. */
+export const keptByClient = (mission: MissionDefinition, loot: readonly LootDefinition[]): string | null => (relicWonBy(mission, loot) ? null : handedToClient(mission));
+
 /** The mission with this patient's name in its texts. */
 export function aboutPatient(mission: MissionDefinition, name: string): MissionDefinition {
   const { objective } = mission;

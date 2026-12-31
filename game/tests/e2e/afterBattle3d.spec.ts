@@ -1,13 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 import { atRest } from "./atRest.ts";
 import { skipOpening } from "./battlePage.ts";
-import { KIT_LAYOUT, brought, chooseMission, funds, goDown, learnAll } from "./campPage.ts";
+import { KIT_LAYOUT, brought, chooseMission, funds, goDown, learnAll, scene } from "./campPage.ts";
 import { LEADER_FALLS } from "./dice.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
-import { hasDrolleries, hasLearnt } from "./savedGame.ts";
+import { hasDone, hasDrolleries, hasLearnt } from "./savedGame.ts";
 
 // Everybody before the gate of Hell once a battle is over, as they are drawn: their fates learnt there, and then what they brought home handed over and sold in the camp. Drawn on the CPU, so it runs with the other heavy 3D specs.
 // By dice of their own, the first quick battle fells three of the six who go: the leader dies, two are laid up.
@@ -21,6 +21,8 @@ const WINDOW = { width: 960, height: 640 };
 const SMALL_WINDOW = { width: 480, height: 320 };
 /** The least that is promised for plundering the sunken farm, in gold. */
 const PROMISED_FOR_THE_FARM = 150;
+/** The model of what is to be brought from there. */
+const ASKED_FOR = "/iron-strongbox-";
 /** What a band has learnt that is one battle short of its second level. */
 const NEARLY_A_LEVEL = 5;
 /** The sheet has a line more once all is known, for which the viewer moves a little: whoever lies there comes out no more than so many pixels taller or shorter. */
@@ -156,5 +158,17 @@ test.describe("on the computer that serves the game", () => {
     await sold;
     await expect(client).toHaveCount(0);
     await expect(funds(page)).toHaveText(coffer);
+  });
+
+  test("what somebody was given for a mission stands in the camp on another day too", async ({ page }) => {
+    const chests: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes(ASKED_FOR)) chests.push(request.url());
+    });
+    await startGame(page);
+    await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+    expect(chests).toEqual([]);
+    await hasDone(page, ["sunken-farm"]);
+    await expect.poll(() => chests, DRAWN).toHaveLength(1);
   });
 });

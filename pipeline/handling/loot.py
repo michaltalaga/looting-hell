@@ -34,6 +34,10 @@ STEPS_UP = {"foot": 0.32, "hips": 0.17}
 """How far a step up to it brings one foot, and the hips after it, in metres."""
 LOW = {"high": 0.31, "ahead": 0.60}
 """The same as they lay it down: the cloth of a stretcher that stands on its feet, and its middle."""
+SET_DOWN = {"seconds": 2.4, "high": 0.17, "ahead": 0.57}
+"""How long it takes to set down on the ground whatever one has both arms round, in seconds, and where the hands are as it stands there, at its sides, a little nearer than its middle; the game goes by the same (`settingDownThere.ts`)."""
+STEPS_BACK, TURNED_IN = 0.20, 38
+"""How far the right foot goes back for that, in metres, and how far it turns in, in degrees: turned out, as they stand, that knee is where the arm comes down."""
 
 
 def in_palms(moment: Moment) -> Moment:
@@ -76,6 +80,10 @@ def moves(body: Body) -> dict[str, Move]:
         left_foot = (0.05, lifted, 0.10 + STEPS_UP["foot"] * stepped)
         body_leans = {"hips": (0, -down, STEPS_UP["hips"] * stepped), "hips_turn": (0, lean * 0.55, 0), "chest": (0, lean * 0.45, 0), "head": (0, 10, 0), "left_foot": left_foot, "right_foot": (-0.05, 0, -0.10), "feet_turn": (14, -14)}
         return in_palms(edges(at, (0, high, ahead), 0, wide=BETWEEN_HANDS / 2 * wide, from_ground=1, **body_leans))
+
+    def crouched(at: float, high: float, ahead: float, down: float, lean: float, wide: float = 1, stepped: float = 1, lifted: float = 0) -> Moment:
+        """The same with the other foot a share of a step back."""
+        return replace(stooped(at, high, ahead, down, lean, wide), hips=(0, -down, -STEPS_BACK / 2 * stepped), left_foot=(0, 0, 0), right_foot=(0, lifted, -STEPS_BACK * stepped), feet_turn=(0, TURNED_IN * stepped))
 
     def held(at: float, down: float = 0.0, ahead: float = 0.0, **posture: Any) -> Moment:
         return in_palms(edges(at, (0, HANG - down, BEFORE + ahead), 0, wide=wide, **posture))
@@ -158,10 +166,32 @@ def moves(body: Body) -> dict[str, Move]:
             keeps_head=0.4,
             **how,
         ),
+        # The hands go off it to the sides, and are clear of it before they come up again.
+        "carry-set-down": Move(
+            (
+                carried,
+                crouched(0.25, 0.80, 0.38, 0.12, 16, stepped=0.5, lifted=0.06),
+                crouched(0.55, 0.60, 0.42, 0.26, 36),
+                crouched(1.05, SET_DOWN["high"], SET_DOWN["ahead"], 0.56, 72),
+                crouched(1.20, SET_DOWN["high"], SET_DOWN["ahead"], 0.56, 72),
+                crouched(1.40, SET_DOWN["high"] + 0.05, SET_DOWN["ahead"] - 0.05, 0.54, 70, wide=1.6),
+                crouched(1.70, 0.52, 0.32, 0.30, 38, wide=1.4),
+                replace(crouched(2.0, 0.70, 0.30, 0.08, 6, stepped=0.5, lifted=0.06), **LETS_GO),
+                replace(held(2.25), **LETS_GO),
+                replace(held(SET_DOWN["seconds"]), **LETS_GO),
+            ),
+            "idle",
+            seconds=SET_DOWN["seconds"],
+            still=True,
+            follows=0,
+            loops=False,
+            keeps_head=0.4,
+            **how,
+        ),
         **{f"set-in-{name}": Move(set_in(*window), "idle", seconds=3.7, still=True, follows=0, loops=False, keeps_head=0.4, **how) for name, window in WINDOWS.items()},
     }
 
 
 IN_BATTLE = ("carry", "carry-walk", "carry-run", "carry-hit")
-AFTERWARDS = ("carry", "carry-walk", "carry-throw", "carry-lift", "carry-lay", "set-in-low", "set-in-high")
+AFTERWARDS = ("carry", "carry-walk", "carry-throw", "carry-lift", "carry-lay", "carry-set-down", "set-in-low", "set-in-high")
 """Which of them are played where, as each file of moves holds only what is played there."""

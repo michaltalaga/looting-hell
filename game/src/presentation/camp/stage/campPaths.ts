@@ -106,7 +106,7 @@ export class CampPaths {
   }
 
   /** For those who come home on their own feet, and what they bring. */
-  homeOnFoot(goings: Goings, homecoming: Homecoming, burials: Burials, rest: Pick<WalkHomePaths, "goods" | "clock" | "buyers" | "windowOf">): WalkHomePaths {
+  homeOnFoot(goings: Goings, homecoming: Homecoming, burials: Burials, rest: Pick<WalkHomePaths, "goods" | "clock" | "buyers" | "windowOf" | "keepsAt">): WalkHomePaths {
     return {
       ...rest,
       plan: this.camp.plan,

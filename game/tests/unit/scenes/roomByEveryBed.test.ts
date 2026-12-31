@@ -5,7 +5,7 @@ import { besideOf } from "../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { bandOf, buildingsAt } from "../presentation/camp/campFixtures";
 import { atEachStop, campStageOf } from "../support/campStages";
-import { sceneCamp } from "../support/sceneCamp";
+import { isStowed, sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, shared, solidOf, surfaceOf } from "../support/solids";
@@ -45,7 +45,7 @@ describe("room for two bearers at every bed", () => {
     const solids = new Map<string, Solid>();
     const solidNamed = (name: string) => {
       const body = solids.get(name) ?? solidOf(surfaceOf(things().get(name) ?? []));
-      solids.set(name, body);
+      if (!isStowed(name)) solids.set(name, body);
       return body;
     };
     const inTheWay = new Set<string>();

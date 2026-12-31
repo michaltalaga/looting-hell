@@ -1,7 +1,7 @@
 import type { AftermathRecord } from "../../domain/model/aftermath";
 import { isMissionDone } from "../../domain/model/aftermath";
 import type { MissionDefinition } from "../../domain/model/mission";
-import { aboutPatient, keepsakeWonBy, relicWonBy } from "../../domain/model/mission";
+import { aboutPatient, handedToClient, keepsakeWonBy, relicWonBy } from "../../domain/model/mission";
 import type { CampaignContext } from "../campaignContext";
 import type { RelicHome } from "../view/viewModel";
 import type { ClientModel } from "../view/haulModel";
@@ -29,8 +29,8 @@ export function clientModel(aftermath: AftermathRecord, context: CampaignContext
   const client = mission && clientOf(mission, context);
   const words = mission && wordsOf(mission, context);
   if (!mission?.objective || !words || !client) return null;
-  const { objective } = mission;
   const isServed = isMissionDone(aftermath);
+  const propId = isServed ? handedToClient(mission) : null;
   return {
     villagerId: client.id,
     name: client.name,
@@ -38,7 +38,7 @@ export function clientModel(aftermath: AftermathRecord, context: CampaignContext
     waits: words.waits,
     verdict: isServed ? words.served : words.refuses,
     isServed,
-    takes: isServed && objective.type === "bring" ? { propId: objective.propId, broughtBy: broughtBy ?? null } : null,
+    takes: propId === null ? null : { propId, broughtBy: broughtBy ?? null },
   };
 }
 

@@ -24,6 +24,7 @@ export function sceneModelOf(model: CampScreenModel, selected: CampTarget | null
     drolleries: model.drolleries,
     notices: model.notices,
     finds: model.finds,
+    stowed: model.stowed,
     selected,
   };
 }

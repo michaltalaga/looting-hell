@@ -2,7 +2,6 @@ import type { Goods } from "../../../loot/goods";
 import { ARMS_OUT, emptiesPockets, HAND_OPENS, HANDING_MOVES, refuses, talks } from "../../../loot/handing";
 import type { ClientSeen } from "../../../loot/loot";
 import type { Standing } from "../../../road/ground";
-import { besideOf } from "../../../road/ground";
 import type { RoadPlan } from "../../../road/roadPlan";
 import { POSES } from "../../../road/poses";
 import type { Goings } from "../../goings";
@@ -24,8 +23,6 @@ const LOOKED_AT = 0.6;
 const PASSES = { heldOut: 0.45, seen: 0.7 } as const;
 /** What the client says to it is there to be read for so long at least, in seconds. */
 const READ = 3;
-/** With the thing in their arms they stand in their own place, or this near to it, in metres, where they have no room for it there. */
-const OWN_PLACE = { step: 0.4, steps: 8, ways: [0, 45, -45, 90, -90, 135, -135, 180] } as const;
 
 /** What the client needs of the camp, and who of the band steps up to them. */
 interface Needs {
@@ -71,15 +68,11 @@ export class ClientStop implements GateStop {
     return Math.max(read, goods.seenWith.get(villagerId)?.inArms === "prize" ? this.givesOver(speaker, host, paid) : paid);
   }
 
-  /** With what they asked for in their arms the client goes to where they belong, and stands there with it for as long as the player looks on. */
+  /** They go back to what they do, unless they have what they asked for in their arms: then they have that to put away first (`Stowing`). */
   leave(): void {
     const { goings, goods, client: { villagerId } } = this.needs;
     goods.isSettled();
-    const own = goings.ownPlaceOf(villagerId);
-    if (!own) return;
-    const near = Array.from({ length: OWN_PLACE.steps }, (_, step) => OWN_PLACE.ways.map((way) => ({ ...besideOf({ ...own, turn: own.turn + way }, { x: 0, out: step * OWN_PLACE.step, turn: 0 }), turn: own.turn }))).flat();
-    const place = goods.isLaden(villagerId) && own.high === undefined && !own.up ? goings.firstClearFor(villagerId, near, [LADEN.stands]) : null;
-    goings.send(villagerId, place && place !== "not yet" ? { ...place, doing: "stand", goes: LADEN } : null);
+    if (!goods.isLaden(villagerId)) goings.send(villagerId, null);
   }
 
   /** What the client asked for goes from arms to arms; says when both have done with it. */

@@ -27,6 +27,8 @@ export interface ComponentKinds {
   readonly robs: { readonly atHome: Doing };
   /** A place where a thief puts something down, each for one thing: they fill in the order they are named. */
   readonly hoards: object;
+  /** A place where somebody who lives here puts away what the band has brought them, by their id, each for one thing: they fill in the order they are named. It is where the middle of the thing stands, turned as it is to be seen, with room for them to stand before it. */
+  readonly stows: { readonly whose: string };
 }
 
 export type ComponentName = keyof ComponentKinds;
@@ -46,4 +48,4 @@ export type PlacedComponents = { readonly [Name in ComponentName]: Component<Nam
 export type Components = ComponentsOf<PlacedComponents>;
 
 /** Every component there is: the content may name no other. */
-export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true, buys: true, inspects: true, opens: true, staysIn: true, whenSpeaking: true, robbed: true, robs: true, hoards: true };
+export const COMPONENTS: Readonly<Record<ComponentName, true>> = { distracts: true, distractible: true, buys: true, inspects: true, opens: true, staysIn: true, whenSpeaking: true, robbed: true, robs: true, hoards: true, stows: true };

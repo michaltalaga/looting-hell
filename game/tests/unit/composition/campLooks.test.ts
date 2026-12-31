@@ -4,7 +4,9 @@ import "@babylonjs/loaders/glTF";
 import { describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
+import { keptByClient } from "../../../src/domain/model/mission";
 import { partOf } from "../../../src/presentation/battle/babylon/babylonThings";
+import { thingsWithComponents } from "../../../src/presentation/camp/components/bearersInCamp";
 import { COMPONENTS } from "../../../src/presentation/camp/components/components";
 import { movesOf } from "../../../src/presentation/camp/onFoot/carrying/moves";
 import { fallsOff } from "../../../src/presentation/camp/onFoot/mishaps/fallsOff";
@@ -14,7 +16,8 @@ import { piecesOf } from "../../../src/presentation/camp/raising/pieces";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import { villagersOf } from "../../../src/presentation/camp/road/arrangeVillagers";
-import { DOINGS, missionBoardOf } from "../../../src/presentation/camp/road/gathering";
+import { layCemetery } from "../../../src/presentation/camp/road/cemetery";
+import { DOINGS, isThere, missionBoardOf } from "../../../src/presentation/camp/road/gathering";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { besideOf } from "../../../src/presentation/camp/road/ground";
 import { PLANKS } from "../../../src/presentation/camp/road/missionBoard";
@@ -210,6 +213,21 @@ describe("what each warband's camp is made of", () => {
     const things = [...namedSpots(look).map(([, { components }]) => components), ...buildings.map(({ id }) => look.lifeAt(id).components), look.cemeteryLife.graves].flatMap((components) => components ?? []);
     if (!things.some(({ hoards }) => hoards)) return;
     expect([...new Set(things.flatMap((components) => robbedOf(components)))].toSorted()).toEqual((LOOTING_HELL.finds ?? []).map(({ id }) => id).toSorted());
+  });
+
+  it.each(warbands)("has a place in $warband.id's camp for everything that those who live there have missions bring them, whatever is built", ({ look, buildings }) => {
+    const plan = layRoad(buildings.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
+    const highest = Math.max(...buildings.map(({ levels }) => levels.length));
+    // Some live here from the beginning, others come with what is built.
+    for (let level = 0; level <= highest; level += 1) {
+      const built = level === 0 ? [] : buildings.map(({ id, levels }) => ({ plot: plan.plots.find((plot) => plot.id === id)!, level: Math.min(level, levels.length), life: look.lifeAt(id), isWhole: true }));
+      const places = thingsWithComponents(look, { buildings: built, cemetery: layCemetery(0), drolleries: DROLLERIES }).flatMap(({ components: { stows = [] }, level: at = 1 }) => [stows].flat().filter((place) => isThere(place, at)).map(({ whose }) => whose));
+      const living = new Set(villagersOf(look, built.map(({ plot }) => plot.id), DROLLERIES));
+      const brought = LOOTING_HELL.missions.flatMap((mission) => (mission.client && keptByClient(mission, LOOTING_HELL.loot) !== null ? [mission.client] : []));
+      const theirs = (all: readonly string[]) => all.filter((id) => living.has(id)).toSorted();
+      expect(theirs(places), `level ${level}`).toEqual(theirs(brought));
+      expect(places.filter((whose) => !brought.includes(whose))).toEqual([]);
+    }
   });
 
   it.each(warbands)("leaves nobody and nothing standing between $warband.id's mission board and whoever reads it", ({ look: { gathering } }) => {

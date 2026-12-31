@@ -132,7 +132,7 @@ export const bandOf = (recruits: readonly { readonly id: string }[], size: numbe
 const PUT_DOWN = [...new Set(Object.values(GATHERINGS as Readonly<Record<string, Gathering>>).flatMap((gathering) => allScenery({ gathering, roadside: ROADSIDE as CampLook["roadside"] })).flatMap(({ during, keepers }) => (during === undefined || keepers ? [] : [during])))];
 
 /** A camp whose band has nobody dead, has yet to fight and has no missions on offer, unless told otherwise. All that may stand there by chance, with nobody to it, does. */
-export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ dead: [], lastBattle: YET_TO_FIGHT, missions: [], gate: null, tally: null, drolleries: PUT_DOWN, notices: [], finds: [], selected: null, ...about });
+export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ dead: [], lastBattle: YET_TO_FIGHT, missions: [], gate: null, tally: null, drolleries: PUT_DOWN, notices: [], finds: [], stowed: [], selected: null, ...about });
 
 export const CAMP: CampSceneModel = quietCamp({
   buildings: [building("smithy", 1), building("healer", 1), building("shrine", 0)],

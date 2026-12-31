@@ -141,7 +141,7 @@ export class CampStage implements Curtained {
     this.sickbeds = sickbeds;
     this.rounds = new Rounds(this.goings, whereabouts.rounds, whereabouts.chance, (id) => burials.isBurying && this.helpers.isNeededAtFunerals(id), () => this.goodsHome.walkHome.isExpected);
     const buyers = () => this.bearers.with("buys");
-    this.goodsHome = new GoodsHome({ engine: engine.loose, plan, look, band: this.band, figures: this.figures, hear, buyers, onFoot: (rest) => this.paths.homeOnFoot(this.goings, homecoming, burials, rest), relics: () => this.relics, shovels: () => this.shovels });
+    this.goodsHome = new GoodsHome({ engine: engine.loose, plan, look, band: this.band, figures: this.figures, hear, buyers, onFoot: (rest) => this.paths.homeOnFoot(this.goings, homecoming, burials, rest), relics: () => this.relics, shovels: () => this.shovels, stowed: () => this.residents.stowed });
     this.returns = new Returns({ plan, look, buyers, bearers: this.bearers, hasDrollery: this.hasDrollery, speech: this.speech, hear, figures: this.figures, goings: this.goings, homecoming, whereabouts, still, goods: this.goodsHome.goods, walkHome: this.goodsHome.walkHome });
     this.people = new People(plan, this.figures, this.goings, homecoming, burials, this.goodsHome.walkHome, new WhileTheySpeak(this.bearers, this.speech, (id, clips) => this.paths.hasReady(id, clips, false)));
     this.dug = new OpenGraves(models, look.cemetery, { strike: (strike) => this.strike(strike), stir: () => engine.stir(), filled: rested });
@@ -355,7 +355,7 @@ export class CampStage implements Curtained {
       bearers,
       speech,
       hasDrollery,
-      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names, ...this.residents.thieving.names]),
+      things: new ThingRooms(this.models, () => [...this.furnishings.names, ...this.cemetery.names, ...this.buildings.names, ...this.shovels.names, ...this.residents.stowed.names, ...this.residents.thieving.names]),
       fences: () => [...stream, ...this.cemetery.inTheWay],
       onLoft: (ladder) => this.buildings.onLoft(ladder),
     });

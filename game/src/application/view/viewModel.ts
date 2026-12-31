@@ -9,6 +9,7 @@ import type { MissionCardModel, MissionOfferModel } from "./missionCardModel";
 import type { NoticeModel } from "./noticeModel";
 import type { RelicModel } from "./relicModel";
 import type { StatisticsModel } from "./statisticsViewModel";
+import type { StowedModel } from "./stowedModel";
 import type { TallyModel } from "./tallyModel";
 
 export type { AftermathScreenModel, BattleOutcome, FallenModel, Fate, FillModel, GrowthModel, VeteranModel } from "./aftermathModel";
@@ -212,6 +213,8 @@ export interface CampScreenModel {
   readonly talkOfTheCamp: Readonly<Record<string, readonly string[]>>;
   /** What the camp's stray may bring now. */
   readonly finds: readonly FindModel[];
+  /** What those who had missions done were brought and keep in the camp, in the order it came. */
+  readonly stowed: readonly StowedModel[];
 }
 
 /** The board of missions, read in the camp: every mission on offer, and the way back. */

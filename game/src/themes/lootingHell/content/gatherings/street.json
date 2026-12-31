@@ -34,7 +34,8 @@
           { "beside": { "x": 2.72, "out": -0.42, "turn": 72 } }
         ]
       }
-    }
+    },
+    { "x": 9.1, "z": -5.1, "turn": -30, "components": { "stows": { "whose": "goosewife" } } }
   ],
   "lamp": { "x": 8.8, "z": 0.4, "high": 3.4 },
   "leader": { "x": -0.4, "z": 0.7, "turn": 6, "doing": "stand" },

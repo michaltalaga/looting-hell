@@ -8,7 +8,7 @@ import { TOOL_AT_WORK } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps, present } from "../support/overlaps";
-import { sceneCamp } from "../support/sceneCamp";
+import { isStowed, sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, shared, solidOf, surfaceOf } from "../support/solids";
@@ -34,7 +34,7 @@ describe("room to walk up to every place that somebody has", () => {
     const solids = new Map<string, Solid>();
     const thingNamed = (name: string): Present => {
       const body = solids.get(name) ?? solidOf(surfaceOf(thingsNow().get(name) ?? []));
-      solids.set(name, body);
+      if (!isStowed(name)) solids.set(name, body);
       return { name, body };
     };
     const overlaps = new Overlaps();

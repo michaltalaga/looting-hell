@@ -26,6 +26,7 @@ import { lootOf } from "./lootLine";
 import { missionCard } from "./missionModel";
 import { noticesUp } from "./noticesUp";
 import { relicsKept } from "./relicsKept";
+import { stowedThings } from "./stowedThings";
 import { tallyModel } from "./tally";
 import { describeRefusal, levelAfter, missionName, money, plural, signedMoney } from "./words";
 
@@ -65,6 +66,7 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     notices: noticesUp(state, context),
     talkOfTheCamp: talkOfTheCamp(state, context),
     finds: findsThere(state, context),
+    stowed: stowedThings(state, context),
   };
 }
 

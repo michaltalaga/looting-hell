@@ -3,6 +3,7 @@ import type { FindModel } from "../../application/view/findModel";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
 import type { NoticeModel } from "../../application/view/noticeModel";
 import type { RelicModel } from "../../application/view/relicModel";
+import type { StowedModel } from "../../application/view/stowedModel";
 import type { TallyModel } from "../../application/view/tallyModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
 import type { LaidBoard, SheetStrip } from "../board/missionBoardView";
@@ -80,6 +81,8 @@ export interface CampSceneModel {
   readonly notices: readonly Pick<NoticeModel, "id" | "heading">[];
   /** What the camp's stray may bring now. */
   readonly finds: readonly FindModel[];
+  /** What those who live here were brought out of Hell and keep, in the order it came. */
+  readonly stowed: readonly StowedModel[];
   /** What that gate is called and where it leads; null where it just stands there. */
   readonly gate: { readonly name: string; readonly leadsTo: string } | null;
   readonly selected: CampTarget | null;

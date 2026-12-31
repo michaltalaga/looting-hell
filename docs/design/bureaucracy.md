@@ -6,7 +6,7 @@ Two of the humorous ideas Michal said go to (30 December 2026), both drolleries 
 
 The joke is the end: the player collects papers for a whole campaign, gets ready for the largest fight there is, and the paperwork simply works.
 
-- **A notice hangs at the gate of Hell** while Hell asks for a permit. A click walks up to it; it says which of its papers the band has. Without the drollery there is no notice and none of its missions, and papers already won stay in the Reliquary.
+- **A notice hangs at the gate of Hell** while Hell asks for a permit. A click walks up to it; it says which of its papers the band has. The papers already won lie before it. Without the drollery there is none of this, but the band still has the papers it won.
 - **The papers are won and kept as relics are**: a form, a seal, and for the signature the notary's cut-off hand, which still signs whatever is put before it. Each mission comes only once the one before it is done (`after` on a mission).
 - **Guards may ask for a permit** (`asksFor` on a group of a mission's guards). They come up as if to fight, the music stops, they read, the stamp comes down, they step aside. Whoever comes without all of its papers fights them, and so does whoever strikes them once let by. With all guards let by the mission may be finished at once.
 - **Two things that know nothing of each other**: a piece of loot says which permit it is a part of, a group of guards which one it asks for, and what goes on in the battle (`game/src/application/battle/tactics/askingForPermit.ts`) looks for the two. Another permit, or guards elsewhere who ask for this one, are lines of content.
