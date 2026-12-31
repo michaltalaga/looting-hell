@@ -761,6 +761,21 @@ describe("the battle's screen", () => {
     expect(lit()).toBe(walks.length + 1);
   });
 
+  it("stands still for a moment as a blow wounds somebody, and then goes on", () => {
+    const clock = () => tactics.shown.battle.picture.clock;
+    const passes = () => {
+      const before = clock();
+      screen.frame(0.1);
+      return clock() - before;
+    };
+    expect(passes()).toBeCloseTo(0.1);
+    const { id } = tactics.shown.battle.picture.fighters[0]!;
+    screen["hear"]({ type: "blowLanded", attackerId: id, defenderId: id, wounds: 2, isCritical: false });
+    expect(passes()).toBe(0);
+    expect(passes()).toBeLessThan(0.1);
+    expect(passes()).toBeCloseTo(0.1);
+  });
+
   it("tags an enemy the fighter acting may strike with the chance to hit, says more to whoever points at it, and says what the strike did, and beside them what it came to", () => {
     begin(tactics.battle);
     const battle = tactics.battle;

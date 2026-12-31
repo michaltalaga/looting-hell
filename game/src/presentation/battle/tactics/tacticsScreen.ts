@@ -16,6 +16,7 @@ import type { BoardDrawnWith } from "../battleViewport";
 import { BattleViewport } from "../battleViewport";
 import type { BlowDrawings } from "../blows/blowDrawings";
 import { BlowMarks } from "../blows/blowMarks";
+import { PauseAtHit } from "../blows/pauseAtHit";
 import type { BoardLook } from "../boardLook";
 import type { GridStage } from "../boardStage";
 import type { EndingScript } from "../ending/battleEnding";
@@ -74,6 +75,7 @@ export class TacticsScreen implements TacticalView {
   private readonly eye = new EyeOnChosen();
   private readonly blowsSheet: Piece;
   private readonly blows: BlowMarks;
+  private readonly pause = new PauseAtHit();
   private look: BoardLook;
   private scene: TacticsScene | null = null;
   private figures: BattleFigures | null = null;
@@ -207,7 +209,8 @@ export class TacticsScreen implements TacticalView {
     if (this.isUnseen) return this.makeReady(scene);
     const { battle } = scene;
     // The battle waits until its opening is over, or guards would walk by unseen under it, and while its end is being picked, so that nobody falls meanwhile.
-    if (!interludes.isOpening && !this.panels.isTrayOpen) battle.goOn(seconds);
+    const stoodStill = this.pause.take(seconds);
+    if (!interludes.isOpening && !this.panels.isTrayOpen) battle.goOn(seconds - stoodStill);
     battle.lookOverGround(viewport.isHeld(SHOWS_MORE));
     const { picture } = battle;
     interludes.frame(seconds, { stage: viewport.stage, board: picture.board, aspect: viewport.width / viewport.height });
@@ -217,7 +220,7 @@ export class TacticsScreen implements TacticalView {
     scene.follow?.();
     // The houses open to whoever is picked, or, once the battle is over, to the last to fall.
     this.floors.openTo(interludes.isEnding ? interludes.fallenLast : picture.fighters.filter(({ id }) => picture.followed.has(id)), picture);
-    this.drawBoard(scene, picture);
+    this.drawBoard(scene, picture, stoodStill);
     this.drawPointed(scene, picture);
     this.drawBlows(seconds, picture);
     viewport.stage.render();
@@ -266,11 +269,12 @@ export class TacticsScreen implements TacticalView {
     stage.render();
   }
 
-  private drawBoard({ battle, props }: TacticsScene, picture: BattlePicture): void {
+  private drawBoard({ battle, props }: TacticsScene, picture: BattlePicture, stoodStill = 0): void {
     const { look, viewport } = this;
     viewport.stage.draw({
       field: look.boardAs ? { ...picture, board: look.boardAs(picture.board) } : picture,
       isUnseen: this.isUnseen,
+      stoodStill,
       looksInside: viewport.isHeld(SHOWS_MORE) || this.interludes.isEnding,
       storeys: this.floors.inView,
       props,
@@ -311,6 +315,7 @@ export class TacticsScreen implements TacticalView {
   private hear(event: BattleMoment): void {
     this.stage.announce(event);
     this.blows.hear(event);
+    this.pause.hear(event);
     if (this.scene) this.interludes.hear(event);
   }
 
