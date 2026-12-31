@@ -1,4 +1,5 @@
 import type { Room } from "../../battle/room/room";
+import { between } from "../../battle/room/room";
 import type { Arrangement, Placement } from "../road/arrangeBand";
 import type { Ladder } from "../road/gathering";
 import type { GroundPoint, Standing } from "../road/ground";
@@ -190,6 +191,13 @@ export class Goings {
     if (room === "not yet") return room;
     const found = firstFree(places, room, [...this.surroundings.roundSomebody(id), ...besides], this.surroundings.fences);
     return found && found.free >= FREE ? found.place : null;
+  }
+
+  /** Whether somebody may come to a place, and turn round there, with nobody so near who has been sent there for a while that they would brush against them: where people belong there is room for that. */
+  isRoomToCome(id: string, to: Standing): boolean {
+    const comes = roomThere(this.physique.roomComing(id), to);
+    const visitors = this.everybody.all.filter(({ bound, lent }) => bound.id !== id && !lent && this.errands.isElsewhere(bound.id));
+    return !visitors.some(({ bound }) => this.physique.roomIn(bound.id, inPlace(bound)).some((taken) => between(comes, taken) < FREE));
   }
 
   /** The room somebody takes who does all of this at a place; "not yet" while it isn't known. */

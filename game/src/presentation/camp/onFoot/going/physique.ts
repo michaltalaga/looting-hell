@@ -90,6 +90,11 @@ export class Physique {
     return this.bodies.rooms(id, TURNS);
   }
 
+  /** The room somebody takes who comes to a place as they usually go, from whichever side, and turns round there. */
+  roomComing(id: string): Room {
+    return turning(this.bodies.rooms(id, walksWith(this.usual)), 0);
+  }
+
   /** How far apart two of these must stand for any of them to walk through between, in metres. */
   passageFor(ids: readonly string[]): number {
     return passageFor(this.bodies.rooms, ids);
