@@ -36,5 +36,7 @@ export interface OfferedOptions {
   readonly movement?: OneOf<NamedChoice>;
   /** How large the mouse's cursor is. */
   readonly cursorSize: OneOf<NamedChoice>;
+  /** Whether how the player plays may be recorded. None where it never is, as where a program drives the browser. */
+  readonly recording?: OneOf<NamedChoice>;
   readonly sound: SoundSetting;
 }

@@ -69,6 +69,8 @@ const TEST_TIMEOUT_MS = 150_000;
 const EXPECT_TIMEOUT_MS = 20_000;
 /** What every project expects of a page: how long it waits for it, and how it compares screenshots. */
 const EXPECT = { timeout: EXPECT_TIMEOUT_MS, toHaveScreenshot: { maxDiffPixels: MAX_DIFF_PIXELS } };
+/** No test ever reaches the service that records players, whose data is real: what a page sends as it is left gets past the stand-in (tests/e2e/fakePostHog.ts). */
+const NO_RECORDING = "--host-resolver-rules=MAP *.posthog.com ~NOTFOUND";
 /** Browser options every project shares. */
 const CHROMIUM = {
   ...devices["Desktop Chrome"],
@@ -78,7 +80,7 @@ const CHROMIUM = {
   // WebGL drawn on the CPU, as CI and a cloud session have no graphics card, for the 3D views. Letters
   // unhinted, so words are as wide on every machine: CI's hint, and round each letter to whole pixels. And silent, even
   // where the tests run in a window: the game itself plays nothing to a browser a program drives (`composeSound`).
-  launchOptions: { executablePath: process.env["CHROMIUM_PATH"] || undefined, args: ["--font-render-hinting=none", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio"] },
+  launchOptions: { executablePath: process.env["CHROMIUM_PATH"] || undefined, args: ["--font-render-hinting=none", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio", NO_RECORDING] },
 };
 
 export default defineConfig<PageOptions>({

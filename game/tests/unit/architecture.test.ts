@@ -33,6 +33,9 @@ const SHARED = ["shares", "battle/point", "battle/footprint", "battle/storeys", 
 /** The folders of the presentation that may import a package: what draws in 3D with Babylon, behind interfaces that know of no engine. */
 const DRAWN_WITH_BABYLON = /^presentation\/(.+\/)?babylon\//;
 const BABYLON_PACKAGES = /^@babylonjs\//;
+/** The one folder that knows who records how the game is played, behind an interface that names nobody. */
+const RECORDED_BY_POSTHOG = /^infrastructure\/recording\/postHog\//;
+const POSTHOG_PACKAGE = /^posthog-js\//;
 /** What draws on a page, behind interfaces that know of none: the one place where a page is known, beside the engine that draws on a canvas of it. */
 const DRAWN_ON_A_PAGE = /^presentation\/dom\//;
 /** What only a browser has: its window and not a house's, which has none of this. */
@@ -63,8 +66,8 @@ describe("architecture", () => {
     expect(allowed, `no rule for layer ${layer}`).toBeDefined();
     for (const specifier of importsOf(file)) {
       if (!specifier.startsWith(".")) {
-        const babylonAllowed = DRAWN_WITH_BABYLON.test(nameOf(file)) && BABYLON_PACKAGES.test(specifier);
-        expect(babylonAllowed, `${relative(SRC, file)} imports the package ${specifier}`).toBe(true);
+        const isAllowed = [[DRAWN_WITH_BABYLON, BABYLON_PACKAGES], [RECORDED_BY_POSTHOG, POSTHOG_PACKAGE]].some(([folder, itsPackage]) => folder!.test(nameOf(file)) && itsPackage!.test(specifier));
+        expect(isAllowed, `${relative(SRC, file)} imports the package ${specifier}`).toBe(true);
         continue;
       }
       const target = resolve(dirname(file), specifier);
@@ -136,8 +139,10 @@ describe("architecture", () => {
   });
 
   it("decides who plays as an admin in one place, so that everything an admin is given comes together or not at all", () => {
-    const asking = sourceFiles(SRC).filter((file) => importsOf(file).some((specifier) => /\/(ownComputer|accountAdminAccess)$/.test(specifier)));
-    expect(asking.map((file) => relative(SRC, file))).toEqual([join("composition", "adminAccess.ts")]);
+    const askingFor = (what: RegExp) => sourceFiles(SRC).filter((file) => importsOf(file).some((specifier) => what.test(specifier))).map((file) => relative(SRC, file));
+    expect(askingFor(/\/accountAdminAccess$/)).toEqual([join("composition", "adminAccess.ts")]);
+    // Whoever makes the game isn't recorded as they play it either.
+    expect(askingFor(/\/ownComputer$/)).toEqual([join("composition", "adminAccess.ts"), join("composition", "composePlayRecorder.ts")]);
   });
 
   it("creates concrete providers only in the composition root", () => {
@@ -162,6 +167,8 @@ describe("architecture", () => {
       "SoundOptions",
       "AccountAdminAccess",
       "WebAudioPlayer",
+      "AgreedRecorder",
+      "PostHogRecording",
     ];
     const outside = files.filter((file) => layerOf(file) !== "composition");
     for (const file of outside) {

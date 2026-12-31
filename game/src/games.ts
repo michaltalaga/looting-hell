@@ -1,3 +1,4 @@
+import RELEASE from "virtual:game-release";
 import { adminAccess } from "./composition/adminAccess";
 import { browserSettings } from "./composition/browserSettings";
 import { campModelsAhead } from "./composition/campModelsAhead";
@@ -5,6 +6,7 @@ import { campStyles } from "./composition/campStyles";
 import { composeCursor } from "./composition/composeCursor";
 import { composeGames } from "./composition/composeGames";
 import { composeOptions } from "./composition/composeOptions";
+import { askOnceToRecord, canBeRecorded, composePlayRecorder } from "./composition/composePlayRecorder";
 import { composeSound } from "./composition/composeSound";
 import { campPictureStore } from "./composition/pictureStores";
 import { playersGames } from "./composition/playersGames";
@@ -16,12 +18,17 @@ import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { markLook } from "./presentation/dom/markLook";
 import { domGamesView } from "./presentation/dom/games/domGamesView";
+import { PageSurface } from "./presentation/dom/ui/pageSurface";
 import { servedAt, siteFiles } from "./siteFiles";
 
 const root = openPage();
-dressButtons(root);
+// What is asked of the player lies over the page, not among the games.
+dressButtons(document.body);
 
-const options = composeOptions(browserSettings(window), window.location.search);
+const settings = browserSettings(window);
+const options = composeOptions(settings, window.location.search, canBeRecorded(window));
+composePlayRecorder(window, options, { release: RELEASE.version });
+askOnceToRecord(settings, options, new PageSurface(document.body));
 markLook(document.documentElement, options.look);
 composeCursor(document, options);
 /** The bands here are drawn as they were in camp. */

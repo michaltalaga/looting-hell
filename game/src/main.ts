@@ -1,5 +1,6 @@
 import RELEASE from "virtual:game-release";
 import { ChoiceOption } from "./application/options/choiceOption";
+import { tellingSteps } from "./application/playRecord/toldSteps";
 import { adminAccess } from "./composition/adminAccess";
 import { browserSettings, tabSettings } from "./composition/browserSettings";
 import { campStyles } from "./composition/campStyles";
@@ -7,6 +8,7 @@ import { composeCursor } from "./composition/composeCursor";
 import type { LentToBattles } from "./composition/composeGame";
 import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
+import { canBeRecorded, composePlayRecorder } from "./composition/composePlayRecorder";
 import { battleSplashes, campSounds, composeSound } from "./composition/composeSound";
 import { mapMaker } from "./composition/mapMaker";
 import { missionSheets } from "./composition/missionSheets";
@@ -52,7 +54,8 @@ const PACE_AFTER_BATTLE = "after-battle-pace";
 const root = openPage();
 
 const settings = browserSettings(window);
-const options = composeOptions(settings, window.location.search);
+const options = composeOptions(settings, window.location.search, canBeRecorded(window));
+const recorder = composePlayRecorder(window, options, { release: RELEASE.version });
 markLook(document.documentElement, options.look);
 const wearCursorOf = composeCursor(document, options);
 const sounds = composeSound(window, options.sound);
@@ -94,6 +97,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     return;
   }
   void wearCursorOf(campaign.warband.typeId);
+  recorder.about({ gameId, warband: campaign.warband.typeId, byAdmin: isAdmin });
   // Only the game run on the developer's own machine has the content editor beside it: a built game has no trace of this.
   const editing = import.meta.env.DEV && isAdmin ? (await import("./localEditing")).localEditing(window) : {};
   const random = pageRandom();
@@ -131,7 +135,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     boardBattles: (lent) => boardBattles(random, lent, [toMainMenu], foughtOn),
     onBetweenFights: () => heard.enter(game.session.state),
     onBattleFailure: (error) => console.error("Something went wrong with a battle", error),
-    listeners: [(event) => heard.hear(event)],
+    listeners: [(event) => heard.hear(event), tellingSteps(recorder)],
     navigator,
     isAdmin,
     ...(steps ? { steps } : {}),

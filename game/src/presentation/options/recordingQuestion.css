@@ -1,0 +1,21 @@
+/* The question whether one may be recorded: the options' dark plate, with a few words to read and two answers of the same size. */
+.recording-question {
+  width: min(460px, calc(100vw - 32px));
+}
+.recording-question p {
+  margin: 14px 28px 0;
+  text-wrap: pretty;
+}
+.recording-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 20px 24px 14px;
+}
+.recording-more {
+  display: block;
+  margin: 0 auto 18px;
+  width: fit-content;
+  color: #b3a68c;
+  font-size: 0.9em;
+}

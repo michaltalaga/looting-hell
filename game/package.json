@@ -74,6 +74,7 @@
     "opentype.js": "^2.0.2",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.1.2000",
+    "posthog-js": "1.468.1",
     "sharp": "0.35.6",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
@@ -87,6 +88,7 @@
     ]
   },
   "allowScripts": {
+    "core-js": false,
     "dprint": true,
     "esbuild": true,
     "fsevents": true,

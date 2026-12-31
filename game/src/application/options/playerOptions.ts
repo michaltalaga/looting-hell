@@ -1,6 +1,6 @@
 import type { Pace } from "../../domain/battle/pace";
 import type { SoundOptions } from "../sound/soundOptions";
-import type { LookChoice, OfferedOptions } from "../view/offeredOptions";
+import type { LookChoice, NamedChoice, OfferedOptions } from "../view/offeredOptions";
 import type { ChoiceOption } from "./choiceOption";
 import type { CursorSize } from "./cursorSize";
 import type { MovementChoice } from "./movementChoice";
@@ -11,5 +11,6 @@ export interface PlayerOptions extends OfferedOptions {
   readonly pace: ChoiceOption<Pace>;
   readonly movement: ChoiceOption<MovementChoice>;
   readonly cursorSize: ChoiceOption<CursorSize>;
+  readonly recording?: ChoiceOption<NamedChoice>;
   readonly sound: SoundOptions;
 }
