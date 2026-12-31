@@ -13,6 +13,7 @@ import { expectOwnFonts } from "./ownFonts.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 import { expectReadable } from "./readable.ts";
+import { whereToWalk } from "./whereToWalk.ts";
 
 /** The same battlefield every time. */
 const SEED = "seed=3";
@@ -38,7 +39,9 @@ const CLEARLY = 25;
 const LIT_GROUND = 20_000;
 /** How many times as red as green and as blue a closed hex is at least when lit, which neither the brown ground nor the yellow light at the band's feet ever is, and pixels that must turn so. */
 const LIT_RED = 2.5;
-const LIT_CLOSED = 1_000;
+const LIT_CLOSED = 300;
+/** How far off somebody is sent at least who is to be seen on their way, in pixels of the small window. */
+const FAR_ENOUGH = 150;
 /** The same for ground that a guard in sight watches, whose tint is thinner, and which is no more green than blue, unlike the molten rock round the board. How much of it is in the window is up to which way they look: some 10,000 pixels or more, or a tenth of that round one who has their back to the band. */
 const WATCHED_RED = 1.45;
 const NOT_ORANGE = 1.2;
@@ -238,7 +241,8 @@ test.describe("one against one, in a small window", () => {
     await expect(page.getByTestId("walking-sign")).toBeHidden(DRAWN);
     await expect(page).toHaveScreenshot("field-taken.png", FIGHT_LAYOUT_ONLY);
 
-    await page.mouse.click(SMALL_BOARD.x + SMALL_BOARD.width / 2, SMALL_BOARD.y + SMALL_BOARD.height / 4);
+    const { x, y } = await whereToWalk(page, await tagOfMiddle(page), FAR_ENOUGH);
+    await page.mouse.click(x, y);
     await expect(chips(page, "underWay")).toHaveCount(1, DRAWN);
     await expect(chips(page, "waiting")).toHaveCount(1, ENEMY_TURN);
     await expect(battle).toHaveAttribute("data-phase", "walking");

@@ -329,8 +329,8 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .tactics .battle-look-slot {
-    margin-right: auto;
+  .tactics .battle-options-slot:not(.battle-admin) {
+    margin-left: auto;
   }
   .tactics .battle-bar .button {
     padding: 0 20px;
