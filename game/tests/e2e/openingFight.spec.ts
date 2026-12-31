@@ -4,6 +4,7 @@ import { band, learnAll, missions } from "./campPage.ts";
 import { SEED } from "./dice.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
+import { noteBattles } from "./keptBattles.ts";
 import { OWN_COMPUTER } from "./newGame.ts";
 import { openOptions } from "./optionsTray.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
@@ -23,6 +24,7 @@ async function leave(page: Page, called: string): Promise<void> {
 }
 
 test("a new game opens on the fight for the gate of Hell, which begins again until it is won; only then is there a camp", async ({ page }) => {
+  const battlesKept = noteBattles(page);
   await page.goto(`/games?seed=${SEED}`);
   await page.getByRole("button", { name: "New game" }).click();
   await page.getByRole("button", { name: "Lead Mad Meg's mob" }).click();
@@ -58,6 +60,8 @@ test("a new game opens on the fight for the gate of Hell, which begins again unt
 
   const afterBattle = await learnAll(page, DRAWN);
   await expect(afterBattle).toContainText("Victory");
+  // Whatever became of them, the server has kept all three, the one that was left in the middle too.
+  await expect.poll(battlesKept, DRAWN).toEqual(["retreated", "brokenOff", "endedByHand"]);
   await afterBattle.getByRole("button", { name: "Pitch camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible(DRAWN);
   await expect(band(page)).toHaveCount(setOut, DRAWN);

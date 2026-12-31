@@ -31,6 +31,8 @@
         "game/admin/*",
         // The simulator of the economy runs only by hand.
         "game/balance/*",
+        // So does what reads the battles' logs.
+        "game/tools/battles/*",
         "game/infra/*",
         // The Worker's settings as `npm start` takes them.
         "game/cloudflare.config.ts",

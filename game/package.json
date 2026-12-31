@@ -38,6 +38,7 @@
     "preadmin": "npm run packages",
     "admin": "vite --config admin/vite.config.ts --open",
     "balance": "node balance/run.ts",
+    "battles": "node tools/battles/run.ts",
     "bake:textures": "node tools/textures/bake.ts",
     "bake:board": "node tools/missionBoard/bake.ts",
     "bake:missions": "node tools/missionPictures/bake.ts",
