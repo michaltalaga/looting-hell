@@ -2,6 +2,7 @@ import type { CampaignStep } from "../../domain/chronicle";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { GameLibrary, GameSummary, SavedGame } from "../../domain/ports/gameLibrary";
 import { GamePlayedElsewhere, summaryOf } from "../../domain/ports/gameLibrary";
+import { keptAlive } from "./keptAlive";
 
 /** Where the site's Worker keeps the player's games: their account's, or a guest's named by a cookie. */
 export const GAMES_ADDRESS = "/api/games";
@@ -37,8 +38,6 @@ const UNTOLD: Omit<SavedGame, "id" | "savedAt"> = { warbandTypeId: "", warbandNa
 
 const NOT_FOUND = 404;
 const CONFLICT = 409;
-/** The most a browser sends once its page is gone, 64 KB, less some room. A larger save goes out as any request does. */
-const KEPT_ALIVE_LIMIT = 60_000;
 
 /** Keeps the player's games on the site's Worker, which keeps them in the cloud. */
 export class CloudGameLibrary implements GameLibrary {
@@ -69,7 +68,7 @@ export class CloudGameLibrary implements GameLibrary {
   async save(id: string, state: CampaignState, steps: readonly CampaignStep[]): Promise<void> {
     const sent = jsonBody({ ...saveOf(state), steps });
     // Kept alive, so a save made just before the player leaves the page still arrives.
-    const response = await this.send(gameAddress(id), { method: "PUT", keepalive: sent.body.length < KEPT_ALIVE_LIMIT, ...sent });
+    const response = await this.send(gameAddress(id), { method: "PUT", keepalive: keptAlive(sent.body), ...sent });
     if (response.status === CONFLICT) throw new GamePlayedElsewhere();
     if (!response.ok) throw new GameLibraryError(response.status);
   }

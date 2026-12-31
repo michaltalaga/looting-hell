@@ -1,3 +1,4 @@
+import { recordBattle } from "./application/battle/log/recordBattle";
 import type { PickedInjury } from "./application/debug/endByHand";
 import type { PlayerOptions } from "./application/options/playerOptions";
 import type { SoundPlayer } from "./application/view/soundPlayer";
@@ -8,16 +9,22 @@ import { hearBattle } from "./composition/composeSound";
 import { composeTactics } from "./composition/composeTactics";
 import { movementOn } from "./composition/movements";
 import { terrainsFor } from "./composition/openTactics";
+import type { LoggedBattle } from "./domain/battle/battleLine";
 import type { BattleEncounter } from "./domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "./domain/contracts/battleReadyRoster";
 import type { BattleReport } from "./domain/contracts/battleReport";
+import type { BattleLogs } from "./domain/ports/battleLogs";
 import type { RepeatableRandom } from "./domain/ports/randomSource";
+import { SYSTEM_CLOCK } from "./infrastructure/time/systemClock";
 import type { CardOf } from "./presentation/battle/tactics/fighterDetails";
 import type { OptionsLink } from "./presentation/options/optionsTray";
 import type { SplashListener } from "./presentation/sound/splashSounds";
 import { THEME } from "./composition/theme";
 import { siteFiles } from "./siteFiles";
 import { siteMoves } from "./siteMoves";
+
+/** What a battle's log says of it that only its page knows. */
+export type FoughtOn = Omit<LoggedBattle, "startedAt" | "mission" | "sideId" | "movement">;
 
 /** What the camp lends a mission fought over it. */
 export interface MissionHost {
@@ -36,6 +43,9 @@ export interface MissionHost {
   readonly cardOf: CardOf;
   /** The ways to another page, for a battle that nothing is lost by leaving. */
   readonly links: readonly OptionsLink[];
+  /** Where every battle is written down. */
+  readonly logs: BattleLogs;
+  readonly foughtOn: FoughtOn;
 }
 
 /**
@@ -43,7 +53,7 @@ export interface MissionHost {
  * draws it grimdark, and changes with it. Resolves with the battle's report once the player leaves the field; one that can't
  * start leaves nothing lying over the camp.
  */
-export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { opens, random, options, sounds, announce, injuries, goesBack, cardOf, links }: MissionHost): Promise<BattleReport> {
+export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { opens, random, options, sounds, announce, injuries, goesBack, cardOf, links, logs, foughtOn }: MissionHost): Promise<BattleReport> {
   // This battle is fought to its end as it began, so how fighters get about isn't offered in its options.
   const { movement: { chosen }, ...offered } = options;
   const { battlefield = { props: [], terrains: [] } } = THEME;
@@ -72,6 +82,7 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
         finish: resolve,
       });
       setUp.push(hearBattle(screen, tactics, sounds, opens));
+      setUp.push(recordBattle(tactics.recorded, { ...foughtOn, mission: encounter?.name ?? null, sideId: tactics.battle.sideId, movement }, logs, SYSTEM_CLOCK));
       setUp.push(tactics.battle.start());
     });
   } finally {

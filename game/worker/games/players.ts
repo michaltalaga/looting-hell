@@ -1,6 +1,7 @@
 // Whose games a request reaches. A signed-in player's games belong to their account; anyone else plays as a
 // guest, known by a random id in a cookie that the first new game sets. When a guest signs in, their games
 // move to their account and the cookie goes; an account that is deleted takes its games with it.
+import { isFromOwnPages } from "../requests/isFromOwnPages.ts";
 import { FORGET_AFTER_HEADER, FORGET_ALL_PATH, GAMES_PATH, isGamesPath, WHOLE_GAMES_PATH } from "./gamesApi.ts";
 
 /** The guest's id. It reaches only the games API. */
@@ -30,7 +31,7 @@ export interface GamesRoute {
 export async function answerGamesRequest(request: Request, route: GamesRoute): Promise<Response> {
   const url = new URL(request.url);
   if (!isGamesPath(url.pathname)) return new Response(null, { status: NOT_FOUND });
-  if (request.method !== "GET" && request.headers.get("origin") !== url.origin) return new Response("Change games from the game's own pages.", { status: FORBIDDEN });
+  if (request.method !== "GET" && !isFromOwnPages(request)) return new Response("Change games from the game's own pages.", { status: FORBIDDEN });
   const accountId = await route.signedInId(request);
   const guestId = guestIdOf(request);
   const cookies: string[] = [];

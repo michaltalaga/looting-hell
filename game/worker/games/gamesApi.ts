@@ -1,5 +1,6 @@
 // What a player's games Durable Object answers: the game's own calls under /api/games, and the Worker's calls that move a
 // whole game from one player to another (a guest's to their account when they sign in) or forget every one.
+import { readUpTo } from "../requests/readUpTo.ts";
 import type { GameStep, GameWrite, MoveResult, MovingGame, SavedGames, SaveResult } from "./savedGames.ts";
 
 /** Where the game lists, creates, loads, saves and deletes the player's games. */
@@ -99,19 +100,6 @@ async function readWrite(request: Request): Promise<GameWrite | Response> {
   const steps = body["steps"] ?? [];
   if (!Array.isArray(steps) || !steps.every(isStep)) return status(STATUS.badRequest);
   return { summary: body["summary"], state: body["state"], steps };
-}
-
-/** The request's body, or null as soon as it proves larger than allowed: the rest is never read. */
-async function readUpTo(most: number, request: Request): Promise<string | null> {
-  const decoder = new TextDecoder();
-  let bytes = 0;
-  let text = "";
-  for await (const chunk of request.body ?? []) {
-    bytes += chunk.length;
-    if (bytes > most) return null;
-    text += decoder.decode(chunk, { stream: true });
-  }
-  return text + decoder.decode();
 }
 
 function isStep(value: unknown): value is GameStep {

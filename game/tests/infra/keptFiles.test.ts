@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { type CloudflareApi, CloudflareApiError, createFetchCloudflareApi, type Fetch } from "../../infra/cloudflare/cloudflareApi.ts";
 import { type FileStore, keepFiles, type SiteFile } from "../../infra/keptFiles/keepFiles.ts";
-import { createR2FileStore, ensureBucket } from "../../infra/keptFiles/r2FileStore.ts";
+import { createR2FileStore } from "../../infra/keptFiles/r2FileStore.ts";
+import { fakeCloudflare } from "./fakeCloudflare.ts";
 
 const BUCKET = { accountId: "account", name: "kept" };
 const file = (path: string): SiteFile => ({ path, read: () => new TextEncoder().encode(path) });
@@ -27,34 +28,8 @@ describe("keeping a version's files", () => {
   });
 });
 
-/** Cloudflare's API over a bucket held in memory, listing two files at a time. */
-function fakeCloudflare(buckets: string[], files: Map<string, string>): Fetch {
-  const envelope = (result: unknown) => Response.json({ success: true, errors: [], result });
-  return async (url, init) => {
-    const { pathname, searchParams } = new URL(url);
-    const [, path] = pathname.split("/objects/");
-    if (pathname.endsWith("/r2/buckets")) {
-      if (init.method === "POST") buckets.push((JSON.parse(init.body as string) as { name: string }).name);
-      return envelope({ buckets: buckets.map((name) => ({ name })) });
-    }
-    if (path === undefined) return envelope([...files.keys()].sort().filter((key) => key > (searchParams.get("start_after") ?? "")).slice(0, 2).map((key) => ({ key })));
-    files.set(path, (init.headers as Record<string, string>)["Content-Type"] ?? "");
-    return envelope({ key: path });
-  };
-}
-
-describe("the bucket", () => {
+describe("the bucket of kept files", () => {
   const apiOver = (fetch: Fetch): CloudflareApi => createFetchCloudflareApi(fetch, "token");
-
-  test("is made once", async () => {
-    const buckets = ["kept-by-another"];
-    const api = apiOver(fakeCloudflare(buckets, new Map()));
-
-    await ensureBucket(api, BUCKET);
-    await ensureBucket(api, BUCKET);
-
-    assert.deepEqual(buckets, ["kept-by-another", "kept"]);
-  });
 
   test("tells of every file in it, over as many pages as there are", async () => {
     const paths = ["assets/a.js", "assets/b.js", "assets/c.js", "assets/d.js", "assets/e.js"];

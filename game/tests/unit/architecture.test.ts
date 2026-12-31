@@ -149,6 +149,7 @@ describe("architecture", () => {
       "SeededRandom",
       "CloudGameLibrary",
       "SurelySavedLibrary",
+      "CloudBattleLogs",
       "LibraryCampaignStore",
       "DomStrategicView",
       "LayoutBoardGenerator",
