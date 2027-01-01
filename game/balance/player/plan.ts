@@ -1,6 +1,7 @@
 import { missionsOffered, raidsOffered, upkeepBill, wagesDue } from "../../src/application/queries.ts";
 import type { MissionDefinition } from "../../src/domain/model/mission.ts";
 import { billTotal } from "../../src/domain/rules/ruleset.ts";
+import { helpsTheCamp } from "./forTheCamp.ts";
 import { expects } from "./practice.ts";
 import type { Seat } from "./seat.ts";
 import { leadsTo } from "./wayDown.ts";
@@ -14,7 +15,7 @@ export interface Plan {
   readonly winning: number;
   /** The gold expected to be left of it once everybody is paid and the fallen are made up for, by the player's own weighing. */
   readonly worth: number;
-  /** The same, and what the mission leads to. */
+  /** The same, and what else winning it is good for: what it leads to, and what the camp waits for from there. */
   readonly promise: number;
   /** What is due to everybody at home and away once it is over. */
   readonly bill: number;
@@ -41,7 +42,7 @@ export function bestPlan(seat: Seat): Plan | null {
   const gold = mostGold(offered.map(({ id }) => plan(id)));
   const [best] = offered
     .map((mission) => {
-      const besides = leadsTo(mission, seat, (raids) => mostGold(raids.map(({ id }) => plan(id))) - gold);
+      const besides = leadsTo(mission, seat, (raids) => mostGold(raids.map(({ id }) => plan(id))) - gold) + helpsTheCamp(mission, seat);
       const promised = plan(mission.id, besides);
       return { ...promised, promise: promised.worth + promised.winning * besides };
     })

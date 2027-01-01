@@ -8,7 +8,7 @@ import { raidsOf } from "../../../src/domain/model/hell";
 import type { BattleReportSource } from "../../../src/domain/ports/battleReportSource";
 import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBattle";
 import { BAND_OF_SIX } from "../../bandOfSix.ts";
-import { context } from "../support/fixtures";
+import { SIX_START, context } from "../support/fixtures";
 import { quickWorld, worldFoughtBy } from "./quickWorld.ts";
 
 const [band] = context().theme.warbandTypes;
@@ -68,6 +68,24 @@ describe("a campaign played by the simulator", () => {
     const content = await goneTo(250);
     expect(content).not.toContain(relic);
     expect(content.some((id) => raidsOf([outskirts!]).some((raid) => raid.id === id))).toBe(true);
+  });
+
+  it("fetches what somebody in its camp waits for, though another raid pays as well, and builds what it is for", async () => {
+    const fromTheFirstDay: WorldWith = (changes) => ({ ...decided(true, false)(changes), start: { ...SIX_START, campStands: false } });
+    const { missions: gone } = await play(fromTheFirstDay, { missions: 20, changes: [readChange(`${band.id}.startingFunds=6000`)] });
+    const growth = context().growthRulesFor(band.id);
+    const wanting = growth.arrivals.flatMap((improvementId) => {
+      const needs = growth.newcomerFor(improvementId)?.needs;
+      return needs ? [{ improvementId, needs }] : [];
+    });
+    const raidsIn = (districtId: string) => raidsOf(context().theme.hell!.map((level) => ({ ...level, districts: level.districts.filter(({ id }) => id === districtId) }))).map(({ id }) => id);
+    const raided = gone.map(({ missionId }) => missionId);
+    const built = gone.flatMap(({ home }) => home.raised);
+    expect(wanting.length).toBeGreaterThan(0);
+    for (const { improvementId, needs: { districtId } } of wanting) {
+      expect(raidsIn(districtId).some((id) => raided.includes(id)), districtId).toBe(true);
+      expect(built).toContain(improvementId);
+    }
   });
 
   it("ends broke where every battle is lost with everybody who went, once nobody can go and nothing is left to pay for it", async () => {
