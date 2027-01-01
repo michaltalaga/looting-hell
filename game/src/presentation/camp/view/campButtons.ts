@@ -10,12 +10,11 @@ import { isSameTarget } from "../campScene";
 import type { ShutIn } from "../components/shutIn";
 import { shutIn } from "../components/shutIn";
 import type { CampLook } from "../road/campLook";
-import { CEMETERY_GATE } from "../road/cemetery";
-import { missionBoardOf } from "../road/gathering";
+import type { GroundPoint } from "../road/ground";
 import { BOARD } from "../road/missionBoard";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
-import { tallyBoardOf } from "../road/sceneryNow";
+import { missionBoardOf, tallyBoardOf } from "../road/sceneryNow";
 import { TALLY } from "../road/tallyBoard";
 import { pointAt } from "../road/thing";
 import type { CampStage } from "../stage/campStage";
@@ -30,6 +29,8 @@ import { isSmallThing } from "./smallThingButtons";
 const RING = { person: 1.15, hire: 1, board: 3.6, tally: 1.5, building: 6.2, grave: 2.1, notice: 2 } as const;
 /** How high over a building's top its plate hangs, in metres. */
 const PLATE_ABOVE = 0.35;
+/** No lower than this over a plot where somebody waits, as it would hide their face, in metres. */
+const OVER_WHO_WAITS = 2.5;
 /** How high over the road the gate's plate hangs, in metres: over its mouth. */
 const GATE_PLATE = 7;
 /** What a grave covers to the pointer: from this far before its middle, so tall, both in metres, and this share of it wide. */
@@ -73,17 +74,17 @@ export class CampButtons {
   }
 
   /** Has a button for all that is in the camp now, and for nothing else. */
-  show(model: CampSceneModel, { plan, places, bearers }: CampStage, graves: readonly GravePlace[]): void {
+  show(model: CampSceneModel, { plan, look, places, bearers }: CampStage, graves: readonly GravePlace[]): void {
     this.model = model;
     const present = new Set(["missions", ...(model.tally ? ["tally"] : []), ...(model.gate ? ["hell"] : []), "hire", ...model.notices.map(({ id }) => `notice ${id}`), ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id)), ...graves.map(({ id }) => `grave ${id}`)]);
     this.showBuildings(model.buildings, plan);
     for (const grave of graves) this.showGrave(grave);
     for (const place of places) this.showPerson(place, shutIn(bearers, place.id));
     this.showSigns(plan);
-    this.showHire(plan);
-    this.showBoard(plan);
+    this.showHire(plan, look);
+    this.showBoard(plan, look);
     for (const notice of model.notices) this.showNotice(plan, notice);
-    if (model.tally) this.showTally(plan, model.tally);
+    if (model.tally) this.showTally(plan, look, model.tally);
     if (model.gate) this.showGate(plan, model.gate);
     this.pickables.keepOnly((name) => present.has(name) || isSmallThing(name));
   }
@@ -110,16 +111,21 @@ export class CampButtons {
     for (const plot of plan.plots) {
       const button = this.pickables.buttonOf(`building ${plot.id}`);
       const top = sites.topOf(plot.id);
-      if (button && top !== null) this.overlay.lay(button, new Vector3(plot.x, top + PLATE_ABOVE, plot.z), 0);
+      const least = this.isWaitedFor(plot.id) ? plan.heightAt(plot) + OVER_WHO_WAITS : -Infinity;
+      if (button && top !== null) this.overlay.lay(button, new Vector3(plot.x, Math.max(least, top + PLATE_ABOVE), plot.z), 0);
     }
   }
 
+  private isWaitedFor(building: string): boolean {
+    return this.model?.buildings.some(({ id, waiting }) => id === building && waiting !== null) ?? false;
+  }
+
   private showBuildings(buildings: readonly SceneBuilding[], plan: RoadPlan): void {
-    for (const { id, name, status, level, maxLevel } of buildings) {
+    for (const { id, name, status, level, maxLevel, waiting } of buildings) {
       const plot = plan.plots.find((candidate) => candidate.id === id);
       if (!plot) continue;
       const at = pointAt(plot, plan.heightAt(plot));
-      const button = this.pickables.put(`building ${id}`, { target: { kind: "building", id }, look: `camp-plate status-${status}`, key: `plot:${id}`, label: name, at, ring: RING.building * plot.scale, marks: { plot: id }, face: [plate(name, level > 0 && levelPips(level, maxLevel))] });
+      const button = this.pickables.put(`building ${id}`, { target: { kind: "building", id }, look: `camp-plate status-${status}`, key: `plot:${id}`, label: waiting ? `${name}. ${waiting.needs}` : name, at, ring: RING.building * plot.scale, marks: { plot: id }, face: [plate(name, waiting ? trade(waiting.needs) : level > 0 && levelPips(level, maxLevel))] });
       this.overlay.lay(button, at, 0);
     }
   }
@@ -179,29 +185,31 @@ export class CampButtons {
     this.overlay.lay(button, ground.add(new Vector3(0, 0, -GRAVE.before)), GRAVE.tall, GRAVE.wide);
   }
 
-  /** The way to the cemetery, and back to the camp from there: each from the picture's edge while what it leads to is off that side. */
+  /** The way to the cemetery, once there is one, and back to the camp from there: each from the picture's edge while what it leads to is off that side. */
   private showSigns(plan: RoadPlan): void {
-    this.overlay.point(this.signs.cemetery, pointAt(CEMETERY_GATE, groundUnderfoot(plan, CEMETERY_GATE)), "left");
-    this.overlay.point(this.signs.camp, Vector3.Zero(), "right");
+    const { graveyard, gathers } = plan;
+    const at = (place: GroundPoint) => graveyard.hasGate ? pointAt(place, groundUnderfoot(plan, place)) : null;
+    this.overlay.point(this.signs.cemetery, at(graveyard.entrance), "left");
+    this.overlay.point(this.signs.camp, at(gathers), "right");
   }
 
-  private showHire(plan: RoadPlan): void {
-    const { hire } = this.look.gathering;
+  private showHire(plan: RoadPlan, { gathering: { hire } }: CampLook): void {
     const at = pointAt(hire, groundUnderfoot(plan, hire));
     const button = this.pickables.put("hire", { target: { kind: "hire" }, look: "camp-hire", key: "hire", label: TO_HIRE.label, at, ring: RING.hire, face: [plate(TO_HIRE.says), hireMark()] });
     this.overlay.lay(button, at, 0);
   }
 
   /** The board the missions are nailed to opens them. Whoever stands before it sees the camp under and over its planks, so those alone are the board to them. */
-  private showBoard(plan: RoadPlan): void {
-    const board = missionBoardOf(this.look.gathering);
+  private showBoard(plan: RoadPlan, look: CampLook): void {
+    const board = missionBoardOf(look);
     if (!board) return;
+    const { scale = 1 } = board;
     const target: CampTarget = { kind: "missions" };
     const at = pointAt(board, groundUnderfoot(plan, board));
     const planks = planksOf(board, at.y);
     const outline = (stage: CampStage) => (stage.isVisited(target) ? planks : stage.outlines.of(target));
-    const button = this.pickables.put("missions", { target, look: "camp-figure-button board", key: "board", label: "Mission board", at, ring: RING.board, face: [plate("Missions")], outline });
-    this.overlay.lay(button, at, BOARD.high, BOARD.wide / BOARD.high);
+    const button = this.pickables.put("missions", { target, look: "camp-figure-button board", key: "board", label: "Mission board", at, ring: RING.board * scale, face: [plate("Missions")], outline });
+    this.overlay.lay(button, at, BOARD.high * scale, BOARD.wide / BOARD.high);
   }
 
   /** What hangs at the gate is read by a click on it. */
@@ -214,8 +222,8 @@ export class CampButtons {
   }
 
   /** The coffin lid that missions without a death are counted on, where it stands. */
-  private showTally(plan: RoadPlan, { counts, count }: TallyModel): void {
-    const board = tallyBoardOf(this.look);
+  private showTally(plan: RoadPlan, look: CampLook, { counts, count }: TallyModel): void {
+    const board = tallyBoardOf(look);
     if (!board) return;
     const at = pointAt(board, groundUnderfoot(plan, board));
     const says = `${counts}: ${count}`;

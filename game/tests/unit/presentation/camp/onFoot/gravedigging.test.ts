@@ -4,7 +4,8 @@ import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
 import type { Burial } from "../../../../../src/presentation/camp/onFoot/gravedigging";
 import { Gravedigging } from "../../../../../src/presentation/camp/onFoot/gravedigging";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
-import { CEMETERY_GATE, graveOf } from "../../../../../src/presentation/camp/road/cemetery";
+import { GraveWays } from "../../../../../src/presentation/camp/onFoot/graveWays";
+import { CEMETERY, CEMETERY_GATE, graveOf } from "../../../../../src/presentation/camp/road/cemetery";
 import { FILLED, isHeaped, OPEN, UNTOUCHED } from "../../../../../src/presentation/camp/road/graveWork";
 import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 import { STOCK } from "../campFixtures";
@@ -33,7 +34,7 @@ beforeEach(() => {
     things: () => [],
   });
   goings.settle({ fighters: [], villagers: [HOME], beds: [] }, null);
-  digging = new Gravedigging(goings, () => gravedigger, { stock: STOCK, hasReady: () => true, roomLeft: () => roundRoom(0.1, 1) });
+  digging = new Gravedigging(goings, new GraveWays(CEMETERY), () => gravedigger, { stock: STOCK, hasReady: () => true, roomLeft: () => roundRoom(0.1, 1) });
 });
 
 const where = () => goings.stanceOf("digger")!;

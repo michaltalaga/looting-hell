@@ -5,8 +5,8 @@ import { graveAt, heapAt, theFence } from "../onFoot/inTheWay";
 import type { Obstacle } from "../onFoot/wayRound";
 import type { OpenGraves } from "../raising/openGraves";
 import type { CampLook } from "../road/campLook";
-import type { Marker } from "../road/cemetery";
-import { graveOf, headOf, layCemetery, markerOf, MARKERS } from "../road/cemetery";
+import type { Cemetery as Laid, Marker } from "../road/cemetery";
+import { headOf, markerOf, MARKERS } from "../road/cemetery";
 import type { GraveWork } from "../road/graveWork";
 import { FILLED, heapOf, isCovered, isHeaped } from "../road/graveWork";
 import type { Standing } from "../road/ground";
@@ -74,6 +74,11 @@ export class Cemetery {
     for (const marker of MARKERS) this.models.place(readyName(marker), { ...this.onGround(stock[marker]), model: this.look.markers[marker] });
   }
 
+  /** Where the dead lie, laid out for as many as there are. */
+  private get laid(): Laid {
+    return this.plan.graveyard.lay(this.dead.length);
+  }
+
   /** These are dead from now on. */
   settle(dead: readonly SceneFighter[]): void {
     this.dead = dead;
@@ -82,7 +87,7 @@ export class Cemetery {
   /** Buries them, each where they stay however many follow, and says where each lies. Whoever is still on their way has nothing there yet but the grave dug for them, as far as it is. */
   bury(): readonly GravePlace[] {
     const { cemetery, markers } = this.look;
-    const { graves, fence } = layCemetery(this.dead.length);
+    const { graves, fence } = this.laid;
     const buried = this.buried = this.dead.flatMap((fighter, index) => {
       const at = graves[index];
       return at ? [{ id: fighter.id, index, at: this.onGround(at), marker: markerOf({ id: fighter.id, led: fighter.figure.leader, advances: fighter.advances }) }] : [];
@@ -101,7 +106,7 @@ export class Cemetery {
 
   /** How far to the left of the camp's middle the newest grave is, in metres. */
   get reachesLeft(): number {
-    return -layCemetery(this.dead.length).newest.x;
+    return -this.laid.newest.x;
   }
 
   /** Has the graves of the dead who are brought home be as they are by now, from bare ground on, as their models take a while to load. Those filled in before the player's eyes stay as they are. */
@@ -137,21 +142,23 @@ export class Cemetery {
 
   /** Where nobody walks whatever they are like: over the graves, what is thrown out of them, and the fence. */
   get inTheWay(): readonly Obstacle[] {
+    const { graveyard } = this.plan;
     const graves = this.dead.flatMap((_, index) => {
       const work = this.workAt(index);
-      return work.dug > 0 ? [graveAt(graveOf(index), isHeaped(work)), ...(heapOf(work) > NO_HEAP ? [heapAt(graveOf(index))] : [])] : [];
+      return work.dug > 0 ? [graveAt(graveyard.graveOf(index), isHeaped(work)), ...(heapOf(work) > NO_HEAP ? [heapAt(graveyard.graveOf(index))] : [])] : [];
     });
-    return [...theFence(layCemetery(this.dead.length).walls), ...graves];
+    return [...theFence(this.laid), ...graves];
   }
 
-  /** Has what marks the graves dug here stand on them once somebody has set it up, and one of each kind stand ready but for the one that is out. */
+  /** Has what marks the graves dug here stand on them once somebody has set it up, and one of each kind stand ready but for the one that is out, wherever there is anything of a graveyard yet. */
   private mark(): void {
     const dug = this.buried.filter(({ index }) => this.dug.has(index));
     for (const { index, at, marker } of dug) {
       this.models.place(markerName(index), { ...this.onGround(headOf(at)), model: this.look.markers[marker] });
       this.models.show(markerName(index), !this.funerals.isUnmarked(index));
     }
-    for (const marker of MARKERS) this.models.show(readyName(marker), marker !== this.funerals.markerOut);
+    const isInUse = this.plan.graveyard.hasGate || this.dead.length > 0;
+    for (const marker of MARKERS) this.models.show(readyName(marker), isInUse && marker !== this.funerals.markerOut);
     const names = dug.map(({ index }) => markerName(index));
     this.models.keepOnly((name) => !name.startsWith(DUG_MARKER) || names.includes(name));
   }

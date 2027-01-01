@@ -85,8 +85,9 @@ export class Overlay {
     this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot, tall, wide, sign: null });
   }
 
-  /** Hangs a sign at an edge of the picture, which points the way to a place while that is off that side. */
-  point(piece: Piece, foot: Vector3, sign: SignSide): void {
+  /** Hangs a sign at an edge of the picture, which points the way to a place while that is off that side; null for a place that isn't there. */
+  point(piece: Piece, foot: Vector3 | null, sign: SignSide): void {
+    if (!foot) return this.take(piece);
     this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot, tall: 0, wide: WIDE, sign });
   }
 

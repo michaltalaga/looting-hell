@@ -4,6 +4,7 @@ import cemetery from "./content/cemetery.json";
 import street from "./content/gatherings/street.json";
 import tavern from "./content/gatherings/tavern.json";
 import roadside from "./content/roadside.json";
+import waiting from "./content/waiting.json";
 
 /** Where a warband may gather in its camp, by id; which one it does is the warband's own choice (`gathersAt`). */
 export const GATHERINGS = { street, tavern } as const;
@@ -15,6 +16,8 @@ export const NOTICES: Readonly<Record<string, { readonly model: string; readonly
 };
 /** How many of each building's levels have a model, and what goes on there. */
 export const CAMP_BUILDINGS = campBuildings;
+/** How whoever turned up in the camp waits on the plot of what they want built there, whoever it is. */
+export const WAITING = waiting;
 /** Who looks after the cemetery, which every camp has. */
 export const CEMETERY_LIFE = cemetery;
 /** The model of each relic that is only ever paid out, by the loot's id (`pipeline/camp/shapes.py`): what is found in battles is brought home as the prop it lies there as. Coin has none: it falls as coins. */

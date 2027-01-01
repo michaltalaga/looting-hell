@@ -3,8 +3,7 @@ import type { Hanging, Sheet, ThingEngine } from "../../engine/thingEngine";
 import { inThrees } from "../../space/box";
 import { Matrix, spotsIn } from "../../space/matrix";
 import type { Vector3 } from "../../space/vector3";
-import type { Standing } from "../road/ground";
-import type { NailedSheet } from "../road/missionBoard";
+import type { NailedSheet, StandingBoard } from "../road/missionBoard";
 import { nailSheets, PLANKS } from "../road/missionBoard";
 import { turnOf } from "../road/thing";
 
@@ -24,10 +23,11 @@ export class MissionSheets {
   private points: readonly Vector3[] = [];
 
   /** `height`: how high the ground is where the board stands; `changed` is told whenever other sheets hang there. */
-  constructor(engine: Pick<ThingEngine, "hang">, board: Standing, height: number, changed: () => void) {
+  constructor(engine: Pick<ThingEngine, "hang">, board: StandingBoard, height: number, changed: () => void) {
     this.engine = engine;
     this.changed = changed;
-    this.board = Matrix.RotationY(turnOf(board.turn)).multiply(Matrix.Translation(board.x, height, board.z));
+    const { scale = 1 } = board;
+    this.board = Matrix.Scaling(scale, scale, scale).multiply(Matrix.RotationY(turnOf(board.turn)).multiply(Matrix.Translation(board.x, height, board.z)));
   }
 
   /** Where each sheet's corners are, clockwise from its top left one as one looks at it. */

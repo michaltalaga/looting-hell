@@ -49,6 +49,16 @@ describe("the planks of the mission board", () => {
     expect(topRight?.y).toBeGreaterThan(PLANKS.middle + PLANKS.high / 2);
     expect(footRight?.y).toBeCloseTo(PLANKS.middle - PLANKS.high / 2, 5);
   });
+
+  it("are as many times larger as the board is drawn, and read from as many times further off", () => {
+    const large = { ...BOARD, scale: 1.5 };
+    for (const [nth, corner] of plankCorners(large).entries()) {
+      const usual = plankCorners(BOARD)[nth] ?? corner;
+      expect([corner.x - BOARD.x, corner.y, corner.z - BOARD.z]).toEqual([usual.x - BOARD.x, usual.y, usual.z - BOARD.z].map((value) => expect.closeTo(value * 1.5, 5)));
+    }
+    const [spot, usual] = [large, BOARD].map((board) => readingSpot(board, GROUND, 4, ROOM, LAPTOP, OPENING)) as [ReturnType<typeof spotFor>, ReturnType<typeof spotFor>];
+    expect([spot.x - BOARD.x, spot.y - GROUND, spot.z - BOARD.z]).toEqual([usual.x - BOARD.x, usual.y - GROUND, usual.z - BOARD.z].map((value) => expect.closeTo(value * 1.5, 5)));
+  });
 });
 
 describe("where the missions are read from", () => {

@@ -8,7 +8,8 @@ import type { Stance } from "../../../../../src/presentation/camp/onFoot/perform
 import type { Gait } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Marker } from "../../../../../src/presentation/camp/road/cemetery";
-import { graveOf, headOf } from "../../../../../src/presentation/camp/road/cemetery";
+import { GraveWays } from "../../../../../src/presentation/camp/onFoot/graveWays";
+import { CEMETERY, graveOf, headOf } from "../../../../../src/presentation/camp/road/cemetery";
 import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 import { STOCK } from "../campFixtures";
 
@@ -50,7 +51,7 @@ beforeEach(() => {
     things: () => stones.rooms,
   });
   goings.settle({ fighters: [], villagers: [HOME], beds: [] }, null);
-  stones = new Gravestones(goings, () => gravedigger, { stock: STOCK, hasReady: () => isReady, roomLeft: () => SPADE });
+  stones = new Gravestones(goings, new GraveWays(CEMETERY), () => gravedigger, { stock: STOCK, hasReady: () => isReady, roomLeft: () => SPADE });
 });
 
 /** Has these graves be marked until something is so, and says all that was seen meanwhile; fails if it never is. */

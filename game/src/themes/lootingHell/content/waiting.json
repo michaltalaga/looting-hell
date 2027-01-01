@@ -1,0 +1,6 @@
+{
+  "keeper": { "x": 1.5, "out": 3.3, "turn": -8, "doing": "fold-arms" },
+  "thing": { "x": -0.3, "out": 3.0, "turn": 0 },
+  "stows": { "x": -2.0, "out": 2.8, "turn": 0 },
+  "buys": { "wide": 1.6, "beside": { "x": -0.3, "out": 3.3, "turn": 0 } }
+}

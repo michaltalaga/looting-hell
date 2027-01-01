@@ -2,7 +2,6 @@ import { eased, shareOf } from "../../../../domain/shares";
 import { linesApart } from "../../../battle/room/lines";
 import type { GroundPoint, Standing } from "../../road/ground";
 import { besideOf } from "../../road/ground";
-import { BRIDGE, STREAM } from "../../road/roadPlan";
 import type { Route } from "../carrying";
 import type { Deed, Two } from "../carrying/deed";
 import { Together } from "../carrying/together";
@@ -79,15 +78,15 @@ function lostTo(way: RoundedWay, what: GroundPoint, at: number): Lost {
 
 const lyingPlace = ({ middle, aside }: Lost): Standing => besideOf(middle, { x: aside, out: 0, turn: 0 });
 
-/** Whether there is room for all of it there: they needn't wait in the middle of it, and nothing stands where somebody is to lie and the others to see to them, nor is that on the bridge or before it. */
-function isRoomFor(lost: Lost, { waitsAt }: Route, inTheWay: readonly Obstacle[]): boolean {
+/** Whether there is room for all of it there: they needn't wait in the middle of it, and nothing stands where somebody is to lie and the others to see to them, nor is that before they are on the level ground of the camp. */
+function isRoomFor(lost: Lost, { waitsAt, levelFrom }: Route, inTheWay: readonly Obstacle[]): boolean {
   const { at, middle, aside } = lost;
   const [begins, ends] = [at + STARES.from - CLEAR_OF_WAITING, at + UNNOTICED + CLEAR_OF_WAITING];
   if (waitsAt !== null && waitsAt > begins && waitsAt < ends) return false;
   const lying = byBearer((bearer) => besideOf(lyingPlace(lost), { x: 0, out: bearer === "front" ? REACHES : -REACHES, turn: 0 }));
-  const isOverTheBridge = Math.max(lying.front.z, lying.rear.z) < STREAM.z - BRIDGE.long / 2;
+  const isLevel = Math.max(lying.front.z, lying.rear.z) < levelFrom;
   const lines = [{ from: lying.front, to: lying.rear }, besideWhoLies(middle, aside)];
-  return isOverTheBridge && lines.every((line) => inTheWay.every((obstacle) => linesApart(line, obstacle) >= obstacle.clear));
+  return isLevel && lines.every((line) => inTheWay.every((obstacle) => linesApart(line, obstacle) >= obstacle.clear));
 }
 
 function losing(lost: Lost): Mishap {

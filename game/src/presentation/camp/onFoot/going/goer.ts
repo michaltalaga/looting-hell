@@ -57,7 +57,7 @@ const poseIn = ({ doing, goes }: Pick<Bound, "doing" | "goes">): Pose => goes?.s
 /** How somebody is who is where they belong. */
 export function inPlace(at: Bound): Stance {
   if (at.up) return upOn(at.up, at, poseIn(at));
-  return at.high === undefined ? standing(at, poseIn(at)) : { ...standing(at, { ...poseIn(at), raised: at.high }), isHung: true };
+  return at.high === undefined ? standing(at, poseIn(at)) : { ...standing(at, { ...poseIn(at), raised: at.high.over }), hangsOver: at.high.foot };
 }
 
 /** Somebody who is where they belong, and has been all along. */

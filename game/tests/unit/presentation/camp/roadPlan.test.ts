@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { besideOf, turnedBetween, turnToward, wayOf } from "../../../../src/presentation/camp/road/ground";
 import { CEMETERY_GATE, layCemetery } from "../../../../src/presentation/camp/road/cemetery";
 import type { GroundPoint } from "../../../../src/presentation/camp/road/ground";
-import { fromStream, inStream, layRoad, offRoad, pastFoot, STREAM } from "../../../../src/presentation/camp/road/roadPlan";
+import { FIRST_GRAVES_GROUND } from "../../../../src/presentation/camp/road/firstGraves";
+import type { RoadPlan } from "../../../../src/presentation/camp/road/roadPlan";
+import { CAMPSITES, fromStream, inStream, layRoad, offRoad, pastFoot, PLOTS, STREAM } from "../../../../src/presentation/camp/road/roadPlan";
+import { homeForWarband } from "../../../../src/domain/model/home";
+import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
+import { CAMP_PLACES, mostAt } from "../../support/campPlaces";
 
 const BUILDINGS = ["smithy", "healer", "shrine", "tower", "stall", "tavern"].map((id) => ({ id, heals: id === "healer" }));
 const plan = layRoad(BUILDINGS);
@@ -25,14 +30,20 @@ describe("the camp's road", () => {
     }
   });
 
-  it("puts the healer beside the gathering place, before the stream, and the rest up the hill in the order given", () => {
+  it("puts the healer beside the gathering place, before the stream, and the rest up the hill by turns on both sides, whoever comes first nearest the gate", () => {
     expect(plotOf("healer").z).toBeLessThan(STREAM.z);
     const upTheRoad = ["smithy", "shrine", "tower", "stall", "tavern"].map((id) => plotOf(id));
     for (const [index, plot] of upTheRoad.entries()) {
-      expect(plot.z).toBeGreaterThan(index === 0 ? STREAM.z : (upTheRoad[index - 1]?.z ?? 0));
       expect(Math.sign(plot.x)).toBe(index % 2 === 0 ? 1 : -1);
+      expect(plot.z).toBeGreaterThan(STREAM.z);
+      expect(plot.z).toBeLessThan(plan.gate.z);
+      const before = upTheRoad[index - 2];
+      if (before) expect(plot.z).toBeLessThan(before.z);
     }
-    expect(plan.gate.z).toBeGreaterThan(upTheRoad.at(-1)?.z ?? 0);
+  });
+
+  it("has a plot for every building a warband of the game may have", () => {
+    for (const { id } of LOOTING_HELL.warbandTypes) expect(homeForWarband(LOOTING_HELL.home, id).improvements.length).toBeLessThanOrEqual(PLOTS + 1);
   });
 
   it("lines the road alone where no building heals", () => {
@@ -98,5 +109,45 @@ describe("ways and places on the ground", () => {
     expect(near.z).toBeCloseTo(20);
     expect(near.turn).toBe(270);
     expect(besideOf(facingRight, { x: 0, out: 2, turn: 180 }, 2).x).toBeCloseTo(14);
+  });
+});
+
+describe("the road of a camp that moves down it as it grows", () => {
+  const inTurn = BUILDINGS.toSorted((one, other) => Number(other.heals) - Number(one.heals));
+  const plans = CAMP_PLACES.map((place) => layRoad(inTurn.slice(0, mostAt(place)), place));
+
+  it("has as many places for the camp as it grows into", () => {
+    expect(LOOTING_HELL.home.growth?.sites).toHaveLength(CAMPSITES.length);
+  });
+
+  it("begins right before the gate and comes down to where a camp has always been, its buildings staying where they stand and the healer going along", () => {
+    for (const [nth, { gathers, plots }] of plans.entries()) {
+      if (nth > 0) expect(gathers.z).toBeLessThan((plans[nth - 1]?.gathers.z ?? 0) - 10);
+      const healer = plots.find(({ id }) => id === "healer");
+      expect(apart(healer ?? gathers, gathers)).toBeCloseTo(apart(plotOf("healer"), plan.gathers), 5);
+      for (const plot of plots) if (plot !== healer) expect(plot).toEqual(plotOf(plot.id));
+      for (const plot of plots) for (const other of plots) if (other !== plot) expect(apart(plot, other)).toBeGreaterThan(2 * HALF_BUILDING);
+    }
+    expect(plans.at(-1)?.gathers).toEqual(plan.gathers);
+    expect((plans[0] as RoadPlan).gate.z - (plans[0] as RoadPlan).gathers.z).toBeLessThan(35);
+  });
+
+  it("is level where the band gathers and the healer stands, and where the first graves are", () => {
+    const evenness = (on: RoadPlan, { x, z }: GroundPoint, reach: number) => {
+      const heights = [[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]].map(([aside = 0, along = 0]) => on.heightAt({ x: x + aside, z: z + along }));
+      return Math.max(...heights) - Math.min(...heights);
+    };
+    for (const each of plans) {
+      expect(evenness(each, each.gathers, 6)).toBeLessThan(0.05);
+      for (const healer of each.plots.filter(({ id }) => id === "healer")) expect(evenness(each, healer, 2)).toBeLessThan(0.05);
+      expect(evenness(each, FIRST_GRAVES_GROUND, 2.5)).toBeLessThan(0.05);
+    }
+  });
+
+  it("buries the dead by the gate until the camp has a cemetery, where those who died before stay out of", () => {
+    expect(plans.map(({ graveyard }) => graveyard.hasGate)).toEqual([false, false, true]);
+    const since = layRoad(BUILDINGS, { site: 2, leftAtGate: 2, hasCemetery: true }).graveyard;
+    expect([0, 1].map((nth) => since.graveOf(nth))).toEqual([0, 1].map((nth) => plans[0]?.graveyard.graveOf(nth)));
+    expect(since.graveOf(2)).toEqual(plan.graveyard.graveOf(0));
   });
 });

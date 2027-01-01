@@ -22,7 +22,7 @@ const MOST_IN_A_FIFTH = 0.5;
 const SIDEWAYS = 0.35;
 const STEPS = { front: { stride: 1.4, settles: 0.2, goes: glidesOn }, rear: { stride: 1.2, settles: 0.6, goes: glidesOn } };
 const WAY = new RoundedWay([{ x: 0, z: 20 }, { x: 0, z: 0 }, { x: 8, z: 0 }], 2);
-const route = (more: Partial<Route> = {}): Route => ({ way: WAY, from: APART, waitsAt: null, aside: 0, setDown: ON_THE_GROUND, takesUp: false, ...more });
+const route = (more: Partial<Route> = {}): Route => ({ way: WAY, from: APART, waitsAt: null, aside: 0, setDown: ON_THE_GROUND, takesUp: false, levelFrom: 0, ...more });
 const carry = (isDead: boolean, more?: Partial<Route>) => new Carrying({ id: "c", isDead }, { front: "f", rear: "r" }, route(more), STEPS);
 
 interface Look {

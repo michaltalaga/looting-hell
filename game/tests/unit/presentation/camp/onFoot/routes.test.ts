@@ -7,7 +7,6 @@ import { inTheWayOf } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { BEHIND, BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayHome, wayToBed, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
 import type { Start } from "../../../../../src/presentation/camp/onFoot/routes";
 import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
-import { graveOf } from "../../../../../src/presentation/camp/road/cemetery";
 import type { GroundPoint } from "../../../../../src/presentation/camp/road/ground";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { BRIDGE, inStream, layRoad } from "../../../../../src/presentation/camp/road/roadPlan";
@@ -116,7 +115,7 @@ describe("the way of a stretcher", () => {
 
   const WAYS = {
     "a bed": (inTheWay: readonly Obstacle[], gone?: Gone) => wayToBed(PLAN, BED, inTheWay, null, { gone }),
-    "a grave": (inTheWay: readonly Obstacle[], gone?: Gone) => wayToGrave(PLAN, graveOf(5), inTheWay, 0, { gone }),
+    "a grave": (inTheWay: readonly Obstacle[], gone?: Gone) => wayToGrave(PLAN, 5, inTheWay, 0, { gone }),
   };
 
   it("through the cemetery's gate stays as it is, whatever stands there: there is no other", () => {
@@ -140,7 +139,7 @@ describe("the way of a stretcher", () => {
   const WAITING = Array.from({ length: LIE_IN_SIGHT - 1 }, (_, others) => others);
   describe.each([
     ["a bed", (others: number) => wayToBed(PLAN, BED, [], others)],
-    ["a grave", (others: number) => wayToGrave(PLAN, graveOf(5), [], others)],
+    ["a grave", (others: number) => wayToGrave(PLAN, 5, [], others)],
   ])("to %s where others wait already", (_, wayBehind) => {
     it("has whoever comes later wait further back, clear of those before them", () => {
       const waits = WAITING.map((others) => wayBehind(others).waitsAt!);

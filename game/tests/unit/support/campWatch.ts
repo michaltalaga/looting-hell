@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import type { Borne } from "../../../src/presentation/camp/onFoot/bearing";
 import { borneAs } from "../../../src/presentation/camp/onFoot/bearing";
+import { SETS_DOWN } from "../../../src/presentation/camp/onFoot/home/settingDownThere";
 import { isRearedUp } from "../../../src/presentation/camp/onFoot/postures/onItsHindLegs";
 import type { Litter } from "../../../src/presentation/camp/onFoot/stretcher";
 import { BED_MOVES, isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
@@ -42,6 +43,8 @@ const TRODDEN_ON = ["bridge", ...MARKERS.map((marker) => `cemetery ${marker}`)];
 /** Whoever is in the cemetery, or this near to its gate, in metres, is watched whatever they do. */
 const BY_THE_GATE = 4;
 
+/** So many more small cubes than a brush whoever sets down something as large as a cauldron shares with it, as their arms are still round it. */
+const ARMS = 30;
 /** So many more small cubes than a brush a dog's jaws share with what they have just let go of, as it lies down to it. */
 const JAWS = 4;
 
@@ -49,6 +52,9 @@ const JAWS = 4;
 const clipOf = ({ pose }: CastMember) => (pose.clip === POSES.tend.clip ? pose.clip : (pose.over?.[0]?.clip ?? pose.clip));
 const isOnTheirFeet = ({ pose }: CastMember) => !isLow(pose) && !isLying(pose) && !isRearedUp(pose) && !RISING.has(clipOf({ pose } as CastMember));
 const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith(`(${POSES.tend.clip})`)) && [one, other].some((who) => !who.endsWith("(walk)"));
+
+/** Whether somebody sets down what somebody here keeps, or wants to build with, and this is such a thing. */
+const isSettingDown = (one: CastMember, thing: string) => SETS_DOWN.includes(clipOf(one)) && thing.startsWith("stowed ");
 
 /** A camp, and what stands there now. */
 export interface Watched {
@@ -117,7 +123,7 @@ export class CampWatch {
       const { held, ...bare } = mover;
       // Nor is what somebody leans against a ladder clear of it.
       const looked = held && !(work && TOOL_AT_WORK.has(work)) && !mover.one.loft ? mover : bare;
-      if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [butForHandsAndFeet(looked, mover.one, this.stage.band)], [...standing, ...(isAtIt ? [] : left)], (_, other) => handsIn(work) + onLadder(clipOf(mover.one)) + (this.isLyingDownTo(mover.one, other) ? JAWS : 0));
+      if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [butForHandsAndFeet(looked, mover.one, this.stage.band)], [...standing, ...(isAtIt ? [] : left)], (_, other) => handsIn(work) + onLadder(clipOf(mover.one)) + (this.isLyingDownTo(mover.one, other) ? JAWS : 0) + (isSettingDown(mover.one, other) ? ARMS : 0));
     }
   }
 

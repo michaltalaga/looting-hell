@@ -59,7 +59,7 @@ describe("a devil in the bed of one of the band", () => {
 
   it("is talked of in camp by the name of whoever is missing, for as long as it lasts", () => {
     const { talkOfTheCamp } = campModel(camp, ctx);
-    expect(Object.keys(talkOfTheCamp)).toEqual(Object.keys(MIX_UP.sayings));
+    expect(Object.keys(talkOfTheCamp)).toEqual(expect.arrayContaining(Object.keys(MIX_UP.sayings)));
     const all = Object.values(talkOfTheCamp).flat();
     expect(all.some((saying) => saying.includes(patient.name))).toBe(true);
     expect(all.some((saying) => saying.includes("{"))).toBe(false);
@@ -85,7 +85,7 @@ describe("bringing them home", () => {
     expect(back?.swappedFor).toBeUndefined();
     const { roster, talkOfTheCamp, lastBattle } = campModel(home, ctx);
     expect(roster.find(({ fighterId }) => fighterId === patient.id)?.recruitId).toBe(patient.recruitId);
-    expect(talkOfTheCamp).toEqual({});
+    expect(Object.values(talkOfTheCamp).flat().filter((saying) => saying.includes(patient.name))).toEqual([]);
     // They come home with those who went for them.
     expect(lastBattle.team).toContain(patient.id);
   });

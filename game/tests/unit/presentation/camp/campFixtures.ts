@@ -49,6 +49,13 @@ export const whoIsIn = (likeness: Likeness): string => ("villagerId" in likeness
 /** Where one of each kind of what marks graves stands ready, behind the cemetery. */
 export const STOCK: CemeteryLife["stock"] = { cross: { x: -23, z: 7, turn: 0 }, stake: { x: -22, z: 7, turn: 0 }, board: { x: -21, z: 7, turn: 0 }, stone: { x: -20, z: 7, turn: 0 }, tomb: { x: -19, z: 7, turn: 0 } };
 
+/** Who sees to the graves there, and where one of each kind of what marks them stands ready by the first ones, at the gate of Hell. */
+const GRAVE_KEEPERS: Pick<CemeteryLife, "gate" | "graveside"> = {
+  gate: [{ villager: "priest", x: -2, out: 1, turn: 0, doing: "stand", atFunerals: "bless", atGraves: { x: 0, out: 1.45, turn: 180, doing: "nod" } }],
+  graveside: [{ villager: "undertaker", x: -1, out: 1.5, turn: 135, doing: "stand", atFunerals: "shovel" }],
+};
+export const FIRST_STOCK: CemeteryLife["stock"] = { cross: { x: 15, z: 53, turn: 0 }, stake: { x: 16, z: 53, turn: 0 }, board: { x: 17, z: 53, turn: 0 }, stone: { x: 18, z: 53, turn: 0 }, tomb: { x: 19, z: 53, turn: 0 } };
+
 /** What the made-up camp is made of; fighters of the type "ghost" have no figure. */
 export const LOOK: CampLook = {
   gathering: YARD,
@@ -66,7 +73,8 @@ export const LOOK: CampLook = {
   propLook: () => null,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
   lifeAt: (id) => LIVES[id] ?? {},
-  cemeteryLife: { gate: [{ villager: "priest", x: -2, out: 1, turn: 0, doing: "stand", atFunerals: "bless", atGraves: { x: 0, out: 1.45, turn: 180, doing: "nod" } }], graveside: [{ villager: "undertaker", x: -1, out: 1.5, turn: 135, doing: "stand", atFunerals: "shovel" }], stock: STOCK },
+  waiting: { keeper: { x: 1.5, out: 3.3, turn: 0, doing: "fold-arms" }, thing: { x: 0, out: 3, turn: 0 }, stows: { x: -2, out: 3, turn: 0 }, buys: { wide: 1.6, beside: { x: 0, out: 3, turn: 0 } } },
+  cemeteryLife: { ...GRAVE_KEEPERS, stock: STOCK, atFirst: { ...GRAVE_KEEPERS, stock: FIRST_STOCK } },
   villager: (id) => VILLAGERS[id] ?? null,
   lendAHand: ["porter"],
   figureOf: (likeness) => (whoIsIn(likeness) === "ghost" ? null : WOMAN),
@@ -110,6 +118,8 @@ export const building = (id: string, level: number, more: Partial<SceneBuilding>
   raised: 1,
   levelLabel: level > 0 ? `Level ${level} of 2` : "Not built",
   relics: [],
+  waiting: null,
+  comer: null,
   ...more,
 });
 
@@ -133,7 +143,7 @@ export const bandOf = (recruits: readonly { readonly id: string }[], size: numbe
 const PUT_DOWN = [...new Set(Object.values(GATHERINGS as Readonly<Record<string, Gathering>>).flatMap((gathering) => allScenery({ gathering, roadside: ROADSIDE as CampLook["roadside"] })).flatMap(({ during, keepers }) => (during === undefined || keepers ? [] : [during])))];
 
 /** A camp whose band has nobody dead, has yet to fight and has no missions on offer, unless told otherwise. All that may stand there by chance, with nobody to it, does. */
-export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ dead: [], lastBattle: YET_TO_FIGHT, missions: [], gate: null, tally: null, drolleries: PUT_DOWN, notices: [], finds: [], stowed: [], selected: null, ...about });
+export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ place: null, dead: [], lastBattle: YET_TO_FIGHT, missions: [], gate: null, tally: null, drolleries: PUT_DOWN, notices: [], finds: [], stowed: [], selected: null, ...about });
 
 export const CAMP: CampSceneModel = quietCamp({
   buildings: [building("smithy", 1), building("healer", 1), building("shrine", 0)],

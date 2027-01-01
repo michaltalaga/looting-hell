@@ -36,10 +36,10 @@ export interface PersonsPlace {
   readonly belongs?: GroundPoint;
 }
 
-export function placeAt({ id, x, z, pose, loft, isHung = false }: Stance & { readonly id: string }, plan: RoadPlan, creature?: CampCreature): PersonsPlace {
-  const [climbed, raised] = loft || isHung ? [pose.raised, 0] : [0, pose.raised];
+export function placeAt({ id, x, z, pose, loft, hangsOver }: Stance & { readonly id: string }, plan: RoadPlan, creature?: CampCreature): PersonsPlace {
+  const [climbed, raised] = loft || hangsOver ? [pose.raised, 0] : [0, pose.raised];
   const takes = creature ? { tall: creature.tall, ...ON_FOUR_LEGS } : raised > 0 ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
-  return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z }) + climbed), climbed, raised, ...takes };
+  return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, hangsOver ?? { x, z }) + climbed), climbed, raised, ...takes };
 }
 
 /** How everybody is at this moment, wherever that comes from: they go about on their own, or carry and are carried, or dig. */

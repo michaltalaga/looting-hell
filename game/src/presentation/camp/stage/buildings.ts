@@ -12,6 +12,7 @@ import type { GroundPoint } from "../road/ground";
 import type { TallThing } from "../road/headroom";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
+import { waitingLife } from "../road/waitingThere";
 import type { CampModels } from "./campModels";
 import type { Stand } from "./stands";
 import { standsIn } from "./stands";
@@ -45,12 +46,14 @@ export class Buildings {
     }
   }
 
-  /** Those of them that stand, at least in part. */
+  /** Those of them that stand, at least in part, and the plots where somebody waits for one, until it does. */
   lively(buildings: readonly SceneBuilding[]): readonly Lively[] {
-    return buildings.flatMap(({ id }) => {
+    return buildings.flatMap(({ id, comer }) => {
       const plot = this.plotOf(id);
       const level = this.sites.levelOf(id);
-      return plot && level > 0 ? [{ plot, level, life: this.look.lifeAt(id), isWhole: this.sites.isWhole(id) }] : [];
+      const life = this.look.lifeAt(id);
+      if (!plot || (level === 0 && comer === null)) return [];
+      return [level > 0 || comer === null ? { plot, level, life, isWhole: this.sites.isWhole(id) } : { plot, level: 1, life: waitingLife(this.look.waiting, { id, comer, life }), isWhole: true }];
     });
   }
 

@@ -1,5 +1,4 @@
-import { CEMETERY_GATE } from "../road/cemetery";
-import type { Wall } from "../road/cemetery";
+import type { Cemetery } from "../road/cemetery";
 import { roundRoom } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
 import type { GroundPoint, Standing } from "../road/ground";
@@ -66,13 +65,14 @@ export function openRoom(grave: Standing): Room {
   return [...digRoom(grave), ...roundRoom(GRAVE.bank.half, HEAPED).map((slice) => ({ ...slice, from, to }))];
 }
 
-/** The cemetery's fence, and its gate, which lets one through in the middle, past its open door. */
-export function theFence(walls: readonly Wall[]): readonly Obstacle[] {
+/** The cemetery's fence, and its gate, which lets one through in the middle, past its open door; none where the dead lie without. */
+export function theFence({ walls, hasGate, entrance }: Pick<Cemetery, "walls" | "hasGate" | "entrance">): readonly Obstacle[] {
+  if (!hasGate) return [];
   const { side, reach, door } = GATE;
   return [
     ...walls.map(({ from, to }) => ({ from, to, clear: NEAR.fence })),
-    ...[-side, side].map((x) => lineBy(CEMETERY_GATE, x, reach, -reach, NEAR.gate)),
-    lineBy(CEMETERY_GATE, door.x, door.out, door.out, NEAR.gate),
+    ...[-side, side].map((x) => lineBy(entrance, x, reach, -reach, NEAR.gate)),
+    lineBy(entrance, door.x, door.out, door.out, NEAR.gate),
   ];
 }
 

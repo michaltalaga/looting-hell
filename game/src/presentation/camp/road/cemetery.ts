@@ -1,9 +1,10 @@
 import { fraction, fractionOf } from "../../battle/fraction";
+import type { Graveyard } from "./graveyard";
 import { besideOf } from "./ground";
 import type { GroundPoint, Standing } from "./ground";
 
-/** The cemetery as it stands with so many dead in it: a grave for each, and the ground fenced in for them. */
-export interface Cemetery {
+/** A graveyard as it stands with so many dead in it: a grave for each, and the ground fenced in for them. */
+export interface Cemetery extends Pick<Graveyard, "entrance" | "hasGate" | "hasOwnGrave"> {
   /** A place for each of the dead, in the order they died. */
   readonly graves: readonly Standing[];
   /** Where whoever dies next will lie; null once every place is taken. */
@@ -98,6 +99,9 @@ export function layCemetery(dead: number): Cemetery {
     fence: fenceRound(yards),
     walls: wallsRound(yards),
     newest: { x: YARD.right - (yards - 0.5) * yardWide, z: YARD.front + yardDeep / 2 },
+    entrance: CEMETERY_GATE,
+    hasGate: true,
+    hasOwnGrave,
   };
 }
 
@@ -113,8 +117,13 @@ export const hasOwnGrave = (index: number): boolean => index < PLACES.length;
 
 /** Where the one who died as the `index`th lies, counted from 0. */
 export function graveOf(index: number): Standing {
-  const place = PLACES[index % PLACES.length] as GroundPoint;
-  const shared = Math.floor(index / PLACES.length);
+  return graveAmong(PLACES, index);
+}
+
+/** Where the one who died as the `index`th lies where there are these places, in the order they are taken. */
+export function graveAmong(places: readonly GroundPoint[], index: number): Standing {
+  const place = places[index % places.length] as GroundPoint;
+  const shared = Math.floor(index / places.length);
   const uneven = (salt: number) => 2 * fraction(index * 3 + salt) - 1;
   return {
     x: place.x + UNEVEN.off * uneven(0) + (shared % 2 === 0 ? 0 : SHARED),
@@ -131,6 +140,22 @@ export function fromTheBack(one: number, other: number): number {
   const [row, otherRow] = [one, other].map((index) => Math.floor(index / ROWS.columns)) as [number, number];
   return row - otherRow || graveOf(other).x - graveOf(one).x;
 }
+
+/** Before the gate those who carry somebody may have to wait: the one in front this far out from its middle, both to the side of it that its open door leaves free, in metres. */
+const WAITS_OUTSIDE = { x: -0.3, out: 3.4, turn: 0 } as const;
+
+/** The camp's cemetery by the stream. */
+export const CEMETERY: Graveyard = {
+  entrance: CEMETERY_GATE,
+  hasGate: true,
+  lay: layCemetery,
+  graveOf,
+  hasOwnGrave,
+  fromTheBack,
+  turnsIn: () => besideOf(CEMETERY_GATE, WAITS_OUTSIDE),
+  offTheRoadAt: () => null,
+  lookingIn: alongTheFence,
+};
 
 /** What the band puts on somebody's grave: the more they had come to be, the more it is. */
 export function markerOf({ id, led, advances }: Buried): Marker {

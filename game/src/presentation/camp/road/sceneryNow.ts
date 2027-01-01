@@ -10,6 +10,9 @@ export const namedScenery = (look: Parameters<typeof namedSpots>[0]): readonly (
 
 export const allScenery = (look: Parameters<typeof namedSpots>[0]): readonly Scenery[] => namedScenery(look).map(([, thing]) => thing);
 
+/** The board the missions are nailed to, where one stands. */
+export const missionBoardOf = (look: Parameters<typeof namedSpots>[0]): Scenery | undefined => allScenery(look).find(({ opens }) => opens === "missions");
+
 /** The board that missions without a death are counted on, where the camp may have one. */
 export const tallyBoardOf = (look: Parameters<typeof namedSpots>[0]): Scenery | undefined => allScenery(look).find(({ opens }) => opens === "tally");
 

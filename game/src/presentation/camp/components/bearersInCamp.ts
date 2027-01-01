@@ -1,4 +1,3 @@
-import { hasOwnGrave } from "../road/cemetery";
 import { placeByGrave } from "../road/arrangeVillagers";
 import type { VillagersPlaces } from "../road/arrangeVillagers";
 import type { CampLook } from "../road/campLook";
@@ -17,7 +16,7 @@ export function thingsWithComponents({ gathering, roadside, cemeteryLife }: Pick
   return [
     ...namedSpots({ gathering, roadside }).filter(([, spot]) => isThereWith(spot, drolleries)).flatMap(([name, spot]) => bearing(name, spot.components, spot, { scale: spot.scale })),
     ...buildings.flatMap(({ plot, level, life }) => bearing(plot.id, life.components, plot, { scale: plot.scale, level })),
-    ...cemetery.graves.flatMap((grave, index) => (hasOwnGrave(index) ? bearing(`grave ${index}`, cemeteryLife.graves, grave, { whose: dead[index], placeBeside: (place) => placeByGrave(place, grave, cemetery.walls) }) : [])),
+    ...cemetery.graves.flatMap((grave, index) => (cemetery.hasOwnGrave(index) ? bearing(`grave ${index}`, cemeteryLife.graves, grave, { whose: dead[index], placeBeside: (place) => placeByGrave(place, grave, cemetery.walls) }) : [])),
   ];
 }
 

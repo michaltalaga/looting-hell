@@ -4,6 +4,7 @@ import type { CampSceneModel, CampTarget, SceneFighter } from "./campScene";
 /** What the scene shows of the camp's model. */
 export function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): CampSceneModel {
   return {
+    place: model.place,
     buildings: model.improvements.map((improvement) => ({
       id: improvement.improvementId,
       name: improvement.name,
@@ -14,6 +15,8 @@ export function sceneModelOf(model: CampScreenModel, selected: CampTarget | null
       raised: improvement.raised,
       levelLabel: improvement.levelLabel,
       relics: improvement.relics,
+      waiting: improvement.waiting,
+      comer: improvement.comer,
     })),
     band: model.roster.map(sceneFighterOf),
     dead: model.dead.map(sceneFighterOf),

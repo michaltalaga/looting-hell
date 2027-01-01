@@ -1,19 +1,20 @@
 import { expect } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { homeForWarband } from "../../../src/domain/model/home";
+import type { CampPlaceModel } from "../../../src/application/view/campGrowthModel";
 import type { FigureSource } from "../../../src/presentation/battle/figureSource";
 import { BabylonCamp } from "../../../src/presentation/camp/babylon/babylonCamp";
 import type { CampDrawing } from "../../../src/presentation/camp/babylon/campDrawing";
 import type { CampBand } from "../../../src/presentation/camp/people/campBand";
 import type { CampLook } from "../../../src/presentation/camp/road/campLook";
+import { asRoadsideBuilding } from "../../../src/presentation/camp/road/gathering";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { NOTHING_SEEN } from "../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import { CampStage } from "../../../src/presentation/camp/stage/campStage";
 import type { MoveSource } from "../../../src/presentation/figures/moves/recordedMove";
 import type { PicturePart } from "../../../src/presentation/camp/view/roadCamera";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { arrived } from "./arrived";
+import { wholeCampOf } from "./campPlaces";
 import type { sceneOfModels } from "./sceneOfModels";
 import { thingsIn } from "./thingsThere";
 
@@ -23,7 +24,7 @@ const UNDRAWN: CampDrawing = { fighters: { body: NOTHING, held: NOTHING }, footS
 const ALL_OF_IT: PicturePart = { right: 0, up: 0, wide: 1, high: 1 };
 const ASPECT = 1;
 
-/** How a camp differs from one the player has never seen, in which everybody is where they belong at once. */
+/** How a camp differs from one the player has never seen, whole and in its last place, in which everybody is where they belong at once. */
 interface Setting {
   /** Whether everybody is where they belong at once now, instead of walking there. */
   readonly still?: () => boolean;
@@ -44,14 +45,17 @@ interface Setting {
   readonly shine?: CampDrawing["shine"];
   /** Whoever has recorded how its people move; recorded in the scene itself, a little in each picture, unless told otherwise. */
   readonly moves?: MoveSource;
+  /** Where on its way down the road it is, and how many of what it may have are there by then. */
+  readonly grown?: { readonly place: CampPlaceModel; readonly here: number };
 }
 
 /** A warband's camp as the game sets it up, only never drawn, and what may be built there. */
-export function campStageOf(warbandId: string, { scene, library }: ReturnType<typeof sceneOfModels>, { still = () => true, seen, chance, figures, figureOf, changed = () => ({}), clear = ALL_OF_IT, stir = NOTHING, shine = NOTHING, moves }: Setting = {}) {
+export function campStageOf(warbandId: string, { scene, library }: ReturnType<typeof sceneOfModels>, { still = () => true, seen, chance, figures, figureOf, changed = () => ({}), clear = ALL_OF_IT, stir = NOTHING, shine = NOTHING, moves, grown }: Setting = {}) {
   const usual = campLooks(figures).lookFor(warbandId);
   const look: CampLook = { ...usual, ...changed(usual), ...(figureOf && { figureOf }) };
-  const { improvements } = homeForWarband(LOOTING_HELL.home, warbandId);
-  const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
+  const whole = wholeCampOf(warbandId);
+  const improvements = whole.improvements.slice(0, grown?.here);
+  const plan = layRoad(improvements.map(({ id }) => asRoadsideBuilding(id, look.lifeAt(id))), grown?.place ?? whole.place);
   const whereabouts = new Whereabouts(seen && { buildings: new Map(), seen: { band: { ...NOTHING_SEEN, fallen: { dead: new Set(seen.dead), hurt: new Set(seen.hurt) } } } }, chance);
   const camp = new BabylonCamp(scene, library, { ...UNDRAWN, stir, shine }, moves);
   const stage = new CampStage(() => camp, plan, look, whereabouts, { changed: NOTHING, rested: NOTHING, hear: NOTHING, clear: () => clear, still });

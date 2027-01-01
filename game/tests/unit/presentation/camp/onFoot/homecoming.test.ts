@@ -396,7 +396,7 @@ describe("a funeral", () => {
   it("goes round what has come to stand on the rest of its way while it waited", () => {
     home.bring([toGrave(0), toGrave(1), toGrave(2)], { inHell: [...HANDS, "priest", "digger"], inCamp: [], areReady: true });
     until(() => stanceOf("dead2") !== null);
-    const { way, waitsAt } = wayToGrave(PLAN, graveOf(2), [], 0);
+    const { way, waitsAt } = wayToGrave(PLAN, 2, [], 0);
     const ahead = way.at(waitsAt! - 2.2);
     expect(way.nearest(stanceOf("dead2")!)).toBeLessThan(waitsAt! - 5);
     inTheWay = [{ from: ahead, to: ahead, clear: 0.6 }];

@@ -1,8 +1,9 @@
 import type { CampaignState } from "../../domain/model/campaign";
+import type { ImprovementDefinition } from "../../domain/model/home";
 import type { CampaignContext } from "../campaignContext";
 import { growthRulesOf, homeRulesOf } from "../campaignContext";
 import type { CampPlaceModel, WaitingModel } from "../view/campGrowthModel";
-import { lootName } from "./words";
+import { carriedName, lootName } from "./words";
 
 /** Where the camp stands by now; null for one that has stood in one place from its first day. */
 export function campPlace(state: CampaignState, context: CampaignContext): CampPlaceModel | null {
@@ -14,9 +15,16 @@ export function campPlace(state: CampaignState, context: CampaignContext): CampP
   return { site, leftAtGate: leftAtGate ? dead.filter(({ id }) => leftAtGate.includes(id)).length : dead.length, hasCemetery: rules.hasCemetery(site) };
 }
 
-/** Whether there is any word of an improvement in the camp yet. */
-export function isKnownOf(improvementId: string, state: CampaignState, context: CampaignContext): boolean {
-  return growthRulesOf(context, state).growthOf(state.home)?.here.includes(improvementId) ?? true;
+/** The improvements there is any word of in the camp yet, in the order it came. */
+export function improvementsHere(state: CampaignState, context: CampaignContext): readonly ImprovementDefinition[] {
+  const all = homeRulesOf(context, state).improvements();
+  const growth = growthRulesOf(context, state).growthOf(state.home);
+  return growth ? growth.here.flatMap((id) => all.find((improvement) => improvement.id === id) ?? []) : all;
+}
+
+/** Who turned up in the camp for an improvement, by their id among those who live there; null where nobody had to. */
+export function comerFor(improvementId: string, state: CampaignState, context: CampaignContext): string | null {
+  return state.home.growth?.here.includes(improvementId) ? growthRulesOf(context, state).newcomerFor(improvementId)?.villager ?? null : null;
 }
 
 /** Whoever waits for an improvement to be built; null once it is, and where nobody had to turn up for it. */
@@ -29,12 +37,14 @@ export function waitingFor(improvementId: string, state: CampaignState, context:
   if (!newcomer || !villager) return null;
   const lootId = newcomer.needs?.lootId;
   const propId = context.theme.loot.find(({ id }) => id === lootId)?.carried?.prop;
+  const isHere = !rules.inNeed(home, warband).some(({ needs }) => needs.lootId === lootId);
   return {
     villagerId: villager.id,
     name: villager.name,
     trade: villager.trade,
     asks: newcomer.asks,
+    needs: lootId === undefined || isHere ? "Ready to build" : `Needs ${carriedName(context, lootId)}`,
     isNew: home.growth.here.at(-1) === improvementId && home.growth.lastCame === warband.battlesPlayed,
-    thing: lootId !== undefined && propId !== undefined ? { lootId, name: lootName(context, lootId), propId, isHere: !rules.inNeed(home, warband).some(({ needs }) => needs.lootId === lootId) } : null,
+    thing: lootId !== undefined && propId !== undefined ? { lootId, name: lootName(context, lootId), propId, isHere } : null,
   };
 }

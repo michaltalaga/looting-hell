@@ -2,14 +2,21 @@ import type { Components } from "../components/components";
 import type { Marker } from "./cemetery";
 import type { EulogyWords } from "./eulogy";
 import type { Beside, GroundPoint, Standing } from "./ground";
+import type { RoadsideBuilding } from "./roadPlan";
 import type { Leaning } from "./thing";
 
 /** What a fighter in camp may be seen doing, or a dog, for the last six; how each looks is the scene's affair. */
 export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "forge", "hammer", "drill", "dig", "shovel", "bless", "pray", "rummage", "look-over", "knock", "stir", "saw", "hang-up", "count", "look-out", "keep-watch", "keep-desk", "nod-off", "do-papers", "lie", "paws-dig", "sniff", "steal", "steal-high", "gnaw", "doze", "after-a-flea"] as const;
 export type Doing = (typeof DOINGS)[number];
 
+/** What a camp that moves down the road has only from one of its places on. */
+export interface Since {
+  /** Which that is, counted from the gate of Hell as in `CAMPSITES`; without it, it is there from the first day. */
+  readonly since?: number;
+}
+
 /** A place in the camp, with nothing standing there unless it is `Scenery`. */
-export interface Spot extends Standing {
+export interface Spot extends Standing, Since {
   readonly scale?: number;
   /** The drollery that it is part of, by id: it is there only while that is. */
   readonly during?: string;
@@ -36,7 +43,7 @@ export interface Lamp extends GroundPoint {
 }
 
 /** A place in a group, taken by whoever comes next. */
-export interface Seat extends GroundPoint {
+export interface Seat extends GroundPoint, Since {
   /** The group it belongs to, by id. */
   readonly group: string;
   readonly doing: Doing;
@@ -54,19 +61,25 @@ export interface Ladder extends Standing {
   readonly scale: number;
 }
 
+/** How high somebody is in a thing that stands somewhere: so many metres over the ground at its foot, as that may slope. */
+export interface HighUp {
+  readonly over: number;
+  readonly foot: GroundPoint;
+}
+
 /** A place where somebody does something for a while. */
 export interface Stop extends Standing {
   readonly doing: Doing;
   /** The ladder they climb to it, where it is on a loft. */
   readonly up?: Ladder;
-  /** How high over the ground it is where nobody gets up to it or down, such as in a hanging cage, in metres: whoever has it has been there all along. */
-  readonly high?: number;
+  /** How high it is where nobody gets up to it or down, such as in a hanging cage: whoever has it has been there all along. */
+  readonly high?: HighUp;
   /** What they have in their mouth all the way there, by its kind, and lay down before them: only a dog brings anything so. */
   readonly brings?: string;
 }
 
 /** Where a villager stands, and what they do there. */
-export interface VillagerPlace extends Stop {
+export interface VillagerPlace extends Stop, Since {
   /** Who of the villagers, by id. */
   readonly villager: string;
   /** Where they go from there, one after another, before they come back to it. */
@@ -76,6 +89,8 @@ export interface VillagerPlace extends Stop {
 /** Where a band gathers, such as a street or a tavern: what stands there, and where fighters stand, sit and lie among it. Data, chosen for each warband. */
 export interface Gathering {
   readonly id: string;
+  /** What everybody gathers round, 0, 0 if it isn't said: a camp on its way down the road is somewhere else. */
+  readonly middle?: GroundPoint;
   readonly scenery: readonly (Scenery | Spot)[];
   readonly lamp: Lamp;
   readonly leader: Standing & { readonly doing: Doing };
@@ -93,14 +108,19 @@ export interface Gathering {
   readonly hire: GroundPoint;
 }
 
-/** Who looks after the cemetery. */
-export interface CemeteryLife {
-  /** By its gate. */
+/** Who looks after the dead, and where what marks their graves stands ready. */
+export interface GraveKeeping {
+  /** Where one comes in to them, as by the cemetery's gate. */
   readonly gate: readonly Keeper[];
   /** By the place where the next grave will be dug, or by the last one once there is no more room. */
   readonly graveside: readonly Keeper[];
   /** Where one of each kind of what marks graves stands ready, for whoever is buried next. */
   readonly stock: Readonly<Record<Marker, Standing>>;
+}
+
+/** The same in the cemetery, and by the first graves at the gate of Hell, before the camp has a cemetery. */
+export interface CemeteryLife extends GraveKeeping {
+  readonly atFirst: GraveKeeping;
   /** What the priest says over whoever is buried, where there is something to say. */
   readonly eulogy?: EulogyWords;
   /** What every grave brings into what goes on in the camp. */
@@ -109,9 +129,6 @@ export interface CemeteryLife {
 
 /** Whether something stands in a place. */
 export const isScenery = (spot: Scenery | Spot): spot is Scenery => "model" in spot;
-
-/** The board the missions are nailed to, where one stands. */
-export const missionBoardOf = ({ scenery }: Pick<Gathering, "scenery">): Scenery | undefined => scenery.filter(isScenery).find(({ opens }) => opens === "missions");
 
 /** A place beside something in the camp where somebody does something. */
 export interface Job extends Beside {
@@ -152,6 +169,8 @@ export interface Keeper extends Job {
 
 /** What goes on at one building: who keeps it, which of the band work or idle there, at a healer's where the wounded lie, and where relics are kept, the place of the long shovel they are lifted into windows with that no hand reaches. */
 export interface BuildingLife {
+  /** How many times its made size it is drawn, which the hands of those who work there are fitted to; 1 if it isn't said. */
+  readonly scale?: number;
   readonly keepers?: readonly Keeper[];
   readonly posts?: readonly Post[];
   readonly beds?: readonly Beside[];
@@ -159,3 +178,6 @@ export interface BuildingLife {
   /** What it brings into what else goes on in the camp. */
   readonly components?: Components;
 }
+
+/** A building as the road is laid out for it, by what goes on there. */
+export const asRoadsideBuilding = (id: string, { beds = [], scale }: BuildingLife): RoadsideBuilding => ({ id, heals: beds.length > 0, ...(scale !== undefined && { scale }) });

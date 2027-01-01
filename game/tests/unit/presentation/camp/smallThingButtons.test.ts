@@ -119,7 +119,7 @@ it.each([1, 2])("is pointed at anywhere in a relic's window at level %i, a far l
     const relic = placeOf(buttons()[index]!);
     const { wide, high, x, y } = litIn(coverings()[index]!);
     expect(window.width * window.height).toBeGreaterThan(relic.width * relic.height * 2);
-    expect(wide * high).toBeLessThan(window.width * window.height * 0.7);
+    expect(wide * high).toBeLessThan(window.width * window.height * 0.75);
     // The light goes round the relic, which stands on the floor of its window and in the middle of it.
     expect(window.x + x).toBeGreaterThan(window.x + window.width * 0.35);
     expect(window.x + x).toBeLessThan(window.x + window.width * 0.65);

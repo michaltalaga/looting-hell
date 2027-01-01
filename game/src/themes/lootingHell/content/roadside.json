@@ -1,6 +1,6 @@
 [
-  { "model": "camp/gravediggers-hut", "x": -27, "z": 8, "turn": 0 },
-  { "model": "camp/tally-board", "x": -19.15, "z": -10.09, "turn": 0, "opens": "tally", "during": "missions-without-a-death" },
+  { "model": "camp/gravediggers-hut", "x": -27, "z": 8, "turn": 0, "since": 2 },
+  { "model": "camp/tally-board", "x": -19.15, "z": -10.09, "turn": 0, "since": 2, "opens": "tally", "during": "missions-without-a-death" },
   { "model": "props/grim-dead-tree", "x": -7.6, "z": 11.2, "turn": 40 },
   { "model": "props/grim-rock", "x": 5.2, "z": 15.6, "turn": 0 },
   { "model": "props/grim-rock", "x": -4.6, "z": 9.2, "turn": 120 },
@@ -10,6 +10,7 @@
   { "model": "props/grim-pine", "x": 24, "z": 8, "turn": 30, "scale": 1.3 },
   { "model": "props/breaking-wheel", "x": -18.5, "z": 21, "turn": 30, "scale": 1.15 },
   { "model": "props/breaking-wheel", "x": 17, "z": 25.5, "turn": -30, "scale": 1.2 },
+  { "model": "camp/mission-board", "x": -7.6, "z": 65.4, "turn": 9, "scale": 1.3, "opens": "missions" },
   { "model": "props/hanging-cage", "x": 5, "z": 56.2, "turn": -20, "scale": 1.2, "unless": "tenant" },
   {
     "model": "camp/tenants-cage",
@@ -18,7 +19,7 @@
     "turn": -20,
     "scale": 1.2,
     "during": "tenant",
-    "keepers": [{ "villager": "tenant", "x": -0.16, "out": 0, "turn": -19, "doing": "fold-arms", "high": 0.995 }],
+    "keepers": [{ "villager": "tenant", "x": -0.16, "out": 0, "turn": -19, "doing": "fold-arms", "high": 1.04 }],
     "components": { "opens": { "offer": "Open" } }
   },
   {
@@ -35,7 +36,7 @@
   { "model": "props/skull-lamp", "x": 4.2, "z": 65.5, "turn": 0 },
   { "model": "props/gate-leaf", "x": 7.2, "z": 65.7, "turn": 5, "leans": { "back": 12, "aside": 2 } },
   { "model": "props/gate-leaf", "x": 11.7, "z": 65.2, "turn": 9, "leans": { "back": 14, "aside": 9 } },
-  { "model": "props/gallows", "x": -8.2, "z": 51.0, "turn": 25, "scale": 1.4 },
+  { "model": "props/gallows", "x": -19.5, "z": 51.5, "turn": 25, "scale": 1.4 },
   { "model": "props/grim-iron-fence", "x": 18.4, "z": 27.3, "turn": -50 },
   { "model": "props/grim-tombstone", "x": 17.5, "z": 32.8, "turn": -20 },
   { "model": "props/grim-tombstone", "x": 19.4, "z": 34.4, "turn": -35 },
@@ -44,7 +45,7 @@
   { "model": "props/grim-dead-tree", "x": -20, "z": 29.6, "turn": 320, "scale": 1.3 },
   { "model": "props/grim-rock", "x": -17, "z": 33.6, "turn": 20, "scale": 1.8 },
   { "model": "props/grim-ruin", "x": -22, "z": 43.1, "turn": 30, "scale": 1.3 },
-  { "model": "props/grim-dead-tree", "x": 17, "z": 52.6, "turn": 80, "scale": 1.5 },
+  { "model": "props/grim-dead-tree", "x": 20, "z": 55, "turn": 80, "scale": 1.5 },
   { "model": "props/grim-rock", "x": 18, "z": 62.0, "turn": 0, "scale": 2.6 },
   { "model": "props/grim-rock", "x": -18, "z": 63.6, "turn": 90, "scale": 2.8 },
   { "x": -5.14, "z": 51.68, "turn": 12, "during": "permit", "components": { "stows": { "whose": "watchman" } } },

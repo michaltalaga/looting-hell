@@ -1,14 +1,12 @@
 import { Vector3 } from "../../space/vector3";
 import { thingOf } from "../onFoot/inTheWay";
 import type { CampLook } from "../road/campLook";
-import { CEMETERY_GATE } from "../road/cemetery";
 import type { Scenery } from "../road/gathering";
-import { missionBoardOf } from "../road/gathering";
 import type { TallThing } from "../road/headroom";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
 import { GATE_FOOT } from "../road/roadPlan";
-import { isThereWith, namedScenery, tallyBoardOf } from "../road/sceneryNow";
+import { isThereWith, missionBoardOf, namedScenery, tallyBoardOf } from "../road/sceneryNow";
 import type { CampModels } from "./campModels";
 import { Notices } from "./notices";
 
@@ -43,7 +41,7 @@ export class Furnishings {
     this.notices = new Notices(models, plan, look);
     this.scenery = namedScenery(look);
     const nameOf = (one: Scenery | undefined) => this.scenery.find(([, thing]) => thing === one)?.[0] ?? null;
-    this.board = nameOf(missionBoardOf(look.gathering));
+    this.board = nameOf(missionBoardOf(look));
     this.tally = nameOf(tallyBoardOf(look));
   }
 
@@ -52,12 +50,12 @@ export class Furnishings {
     return this.models.outlineOf("gate").length > 0 ? this.faceOutline : NOTHING;
   }
 
-  /** Puts down what every camp has. */
+  /** Puts down what every camp has; the cemetery's gate only where that is there by now. */
   putDown({ models, cemetery }: Pick<CampLook, "models" | "cemetery">): void {
-    const { gate, throat, bridge } = this.plan;
+    const { gate, throat, bridge, graveyard: { hasGate, entrance } } = this.plan;
     this.models.place("gate", { ...gate, model: models.gate, height: this.plan.heightAt(gate), passed: { from: throat, to: { x: gate.x, z: GATE_FOOT }, clear: GATE_PASSED } });
     this.models.place("bridge", { ...bridge, model: models.bridge, height: 0 });
-    this.models.place("cemetery gate", { ...CEMETERY_GATE, model: cemetery.gate, height: groundUnderfoot(this.plan, CEMETERY_GATE) });
+    if (hasGate) this.models.place("cemetery gate", { ...entrance, model: cemetery.gate, height: groundUnderfoot(this.plan, entrance) });
   }
 
   /** Has the rest stand there as it does with these drolleries, and puts up these notices, each by id. */

@@ -8,7 +8,6 @@ import { BY_ROPES } from "../../../../../../src/presentation/camp/onFoot/setting
 import { APART, aside, middleAt } from "../../../../../../src/presentation/camp/onFoot/stretcher";
 import type { Obstacle } from "../../../../../../src/presentation/camp/onFoot/wayRound";
 import { apart } from "../../../../../../src/presentation/camp/onFoot/wayRound";
-import { graveOf } from "../../../../../../src/presentation/camp/road/cemetery";
 import type { GroundPoint } from "../../../../../../src/presentation/camp/road/ground";
 import { BRIDGE, layRoad, STREAM } from "../../../../../../src/presentation/camp/road/roadPlan";
 import { glidesOn } from "../../../../support/glides";
@@ -21,8 +20,8 @@ const BESIDE = { least: 0.6, most: 1.1 };
 /** How near the bearers' feet come to the middle of whoever lies on the ground at the nearest, in metres. */
 const CLEAR = 0.35;
 
-const { way } = wayToGrave(layRoad([]), graveOf(0), [], 0);
-const route = (waitsAt: number | null = null): Route => ({ way, from: APART, waitsAt, aside: 0, setDown: BY_ROPES, takesUp: false });
+const { way, levelFrom } = wayToGrave(layRoad([]), 0, [], 0);
+const route = (waitsAt: number | null = null): Route => ({ way, from: APART, waitsAt, aside: 0, setDown: BY_ROPES, takesUp: false, levelFrom });
 /** Something to stare at so far to the left of the way, or to its right for less than 0, once they have come so far along it. */
 const beside = (left: number, along = 87, from = 12): Distraction => ({ ...aside(way.at(along), left), from });
 const TENT = beside(-8);

@@ -36,7 +36,7 @@ class CountedTag extends PriceTag {
   }
 }
 
-const find = (lootId: string, inArms: boolean): Find & { readonly price: CountedTag } => ({ lootId, share: 1, funds: 40, isCoin: false, by: "a", inArms, price: new CountedTag("40") });
+const find = (lootId: string, inArms: boolean): Find & { readonly price: CountedTag } => ({ lootId, share: 1, funds: 40, isCoin: false, by: "a", inArms, price: new CountedTag("40"), takenTo: null });
 const MODEL: ClientModel = { villagerId: "client", name: "Heyn", trade: "Fence", waits: "Waits", verdict: "Pays", isServed: true, takes: null };
 
 let picture: WrittenPicture;

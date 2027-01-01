@@ -10,7 +10,7 @@ import { LANDS, SOLD } from "./courses";
 import { FALLS } from "./falling";
 import { throwsAll } from "./handing";
 import type { Load, Loads } from "./loads";
-import type { ClientSeen, Haul, Throw, Thrown } from "./loot";
+import type { ClientSeen, Haul, Held, Throw, Thrown } from "./loot";
 import type { Dropped } from "./pockets";
 import { shareOut } from "./pockets";
 import type { Sold } from "./sale";
@@ -67,8 +67,8 @@ export class Goods {
   private paid: readonly Paid[] = [];
   private handed: Passed | null = null;
   private awaited: ClientSeen | null = null;
-  /** Whether what the mission was done for is where whoever wanted it keeps it. */
-  private isAway = false;
+  /** Whose things are where they belong by now, or what is built with them, by the ids their places go by. */
+  private away: ReadonlySet<string> = new Set();
 
   constructor(clock: Clock, hear: CampListener) {
     this.clock = clock;
@@ -87,7 +87,7 @@ export class Goods {
     this.loads = of;
     this.sold = this.paid = [];
     this.handed = null;
-    this.isAway = false;
+    this.away = new Set();
     this.awaited = haul?.client ?? null;
     if (haul?.client || of.size > 0) this.hear({ type: "lootBrought" });
     const loaded = [...of.keys()].map((id) => [id, seenOf(of, id)] as const);
@@ -116,9 +116,24 @@ export class Goods {
     return client !== undefined && this.seen.get(client)?.inArms === "prize" ? client : null;
   }
 
-  /** Whether what the mission was done for has yet to come to where whoever wanted it keeps it. */
-  get isPrizeOut(): boolean {
-    return !this.isAway && [...this.seen.values()].some(({ inArms }) => inArms === "prize");
+  /** All that is to be put away by whoever has it in their arms: what the mission was done for, and what somebody in the camp builds with. */
+  get toPutAway(): readonly Held[] {
+    const { keeper } = this;
+    return [...(keeper === null ? [] : [{ id: keeper, whose: keeper }]), ...this.forTheCamp];
+  }
+
+  /** Whose things have yet to come to where they belong, or what is to be built with them, by the ids their places go by. */
+  get stillOut(): readonly string[] {
+    const client = this.brought?.client?.villagerId;
+    const isPrizeCarried = [...this.seen.values()].some(({ inArms }) => inArms === "prize");
+    return [...(client !== undefined && isPrizeCarried ? [client] : []), ...this.forTheCamp.map(({ whose }) => whose)].filter((whose) => !this.away.has(whose));
+  }
+
+  private get forTheCamp(): readonly Held[] {
+    return [...this.loads].flatMap(([id, { inArms }]) => {
+      const whose = inArms === null ? null : this.brought?.finds[inArms]?.takenTo ?? null;
+      return whose === null ? [] : [{ id, whose }];
+    });
   }
 
   /** Whether nobody has anything left to sell, and all that was thrown down is sold. */
@@ -210,12 +225,19 @@ export class Goods {
     return at + PASSING;
   }
 
-  /** Whoever keeps what the mission was done for sets it down where it belongs: it is there from then on, and they have done with it once that is `over`. */
-  putAway(id: string, at: number, over: number): void {
+  /** Somebody sets down what they have where it belongs: it is there from then on, and they have done with it once that is `over`. */
+  putAway({ id, whose }: Held, at: number, over: number): void {
     this.at(at, () => {
-      this.isAway = true;
+      this.away = new Set([...this.away, whose]);
     });
-    this.at(over, () => this.emptyArms(id));
+    this.at(over, () => this.isRidOf(id));
+  }
+
+  /** Somebody has done with what they had in their arms, and may still have something in their pack to sell. */
+  isRidOf(id: string): void {
+    const load = this.loads.get(id);
+    if (load) this.loads = load.inPack.length > 0 ? new Map(this.loads).set(id, { ...load, inArms: null }) : without(this.loads, id);
+    this.emptyArms(id);
   }
 
   private emptyArms(id: string): void {

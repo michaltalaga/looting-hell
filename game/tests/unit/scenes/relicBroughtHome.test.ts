@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { borneAs } from "../../../src/presentation/camp/onFoot/bearing";
 import { bringingHome } from "../../../src/presentation/camp/road/campLook";
-import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
+import { CEMETERY_BACK, CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { turnedBetween, turnToward } from "../../../src/presentation/camp/road/ground";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -89,7 +89,7 @@ describe("a relic brought home from a battle", () => {
       watch.lookAtWhoeverIsBusy(`after ${now.toFixed(1)} s`, cast(), litters());
       marching.look(stage.band, cast());
       for (const { front, rear } of litters()) for (const id of [front, rear]) carriers.add(id);
-      for (const { id, x } of cast()) if (x < CEMETERY_GATE.x + BY_THE_GRAVES) cameBy.add(id);
+      for (const { id, x, z } of cast()) if (x < CEMETERY_GATE.x + BY_THE_GRAVES && z < CEMETERY_BACK) cameBy.add(id);
       if (!handedOver && isInItsWindow()) handedOver = { from: inHerArms, people: cast() };
       const keeper = stage.band.poses.find(({ id }) => id === KEEPER);
       const isOnHerWay = cast().some(({ id, setIn }) => id === KEEPER && !setIn);

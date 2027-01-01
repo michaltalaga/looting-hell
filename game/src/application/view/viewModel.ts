@@ -121,6 +121,10 @@ export interface ImprovementCardModel {
   readonly summary: string;
   /** Whoever waits for it to be built, and what they need first; null once it is, and where nobody does. */
   readonly waiting: WaitingModel | null;
+  /** The way to where what it is to be built with can be had; null where nothing is missing but gold. */
+  readonly toThing: ActionModel | null;
+  /** Who turned up in the camp for it, by their id among those who live there, whether or not it is built by now; null where nobody had to. */
+  readonly comer: string | null;
   readonly next: string | null;
   readonly upkeepLabel: string;
   readonly action: ActionModel | null;
@@ -219,7 +223,7 @@ export interface CampScreenModel {
   readonly talkOfTheCamp: Readonly<Record<string, readonly string[]>>;
   /** What the camp's stray may bring now. */
   readonly finds: readonly FindModel[];
-  /** What those who had missions done were brought and keep in the camp, in the order it came. */
+  /** What those who had missions done were brought and keep in the camp, in the order it came, and what lies ready there to build with. */
   readonly stowed: readonly StowedModel[];
 }
 

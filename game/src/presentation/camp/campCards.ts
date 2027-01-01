@@ -76,16 +76,17 @@ export function picturedCards(model: CampScreenModel, { sheets, hiring }: Pick<C
 const NOTHING: Emit = () => undefined;
 
 function buildingCard(building: ImprovementCardModel, emit: Emit): PieceOf<"part"> {
-  const { improvementId, name, kindName, status, level, maxLevel, levelLabel, summary, next, upkeepLabel, tools, tearDown, action } = building;
+  const { improvementId, name, kindName, status, level, maxLevel, levelLabel, summary, waiting, next, upkeepLabel, tools, tearDown, action, toThing } = building;
   return card(
     { name: `card camp-card building-card status-${status}`, key: `building ${improvementId}`, label: name, marks: { improvement: improvementId } },
     adminRow(...tools.map((tool) => actionButton(tool, emit, null))),
     box({ name: "card-top" }, heading({ name: "heading" }, name), line({ name: "muted" }, kindName)),
     levelPips(level, maxLevel, { label: levelLabel }, line({ name: "muted small" }, levelLabel)),
     paragraph({ name: "summary" }, summary),
+    waiting && box({ name: "asked-for" }, paragraph({}, `“${waiting.asks}”`), line({ name: "muted small" }, `${waiting.name}, ${waiting.trade.toLowerCase()}`)),
     next && paragraph({ name: status === "locked" || status === "dormant" ? "next warn" : "next" }, next),
     paragraph({ name: "muted small" }, upkeepLabel),
-    (tearDown ?? action) && box({ name: "card-foot" }, action && actionButton(action, emit, "make"), tearDown && tearDownButton(tearDown, emit)),
+    (tearDown ?? action ?? toThing) && box({ name: "card-foot" }, toThing && actionButton(toThing, emit, "other"), action && actionButton(action, emit, "make"), tearDown && tearDownButton(tearDown, emit)),
   );
 }
 

@@ -9,7 +9,7 @@ const camp = newCampaign(ctx);
 const { missions, loot } = ctx.theme;
 const isRelic = (mission: MissionDefinition) => relicWonBy(mission, loot) !== undefined;
 const brings = missions.filter((mission) => mission.objective?.type === "bring" && !mission.rescue && !isRelic(mission));
-const after = (done: readonly { readonly id: string }[]) => stowedThings({ warband: { ...camp.warband, missionsDone: done.map(({ id }) => id) } }, ctx);
+const after = (done: readonly { readonly id: string }[]) => stowedThings({ ...camp, warband: { ...camp.warband, missionsDone: done.map(({ id }) => id) } }, ctx);
 
 describe("what those who live in the camp were brought and keep", () => {
   it("is what each of them asked for, in the order it came", () => {

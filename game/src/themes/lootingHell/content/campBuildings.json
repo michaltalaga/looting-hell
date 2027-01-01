@@ -60,6 +60,7 @@
   },
   "gaping-jaw": {
     "models": 3,
+    "scale": 1.04,
     "components": {
       "robbed": [
         { "beside": { "x": -3.26, "out": 2.07, "turn": 111 }, "levels": [1], "doing": "steal", "finds": ["jaw-ham"] },
@@ -92,6 +93,7 @@
   },
   "cauldron-forge": {
     "models": 3,
+    "scale": 1.06,
     "components": {
       "robbed": [
         { "beside": { "x": 0.42, "out": 1.64, "turn": 159 }, "levels": [1], "doing": "steal", "finds": ["forge-sausages"] },
@@ -120,7 +122,7 @@
         "doing": "forge",
         "levels": [2],
         "round": [
-          { "x": 2.55, "out": -0.38, "turn": -91, "doing": "stir" },
+          { "x": 2.6, "out": -0.38, "turn": -91, "doing": "stir" },
           { "x": 2, "out": 2.31, "turn": 180, "doing": "rummage" }
         ]
       },
@@ -145,6 +147,7 @@
   },
   "fences-stall": {
     "models": 2,
+    "scale": 1.12,
     "components": {
       "robbed": [
         { "beside": { "x": 0.24, "out": 1.08, "turn": 164 }, "levels": [1], "doing": "steal-high", "finds": ["stall-candlestick"] },
@@ -183,16 +186,17 @@
         "round": [
           { "x": -0.2, "out": 0.22, "turn": 0, "doing": "count" },
           { "x": 1.3, "out": -0.71, "turn": 180, "doing": "hang-up" },
-          { "x": 1.7, "out": 2.2, "turn": -10, "doing": "talk" }
+          { "x": 2.0, "out": 2.5, "turn": -10, "doing": "talk" }
         ]
       }
     ],
     "posts": [
-      { "x": 0.9, "out": 2.0, "turn": -147, "doing": "talk", "suits": ["looter", "rioter", "mariken"] }
+      { "x": 1.22, "out": 2.0, "turn": -147, "doing": "talk", "suits": ["looter", "rioter", "mariken"] }
     ]
   },
   "reliquary": {
     "models": 2,
+    "scale": 1.16,
     "components": {
       "robbed": [
         { "beside": { "x": -0.92, "out": 0.16, "turn": -156 }, "levels": [1], "doing": "steal", "finds": ["saints-bone"] },
@@ -221,6 +225,7 @@
   },
   "sutlers-wagon": {
     "models": 2,
+    "scale": 1.04,
     "keepers": [
       {
         "villager": "sutler",
@@ -246,6 +251,7 @@
   },
   "tent-lines": {
     "models": 2,
+    "scale": 1.06,
     "keepers": [
       {
         "villager": "laundress",
@@ -268,6 +274,7 @@
   },
   "drill-yard": {
     "models": 2,
+    "scale": 1.12,
     "components": { "stows": { "whose": "drillmaster", "beside": { "x": -2.36, "out": 3.94, "turn": 0 } } },
     "keepers": [
       {

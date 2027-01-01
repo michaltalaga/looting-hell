@@ -26,6 +26,8 @@ export interface Route {
   readonly from: number;
   /** How far along it they wait until they are let through; null where nobody has to. */
   readonly waitsAt: number | null;
+  /** How far up the road the level ground of the camp ends, in metres: nobody is laid down on the slope above it. */
+  readonly levelFrom: number;
   /** How far they step aside from the way's end, in metres: more than 0 to their own left, less to their right. */
   readonly aside: number;
   /** How the stretcher is set down there. */

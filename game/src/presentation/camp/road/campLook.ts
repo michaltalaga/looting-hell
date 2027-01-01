@@ -6,6 +6,7 @@ import type { Components } from "../components/components";
 import type { Marker } from "./cemetery";
 import type { Sex } from "./eulogy";
 import type { BuildingLife, CemeteryLife, Gathering, Scenery, Spot } from "./gathering";
+import type { WaitingThere } from "./waitingThere";
 import type { Instead, Iron, Pose } from "./poses";
 
 /** A fighter type as it is drawn in camp. */
@@ -118,6 +119,8 @@ export interface CampLook {
   buildingModel(buildingId: string, level: number): string | null;
   /** What goes on at a building. */
   lifeAt(buildingId: string): BuildingLife;
+  /** How whoever turned up in the camp waits on the plot of what they want built. */
+  readonly waiting: WaitingThere;
   /** Who looks after the cemetery. */
   readonly cemeteryLife: CemeteryLife;
   /** Somebody of the villagers, or null for an id none of them has. */

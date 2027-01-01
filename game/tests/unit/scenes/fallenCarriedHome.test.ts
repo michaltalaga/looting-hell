@@ -1,6 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { homeForWarband } from "../../../src/domain/model/home";
 import type { Litter } from "../../../src/presentation/camp/onFoot/stretcher";
 import type { Likeness } from "../../../src/presentation/camp/road/campLook";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
@@ -9,9 +8,9 @@ import { wayOf } from "../../../src/presentation/camp/road/ground";
 import { deckAt, inStream } from "../../../src/presentation/camp/road/roadPlan";
 import { CampStage } from "../../../src/presentation/camp/stage/campStage";
 import type { PersonsPlace } from "../../../src/presentation/camp/stage/people";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, whoIsIn } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
+import { wholeCampOf } from "../support/campPlaces";
 import type { Solid } from "../support/campSolids";
 import { solidsOf, solidsOfBody } from "../support/campSolids";
 import { campStageOf } from "../support/campStages";
@@ -60,7 +59,7 @@ function homecomingOf(warband: (typeof PLAYED_WARBANDS)[number]) {
   const { id: recruitId } = warband.recruits[1]!;
   const figure = looks.figureOf(fighter("any", { recruitId }));
   const figureOf = (one: Likeness) => (whoIsIn(one) === "stray" ? looks.figureOf(one) : figure);
-  const { improvements } = homeForWarband(LOOTING_HELL.home, warband.id);
+  const { improvements } = wholeCampOf(warband.id);
   const walkedInto = new Set<string>();
   const slidOver = new Set<string>();
   const carriers = new Set<string>();

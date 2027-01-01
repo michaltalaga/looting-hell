@@ -558,12 +558,12 @@ describe("going to another place in the camp", () => {
 
   it("has whoever is new high up where nobody can get to there all along, neither walking in nor on the ground on their way out", () => {
     const goings = camp();
-    const caged: Placement = { ...at("caged", "sit", 5, 3), high: 1.3 };
+    const caged: Placement = { ...at("caged", "sit", 5, 3), high: { over: 1.3, foot: { x: 5.2, z: 3.1 } } };
     goings.settle({ villagers: [], fighters: [at("a", "stand", 2, 0)], beds: [] }, COMES_IN);
     goings.settle({ villagers: [caged], fighters: [at("a", "stand", 2, 0), at("new", "stand", 4, 0)], beds: [] }, COMES_IN);
     const { of } = watch(goings, ["caged", "new"]);
     expect(of("new")[0]!.z).toBeCloseTo(COMES_IN.z, 0);
-    for (const stance of of("caged")) expect(stance).toMatchObject({ x: 5, z: 3, isHung: true, pose: { clip: POSES.sit.clip, raised: 1.3 } });
+    for (const stance of of("caged")) expect(stance).toMatchObject({ x: 5, z: 3, hangsOver: { x: 5.2, z: 3.1 }, pose: { clip: POSES.sit.clip, raised: 1.3 } });
     goings.settle({ villagers: [], fighters: [at("a", "stand", 2, 0), at("new", "stand", 4, 0)], beds: [] }, COMES_IN);
     goings.pass(LOOK);
     expect(goings.stanceOf("caged")).toBeNull();

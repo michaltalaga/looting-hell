@@ -39,6 +39,8 @@ let companies: Company[];
 let goods: Goods;
 /** Whether anybody in the camp buys what is brought. */
 let buys: boolean;
+/** The buildings, by their ids, where what they are to be built with can be set down. */
+let placesFor: readonly string[];
 
 beforeEach(() => {
   brought = [];
@@ -49,9 +51,9 @@ beforeEach(() => {
   const walkHome = { bringer: null, begin: (company: Company) => void companies.push(company) };
   const homecoming = { isBusy: () => false, isCarried: () => false, keepOnly: () => undefined, bring: (fell: readonly Brought[], hands: Hands) => void brought.push({ fell, hands }) };
   goods = new Goods(new Clock(), () => undefined);
-  buys = true;
+  [buys, placesFor] = [true, []];
   const buyers: Buyers = () => (buys ? [{ id: "stall", at: { x: 5, z: 40, turn: 0 }, says: { wide: 4 } }] : []);
-  returns = new Returns({ plan: layRoad([]), look: HELPED, figures, goings: goings as never, homecoming: homecoming as never, walkHome: walkHome as never, goods, buyers, bearers: new CampBearers(), hasDrollery: () => false, speech: new Speech(), hear: () => undefined, whereabouts, still: () => false });
+  returns = new Returns({ plan: layRoad([]), look: HELPED, figures, goings: goings as never, homecoming: homecoming as never, walkHome: walkHome as never, goods, newcomers: { come: () => undefined }, buyers, hasPlaceFor: (id) => placesFor.includes(id), bearers: new CampBearers(), hasDrollery: () => false, speech: new Speech(), hear: () => undefined, whereabouts, still: () => false });
 });
 
 const walked = () => companies.flatMap(({ walkers }) => walkers);
@@ -144,6 +146,12 @@ describe("what comes home from a battle besides", () => {
     settle(withHaul({ loot: [line("painting", "a", { inBothArms: true })] }));
     expect([goods.loadOf("a"), goods.isLaden("a")]).toEqual([null, false]);
     expect(companies).toMatchObject([{ walkers: ["a", "b", "c"], stops: [] }]);
+  });
+
+  it("is brought to build with wherever there is a place for it, whether or not anybody buys, and isn't seen where there is none", () => {
+    [buys, placesFor] = [false, ["forge"]];
+    settle(withHaul({ loot: [line("cauldron", "a", { inBothArms: true, takenTo: "forge" }), line("bell", "b", { inBothArms: true, takenTo: "belfry" })] }));
+    expect([goods.stillOut, goods.isLaden("a"), goods.isLaden("b")]).toEqual([["forge"], true, false]);
   });
 
   it("is waited for at the gate by whoever asked for it, who carries nobody meanwhile either", () => {

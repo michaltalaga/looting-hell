@@ -5,12 +5,12 @@ import type { Canvas, Piece } from "../../ui/piece";
 import type { View, ViewMaker } from "../../ui/view";
 import type { CampCanvas, CampCanvasMaker } from "../campEngine";
 import type { CampListener } from "../campMoments";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SceneBuilding, SheetMaker, ChalkMaker } from "../campScene";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SheetMaker, ChalkMaker } from "../campScene";
 import { buildingOf } from "../campScene";
 import type { FramePace } from "../framePace";
 import type { CampLook } from "../road/campLook";
-import { COMING_IN } from "../road/campView";
 import type { Room } from "../road/missionBoard";
+import { asRoadsideBuilding } from "../road/gathering";
 import type { RoadPlan } from "../road/roadPlan";
 import { layRoad } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
@@ -158,7 +158,7 @@ class RoadCampScene implements CampScene {
       },
       toCamp: () => {
         this.leaveOff();
-        this.stage?.camera.goTo(COMING_IN);
+        this.stage?.camera.goTo(this.stage.camera.home);
       },
     });
     const isWanted = () => !this.canvas.isGone;
@@ -166,7 +166,6 @@ class RoadCampScene implements CampScene {
     this.tally = new KeptDrawn({ name: "The tally in chalk", draw: async (count) => (count === null ? null : chalk(count)), hang: (picture) => this.stage?.boards.tally?.write(picture), isWanted });
     this.board = new BoardVisit({
       view,
-      gathering: look.gathering,
       stage,
       missions: () => this.model?.missions.length ?? 0,
       isSeen: () => !this.curtain.isClosed,
@@ -192,7 +191,7 @@ class RoadCampScene implements CampScene {
   show(model: CampSceneModel): void {
     this.model = model;
     const before = this.everybody;
-    const stage = this.stageFor(model.buildings);
+    const stage = this.stageFor(model);
     stage.build(model.buildings);
     stage.settle(model, this.isLookedAt && !this.still());
     if (!this.isLookedAt) this.gateVisit.begin(stage);
@@ -232,12 +231,12 @@ class RoadCampScene implements CampScene {
     return [...(this.stage?.places ?? []), ...this.graves.map(({ id, ground }) => ({ id, ground, belongs: ground }))];
   }
 
-  /** The stage of the camp, the same as long as its buildings are: raising one leaves the rest where they were. */
-  private stageFor(buildings: readonly SceneBuilding[]): CampStage {
-    const key = buildings.map(({ id }) => id).join();
+  /** The stage of the camp, the same as long as its buildings and its place are: raising one leaves the rest where they were. */
+  private stageFor({ buildings, place }: CampSceneModel): CampStage {
+    const key = [place?.site, place?.hasCemetery && place.leftAtGate, ...buildings.map(({ id }) => id)].join();
     if (this.stage && key === this.stageKey) return this.stage;
     this.stageKey = key;
-    return this.stage = this.makeStage(layRoad(buildings.map(({ id }) => ({ id, heals: (this.look.lifeAt(id).beds?.length ?? 0) > 0 }))));
+    return this.stage = this.makeStage(layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, this.look.lifeAt(id))), place));
   }
 
   private draw(): void {

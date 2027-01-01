@@ -90,7 +90,7 @@ describe("the cemetery", () => {
   });
 
   it("is in the way with its fence and every grave, from when that is dug, and with the earth beside it while it is open", () => {
-    const fence = theFence(layCemetery(DEAD.length).walls).length;
+    const fence = theFence(layCemetery(DEAD.length)).length;
     cemetery.settle(DEAD);
     expect(cemetery.inTheWay).toHaveLength(fence + DEAD.length);
     graves.set(2, OPEN);

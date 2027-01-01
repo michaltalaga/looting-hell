@@ -5,6 +5,8 @@ export interface WaitingModel {
   readonly trade: string;
   /** What they say of it. */
   readonly asks: string;
+  /** What is still missing for it, or that nothing is, in a few words. */
+  readonly needs: string;
   /** Whether they turned up as the band last came home. */
   readonly isNew: boolean;
   /** What they have to be brought out of hell first; null where gold is all it takes. */

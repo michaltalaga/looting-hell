@@ -10,8 +10,8 @@ const SAME_PLACE = 0.5;
 
 it("has what comes with a drollery stand there while that is there, in the place of what it stands for, with whoever belongs to it", () => {
   for (const { id: warbandId } of PLAYED_WARBANDS) {
-    const { stage, look, cast } = campStageOf(warbandId, sceneOfModels(onTestFinished));
-    const things = allScenery(look);
+    const { stage, cast } = campStageOf(warbandId, sceneOfModels(onTestFinished));
+    const things = allScenery(stage.look);
     const passing = things.filter(({ during }) => during !== undefined);
     expect(passing.length).toBeGreaterThan(0);
     const settledWith = (drolleries: readonly string[]) => {

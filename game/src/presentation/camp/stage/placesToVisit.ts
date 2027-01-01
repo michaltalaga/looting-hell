@@ -1,7 +1,7 @@
 import { Vector3 } from "../../space/vector3";
 import type { CampTarget } from "../campScene";
 import { buildingOf } from "../campScene";
-import type { Standing as Stood } from "../road/ground";
+import type { StandingBoard } from "../road/missionBoard";
 import { plankCorners } from "../road/missionBoard";
 import type { Standing } from "../view/onlooker";
 
@@ -14,7 +14,7 @@ export function visitedAs(target: CampTarget): string | null {
 }
 
 /** The corners of the planks of a board that stands on ground so high. */
-export function planksOf(board: Stood, ground: number): readonly Vector3[] {
+export function planksOf(board: StandingBoard, ground: number): readonly Vector3[] {
   return plankCorners(board).map(({ x, y, z }) => new Vector3(x, ground + y, z));
 }
 

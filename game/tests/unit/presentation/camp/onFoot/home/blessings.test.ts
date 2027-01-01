@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Room } from "../../../../../../src/presentation/battle/room/room";
 import { between, roundRoom } from "../../../../../../src/presentation/battle/room/room";
 import { Goings } from "../../../../../../src/presentation/camp/onFoot/goings";
-import { isInTheWayTo } from "../../../../../../src/presentation/camp/onFoot/graveWays";
+import { GraveWays } from "../../../../../../src/presentation/camp/onFoot/graveWays";
 import type { Eulogize } from "../../../../../../src/presentation/camp/onFoot/home/blessings";
 import { Blessings } from "../../../../../../src/presentation/camp/onFoot/home/blessings";
 import { digRoom } from "../../../../../../src/presentation/camp/onFoot/inTheWay";
@@ -10,13 +10,14 @@ import { roomThere } from "../../../../../../src/presentation/camp/onFoot/rooms"
 import { BY_ROPES } from "../../../../../../src/presentation/camp/onFoot/settingDown/byRopes";
 import type { Obstacle } from "../../../../../../src/presentation/camp/onFoot/wayRound";
 import { apart } from "../../../../../../src/presentation/camp/onFoot/wayRound";
-import { CEMETERY_GATE, graveOf } from "../../../../../../src/presentation/camp/road/cemetery";
+import { CEMETERY, CEMETERY_GATE, graveOf } from "../../../../../../src/presentation/camp/road/cemetery";
 import { glides } from "../../../../support/glides";
 
 const LOOK = 0.1;
 /** Longer than it takes to come to a grave and bless somebody there, in seconds. */
 const LONG = 60;
 const HOME = { id: "priest", doing: "stand", x: CEMETERY_GATE.x + 3, z: CEMETERY_GATE.z, turn: 0 } as const;
+const WAYS = new GraveWays(CEMETERY);
 const SLIM = roundRoom(0.25, 1.8);
 /** Two graves that are dug one after the other: a row's middle, and its left end. */
 const [FIRST, SECOND] = [0, 1] as const;
@@ -36,7 +37,7 @@ beforeEach(() => {
   [priest, isBusy, digs, said, things] = ["priest", false, [], [], []];
   goings = new Goings({ walker: glides, hasReady: () => true, rooms: () => SLIM, things: () => things.flatMap(({ from, to, clear }) => [roundRoom(clear, 1).map((slice) => ({ ...slice, from, to }))]) });
   goings.settle({ fighters: [], villagers: [HOME], beds: [] }, null);
-  blessings = new Blessings({ goings, comers: { isBusy: () => isBusy }, priest: () => priest, eulogize: (...words) => said.push(words), roomToDig: () => digs });
+  blessings = new Blessings({ goings, ways: WAYS, comers: { isBusy: () => isBusy }, priest: () => priest, eulogize: (...words) => said.push(words), roomToDig: () => digs });
 });
 
 const where = () => goings.stanceOf("priest")!;
@@ -61,7 +62,7 @@ describe("whoever blesses the dead", () => {
     expect(apart(where(), graveOf(FIRST))).toBeLessThan(3);
     const room = roomThere(SLIM, where());
     for (const grave of [FIRST, SECOND]) {
-      expect(isInTheWayTo(grave, room)).toBe(false);
+      expect(WAYS.isInTheWayTo(grave, room)).toBe(false);
       expect(between(digRoom(graveOf(grave)), room)).toBeGreaterThan(0);
     }
     expect([said, blessings.isBlessed(FIRST)]).toEqual([[], false]);
@@ -105,10 +106,10 @@ describe("whoever blesses the dead", () => {
 
   it("finds another place to wait at when more are brought whose way that is in", () => {
     until([comes(FIRST)], isWaiting);
-    const right = [2, 4].find((grave) => isInTheWayTo(grave, roomThere(SLIM, where())))!;
+    const right = [2, 4].find((grave) => WAYS.isInTheWayTo(grave, roomThere(SLIM, where())))!;
     blessings.moreAreBrought();
-    until([comes(FIRST), comes(right)], () => isWaiting() && !isInTheWayTo(right, roomThere(SLIM, where())));
-    expect(isInTheWayTo(FIRST, roomThere(SLIM, where()))).toBe(false);
+    until([comes(FIRST), comes(right)], () => isWaiting() && !WAYS.isInTheWayTo(right, roomThere(SLIM, where())));
+    expect(WAYS.isInTheWayTo(FIRST, roomThere(SLIM, where()))).toBe(false);
   });
 
   it("goes nowhere before it is known how much room digging takes", () => {

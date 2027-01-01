@@ -41,11 +41,11 @@ describe("what those who live in the camp keep", () => {
   it("isn't seen in its place while its owner still brings it there, and all else is", () => {
     const { stowed, seen } = camp();
     stowed.settle([thing("farmer", "chest"), thing("farmer", "hoard"), thing("guard", "seal")]);
-    stowed.keepOut("farmer");
+    stowed.keepOut(["farmer"]);
     expect(seen()).toEqual(["props/chest at 4", "props/seal at -4"]);
     expect(stowed.names).toHaveLength(2);
     expect(stowed.placeOf("farmer")).toMatchObject({ x: 6, z: -5 });
-    stowed.keepOut(null);
+    stowed.keepOut([]);
     expect(seen()).toContain("props/hoard at 6");
   });
 
@@ -54,7 +54,7 @@ describe("what those who live in the camp keep", () => {
     stowed.settle([thing("guard", "seal"), thing("guard", "form"), thing("nobody", "chest")]);
     expect(seen()).toEqual(["props/seal at -4"]);
     expect([stowed.placeOf("guard"), stowed.placeOf("nobody"), stowed.placeOf("farmer")]).toEqual([null, null, null]);
-    stowed.keepOut("guard");
+    stowed.keepOut(["guard"]);
     expect(seen()).toEqual(["props/seal at -4"]);
   });
 

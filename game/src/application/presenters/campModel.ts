@@ -18,7 +18,7 @@ import { raiseCheck } from "../campGrowth";
 import { fighterCapacity, healCost, hireCost } from "../queries";
 import type { StatModel } from "../view/fighterFactsModel";
 import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, LastBattle, RosterRowModel, TearDownModel } from "../view/viewModel";
-import { campPlace, isKnownOf, waitingFor } from "./campPlace";
+import { campPlace, comerFor, improvementsHere, waitingFor } from "./campPlace";
 import { clientModel, relicHome } from "./clientModel";
 import { commandAction } from "./commandAction";
 import { epitaphsOf } from "./epitaphs";
@@ -46,7 +46,6 @@ export interface CampAids {
 export function campModel(campaign: CampaignState, context: CampaignContext, { statuses = [], improvementTools = [], promptsVillagers = false }: CampAids = {}): CampScreenModel {
   const state: CampaignState = { ...campaign, phase: "camp" };
   const skin = context.theme.skin;
-  const rules = homeRulesOf(context, state);
   const capacity = fighterCapacity(context, state);
   return {
     kind: "camp",
@@ -57,11 +56,11 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     ...bandRows(state, context, statuses),
     lastBattle: lastBattleOf(state, context),
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, state, context)),
-    improvements: rules.improvements().filter(({ id }) => isKnownOf(id, state, context)).map((improvement) => improvementCard(improvement, improvementTools, state, context)),
+    improvements: improvementsHere(state, context).map((improvement) => improvementCard(improvement, improvementTools, state, context)),
     place: campPlace(state, context),
     missions: onTheBoard(state, context),
     toMissions: commandAction("Missions", { type: "goTo", phase: "board" }, state, context),
-    toMap: context.theme.hell ? commandAction(skin.phaseNames.map, { type: "goTo", phase: "map" }, state, context) : null,
+    toMap: toMap(state, context),
     gateName: skin.gateName,
     promptsVillagers,
     tally: tallyModel(state, context),
@@ -73,11 +72,18 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
   };
 }
 
-/** What villagers have to say while one of the enemy lies in a fighter's bed. */
-function talkOfTheCamp({ warband }: CampaignState, { theme: { mixUp } }: CampaignContext): CampScreenModel["talkOfTheCamp"] {
-  const patient = swappedIn(warband);
-  if (!patient || !mixUp) return {};
-  return Object.fromEntries(Object.entries(mixUp.sayings).map(([villagerId, sayings]) => [villagerId, sayings.map((saying) => named(saying, patient.name))]));
+/** The way to the map of hell; null where the theme has none. */
+function toMap(state: CampaignState, context: CampaignContext): ActionModel | null {
+  return context.theme.hell ? commandAction(context.theme.skin.phaseNames.map, { type: "goTo", phase: "map" }, state, context) : null;
+}
+
+/** What villagers have to say while they wait for something to be built, or while one of the enemy lies in a fighter's bed. */
+function talkOfTheCamp(state: CampaignState, context: CampaignContext): CampScreenModel["talkOfTheCamp"] {
+  const { theme: { mixUp } } = context;
+  const patient = swappedIn(state.warband);
+  const asked = improvementsHere(state, context).flatMap(({ id }) => waitingFor(id, state, context) ?? []).map(({ villagerId, asks }) => [villagerId, asks] as const);
+  const heard = patient && mixUp ? Object.entries(mixUp.sayings).flatMap(([villagerId, sayings]) => sayings.map((saying) => [villagerId, named(saying, patient.name)] as const)) : [];
+  return Object.fromEntries([...Map.groupBy([...asked, ...heard], ([villagerId]) => villagerId)].map(([villagerId, lines]) => [villagerId, lines.map(([, words]) => words)]));
 }
 
 /** The last battle, and who comes home from it: all who went, and whoever they went to fetch. */
@@ -214,6 +220,7 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
   const current = improvement.levels[level - 1];
   const shown = current ?? improvement.levels[0];
   const firstRefusal = check.refusals[0];
+  const waiting = waitingFor(improvement.id, state, context);
   return {
     improvementId: improvement.id,
     name: improvement.name,
@@ -225,7 +232,9 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
     levelLabel: status === "building" ? `Level ${level} of ${maxLevel} · ready after ${plural(missionsLeft, "mission", "missions")}` : levelLabel(status, level, maxLevel),
     relics: improvement.keepsRelics && level > 0 ? relicsKept(state.warband, context) : [],
     summary: shown?.summary ?? "",
-    waiting: waitingFor(improvement.id, state, context),
+    waiting,
+    toThing: waiting?.thing && !waiting.thing.isHere ? toMap(state, context) : null,
+    comer: comerFor(improvement.id, state, context),
     next: nextLine(status, level, check.nextLevel?.summary ?? null, firstRefusal ? describeRefusal(firstRefusal, state, context) : null),
     upkeepLabel: `Upkeep ${money(current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0), context)} a mission`,
     action: check.nextLevel && commandAction(`${level === 0 ? "Build" : "Upgrade"} · ${money(check.nextLevel.cost, context)}`, { type: "raise", improvementId: improvement.id }, state, context),

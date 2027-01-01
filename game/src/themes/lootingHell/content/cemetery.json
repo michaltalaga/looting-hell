@@ -28,6 +28,37 @@
       ]
     }
   ],
+  "atFirst": {
+    "gate": [
+      {
+        "villager": "priest",
+        "x": -3.2,
+        "out": 0.4,
+        "turn": 90,
+        "doing": "stand",
+        "atFunerals": "bless",
+        "atGraves": { "x": 0.4, "out": 1.75, "turn": -170, "doing": "pray" }
+      }
+    ],
+    "graveside": [
+      {
+        "villager": "undertaker",
+        "x": -0.95,
+        "out": 1.55,
+        "turn": 135,
+        "doing": "stand",
+        "atFunerals": "shovel",
+        "atGraves": { "x": -1.05, "out": 1.35, "turn": 115, "doing": "shovel" }
+      }
+    ],
+    "stock": {
+      "cross": { "x": 15.2, "z": 53, "turn": 0 },
+      "stake": { "x": 16.55, "z": 53, "turn": 0 },
+      "board": { "x": 17.9, "z": 53, "turn": 0 },
+      "stone": { "x": 19.25, "z": 53, "turn": 0 },
+      "tomb": { "x": 20.6, "z": 53, "turn": 0 }
+    }
+  },
   "eulogy": {
     "woman": "She was the best of us.",
     "man": "He was the best of us.",

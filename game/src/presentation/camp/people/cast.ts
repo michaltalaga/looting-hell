@@ -36,7 +36,7 @@ export interface CastMember {
 /** Somebody who is so now, as the band is shown, on ground so high. */
 export function castAs({ putDown, left, setUp, ...held }: Stance, heightAt: (at: Standing) => number): Omit<CastMember, "id" | "figure"> {
   const onGround = <At extends Standing>(at: At) => ({ ...at, height: heightAt(at) });
-  return { ...onGround(held), ...(putDown && { putDown: onGround(putDown) }), ...(left && { left: onGround(left) }), ...(setUp && { setUp: { ...onGround(setUp), height: heightAt(setUp) - (setUp.deep ?? 0) } }) };
+  return { ...held, height: heightAt(held.hangsOver ? { ...held, ...held.hangsOver } : held), ...(putDown && { putDown: onGround(putDown) }), ...(left && { left: onGround(left) }), ...(setUp && { setUp: { ...onGround(setUp), height: heightAt(setUp) - (setUp.deep ?? 0) } }) };
 }
 
 /** Where somebody is who stands, sits or lies where they are said to. */

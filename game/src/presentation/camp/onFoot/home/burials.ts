@@ -1,11 +1,11 @@
 import type { Room } from "../../../battle/room/room";
 import type { Marker } from "../../road/cemetery";
-import { graveOf } from "../../road/cemetery";
 import type { GraveWork } from "../../road/graveWork";
 import { isCovered, UNTOUCHED } from "../../road/graveWork";
 import type { Pose } from "../../road/poses";
 import type { RoadPlan } from "../../road/roadPlan";
 import type { Goings } from "../goings";
+import { GraveWays } from "../graveWays";
 import type { Burial } from "../gravedigging";
 import { Gravedigging } from "../gravedigging";
 import type { MarkerPaths } from "../gravestones";
@@ -59,8 +59,9 @@ export class Burials implements PlaceKind {
 
   constructor(needs: Needs) {
     this.needs = needs;
-    const digging = this.digging = new Gravedigging(needs.goings, () => needs.helpers().gravedigger, needs.markers);
-    this.blessings = new Blessings({ ...needs, priest: () => needs.helpers().priest, roomToDig: (grave) => digging.roomAt(grave) });
+    const ways = new GraveWays(needs.plan.graveyard);
+    const digging = this.digging = new Gravedigging(needs.goings, ways, () => needs.helpers().gravedigger, needs.markers);
+    this.blessings = new Blessings({ ...needs, ways, priest: () => needs.helpers().priest, roomToDig: (grave) => digging.roomAt(grave) });
   }
 
   placeOf(brought: Brought): RestingPlace | null {
@@ -76,7 +77,7 @@ export class Burials implements PlaceKind {
       get setDown() {
         return setDown();
       },
-      wayThere: (around, before, from) => wayToGrave(plan, graveOf(grave), around, Math.max(0, before - 1), from, setDown()),
+      wayThere: (around, before, from) => wayToGrave(plan, grave, around, Math.max(0, before - 1), from, setDown()),
       get isReady() {
         return isTheirTurn() && digging.isReady(grave);
       },

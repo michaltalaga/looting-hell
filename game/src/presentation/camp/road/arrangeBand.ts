@@ -158,10 +158,10 @@ function bedsFor(lying: readonly number[], gathering: Gathering, places: readonl
 }
 
 /** Where a bed stands: at the healer's, or where the band gathers while there is none, and then wherever there is room for more. */
-function bedAt(nth: number, { beds, moreBeds }: Gathering, places: readonly LivelyPlace[]): Standing {
+function bedAt(nth: number, { beds, moreBeds, middle }: Gathering, places: readonly LivelyPlace[]): Standing {
   const healers = healersBeds(places);
   const known = [...(healers.length > 0 ? healers : beds), ...moreBeds];
-  return known[nth] ?? inRows(nth - known.length, LYING);
+  return known[nth] ?? inRows(nth - known.length, LYING, middle);
 }
 
 function healersBeds(places: readonly LivelyPlace[]): readonly Standing[] {
@@ -220,7 +220,7 @@ function seated(fighters: readonly CampFighter[], gathering: Gathering, before: 
     const nth = taken.get(fighter.id) ?? 0;
     const spot = { of: SEAT, nth };
     const seat = gathering.seats[nth];
-    if (!seat) return placed(fighter, inRows(nth - gathering.seats.length, STANDING), "stand", spot);
+    if (!seat) return placed(fighter, inRows(nth - gathering.seats.length, STANDING, gathering.middle), "stand", spot);
     const inCompany = seats.some((other) => other !== seat && other?.group === seat.group);
     return placed(fighter, facingGroup(seat, gathering.groups), inCompany ? seat.doing : seat.alone, spot);
   });
@@ -238,8 +238,8 @@ function placed(fighter: CampFighter, at: Standing, doing: Doing, spot: Spot): F
 
 const ON_THEIR_FEET: ReadonlySet<Doing> = new Set(["stand", "talk", "nod", "drink", "lean", "forge", "hammer", "drill"]);
 
-function inRows(index: number, { apart, perRow, deep, front }: Rows): Standing {
+function inRows(index: number, { apart, perRow, deep, front }: Rows, middle: GroundPoint = { x: 0, z: 0 }): Standing {
   const across = index % perRow;
   const row = Math.floor(index / perRow);
-  return { x: (across - (perRow - 1) / 2) * apart + (row % 2) * (apart / 2), z: front - row * deep, turn: 0 };
+  return { x: middle.x + (across - (perRow - 1) / 2) * apart + (row % 2) * (apart / 2), z: middle.z + front - row * deep, turn: 0 };
 }

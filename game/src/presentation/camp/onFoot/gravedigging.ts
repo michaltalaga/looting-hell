@@ -1,6 +1,5 @@
 import type { Room } from "../../battle/room/room";
 import type { Marker } from "../road/cemetery";
-import { graveOf } from "../road/cemetery";
 import type { GraveWork } from "../road/graveWork";
 import { FILLED, isHeaped, OPEN, SPADEFUL, strokeOf, UNTOUCHED } from "../road/graveWork";
 import type { Standing } from "../road/ground";
@@ -8,7 +7,7 @@ import { besideOf } from "../road/ground";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import type { Goings } from "./goings";
-import { isInTheWayTo, isOpenInTheWayTo } from "./graveWays";
+import type { GraveWays } from "./graveWays";
 import type { MarkerPaths } from "./gravestones";
 import { Gravestones } from "./gravestones";
 import { digRoom } from "./inTheWay";
@@ -44,16 +43,18 @@ const STANDS = {
  */
 export class Gravedigging {
   private readonly goings: Goings;
+  private readonly ways: GraveWays;
   private readonly gravedigger: () => string | null;
   /** How far the work at the grave of everybody still to be buried has got. */
   private works: ReadonlyMap<number, GraveWork> = new Map();
   private task: Task | null = null;
   private readonly marking: Gravestones;
 
-  constructor(goings: Goings, gravedigger: () => string | null, markers: MarkerPaths) {
+  constructor(goings: Goings, ways: GraveWays, gravedigger: () => string | null, markers: MarkerPaths) {
     this.goings = goings;
+    this.ways = ways;
     this.gravedigger = gravedigger;
-    this.marking = new Gravestones(goings, gravedigger, markers);
+    this.marking = new Gravestones(goings, ways, gravedigger, markers);
   }
 
   /** Whether whoever digs is still at anything of it: once all is done, they go back for their spade. */
@@ -70,7 +71,7 @@ export class Gravedigging {
   isReady(grave: number): boolean {
     const { task } = this;
     if (!task || !this.isDug(grave) || this.isInTheWay(task, grave) || (isIdle(task) && !this.isThere)) return false;
-    return ![...this.works].some(([other, work]) => work.dug > 0 && !isHeaped(work) && isOpenInTheWayTo(grave, other));
+    return ![...this.works].some(([other, work]) => work.dug > 0 && !isHeaped(work) && this.ways.isOpenInTheWayTo(grave, other));
   }
   /** All the room whoever digs may take at a grave until it is filled in; "not yet" while it isn't known. */
   roomAt(grave: number): Room | "not yet" {
@@ -112,7 +113,7 @@ export class Gravedigging {
     if (task?.grave === this.task?.grave && task?.does === this.task?.does) return;
     this.task = task;
     const id = this.gravedigger();
-    if (id !== null && !isMarking) this.goings.send(id, task && { ...standOf(task), doing: STANDS[task.does].doing });
+    if (id !== null && !isMarking) this.goings.send(id, task && { ...this.standOf(task), doing: STANDS[task.does].doing });
   }
 
   /** Lets so many seconds of work pass, once whoever digs is there. */
@@ -122,7 +123,7 @@ export class Gravedigging {
     if (!task || isIdle(task) || !this.isThere) return;
     const work = this.workAt(task.grave);
     const far = seconds / SPADEFUL;
-    if (task.does === "digs" && work.dug === 0) this.goings.standsInTheWay(digRoom(graveOf(task.grave)));
+    if (task.does === "digs" && work.dug === 0) this.goings.standsInTheWay(digRoom(this.ways.graveOf(task.grave)));
     this.works = new Map([...this.works, [task.grave, task.does === "digs" ? { ...work, dug: Math.min(OPEN.dug, work.dug + far) } : { ...work, filled: Math.min(FILLED.filled, work.filled + far) }]]);
   }
 
@@ -163,21 +164,21 @@ export class Gravedigging {
     const comingIn = toCome.filter(({ isLetIn }) => isLetIn);
     const fills = burials.filter(({ isLaid }) => isLaid).map(({ grave }): Task => ({ grave, does: "fills" })).filter((task) => this.isClearOf(task, comingIn));
     const digs = burials
-      .filter(({ grave }, index) => !this.isDug(grave) && !burials.slice(0, index).some((earlier) => toCome.includes(earlier) && isOpenInTheWayTo(earlier.grave, grave)))
+      .filter(({ grave }, index) => !this.isDug(grave) && !burials.slice(0, index).some((earlier) => toCome.includes(earlier) && this.ways.isOpenInTheWayTo(earlier.grave, grave)))
       .map(({ grave }): Task => ({ grave, does: "digs" }));
-    return fills.find(({ grave }) => toCome.some((other) => isOpenInTheWayTo(other.grave, grave))) ??
+    return fills.find(({ grave }) => toCome.some((other) => this.ways.isOpenInTheWayTo(other.grave, grave))) ??
       digs.find((task) => this.isClearOf(task, comingIn)) ??
       fills.find((task) => this.isClearOf(task, toCome)) ??
       this.idle(toCome);
   }
 
-  /** With nothing to do for now, whoever digs stays where they are if nobody is to come by there, or else waits by the grave furthest to the left, as everybody comes from the right. */
+  /** With nothing to do for now, whoever digs stays where they are if nobody is to come by there, or else waits by the grave furthest from where everybody comes in. */
   private idle(toCome: readonly Burial[]): Task | null {
-    const [leftmost] = toCome.toSorted((one, other) => graveOf(one.grave).x - graveOf(other.grave).x);
-    if (!leftmost) return null;
+    const furthest = this.ways.furthestIn(toCome.map(({ grave }) => grave));
+    if (furthest === undefined) return null;
     const { task } = this;
     const stays: Task | null = task && (isIdle(task) ? task : { grave: task.grave, does: "rests" });
-    return stays && this.isClearOf(stays, toCome) ? stays : { grave: leftmost.grave, does: "waits" };
+    return stays && this.isClearOf(stays, toCome) ? stays : { grave: furthest, does: "waits" };
   }
 
   private isClearOf(task: Task, burials: readonly Burial[]): boolean {
@@ -188,15 +189,18 @@ export class Gravedigging {
   private isInTheWay(task: Task, grave: number): boolean {
     if (this.gravedigger() === null || (task.does === "waits" && task.grave === grave)) return false;
     const room = this.roomOf(task);
-    return room === "not yet" || isInTheWayTo(grave, room);
+    return room === "not yet" || this.ways.isInTheWayTo(grave, room);
   }
 
   /** The room whoever digs takes as they do this; none where there is nobody, and "not yet" while it isn't known. */
   private roomOf(task: Task): Room | "not yet" {
     const id = this.gravedigger();
-    return id === null ? [] : this.goings.roomDoing(id, [POSES[STANDS[task.does].doing]], standOf(task));
+    return id === null ? [] : this.goings.roomDoing(id, [POSES[STANDS[task.does].doing]], this.standOf(task));
+  }
+
+  private standOf({ grave, does }: Task): Standing {
+    return besideOf(this.ways.graveOf(grave), STANDS[does]);
   }
 }
 
 const isIdle = ({ does }: Task): boolean => does === "waits" || does === "rests";
-const standOf = ({ grave, does }: Task): Standing => besideOf(graveOf(grave), STANDS[does]);

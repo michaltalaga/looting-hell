@@ -73,6 +73,13 @@ describe("somebody new in the camp", () => {
     expect(cardOf(raise(after(1), WITHOUT_A_THING), WITHOUT_A_THING).waiting).toBeNull();
   });
 
+  it("has nothing else to say than what they came for before that is built, and is there for it all along", () => {
+    const [waiting, built] = [after(1), raise(after(1), WITHOUT_A_THING)];
+    const talk = (state: CampaignState) => campModel(state, ctx).talkOfTheCamp[WITHOUT_A_THING.villager];
+    expect([talk(waiting), talk(built)]).toEqual([[WITHOUT_A_THING.asks], undefined]);
+    expect([waiting, built].map((state) => cardOf(state, WITHOUT_A_THING).comer)).toEqual([WITHOUT_A_THING.villager, WITHOUT_A_THING.villager]);
+  });
+
   it("turns up in the end for everything there is, where each of them is helped", () => {
     let state = firstDay;
     for (let mission = 0; mission < 2 * LOOTING_HELL.home.improvements.length; mission += 1) {
@@ -123,7 +130,20 @@ describe("a thing that somebody in the camp waits for", () => {
   it("is kept and never sold, and goes to whoever asked for it", () => {
     const brought = afterMission(waiting, [thingOf(FIRST)], raid.id);
     expect(brought.warband.stash).toContainEqual({ lootId: thingOf(FIRST), amount: 1 });
-    expect(campModel(brought, ctx).lastBattle.haul?.loot).toMatchObject([{ lootId: thingOf(FIRST), funds: 0, takenTo: FIRST.villager, inBothArms: true }]);
+    expect(campModel(brought, ctx).lastBattle.haul?.loot).toMatchObject([{ lootId: thingOf(FIRST), funds: 0, takenTo: FIRST.improvementId, inBothArms: true }]);
+  });
+
+  it("lies ready where it is to be built with until it is", () => {
+    const readyFor = (state: CampaignState) => campModel(state, ctx).stowed.filter(({ ownerId }) => ownerId === FIRST.improvementId);
+    const brought = afterMission(waiting, [thingOf(FIRST)], raid.id);
+    const { prop: propId } = LOOTING_HELL.loot.find(({ id }) => id === thingOf(FIRST))!.carried!;
+    expect([waiting, brought, raise(brought, FIRST)].map(readyFor)).toEqual([[], [{ id: thingOf(FIRST), ownerId: FIRST.improvementId, propId }], []]);
+  });
+
+  it("is what its card leads to, only as long as it is missing", () => {
+    const brought = afterMission(waiting, [thingOf(FIRST)], raid.id);
+    expect(cardOf(waiting, FIRST).toThing?.intent).toEqual({ type: "goTo", phase: "map" });
+    expect([cardOf(brought, FIRST).toThing, cardOf(waiting, WITHOUT_A_THING).toThing]).toEqual([null, null]);
   });
 });
 

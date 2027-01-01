@@ -49,7 +49,7 @@ const HEAPS_APART = 1.1;
 /** Where whoever had the mission done keeps what they are given. */
 const SHELF: Lies = { x: 8, z: -6, turn: 0, height: 0 };
 
-const find = (by: string, inArms: boolean, funds = 40): Find => ({ lootId: inArms ? "painting" : "chalice", share: 1, funds, isCoin: false, by, inArms, price: new PriceTag(`${funds}`) });
+const find = (by: string, inArms: boolean, funds = 40): Find => ({ lootId: inArms ? "painting" : "chalice", share: 1, funds, isCoin: false, by, inArms, price: new PriceTag(`${funds}`), takenTo: null });
 const MODEL: ClientModel = { villagerId: "client", name: "Heyn", trade: "Fence", waits: "Waits", verdict: "Pays", isServed: true, takes: null };
 const client = (more: Partial<ClientSeen> = {}): ClientSeen => ({ villagerId: "client", tag: new ClientTag(MODEL), isServed: true, takes: null, pays: [{ lootId: "gold", share: 1, funds: 60, isCoin: true, pieces: 60 }], ...more });
 
@@ -58,8 +58,9 @@ let goings: Goings;
 let goods: Goods;
 let home: WalkHome;
 let buys: ReturnType<Buyers>;
-/** Where the client keeps such things. */
+/** Where the client keeps such things, and where things lie that something is to be built with, by what. */
 let keeps: Lies | null;
+let plots: Readonly<Record<string, Lies>>;
 let isLayingToRest: boolean;
 let heard: CampMoment[];
 let said: Line[];
@@ -69,11 +70,12 @@ let drolleries: readonly string[];
 
 beforeEach(() => {
   [buys, keeps, isLayingToRest, heard, said, bearers, drolleries] = [[STALL], SHELF, false, [], [], new CampBearers(), []];
+  plots = {};
   const clock = new Clock();
   goods = new Goods(clock, (moment) => heard.push(moment));
   world = onFootWorld(PLACES, { goesOn: (seconds) => home.pass(seconds) });
   goings = world.goings;
-  home = new WalkHome({ plan: PLAN, goings, goods, clock, buyers: () => buys, hasReady: () => true, keepsAt: () => keeps, windowOf: () => null, isBusy: () => false, isLayingToRest: () => isLayingToRest });
+  home = new WalkHome({ plan: PLAN, goings, goods, clock, buyers: () => buys, hasReady: () => true, keepsAt: (whose) => (whose === "client" ? keeps : plots[whose] ?? null), windowOf: () => null, isBusy: () => false, isLayingToRest: () => isLayingToRest });
 });
 
 /** The band comes home with this. */
@@ -84,6 +86,7 @@ function bring({ finds = [], client: waits = null }: Partial<Haul>, { mourns = f
 const heardOf = (type: CampMoment["type"]) => heard.filter((moment) => moment.type === type).length;
 const isGone = (id: string) => goings.stanceOf(id) === null;
 const ahead = (stands: Standing, far: number) => besideOf(stands, { x: 0, out: far, turn: 0 });
+const isStillOut = () => goods.stillOut.length > 0;
 const armsOf = (id: string) => goods.seenWith.get(id)?.inArms ?? null;
 
 describe("what is carried out of Hell to be sold", () => {
@@ -197,12 +200,12 @@ describe("what was asked for", () => {
   function given(): void {
     bring({ client: client({ takes: PRIZE }) });
     world.until(() => goods.keeper !== null);
-    expect([goods.keeper, armsOf("client"), goods.isPrizeOut]).toEqual(["client", "prize", true]);
+    expect([goods.keeper, armsOf("client"), isStillOut()]).toEqual(["client", "prize", true]);
   }
 
   it("is carried by whoever was given it to where they keep such things and set down there, and they go home without it", () => {
     given();
-    world.until(() => !goods.isPrizeOut);
+    world.until(() => !isStillOut());
     const [stands, bringsIt] = [goings.stanceOf("client")!, apart(goings.stanceOf("client")!, SHELF)];
     expect(bringsIt).toBeLessThan(1);
     // With their front to it.
@@ -210,7 +213,7 @@ describe("what was asked for", () => {
     expect(stands.pose.loaded).toBe(false);
     expect(world.isWhereTheyBelong("client")).toBe(false);
     world.until(world.isEverybodyHome);
-    expect([armsOf("client"), goods.keeper, goods.isPrizeOut]).toEqual([null, null, false]);
+    expect([armsOf("client"), goods.keeper, isStillOut()]).toEqual([null, null, false]);
   });
 
   it("stays in their arms, in their own place, for as long as they have none to put it, and goes there once they have", () => {
@@ -218,9 +221,9 @@ describe("what was asked for", () => {
     given();
     world.until(() => world.isWhereTheyBelong("client"));
     for (let seconds = 0; seconds < 30; seconds += 0.1) world.pass();
-    expect([world.isWhereTheyBelong("client"), armsOf("client"), goods.isPrizeOut]).toEqual([true, "prize", true]);
+    expect([world.isWhereTheyBelong("client"), armsOf("client"), isStillOut()]).toEqual([true, "prize", true]);
     keeps = SHELF;
-    world.until(() => !goods.isPrizeOut);
+    world.until(() => !isStillOut());
     expect(apart(goings.stanceOf("client")!, SHELF)).toBeLessThan(1);
     world.until(() => armsOf("client") === null && world.isEverybodyHome());
   });
@@ -229,20 +232,62 @@ describe("what was asked for", () => {
     given();
     world.until(() => !goings.isInPlace("client"));
     keeps = { ...SHELF, x: -8 };
-    world.until(() => !goods.isPrizeOut);
+    world.until(() => !isStillOut());
     expect(apart(goings.stanceOf("client")!, keeps)).toBeLessThan(1);
     world.until(world.isEverybodyHome);
   });
 
   it("is there, and whoever wanted it home, at once when nobody looks on any more, whenever that is", () => {
-    for (const isFarEnough of [() => true, () => !goings.isInPlace("client"), () => goings.stanceOf("client")!.pose.clip === SETS_DOWN[0], () => !goods.isPrizeOut]) {
+    for (const isFarEnough of [() => true, () => !goings.isInPlace("client"), () => goings.stanceOf("client")!.pose.clip === SETS_DOWN[0], () => !isStillOut()]) {
       given();
       world.until(isFarEnough);
       home.end();
       goods.clear();
       expect(world.isEverybodyHome()).toBe(true);
-      expect([goods.isPrizeOut, goods.keeper, goods.seenWith.size]).toEqual([false, null, 0]);
+      expect([isStillOut(), goods.keeper, goods.seenWith.size]).toEqual([false, null, 0]);
     }
+  });
+});
+
+describe("what something in the camp is to be built with", () => {
+  /** Where that is to be built, by its id. */
+  const PLOTS: Readonly<Record<string, Lies>> = { forge: { x: -9, z: 30, turn: 20, height: 0 }, belfry: { x: 9, z: 20, turn: -20, height: 0 } };
+  const forThe = (by: string, takenTo: string): Find => ({ ...find(by, true, 0), takenTo });
+  beforeEach(() => {
+    plots = PLOTS;
+  });
+
+  it("is carried to where that is to be and set down there, two things at once if need be, and then whoever brought it sells what else they have", () => {
+    bring({ finds: [forThe("a", "forge"), find("a", false), forThe("b", "belfry"), find("c", true)] });
+    expect(goods.stillOut).toEqual(["forge", "belfry"]);
+    /** How far from its place whoever brought each thing stood as it came to lie there, in metres. */
+    const stoodOff = new Map<string, number>();
+    world.until(() => {
+      for (const [whose, by] of [["forge", "a"], ["belfry", "b"]] as const) if (!goods.stillOut.includes(whose) && !stoodOff.has(whose)) stoodOff.set(whose, apart(goings.stanceOf(by)!, PLOTS[whose]!));
+      return stoodOff.size === 2;
+    });
+    expect(Math.max(...stoodOff.values())).toBeLessThan(1);
+    world.until(() => goods.isSold && world.isEverybodyHome());
+    expect(new Map(goods.sales.map(({ by, thrown }) => [by, thrown.length]))).toEqual(new Map([["a", 1], ["c", 1]]));
+  });
+
+  it("is never thrown down to be sold, and is in nobody's arms any more once that is being built already", () => {
+    bring({ finds: [forThe("a", "forge")] });
+    world.until(() => !isGone("a"));
+    plots = {};
+    world.until(() => armsOf("a") === null);
+    expect([goods.sales, goods.toPutAway, isStillOut()]).toEqual([[], [], false]);
+    world.until(world.isEverybodyHome);
+  });
+
+  it("is brought only once the band is through at the gate", () => {
+    bring({ finds: [forThe("a", "forge")], client: client() });
+    world.until(() => {
+      expect(goods.stillOut).toEqual(["forge"]);
+      return !home.isMet;
+    });
+    world.until(() => !isStillOut());
+    world.until(world.isEverybodyHome);
   });
 });
 

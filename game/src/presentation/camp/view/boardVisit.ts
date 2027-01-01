@@ -5,10 +5,9 @@ import type { Vector3 } from "../../space/vector3";
 import type { SteeredOver } from "../../ui/steering";
 import type { View } from "../../ui/view";
 import type { SheetsOver, StandingBoard } from "../campScene";
-import type { Gathering } from "../road/gathering";
-import { missionBoardOf } from "../road/gathering";
 import { readingSpot } from "../road/missionBoard";
 import { groundUnderfoot } from "../road/roadLand";
+import { missionBoardOf } from "../road/sceneryNow";
 import type { CampStage } from "../stage/campStage";
 import { MISSION_BOARD } from "../stage/placesToVisit";
 
@@ -25,7 +24,6 @@ interface Visit {
 export interface VisitHost {
   /** What the camp is seen in. */
   readonly view: Pick<View, "size">;
-  readonly gathering: Gathering;
   readonly stage: () => CampStage | null;
   /** How many missions hang on the board. */
   readonly missions: () => number;
@@ -90,8 +88,8 @@ export class BoardVisit implements StandingBoard {
   /** Keeps the viewer who came to read the missions before the board, and says once they are there. */
   lead(stage: CampStage): void {
     const { visit } = this;
-    const { view, gathering, missions, isSeen } = this.host;
-    const standing = missionBoardOf(gathering);
+    const { view, missions, isSeen } = this.host;
+    const standing = missionBoardOf(stage.look);
     if (!visit || visit.back || !standing) return;
     const size = { wide: view.size.width, high: view.size.height };
     if (size.wide === 0) return;

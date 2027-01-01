@@ -48,7 +48,7 @@ export class GoodsHome {
     const clock = new Clock();
     const goods = this.goods = new Goods(clock, hear);
     this.seen = new GoodsSeen({ engine, band, look, goods, groundAt: (at) => groundUnderfoot(plan, at) });
-    this.walkHome = new WalkHome(onFoot({ goods, clock, buyers, windowOf: (lootId) => relics().windowOf(lootId), keepsAt: (id) => stowed().placeOf(id) }));
+    this.walkHome = new WalkHome(onFoot({ goods, clock, buyers, windowOf: (lootId) => relics().windowOf(lootId), keepsAt: (whose) => stowed().placeOf(whose) }));
   }
 
   /** They set off with it: how it is carried and thrown down is made ready before anybody sees it. */
@@ -70,7 +70,7 @@ export class GoodsHome {
     const model = bringer && look.relicModel(bringer.lootId);
     figures.load(new Map([...this.seen.burdens, ...(bringer && model ? [[bringer.bearerId, { inArms: { model, isShown: true }, pack: null }] as const] : [])]));
     relics.keepOut(relicOut);
-    this.needs.stowed().keepOut(goods.isPrizeOut ? goods.haul?.client?.villagerId ?? null : null);
+    this.needs.stowed().keepOut(goods.stillOut);
     shovels.bear(bringer && shovelFor(relics.windowOf(bringer.lootId)) ? relics.buildingOf(bringer.lootId) : null);
   }
 }

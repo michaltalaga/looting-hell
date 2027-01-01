@@ -409,6 +409,14 @@
   min-height: 24px;
   font-size: 0.85rem;
 }
+/* What whoever waits for a building said of it, and who that is. */
+.asked-for {
+  margin: 10px 0;
+}
+.asked-for > * {
+  display: block;
+  margin: 0;
+}
 /* What can be done with a building, one under another across its card. */
 .building-card .card-foot {
   flex-direction: column;

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { homeForWarband } from "../../../src/domain/model/home";
 import { inPlace } from "../../../src/presentation/camp/onFoot/going/goer";
 import { highUp, upOn } from "../../../src/presentation/camp/onFoot/ladders";
 import { standing } from "../../../src/presentation/camp/onFoot/walking";
@@ -10,6 +9,7 @@ import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import { arrangeVillagers } from "../../../src/presentation/camp/road/arrangeVillagers";
 import { layCemetery } from "../../../src/presentation/camp/road/cemetery";
 import { POSES } from "../../../src/presentation/camp/road/poses";
+import { asRoadsideBuilding } from "../../../src/presentation/camp/road/gathering";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { pointAt } from "../../../src/presentation/camp/road/thing";
@@ -22,6 +22,7 @@ import { PageLayer } from "../../../src/presentation/dom/ui/pageLayer";
 import { box } from "../../../src/presentation/ui/pieces";
 import type { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { wholeCampOf } from "../support/campPlaces";
 
 /** All of them at once: whoever comes with one has to be clear of the others too. */
 const DROLLERIES = (LOOTING_HELL.drolleries ?? []).map(({ id }) => id);
@@ -78,8 +79,8 @@ function clearOf(box: Box, others: readonly Box[]): number {
 describe("picking fighters in the camp", () => {
   it.each(LOOTING_HELL.warbandTypes.map((warband) => ({ warband })))("leaves everybody in $warband.id's camp clear enough to click, the wounded in their beds too", ({ warband }) => {
     const look = campLooks().lookFor(warband.id);
-    const buildings = homeForWarband(LOOTING_HELL.home, warband.id).improvements;
-    const plan = layRoad(buildings.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
+    const { improvements: buildings, place } = wholeCampOf(warband.id);
+    const plan = layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, look.lifeAt(id))), place);
     const hidden = new Set<string>();
     for (const screen of SCREENS)
       for (const size of BANDS)

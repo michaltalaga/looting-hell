@@ -1,10 +1,9 @@
 import type { Room } from "../../../battle/room/room";
-import { graveOf } from "../../road/cemetery";
 import type { Standing } from "../../road/ground";
 import { besideOf, turnToward } from "../../road/ground";
 import { POSES } from "../../road/poses";
 import type { Goings } from "../goings";
-import { sweptInto } from "../graveWays";
+import type { GraveWays } from "../graveWays";
 import { digRoom } from "../inTheWay";
 import { placesOutFrom } from "../placesRound";
 import type { SettingDown } from "../settingDown/settingDown";
@@ -17,6 +16,7 @@ export type Eulogize = (priest: string, dead: string, before: number) => void;
 /** What blessing the dead needs of the camp. */
 interface Needs {
   readonly goings: Goings;
+  readonly ways: GraveWays;
   readonly comers: Pick<Comers, "isBusy">;
   readonly priest: () => string | null;
   readonly eulogize: Eulogize;
@@ -158,13 +158,13 @@ export class Blessings {
     const { task } = this;
     const waits = task?.does === "waits" && task.grave === grave && !this.isInDoubt ? task.at : this.waitingBy(grave, priest);
     if (does === "waits" || waits === "not yet") return waits;
-    return waits && apart(waits, graveOf(grave)) <= BLESSES_FROM ? waits : this.besideGrave(grave);
+    return waits && apart(waits, this.needs.ways.graveOf(grave)) <= BLESSES_FROM ? waits : this.besideGrave(grave);
   }
 
   /** Right beside the grave, clear of the stretcher as it is held there. */
   private besideGrave(grave: number): Standing {
     const { beside = 0, over = 0 } = this.come.get(grave) ?? {};
-    return besideOf(graveOf(grave), { ...BLESSING.at, x: Math.max(BLESSING.at.x, beside - over + BLESSING.clear) });
+    return besideOf(this.needs.ways.graveOf(grave), { ...BLESSING.at, x: Math.max(BLESSING.at.x, beside - over + BLESSING.clear) });
   }
 
   /** As near to there as they are in the way neither of whoever is still to be carried to a grave, nor of whoever digs, nor in a grave that is still to be dug; null where there is no such place. */
@@ -173,9 +173,9 @@ export class Blessings {
     for (const { grave: other, isLaid } of this.buried) {
       const digs = this.needs.roomToDig(other);
       if (digs === "not yet") return digs;
-      kept.push(digRoom(graveOf(other)), digs, ...(isLaid ? [] : [sweptInto(other)]));
+      kept.push(digRoom(this.needs.ways.graveOf(other)), digs, ...(isLaid ? [] : [this.needs.ways.sweptInto(other)]));
     }
-    const places = placesOutFrom(this.besideGrave(grave), WAITS_WITHIN).map((place) => ({ ...place, turn: turnToward(place, graveOf(grave)) }));
+    const places = placesOutFrom(this.besideGrave(grave), WAITS_WITHIN).map((place) => ({ ...place, turn: turnToward(place, this.needs.ways.graveOf(grave)) }));
     return this.needs.goings.firstClearFor(priest, places, [POSES.stand, POSES.bless], kept);
   }
 }

@@ -3,7 +3,7 @@ import { backSince, fallenBefore, fallenOf, fallenSince, isStillBrought, seenNow
 import type { ToGrave } from "../../../../../src/presentation/camp/onFoot/home/burials";
 import { isToGrave } from "../../../../../src/presentation/camp/onFoot/home/burials";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
-import { graveOf, hasOwnGrave, markerOf } from "../../../../../src/presentation/camp/road/cemetery";
+import { CEMETERY, graveOf, hasOwnGrave, markerOf } from "../../../../../src/presentation/camp/road/cemetery";
 import type { Standing } from "../../../../../src/presentation/camp/road/ground";
 import { NOTHING_SEEN } from "../../../../../src/presentation/camp/road/seenBand";
 import { fighter, YET_TO_FIGHT } from "../campFixtures";
@@ -12,7 +12,7 @@ import { fighter, YET_TO_FIGHT } from "../campFixtures";
 const ROW = 5;
 const lying = (id: string, x: number): Placement => ({ id, doing: "lie", x, z: 1, turn: 90 });
 const BAND = [fighter("a"), fighter("b", { recovering: true }), fighter("c", { recovering: true })];
-const PLACES = { fighters: [lying("b", 1), lying("c", 2)] };
+const PLACES = { graveyard: CEMETERY, fighters: [lying("b", 1), lying("c", 2)] };
 
 describe("who comes home from a battle", () => {
   const team = ["a", "b", "y"];
@@ -57,7 +57,7 @@ describe("who has fallen since the player saw the camp last", () => {
   it("are buried from the right end of a row on, and a row further back before the next, but where the earth of one would be in the way of the next", () => {
     const placesOf = (before: number, count: number) => {
       const dead = Array.from({ length: before + count }, (_, index) => fighter(`d${index}`));
-      const brought = fallenSince({ dead: new Set(dead.slice(0, before).map(({ id }) => id)), hurt: new Set() }, { band: [], dead }, { fighters: [] }).filter(isToGrave).map(({ grave }) => grave);
+      const brought = fallenSince({ dead: new Set(dead.slice(0, before).map(({ id }) => id)), hurt: new Set() }, { band: [], dead }, { ...PLACES, fighters: [] }).filter(isToGrave).map(({ grave }) => grave);
       expect(brought.toSorted((one, other) => one - other)).toEqual(dead.slice(before).map((_, index) => before + index));
       return brought.map(graveOf);
     };
@@ -80,13 +80,13 @@ describe("who has fallen since the player saw the camp last", () => {
     const far = places.find((index) => !hasOwnGrave(index))!;
     const dead = places.slice(0, far + 1).map((index) => fighter(`d${index}`));
     const before = { dead: new Set(dead.slice(0, far).map(({ id }) => id)), hurt: new Set<string>() };
-    expect(fallenSince(before, { band: [], dead }, { fighters: [] })).toEqual([]);
+    expect(fallenSince(before, { band: [], dead }, { ...PLACES, fighters: [] })).toEqual([]);
   });
 
   it("are brought there only for as long as they belong there", () => {
     const toBed = { id: "c", bed: { x: 2, z: 1, turn: 90 } };
     expect(isStillBrought(toBed, { dead: [] }, PLACES)).toBe(true);
-    expect(isStillBrought(toBed, { dead: [] }, { fighters: [lying("c", 5)] })).toBe(false);
+    expect(isStillBrought(toBed, { dead: [] }, { ...PLACES, fighters: [lying("c", 5)] })).toBe(false);
     const toGrave = (grave: number): ToGrave => ({ id: "y", grave, marker: "cross" });
     expect(isStillBrought(toGrave(0), { dead: [fighter("y")] }, PLACES)).toBe(true);
     expect(isStillBrought(toGrave(1), { dead: [fighter("y")] }, PLACES)).toBe(false);

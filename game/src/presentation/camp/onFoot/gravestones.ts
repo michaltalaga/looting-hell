@@ -1,7 +1,7 @@
 import { eased, shareOf } from "../../../domain/shares";
 import type { Room } from "../../battle/room/room";
 import type { Marker } from "../road/cemetery";
-import { graveOf, headOf } from "../road/cemetery";
+import { headOf } from "../road/cemetery";
 import type { Standing } from "../road/ground";
 import { besideOf } from "../road/ground";
 import { POSES } from "../road/poses";
@@ -11,6 +11,7 @@ import type { Deed } from "./deeds";
 import { Deeds } from "./deeds";
 import type { Errand } from "./going/goer";
 import type { Goings } from "./goings";
+import type { GraveWays } from "./graveWays";
 import type { Left, Stance } from "./performer";
 import type { Gait } from "./rooms";
 
@@ -53,6 +54,7 @@ const behind = (at: Standing): Standing => besideOf(at, { x: 0, out: -BEHIND_IT,
  */
 export class Gravestones {
   private readonly goings: Goings;
+  private readonly ways: Pick<GraveWays, "graveOf">;
   private readonly gravedigger: () => string | null;
   private readonly paths: MarkerPaths;
   private unmarked: readonly Unmarked[] = [];
@@ -67,8 +69,9 @@ export class Gravestones {
   /** Whether whoever digs is at it: they have no hands for anything else until the spade is back in them. */
   private isAtIt = false;
 
-  constructor(goings: Goings, gravedigger: () => string | null, paths: MarkerPaths) {
+  constructor(goings: Goings, ways: Pick<GraveWays, "graveOf">, gravedigger: () => string | null, paths: MarkerPaths) {
     this.goings = goings;
+    this.ways = ways;
     this.deeds = new Deeds(goings);
     this.gravedigger = gravedigger;
     this.paths = paths;
@@ -147,7 +150,7 @@ export class Gravestones {
   /** Whoever bears something sets it up. Nothing more is fetched while anybody is still to be buried: that takes the spade. */
   private next(id: string): Step | null {
     const { borne, spade } = this;
-    if (borne) return { by: goingTo(behind(headOf(graveOf(borne.grave))), BEARINGS[borne.marker].gait), deed: this.settingUp(borne) };
+    if (borne) return { by: goingTo(behind(headOf(this.ways.graveOf(borne.grave))), BEARINGS[borne.marker].gait), deed: this.settingUp(borne) };
     const due = this.unmarked.every(({ isFilled }) => isFilled) ? this.unmarked.find(({ grave }) => !this.marked.has(grave)) : undefined;
     if (due) return spade ? { by: goingTo(behind(this.paths.stock[due.marker]), EMPTY_HANDED), deed: this.takingUp(due) } : { by: null, deed: this.leavingSpade(id) };
     return spade && { by: goingTo(standingOf(spade.left), EMPTY_HANDED), deed: this.takingSpade() };
@@ -194,7 +197,7 @@ export class Gravestones {
 
   private settingUp({ grave, marker }: Unmarked): Deed {
     const { sets } = BEARINGS[marker];
-    const stands = headOf(graveOf(grave));
+    const stands = headOf(this.ways.graveOf(grave));
     const so = () => {
       this.borne = null;
       this.marked.add(grave);

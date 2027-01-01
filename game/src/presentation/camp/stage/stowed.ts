@@ -27,16 +27,16 @@ interface InPlace {
 }
 
 /**
- * What those who live in a camp were brought out of Hell, each thing where its owner puts such things away (`stows`): in
- * the places that are theirs, filled in the order it came. What there is no place for, or none any more, isn't seen.
+ * What those who live in a camp were brought out of Hell, each thing where its owner puts such things away (`stows`), or on
+ * the plot of what is to be built with it: in the places that are theirs, filled in the order it came. What there is no place for, or none any more, isn't seen.
  */
 export class Stowed {
   private readonly needs: Needs;
   private inPlace: readonly InPlace[] = [];
   /** Those who have more than they have places for, by their ids: the last thing they were given has none. */
   private lack: ReadonlySet<string> = new Set();
-  /** Whose last thing is still on its way to its place, by their id. */
-  private bringer: string | null = null;
+  /** Whose last thing is still on its way to its place, by their ids. */
+  private expecting: readonly string[] = [];
 
   constructor(needs: Needs) {
     this.needs = needs;
@@ -55,10 +55,10 @@ export class Stowed {
     this.put();
   }
 
-  /** Has the last thing that somebody was given not be seen in its place, as they still bring it there; null: all of them are there. */
-  keepOut(ownerId: string | null): void {
-    if (this.bringer === ownerId) return;
-    this.bringer = ownerId;
+  /** Has the last thing that each of these was given not be seen in its place, as it is still brought there; all others are there. */
+  keepOut(ownerIds: readonly string[]): void {
+    if (ownerIds.length === this.expecting.length && ownerIds.every((id) => this.expecting.includes(id))) return;
+    this.expecting = ownerIds;
     this.put();
   }
 
@@ -73,17 +73,17 @@ export class Stowed {
   }
 
   /** The last thing somebody was given, if there is a place for it. */
-  private lastOf(ownerId: string | null): InPlace | null {
-    return ownerId === null || this.lack.has(ownerId) ? null : this.inPlace.findLast((thing) => thing.ownerId === ownerId) ?? null;
+  private lastOf(ownerId: string): InPlace | null {
+    return this.lack.has(ownerId) ? null : this.inPlace.findLast((thing) => thing.ownerId === ownerId) ?? null;
   }
 
   private put(): void {
     const { inPlace, needs: { models } } = this;
-    const outside = this.lastOf(this.bringer)?.name;
+    const outside = this.expecting.map((ownerId) => this.lastOf(ownerId)?.name);
     for (const { name, model, at: { height, ...at } } of inPlace) {
       models.place(name, { ...at, model, height: height + SUNK });
       // One on its way is ready there already, so that it can be seen from the very moment it is let go of.
-      models.show(name, name !== outside);
+      models.show(name, !outside.includes(name));
     }
     models.keepOnly((name) => !STOWED.test(name) || inPlace.some((thing) => thing.name === name));
   }

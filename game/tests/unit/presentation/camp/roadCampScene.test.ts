@@ -415,17 +415,17 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     it("stays covered as the viewer walks up to it, until it is behind them", async () => {
       scene.show(CAMP);
       await draw();
-      const far = spotOf(covering("smithy"));
-      covering("smithy").dispatchEvent(new Event("pointerenter"));
+      const far = spotOf(covering("healer"));
+      covering("healer").dispatchEvent(new Event("pointerenter"));
       at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: -300, clientX: (far.x + far.right) / 2, clientY: (far.y + far.foot) / 2, bubbles: true, cancelable: true }));
       await draw();
-      const near = spotOf(covering("smithy"));
+      const near = spotOf(covering("healer"));
       expect(near.right - near.x).toBeGreaterThan(far.right - far.x);
-      expect(covering("smithy").style.display).toBe("");
+      expect(covering("healer").style.display).toBe("");
       document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyW", bubbles: true }));
       await draw(40);
       document.body.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyW", bubbles: true }));
-      expect(covering("smithy").style.display).toBe("none");
+      expect(covering("healer").style.display).toBe("none");
     });
 
     it("is walked up to by whoever picks it, right between its card and the picture's edge, and neither lights up nor has a ring there", async () => {

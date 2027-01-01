@@ -1,13 +1,15 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { isOpenInTheWayTo } from "../../../src/presentation/camp/onFoot/graveWays";
+import { GraveWays } from "../../../src/presentation/camp/onFoot/graveWays";
 import { graveAt as holeAt, heapAt } from "../../../src/presentation/camp/onFoot/inTheWay";
 import { GRAVE_DEEP } from "../../../src/presentation/camp/onFoot/settingDown/byRopes";
 import { FROM_ITS_MIDDLE } from "../../../src/presentation/camp/onFoot/stretcher";
 import { BY_STRETCHER } from "../../../src/presentation/camp/onFoot/routes";
 import { distanceTo } from "../../../src/presentation/camp/onFoot/wayRound";
-import { BESIDE_GRAVE, CEMETERY_GATE, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
+import { BESIDE_GRAVE, CEMETERY, CEMETERY_GATE, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
+import { FIRST_GRAVES } from "../../../src/presentation/camp/road/firstGraves";
+import type { Graveyard } from "../../../src/presentation/camp/road/graveyard";
 import type { Standing } from "../../../src/presentation/camp/road/ground";
 import { SUNK, turnOf } from "../../../src/presentation/camp/road/thing";
 import { sceneOfModels } from "../support/sceneOfModels";
@@ -21,7 +23,8 @@ const EARTH = { high: 0.2, off: 0.2 } as const;
 /** Where somebody may walk is tried at places so far apart, in metres. */
 const GRID = 0.05;
 /** So many dead that every place is taken. */
-const FULL = Array.from({ length: 1000 }, (_, dead) => dead).find((dead) => layCemetery(dead).next === null) ?? Number.NaN;
+const fullOf = (yard: Graveyard) => Array.from({ length: 1000 }, (_, dead) => dead).find((dead) => yard.lay(dead).next === null) ?? Number.NaN;
+const FULL = fullOf(CEMETERY);
 
 /** What something covers of the ground, in metres. */
 interface Covered {
@@ -67,26 +70,29 @@ const dugAt = (at: Standing) => covered(["pit", "heap"].flatMap((name) => standi
 const range = (from: number, to: number) => Array.from({ length: Math.round((to - from) / GRID) + 1 }, (_, index) => from + index * GRID);
 const apart = (a: Covered, b: Covered) => Math.max(a.left - b.right, b.left - a.right, a.front - b.back, b.front - a.back);
 
-describe("the cemetery's graves, as large as their models are", () => {
+describe.each([["in the cemetery", CEMETERY], ["by the gate of Hell", FIRST_GRAVES]])("graves %s, as large as their models are", (_where, yard) => {
   it("have bare ground between them, whichever of them are open or filled in", () => {
-    const graves = layCemetery(FULL).graves.map((at) => [graveAt(at), dugAt(at)]);
+    const graves = yard.lay(fullOf(yard)).graves.map((at) => [graveAt(at), dugAt(at)]);
     for (const [index, grave] of graves.entries()) {
       for (const other of graves.slice(0, index)) expect(Math.min(...grave.flatMap((one) => other.map((two) => apart(one, two))))).toBeGreaterThan(BARE);
     }
   });
 
   it("leave whoever is carried to one a way up beside it, past all that are open by then", () => {
-    const { graves, fence } = layCemetery(FULL);
-    const front = Math.min(...fence.map(({ z }) => z));
+    const { graves } = yard.lay(fullOf(yard));
+    const ways = new GraveWays(yard);
     const wide = BY_STRETCHER[0]!.reach;
     for (const [to, { x, z }] of graves.entries()) {
+      const { z: front } = yard.turnsIn(to);
       const lane = { left: x + BESIDE_GRAVE - wide, right: x + BESIDE_GRAVE + wide, front, back: z + FROM_ITS_MIDDLE.front };
-      const open = graves.flatMap((at, index) => (index === to || isOpenInTheWayTo(to, index) ? [] : [dugAt(at)]));
+      const open = graves.flatMap((at, index) => (index === to || ways.isOpenInTheWayTo(to, index) ? [] : [dugAt(at)]));
       // Those of the rows behind don't reach up to it.
       expect(Math.min(...open.map((dug) => apart(lane, dug))), `to ${to}`).toBeGreaterThan(0);
     }
   });
+});
 
+describe("the cemetery's graves", () => {
   it("have all the earth heaped up on their left in the way of whoever walks by, round the ends of it too", () => {
     const at = { x: 0, z: 0, turn: 0 };
     const earth = standing("heap", at).filter(({ x, y }) => x < 0 && y > EARTH.high);

@@ -1,7 +1,7 @@
 import { shareOf } from "../../../domain/shares";
 import type { GroundPoint } from "./ground";
 import type { RoadPlan } from "./roadPlan";
-import { BRIDGE, deckAt, inStream, offRoad, pastFoot, STREAM } from "./roadPlan";
+import { BRIDGE, deckAt, inStream, inYard, offRoad, pastFoot, STREAM } from "./roadPlan";
 
 // The camp's ground whatever draws it: how high it is, and what lies where on it.
 
@@ -51,12 +51,12 @@ export function cobbledAt({ road }: RoadPlan, at: GroundPoint): number {
   return Math.abs(at.z - STREAM.z) < ROAD.bank ? 0 : 1 - shareOf(offRoad(road, at), ROAD.whole, ROAD.half);
 }
 
-/** How much dead grass there is here, from none to all. */
+/** How much dead grass there is here, from none to all. None grows where people work at a building, so all of them stand as high as it does. */
 export function grassAt(plan: RoadPlan, at: GroundPoint): number {
   const offTheRoad = shareOf(offRoad(plan.road, at), GRASS.from, GRASS.full);
   const upTheHill = 1 - shareOf(at.z, GRASS.thinsFrom, GRASS.gone);
   const patches = shareOf(patchiness(at, GRASS.patch), 0.36, 0.62);
-  return offTheRoad * upTheHill * patches * (1 - inStream(at));
+  return offTheRoad * upTheHill * patches * (1 - inStream(at)) * (1 - inYard(plan, at));
 }
 
 /** A smooth, repeatable number from 0 to 1 over the ground, in patches this wide. */

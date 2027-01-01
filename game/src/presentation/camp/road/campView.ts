@@ -36,8 +36,11 @@ const USUAL_UP = 1;
 export const ENTRANCE = { off: 26, over: 8 } as const;
 /** From as far off as they came in, the viewer looks past the band to the gate: so much higher than at what they look at, in radians. Near to it, they look straight at it. */
 const LOOKS_PAST = 0.213;
-/** The whole camp, as it is first seen. */
+/** The whole camp, as it is first seen where it stands by the stream. */
 export const COMING_IN: CampView = { x: 0, z: 0, up: USUAL_UP, away: Math.hypot(ENTRANCE.off, ENTRANCE.over), turn: 0, tilt: Math.atan2(ENTRANCE.over, ENTRANCE.off) - LOOKS_PAST };
+
+/** The same of a camp whose middle is there. */
+export const homeView = ({ x, z }: GroundPoint): CampView => ({ ...COMING_IN, x, z });
 
 /** How near to what they look at the viewer may come, in metres; no further off than they came in. */
 export const NEAREST = 4;
@@ -47,7 +50,7 @@ const MOST_TURN = 1.1;
 const TILT = { least: 0.06, most: 1.2 } as const;
 /** One notch of a wheel takes the viewer up or down by this share of how far off what they look at is, up to so high over it, in metres: from there all of the camp is seen, and nothing beyond it. */
 const RISING = { notch: 0.08, highest: 24 } as const;
-/** What may be looked at: from here to here along the road, and so far to either side of it, up to so high over the ground, in metres. */
+/** What may be looked at: from so far before the middle of the camp to here along the road, and so far to either side of it, up to so high over the ground, in metres. */
 const LAND = { near: -10, far: 68, aside: 15, high: 14 } as const;
 /** As far along the road as the cemetery goes, all of the way there is open to the left; none of it is from the stream on. */
 const TO_THE_GRAVES = { whole: CEMETERY_BACK, gone: STREAM.z + STREAM.halfWidth } as const;
@@ -61,14 +64,14 @@ const COMES_DOWN = 0.25;
 
 /** Whoever is gone to be looked at is seen from so far, in metres. */
 const LOOKED_AT_FROM = 13;
-/** Whoever watches a building stands near the road, so that no other is before it: this far from its middle at most, in metres, where they are among the band, and this far once they are over the stream. */
+/** Whoever watches a building stands near the road, so that no other is before it: this far from its middle at most, in metres, where they are among the band, and this far once they are over the stream, or as far up from a camp on the hill. */
 const BY_THE_ROAD = { band: 10, hill: 3.5 } as const;
 /** The graves are looked at from higher, so that no row hides the next, and from further off, in radians and metres: all of a yard, or one grave. They lie from here on to the left. All of a yard is looked at so far along the road, before its middle, so that the entrance is in the picture as well, with what leans there. */
 const GRAVES = { from: -16, along: -6.6, tilt: 0.33, yard: 23.6, one: 19 } as const;
 
-/** The nearest view to one that the viewer may have, with the cemetery going so many metres to the left. */
-export function allowed(view: CampView, graves: number): CampView {
-  const z = held(view.z, LAND.near, LAND.far);
+/** The nearest view to one that the viewer may have, with the cemetery going so many metres to the left, of a camp that is first seen from `home`: how the road goes on behind it nobody sees before it has moved down there. */
+export function allowed(view: CampView, graves: number, home: CampView = COMING_IN): CampView {
+  const z = held(view.z, home.z + LAND.near, LAND.far);
   const left = LAND.aside + Math.max(0, graves - LAND.aside) * (1 - shareOf(z, TO_THE_GRAVES.whole, TO_THE_GRAVES.gone));
   return {
     ...view,
@@ -102,13 +105,13 @@ export function raisedBy(view: CampView, notches: number, room: number): CampVie
   return { ...view, raised: (view.raised ?? 0) + (metres > 0 ? metres + Math.max(0, -room) : Math.max(metres, -Math.max(0, room))) };
 }
 
-/** Goes so many notches of a wheel nearer, up to a spot if one is given; or that much back, which ends where the viewer came in. Either way they come back from however much higher or lower they had gone. */
-export function nearerBy(view: CampView, notches: number, to: SpotSeen | null): CampView {
+/** Goes so many notches of a wheel nearer, up to a spot if one is given; or that much back, which ends where the viewer came in, at `home`. Either way they come back from however much higher or lower they had gone. */
+export function nearerBy(view: CampView, notches: number, to: SpotSeen | null, home: CampView = COMING_IN): CampView {
   const { raised = 0 } = view;
   const away = held(view.away * NOTCH ** notches, NEAREST, COMING_IN.away);
   if (notches < 0) {
-    const [gone, all] = [away - view.away, COMING_IN.away - view.away];
-    return { ...between(view, COMING_IN, all > 0 ? gone / all : 1), away, raised: raised * NOTCH ** -notches };
+    const [gone, all] = [away - view.away, home.away - view.away];
+    return { ...between(view, home, all > 0 ? gone / all : 1), away, raised: raised * NOTCH ** -notches };
   }
   if (!to) return { ...view, away, raised: raised * NOTCH ** notches };
   const left = NOTCH ** (notches * GATHERS);
@@ -123,11 +126,11 @@ export function lookingAt(view: CampView, { x, z }: GroundPoint, climbed = 0): C
   return { x, z, up: USUAL_UP + climbed, turn, tilt: isGrave ? Math.max(tilt, GRAVES.tilt) : tilt, away: Math.min(away, isGrave ? GRAVES.one : LOOKED_AT_FROM) };
 }
 
-/** Looks at something for longer from so many metres off, further than the viewer goes on their own if need be: from the road, as high as they came in. */
-export function watching({ x, z, up }: SpotSeen, away: number): CampView {
-  const { tilt } = COMING_IN;
+/** Looks at something for longer from so many metres off, further than the viewer goes on their own if need be: from the road, as high as they came in at `home`. */
+export function watching({ x, z, up }: SpotSeen, away: number, home: CampView = COMING_IN): CampView {
+  const { tilt } = home;
   const level = away * Math.cos(aboveOf({ tilt, away }));
-  const aside = BY_THE_ROAD.band + (BY_THE_ROAD.hill - BY_THE_ROAD.band) * shareOf(z - level, -STREAM.z, STREAM.z);
+  const aside = BY_THE_ROAD.band + (BY_THE_ROAD.hill - BY_THE_ROAD.band) * shareOf(z - home.z - level, -STREAM.z, STREAM.z);
   return { x, z, up, away, tilt, turn: Math.asin(held((x - held(x, -aside, aside)) / level, -1, 1)) };
 }
 

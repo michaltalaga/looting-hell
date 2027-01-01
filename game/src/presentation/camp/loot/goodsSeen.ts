@@ -98,7 +98,7 @@ export class GoodsSeen {
     const { haul, seenWith } = goods;
     const inArmsOf = (id: string, has: number | "prize" | null) => {
       const model = has === "prize" ? this.prize : has === null ? null : this.modelOf(haul?.finds[has]);
-      return model === null ? null : { model, isShown: id === haul?.client?.villagerId };
+      return model === null ? null : { model, isShown: id === haul?.client?.villagerId || (typeof has === "number" && haul?.finds[has]?.takenTo != null) };
     };
     return new Map([...seenWith].map(([id, { inArms, hasPack }]) => [id, { inArms: inArmsOf(id, inArms), pack: hasPack ? look.pack : null }]));
   }

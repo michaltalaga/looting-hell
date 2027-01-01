@@ -3,7 +3,6 @@ import { LoadAssetContainerAsync, NullEngine, Scene } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { homeForWarband } from "../../../src/domain/model/home";
 import { keptByClient } from "../../../src/domain/model/mission";
 import { partOf } from "../../../src/presentation/battle/babylon/babylonThings";
 import { thingsWithComponents } from "../../../src/presentation/camp/components/bearersInCamp";
@@ -17,13 +16,14 @@ import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBan
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import { villagersOf } from "../../../src/presentation/camp/road/arrangeVillagers";
 import { layCemetery } from "../../../src/presentation/camp/road/cemetery";
-import { DOINGS, isThere, missionBoardOf } from "../../../src/presentation/camp/road/gathering";
+import { asRoadsideBuilding, DOINGS, isThere } from "../../../src/presentation/camp/road/gathering";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { besideOf } from "../../../src/presentation/camp/road/ground";
+import { lookIn } from "../../../src/presentation/camp/road/lookIn";
 import { PLANKS } from "../../../src/presentation/camp/road/missionBoard";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
-import { allScenery, namedSpots } from "../../../src/presentation/camp/road/sceneryNow";
+import { allScenery, missionBoardOf, namedSpots } from "../../../src/presentation/camp/road/sceneryNow";
 import { CAMP_BUILDINGS, GATHERINGS } from "../../../src/themes/lootingHell/camp";
 import { VILLAGERS_FILED } from "../../../src/themes/lootingHell/figures";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -32,9 +32,10 @@ import { clipsOf } from "../admin/gameFiles";
 import { FIGURES_DRAWN } from "../support/dressedFighters";
 import { isServed, readModel } from "../support/publicFiles";
 import { robbedOf } from "../support/strayFinds";
+import { CAMP_PLACES, wholeCampOf } from "../support/campPlaces";
 
 const looks = campLooks();
-const warbands = LOOTING_HELL.warbandTypes.map((warband) => ({ warband, look: looks.lookFor(warband.id), buildings: homeForWarband(LOOTING_HELL.home, warband.id).improvements }));
+const warbands = LOOTING_HELL.warbandTypes.map((warband) => ({ warband, look: looks.lookFor(warband.id), buildings: wholeCampOf(warband.id).improvements }));
 const recruits = new Set(LOOTING_HELL.warbandTypes.flatMap((warband) => warband.recruits.map(({ id }) => id)));
 const DROLLERIES = (LOOTING_HELL.drolleries ?? []).map(({ id }) => id);
 /** The most fighters a camp is laid out for. */
@@ -184,7 +185,7 @@ describe("what each warband's camp is made of", () => {
   });
 
   it("names only things there are: what one does, the groups one sits with, the fighters a building suits", () => {
-    for (const { seats, groups, leader, scenery, villagers } of Object.values(GATHERINGS)) {
+    for (const { seats, groups, leader, villagers } of Object.values(GATHERINGS)) {
       for (const { doing } of villagers) expect(DOINGS).toContain(doing);
       expect(DOINGS).toContain(leader.doing);
       for (const seat of seats) {
@@ -192,7 +193,6 @@ describe("what each warband's camp is made of", () => {
         expect(DOINGS).toContain(seat.alone);
         expect(Object.keys(groups)).toContain(seat.group);
       }
-      expect(scenery.filter((thing) => "opens" in thing && thing.opens === "missions")).toHaveLength(1);
     }
     for (const life of Object.values(CAMP_BUILDINGS)) {
       for (const { doing } of life.keepers) expect(DOINGS).toContain(doing);
@@ -216,7 +216,7 @@ describe("what each warband's camp is made of", () => {
   });
 
   it.each(warbands)("has a place in $warband.id's camp for everything that those who live there have missions bring them, whatever is built", ({ look, buildings }) => {
-    const plan = layRoad(buildings.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
+    const plan = layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, look.lifeAt(id))));
     const highest = Math.max(...buildings.map(({ levels }) => levels.length));
     // Some live here from the beginning, others come with what is built.
     for (let level = 0; level <= highest; level += 1) {
@@ -230,22 +230,28 @@ describe("what each warband's camp is made of", () => {
     }
   });
 
-  it.each(warbands)("leaves nobody and nothing standing between $warband.id's mission board and whoever reads it", ({ look: { gathering } }) => {
-    const board = missionBoardOf(gathering);
+  it.each(warbands)("leaves nobody and nothing standing between $warband.id's mission board and whoever reads it, wherever the camp is by then", ({ look: whole, buildings }) => {
+    const board = missionBoardOf(whole);
     if (!board) throw new Error("No board");
-    const reader = besideOf(board, { x: 0, out: PLANKS.out + READER.away, turn: 0 });
-    const [towards, along] = [{ x: (board.x - reader.x) / READER.away, z: (board.z - reader.z) / READER.away }, READER.away];
+    const { scale = 1 } = board;
+    const along = READER.away * scale;
+    const reader = besideOf(board, { x: 0, out: PLANKS.out + READER.away, turn: 0 }, scale);
+    const towards = { x: (board.x - reader.x) / along, z: (board.z - reader.z) / along };
     const between = ({ x, z }: GroundPoint) => {
       const ahead = (x - reader.x) * towards.x + (z - reader.z) * towards.z;
       const aside = Math.abs((x - reader.x) * towards.z - (z - reader.z) * towards.x);
-      return ahead > READER.behind && ahead < along - READER.behind && aside < (PLANKS.wide / 2) * (ahead / along) + READER.shoulder;
+      return ahead > READER.behind && ahead < along - READER.behind && aside < ((PLANKS.wide * scale) / 2) * (ahead / along) + READER.shoulder;
     };
-    const things = [...gathering.scenery.filter((thing) => thing !== board), ...gathering.seats, ...gathering.beds, ...gathering.moreBeds, ...gathering.villagers, gathering.leader, gathering.hire];
-    expect(things.filter(between)).toEqual([]);
+    for (const place of CAMP_PLACES) {
+      const plan = layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, whole.lifeAt(id))), place);
+      const { gathering, roadside } = lookIn(whole, plan);
+      const things = [...gathering.scenery, ...roadside.filter((thing) => thing !== board), ...plan.plots, ...gathering.seats, ...gathering.beds, ...gathering.moreBeds, ...gathering.villagers, gathering.leader, gathering.hire];
+      expect(things.filter(between), `place ${place.site}`).toEqual([]);
+    }
   });
 
   it.each(warbands)("finds a place for each of a full band of $warband.id, wounded or not", ({ warband, look, buildings }) => {
-    const plan = layRoad(buildings.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
+    const plan = layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, look.lifeAt(id))));
     for (const [hurt, level] of [[0, 0], [1, 1], [4, 2], [0, 3]] as const) {
       const band = Array.from({ length: FULL_BAND }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: warband.recruits[index % warband.recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= hurt, owed: false }));
       const { fighters } = arrangeBand(band, look.gathering, plan.plots.map((plot) => ({ plot, level, life: look.lifeAt(plot.id), isWhole: true })));

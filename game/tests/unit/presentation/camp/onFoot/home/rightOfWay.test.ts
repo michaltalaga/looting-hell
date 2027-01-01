@@ -35,7 +35,7 @@ describe("the room of a stretcher that stands somewhere with its bearers", () =>
 describe("two with a stretcher who are to wait on their way", () => {
   const STEPS = { stride: 1.4, settles: 0.2, goes: glidesOn };
   /** Down the road, and then to one side or the other. */
-  const routeTo = (x: number, waitsAt: number): Route => ({ way: new RoundedWay([{ x: 0, z: 20 }, { x: 0, z: 0 }, { x, z: 0 }], 2), from: APART, waitsAt, aside: 0, setDown: ON_THE_GROUND, takesUp: false });
+  const routeTo = (x: number, waitsAt: number): Route => ({ way: new RoundedWay([{ x: 0, z: 20 }, { x: 0, z: 0 }, { x, z: 0 }], 2), from: APART, waitsAt, aside: 0, setDown: ON_THE_GROUND, takesUp: false, levelFrom: 0 });
   const BENT_OFF = routeTo(-8, 16);
   const comerOn = (route: Route): Homecomer & { readonly carrying: Carrying } => ({ place: { isReady: true }, carrying: new Carrying({ id: "c", isDead: true }, { front: "f", rear: "r" }, route, { front: STEPS, rear: STEPS }), doing: "carried" }) as unknown as Homecomer & { readonly carrying: Carrying };
   /** Somebody stays here all the time; `told` are the rooms others are told to go round, `asked` for how many looks it was asked where others will be. */
@@ -76,7 +76,7 @@ describe("two with a stretcher who are to wait on their way", () => {
 
 describe("two with a stretcher on their way whom somebody comes too near to", () => {
   const STEPS = { stride: 1.4, settles: 0.2, goes: glidesOn };
-  const STRAIGHT: Route = { way: new RoundedWay([{ x: 0, z: 40 }, { x: 0, z: 0 }], 2), from: APART, waitsAt: null, aside: 0, setDown: ON_THE_GROUND, takesUp: false };
+  const STRAIGHT: Route = { way: new RoundedWay([{ x: 0, z: 40 }, { x: 0, z: 0 }], 2), from: APART, waitsAt: null, aside: 0, setDown: ON_THE_GROUND, takesUp: false, levelFrom: 0 };
   const SECONDS = 2;
   /** They have gone for a while; then somebody walks who `is` there so many seconds later, beside where the one behind is now. */
   function met(is: (seconds: number, rear: { readonly z: number }) => { readonly x: number; readonly z: number }) {

@@ -5,10 +5,11 @@ import type { HeldPart } from "../presentation/battle/fighterFigure";
 import { injured } from "../presentation/battle/injuredFigure";
 import type { CampFigure, CampLook, CampLooks, Villager } from "../presentation/camp/road/campLook";
 import type { BuildingLife, CemeteryLife, Gathering, Scenery, Spot } from "../presentation/camp/road/gathering";
+import type { WaitingThere } from "../presentation/camp/road/waitingThere";
 import { CLINGS } from "../presentation/camp/onFoot/stretcher";
 import { POSES } from "../presentation/camp/road/poses";
 import type { FigureSource } from "../presentation/battle/figureSource";
-import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, CREATURES_IN_CAMP, FIND_MODELS, GATHERINGS, LOOT_MODELS, NOTICES, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS, VILLAGERS_FILED } from "./theme";
+import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, CREATURES_IN_CAMP, FIND_MODELS, GATHERINGS, LOOT_MODELS, NOTICES, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS, VILLAGERS_FILED, WAITING } from "./theme";
 import type { HandsFull } from "./theme";
 import { FIGURE_SETS } from "./figureSets";
 import { GAME_LOOKS } from "./gameLooks";
@@ -98,6 +99,7 @@ function lookOf(warband: WarbandType, figures: FigureSource, weaponModel: CampLo
     propLook: (model) => THEME.battlefield?.props.find(({ id }) => `props/${id}` === model) ?? null,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
     lifeAt: (id) => BUILDINGS[id] ?? {},
+    waiting: WAITING as WaitingThere,
     cemeteryLife: CEMETERY,
     villager: (id) => WHO_LIVES_THERE.get(id) ?? null,
     lendAHand: [...VILLAGERS.values()].filter(({ lendsAHand }) => lendsAHand).map(({ id }) => id),

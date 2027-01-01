@@ -1,7 +1,9 @@
 import type { Goods } from "../../loot/goods";
+import type { Held } from "../../loot/loot";
 import { besideOf } from "../../road/ground";
 import type { Goings } from "../goings";
 import { Performer } from "../performer";
+import type { Gait } from "../rooms";
 import { LADEN } from "../rooms";
 import { HANDS_COME_DOWN, standing, stays } from "../walking";
 import type { Lies } from "./settingDownThere";
@@ -14,7 +16,6 @@ const OWN_PLACE = { step: 0.4, steps: 8, ways: [0, 45, -45, 90, -90, 135, -135, 
 
 /** Whoever has something to put away: where they are on their way to with it, or null while they wait with it, and until when they are at setting it down, once they are. */
 interface Stower {
-  readonly id: string;
   readonly lies: Lies | null;
   readonly over: number | null;
 }
@@ -22,60 +23,81 @@ interface Stower {
 interface Needs {
   readonly goings: Goings;
   readonly goods: Goods;
-  /** Where somebody is to set down what they were given; null where they have no place for it. */
-  readonly keepsAt: (id: string) => Lies | null;
+  /** Where the things of somebody, or what something is built with, are to be set down; null where there is no place for it. */
+  readonly keepsAt: (whose: string) => Lies | null;
   readonly hasReady: (id: string, moves: readonly string[]) => boolean;
   readonly isWithThem: (id: string) => boolean;
 }
 
-/** Whoever the band gave what they had asked for carries it to where they keep such things, sets it down there, and goes back to what they do. Without a place for it they stand with it in their own. */
+/**
+ * Whoever has something in their arms that isn't sold carries it to where it belongs and sets it down there: whoever the band
+ * gave what they had asked for, to where they keep such things, and one of the band, to whoever wants to build with it.
+ * Without a place for what is theirs they stand with it in their own.
+ */
 export class Stowing {
   private readonly needs: Needs;
-  private stower: Stower | null = null;
-  /** When whoever waits with it looks again whether they can get there. */
+  private stowers: ReadonlyMap<string, Stower> = new Map();
+  /** When whoever waits with something looks again whether they can get there. */
   private looksAt = 0;
 
   constructor(needs: Needs) {
     this.needs = needs;
   }
 
-  /** Has them go on with it. */
-  pass(): void {
-    const { goings, goods, keepsAt, hasReady, isWithThem } = this.needs;
-    const { stower } = this;
-    if (stower && stower.over !== null) {
-      if (goods.now >= stower.over) this.goesBack(stower.id);
-      return;
+  /** Has these go on with what they have; says who is done, and stands there with nothing more to do. */
+  pass(held: readonly Held[]): readonly string[] {
+    const { goings, goods, isWithThem } = this.needs;
+    const done = [...this.stowers].filter(([, { over }]) => over !== null && goods.now >= over).map(([id]) => id);
+    for (const id of done) goings.giveBack(id, true);
+    const theirs = held.filter(({ id }) => isWithThem(id) && !done.includes(id));
+    this.stowers = new Map([...this.stowers].filter(([id, { over }]) => !done.includes(id) && (over !== null || theirs.some((each) => each.id === id))));
+    const waiting = theirs.filter(({ id }) => (this.stowers.get(id)?.over ?? null) === null);
+    const gone = waiting.filter((each) => this.isBuiltAlready(each));
+    for (const { id } of gone) goods.isRidOf(id);
+    const unbound = waiting.filter((each) => !gone.includes(each) && !this.isBound(each));
+    if (unbound.length > 0 && goods.now >= this.looksAt) {
+      this.looksAt = goods.now + LOOKS;
+      for (const each of unbound) this.call(each);
     }
-    const id = goods.keeper;
-    if (id === null || !isWithThem(id)) {
-      this.stower = null;
-      return;
-    }
-    const lies = keepsAt(id);
-    // Its place may go elsewhere meanwhile, as what it is beside is built on.
-    const isBound = lies !== null && stower?.id === id && stower.lies !== null && isSame(stower.lies, lies);
-    if (isBound && goings.isInPlace(id) && hasReady(id, SETS_DOWN)) this.setsItDown(id, lies);
-    if (isBound || goods.now < this.looksAt) return;
-    this.looksAt = goods.now + LOOKS;
-    if (!lies || !this.goesThere(id, lies)) this.waits(id);
+    return [...done, ...gone.map(({ id }) => id)];
   }
 
-  /** It is where it belongs at once, and so is whoever brought it there. */
+  /** Has somebody set out with what they have, or wait with it while they can't get there; false as long as that isn't known. */
+  call({ id, whose }: Held): boolean {
+    const lies = this.needs.keepsAt(whose);
+    const sent = lies ? this.goesThere(id, lies) : false;
+    if (sent === false) this.waits(id);
+    return sent !== "not yet";
+  }
+
+  /** All of it is where it belongs at once, and so is whoever brought it there. */
   end(): void {
-    if (this.stower) this.needs.goings.putInPlace(this.stower.id);
-    this.stower = null;
+    for (const id of this.stowers.keys()) this.needs.goings.putInPlace(id);
+    this.stowers = new Map();
     this.looksAt = 0;
   }
 
+  /** What one of the band brings somebody to build with has no place any more once that is being built. */
+  private isBuiltAlready({ id, whose }: Held): boolean {
+    return id !== whose && this.needs.keepsAt(whose) === null;
+  }
+
+  /** Whether somebody is on their way to where it belongs, and sets it down once they are there. Its place may go elsewhere meanwhile, as what it is beside is built on. */
+  private isBound({ id, whose }: Held): boolean {
+    const { goings, keepsAt, hasReady } = this.needs;
+    const [lies, bound] = [keepsAt(whose), this.stowers.get(id)?.lies];
+    if (!lies || !bound || !isSame(bound, lies)) return false;
+    if (goings.isInPlace(id) && hasReady(id, SETS_DOWN)) this.setsItDown({ id, whose }, lies);
+    return true;
+  }
+
   /** Sends somebody there with it; false where they can't get there now. */
-  private goesThere(id: string, lies: Lies): boolean {
+  private goesThere(id: string, lies: Lies): boolean | "not yet" {
     const { goings, hasReady } = this.needs;
     const stands = hasReady(id, SETS_DOWN) ? goings.firstClearFor(id, beforeIt(lies), POSES_OF_SETTING_DOWN) : "not yet";
-    if (stands === "not yet") return true;
-    if (!stands) return false;
-    goings.send(id, { ...stands, doing: "stand", goes: LADEN });
-    this.stower = { id, lies, over: null };
+    if (!stands || stands === "not yet") return stands ?? false;
+    goings.send(id, { ...stands, doing: "stand", goes: this.gaitOf(id) });
+    this.note(id, { lies, over: null });
     return true;
   }
 
@@ -83,32 +105,35 @@ export class Stowing {
   private waits(id: string): void {
     const { goings } = this.needs;
     const own = goings.ownPlaceOf(id);
-    if (!own || (this.stower?.id === id && this.stower.lies === null)) return;
+    if (!own || this.stowers.get(id)?.lies === null) return;
     const near = Array.from({ length: OWN_PLACE.steps }, (_, step) => OWN_PLACE.ways.map((way) => ({ ...besideOf({ ...own, turn: own.turn + way }, { x: 0, out: step * OWN_PLACE.step, turn: 0 }), turn: own.turn }))).flat();
     const place = own.high === undefined && !own.up ? goings.firstClearFor(id, near, [LADEN.stands]) : null;
     if (place === "not yet") return;
-    goings.send(id, place && { ...place, doing: "stand", goes: LADEN });
-    this.stower = { id, lies: null, over: null };
+    goings.send(id, place && { ...place, doing: "stand", goes: this.gaitOf(id) });
+    this.note(id, { lies: null, over: null });
   }
 
-  private setsItDown(id: string, lies: Lies): void {
+  /** Whoever keeps it takes their time with it, and one of the band, who comes out of Hell with it, doesn't. */
+  private gaitOf(id: string): Gait {
+    const { goods } = this.needs;
+    return id === goods.keeper ? LADEN : goods.gaitOf(id);
+  }
+
+  private setsItDown(held: Held, lies: Lies): void {
     const { goings, goods } = this.needs;
     const { now } = goods;
-    const { x, z, turn } = goings.stanceOf(id) ?? lies;
+    const { x, z, turn } = goings.stanceOf(held.id) ?? lies;
     const stands = { x, z, turn };
     const act = setsDown(stands, lies);
     const performer = new Performer(standing(stands, LADEN.stands), now);
     const over = performer.thereafter(now, act, stays(standing(stands), HANDS_COME_DOWN));
-    goings.lend(id, () => performer.at(goods.now));
-    goods.putAway(id, now + act.letsGo, over);
-    this.stower = { id, lies, over };
+    goings.lend(held.id, () => performer.at(goods.now));
+    goods.putAway(held, now + act.letsGo, over);
+    this.note(held.id, { lies, over });
   }
 
-  private goesBack(id: string): void {
-    const { goings } = this.needs;
-    goings.giveBack(id, true);
-    goings.send(id, null);
-    this.stower = null;
+  private note(id: string, stower: Stower): void {
+    this.stowers = new Map(this.stowers).set(id, stower);
   }
 }
 

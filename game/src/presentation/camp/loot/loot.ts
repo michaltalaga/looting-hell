@@ -10,7 +10,7 @@ export interface LootPart {
   readonly isCoin: boolean;
 }
 
-/** One thing the band carried out, which it sells. */
+/** One thing the band carried out, which it sells, or which is for somebody in the camp to build with. */
 export interface Find extends LootPart {
   /** Who carried it out; null where that isn't known. */
   readonly by: string | null;
@@ -18,6 +18,14 @@ export interface Find extends LootPart {
   readonly inArms: boolean;
   /** What it fetches, read over it as it is sold. */
   readonly price: PriceTag;
+  /** What is built with it, by id: it is taken to the plot of that, not sold; null for what is sold. */
+  readonly takenTo: string | null;
+}
+
+/** Something that somebody is to put away for good: who has it in their arms, and whose it is, or what is built with it, by the id that its place goes by. */
+export interface Held {
+  readonly id: string;
+  readonly whose: string;
 }
 
 /** One kind of loot that whoever had the mission done pays with. */

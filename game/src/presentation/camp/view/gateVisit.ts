@@ -26,7 +26,7 @@ export class GateVisit {
   leave(stage: CampStage): boolean {
     const isThere = this.taken !== null && this.taken === stage.camera.bound;
     this.taken = null;
-    if (isThere) stage.camera.goTo(COMING_IN);
+    if (isThere) stage.camera.goTo(stage.camera.home);
     return isThere;
   }
 }

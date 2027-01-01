@@ -1,3 +1,4 @@
+import { isRelic } from "../../../src/domain/model/loot";
 import type { AbstractMesh } from "@babylonjs/core";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { borneAs } from "../../../src/presentation/camp/onFoot/bearing";
@@ -18,7 +19,7 @@ import type { Solid } from "../support/solids";
 import { DrawnBand, offFloor, solidOf, surfaceOf } from "../support/solids";
 
 const KEEPER = "relic-keeper";
-const RELICS = LOOTING_HELL.loot.filter(({ kept }) => kept).map(({ id }) => id);
+const RELICS = LOOTING_HELL.loot.filter(isRelic).map(({ id }) => id);
 const LEVELS = [1, 2];
 /** The Reliquary has no more windows than this. */
 const MOST = 12;

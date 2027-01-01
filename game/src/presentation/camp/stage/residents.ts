@@ -6,7 +6,6 @@ import type { BuildingSites } from "../raising/buildingSites";
 import type { BandArrangement, LivelyPlace, Placement } from "../road/arrangeBand";
 import { arrangeVillagers } from "../road/arrangeVillagers";
 import type { CampLook } from "../road/campLook";
-import { layCemetery } from "../road/cemetery";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
 import type { CampModels } from "./campModels";
@@ -41,8 +40,8 @@ export class Residents {
 
   /** Finds each of them something to do in the camp as it is from now on, and says who and what has components there. */
   settle({ dead, drolleries, finds, lastBattle, stowed }: Pick<CampSceneModel, "dead" | "drolleries" | "finds" | "lastBattle" | "stowed">, buildings: readonly LivelyPlace[], { bedsides }: Pick<BandArrangement, "bedsides">): readonly Placement[] {
-    const { look, bearers, stanceOf } = this.camp;
-    const there = { buildings, cemetery: layCemetery(dead.length), drolleries, dead: dead.map(({ id }) => id) };
+    const { plan, look, bearers, stanceOf } = this.camp;
+    const there = { buildings, cemetery: plan.graveyard.lay(dead.length), drolleries, dead: dead.map(({ id }) => id) };
     const villagers = arrangeVillagers(look, { ...there, bedsides });
     bearers.settle([...thingsWithComponents(look, there), ...villagersWithComponents(look, villagers.map(({ id }) => id), stanceOf)]);
     this.stowed.settle(stowed);

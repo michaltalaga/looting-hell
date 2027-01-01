@@ -4,7 +4,7 @@ import { Matrix, spotIn, wayIn } from "../../space/matrix";
 import type { Spot } from "../../space/vector3";
 import { Vector3 } from "../../space/vector3";
 import type { CampView, Gaze, SpotSeen } from "../road/campView";
-import { allowed, apartFrom, between, COMING_IN, ENTRANCE, eyesOver, held, lookingAt, movedBy, nearerBy, overGraves, raisedBy, turnedBy, watching } from "../road/campView";
+import { allowed, apartFrom, between, ENTRANCE, eyesOver, held, homeView, lookingAt, movedBy, nearerBy, overGraves, raisedBy, turnedBy, watching } from "../road/campView";
 import type { GroundPoint } from "../road/ground";
 import type { Lookout } from "../road/missionBoard";
 import type { RoadPlan } from "../road/roadPlan";
@@ -74,6 +74,8 @@ interface Pose {
 
 /** The viewer's eye. The player moves it over the camp, up to things and back, and turns it to the sides; it never goes through anything, nor round behind what stands there. */
 export class RoadCamera {
+  /** The whole camp, as it is first seen. */
+  readonly home: CampView;
   private readonly plan: RoadPlan;
   private readonly whereabouts: Whereabouts;
   private readonly headroom: Headroom;
@@ -92,6 +94,7 @@ export class RoadCamera {
   private onWay = 0;
 
   constructor(plan: RoadPlan, whereabouts: Whereabouts, headroom: Headroom = () => 0) {
+    this.home = homeView(plan.gathers);
     this.plan = plan;
     this.whereabouts = whereabouts;
     this.headroom = headroom;
@@ -136,7 +139,7 @@ export class RoadCamera {
 
   /** Goes so many notches of a wheel nearer to a point, or to what the viewer looks at, or further back; at once past whatever they would have to look over, and where that is all there is, only as near as they still see it. */
   nearer(notches: number, to: Spot | null): void {
-    const nearerStill = (more: number) => nearerBy(this.bound, notches + more, to && this.spotAt(to));
+    const nearerStill = (more: number) => nearerBy(this.bound, notches + more, to && this.spotAt(to), this.home);
     const isLost = notches > 0 && this.isInTheOpen(this.bound) && !this.isInTheOpen(nearerStill(0));
     this.steer(isLost ? (this.pastWhatHides(nearerStill) ?? this.beforeWhatHides(nearerStill, notches) ?? this.bound) : nearerStill(0));
   }
@@ -144,7 +147,7 @@ export class RoadCamera {
   /** Walks to where something on the ground, or so many metres up, is seen from near. */
   see(at: GroundPoint, climbed = 0): void {
     const view = lookingAt(this.bound, at, climbed);
-    this.goTo(this.pastWhatHides((more) => nearerBy(view, more, null)) ?? view);
+    this.goTo(this.pastWhatHides((more) => nearerBy(view, more, null, this.home)) ?? view);
   }
 
   /** Walks to where the graves dug last are seen. */
@@ -158,7 +161,7 @@ export class RoadCamera {
     const middle = this.spotAt(Vector3.Center(low, high));
     this.byHand = false;
     for (let away = nearest; away <= WATCHED.most; away += WATCHED.step) {
-      const view = watching(middle, away);
+      const view = watching(middle, away, this.home);
       const { gaze, seen } = this.aimed(view, corners, part);
       this.whereabouts.view = { ...view, gaze };
       if (seen && seen.wide <= part.wide * WATCHED.fills && seen.high <= part.high * WATCHED.fills) return;
@@ -168,7 +171,7 @@ export class RoadCamera {
   /** Walks to a view, or as near to it as the camp lets the viewer. */
   goTo(view: CampView): void {
     this.byHand = false;
-    this.whereabouts.view = allowed(view, this.reach);
+    this.whereabouts.view = allowed(view, this.reach, this.home);
   }
 
   /** Is at a view at once, or as near to it as the camp lets the viewer. */
@@ -273,7 +276,7 @@ export class RoadCamera {
 
   /** What the viewer is bound to look at: the same view until they are bound for another. */
   get bound(): CampView {
-    return this.whereabouts.view ?? COMING_IN;
+    return this.whereabouts.view ?? this.home;
   }
 
   /** Has the viewer stand where they are now, and as high as what stands there needs, which may have changed. */
@@ -324,7 +327,7 @@ export class RoadCamera {
 
   /** Whether the viewer has what they look at in the picture, not lost under it as they stand high over something. */
   private sees(view: CampView): boolean {
-    const { eye, aim, down } = this.poseFor(allowed(view, this.reach));
+    const { eye, aim, down } = this.poseFor(allowed(view, this.reach, this.home));
     return Math.atan2(eye.y - aim.y, Math.hypot(aim.x - eye.x, aim.z - eye.z)) - down < (LOST_UNDER * this.opening) / 2;
   }
 

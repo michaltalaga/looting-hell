@@ -1,5 +1,5 @@
 import type { Ladder } from "../road/gathering";
-import type { Standing } from "../road/ground";
+import type { GroundPoint, Standing } from "../road/ground";
 import type { Pose } from "../road/poses";
 import type { SetIn } from "./home/relicWindow";
 
@@ -18,8 +18,8 @@ export interface Stance extends Standing {
   readonly left?: Left;
   /** The ladder they are on, or whose loft they are on. */
   readonly loft?: Ladder;
-  /** Whether they are high up where no ladder leads, such as in a hanging cage. */
-  readonly isHung?: boolean;
+  /** The foot of what they are high up in where no ladder leads, such as a hanging cage: how high they are is counted from the ground there. */
+  readonly hangsOver?: GroundPoint;
   /** Where what they bear stands upright, or lies, how deep in the earth, in metres, and how far it is on its way there from their hands, from 0 to 1. */
   readonly setUp?: Standing & { readonly share: number; readonly deep?: number };
   /** Where what they bring is to stand, and how far it is on its way there. */

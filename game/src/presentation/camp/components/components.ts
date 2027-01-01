@@ -27,7 +27,7 @@ export interface ComponentKinds {
   readonly robs: { readonly atHome: Doing };
   /** A place where a thief puts something down, each for one thing: they fill in the order they are named. */
   readonly hoards: object;
-  /** A place where somebody who lives here puts away what the band has brought them, by their id, each for one thing: they fill in the order they are named. It is where the middle of the thing stands, turned as it is to be seen, with room for them to stand before it. */
+  /** A place where somebody who lives here puts away what the band has brought them, by their id, or where what something is built with is put down, by that building's, each for one thing: they fill in the order they are named. It is where the middle of the thing stands, turned as it is to be seen, with room for them to stand before it. */
   readonly stows: { readonly whose: string };
 }
 

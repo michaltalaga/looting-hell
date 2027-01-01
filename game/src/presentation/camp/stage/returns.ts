@@ -4,7 +4,7 @@ import type { Goods } from "../loot/goods";
 import { haulOf } from "../loot/haulOf";
 import type { Loads } from "../loot/loads";
 import { loadsOf } from "../loot/loads";
-import type { Haul } from "../loot/loot";
+import type { Find, Haul } from "../loot/loot";
 import { backSince, fallenBefore, fallenSince, isStillBrought, seenNow } from "../onFoot/fallen";
 import type { Goings } from "../onFoot/goings";
 import type { Arriving } from "../onFoot/home/gate/gateStop";
@@ -21,6 +21,7 @@ import type { RoadPlan } from "../road/roadPlan";
 import type { SeenBand } from "../road/seenBand";
 import type { Whereabouts } from "../road/whereabouts";
 import type { CampFigures } from "./campFigures";
+import type { Newcomers } from "./newcomers";
 
 /** What a band brings to its camp but for a relic, and who has which of it on them. */
 interface Cargo {
@@ -55,7 +56,11 @@ interface Needs {
   readonly homecoming: Homecoming;
   readonly walkHome: WalkHome;
   readonly goods: Goods;
+  /** Those who turned up while the band was away. */
+  readonly newcomers: Pick<Newcomers, "come">;
   readonly buyers: Buyers;
+  /** Whether what something is built with can be taken to where that is to be built, by its id. */
+  readonly hasPlaceFor: (building: string) => boolean;
   /** What there may be to stop for at the gate is told by these. */
   readonly bearers: Arriving["bearers"];
   readonly hasDrollery: Arriving["hasDrollery"];
@@ -92,9 +97,9 @@ export class Returns {
    * what they carried out, whoever wanted a relic they won brings that, and whoever fell is carried. Whoever is hurt or healed in the camp itself goes to their bed, or away from it, on their own feet.
    */
   bringHome(settled: Settled, villagers: readonly Placement[]): void {
-    const { plan, goings, goods, homecoming, walkHome, whereabouts, bearers, hasDrollery, speech, hear } = this.needs;
+    const { plan, goings, goods, homecoming, walkHome, newcomers, whereabouts, bearers, hasDrollery, speech, hear } = this.needs;
     const { model, band, isInCamp } = settled;
-    homecoming.keepOnly((brought) => isStillBrought(brought, model, band), (id) => this.canCarry(id, model));
+    homecoming.keepOnly((brought) => isStillBrought(brought, model, { ...band, graveyard: plan.graveyard }), (id) => this.canCarry(id, model));
     const { team, fell, relic, cargo, ...hands } = this.comingHome(settled, villagers);
     this.bandNow = seenNow(model, whereabouts.seen.band);
     homecoming.bring(fell, { ...hands, areReady: !isInCamp });
@@ -103,6 +108,7 @@ export class Returns {
     const walkers = band.fighters.filter(({ id }) => walk.includes(id)).map(({ id }) => id);
     goods.begin(cargo.haul, cargo.loads);
     walkHome.begin({ walkers, relic, mourns: fell.some((brought) => "grave" in brought), stops: GATE_STOPS.flatMap((stopFor) => stopFor({ plan, goings, goods, walkers, bearers, hasDrollery, speech, hear }) ?? []) });
+    newcomers.come(model.buildings);
   }
 
   /** The player sees the camp: nobody who is here now comes home from anywhere again. */
@@ -117,12 +123,12 @@ export class Returns {
    * who went, and in the camp first the rest of the band, then villagers, who expect them at the gate of Hell.
    */
   private comingHome({ model, band, isInCamp }: Settled, villagers: readonly Placement[]): ComingHome {
-    const { homecoming, whereabouts: { seen: { band: before } }, look, still } = this.needs;
+    const { plan, homecoming, whereabouts: { seen: { band: before } }, look, still } = this.needs;
     if (!before || still()) return NOBODY;
     const team = isInCamp ? [] : backSince(before, model);
     const won = team.length > 0 ? model.lastBattle.relic : null;
     const relic = won && look.relicModel(won.lootId) !== null && villagers.some(({ id }) => id === won.bearerId) && this.needs.figures.hasCampMoves(won.bearerId) ? won : null;
-    const fell = fallenSince(isInCamp ? before.fallen : fallenBefore(team, model), model, band, isInCamp).filter((brought) => !homecoming.isCarried(brought.id));
+    const fell = fallenSince(isInCamp ? before.fallen : fallenBefore(team, model), model, { ...band, graveyard: plan.graveyard }, isInCamp).filter((brought) => !homecoming.isCarried(brought.id));
     const cargo = team.length > 0 ? this.cargoOf(model, team.map((id) => ({ id, fell: fell.some((brought) => brought.id === id) })), relic ? [] : villagers) : NOTHING;
     const { haul, loads } = cargo;
     const isBringing = (id: string) => id === relic?.bearerId || id === loads.brings || loads.of.has(id) || id === haul?.client?.villagerId || this.isBringing(id);
@@ -141,12 +147,13 @@ export class Returns {
   /** What this team brings home, and which of them have it on them; `waiting`: those who live here, any of whom may have had the mission done and wait for them. */
   private cargoOf({ lastBattle }: CampSceneModel, team: readonly { readonly id: string; readonly fell: boolean }[], waiting: readonly Placement[]): Cargo {
     if (!lastBattle.haul) return NOTHING;
-    const { figures, buyers } = this.needs;
+    const { figures, buyers, hasPlaceFor } = this.needs;
     const { finds, client: wanted } = haulOf(lastBattle.haul);
     const isHere = team.some(({ fell }) => !fell) && waiting.some(({ id }) => id === wanted?.villagerId && figures.hasCampMoves(id));
     const client = isHere ? wanted : null;
-    // Where nobody buys, what they carried out has been sold on the way: it isn't seen.
-    const haul: Haul = { finds: buyers().length > 0 ? finds : [], client };
+    // Where nobody buys, what they carried out has been sold on the way: it isn't seen. Nor is what has been built with already.
+    const isSeen = ({ takenTo }: Find) => (takenTo === null ? buyers().length > 0 : hasPlaceFor(takenTo));
+    const haul: Haul = { finds: finds.filter(isSeen), client };
     return { haul, loads: loadsOf(haul.finds, team.map((each) => ({ ...each, hasMoves: figures.hasCampMoves(each.id) })), client?.takes ?? null) };
   }
 

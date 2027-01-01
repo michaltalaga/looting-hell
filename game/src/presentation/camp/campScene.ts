@@ -1,3 +1,4 @@
+import type { CampPlaceModel, WaitingModel } from "../../application/view/campGrowthModel";
 import type { FigureModel } from "../../application/view/figureModel";
 import type { FindModel } from "../../application/view/findModel";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
@@ -43,6 +44,9 @@ export interface SceneBuilding {
   readonly levelLabel: string;
   /** The relics that lie in it, in the order they came in. */
   readonly relics: readonly RelicModel[];
+  /** Whoever waits for it to be begun, and who turned up in the camp for it, by their id, whether or not it is built by now; null where nobody did. */
+  readonly waiting: WaitingModel | null;
+  readonly comer: string | null;
 }
 
 /** A fighter of the band, as a scene shows them. */
@@ -66,6 +70,8 @@ export interface SceneFighter {
 
 /** What the scene shows now: its buildings, its band, the missions on offer, and what the player picked. */
 export interface CampSceneModel {
+  /** Where a camp that moves down the road is by now; null for one that has always stood by the stream. */
+  readonly place: CampPlaceModel | null;
   readonly buildings: readonly SceneBuilding[];
   readonly band: readonly SceneFighter[];
   /** Those of the band who died, in that order: each has a grave. */

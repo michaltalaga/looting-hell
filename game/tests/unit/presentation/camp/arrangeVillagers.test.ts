@@ -62,7 +62,7 @@ describe("the villagers about the camp", () => {
     const look = { ...LOOK, roadside: [...LOOK.roadside, cage] };
     const now = (drolleries: readonly string[]) => arrangeVillagers(look, { buildings: [], cemetery: layCemetery(0), bedsides: [], drolleries }).find(({ id }) => id === "tenant");
     const tenant = now(["dog", "tenant"])!;
-    expect(tenant).toMatchObject({ doing: "sit", high: expect.closeTo(0.8 * 1.5) });
+    expect(tenant).toMatchObject({ doing: "sit", high: { over: expect.closeTo(0.8 * 1.5), foot: { x: cage.x, z: cage.z } } });
     expect(Math.hypot(tenant.x - cage.x, tenant.z - cage.z)).toBeCloseTo(1.5);
     expect([now([]), now(["dog"])]).toEqual([undefined, undefined]);
     expect([villagersOf(look, []), villagersOf(look, [], ["tenant"])].map((ids) => ids.includes("tenant"))).toEqual([false, true]);

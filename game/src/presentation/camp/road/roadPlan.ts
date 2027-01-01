@@ -1,23 +1,37 @@
+import type { CampPlaceModel } from "../../../application/view/campGrowthModel";
 import { eased, shareOf } from "../../../domain/shares";
-import { CEMETERY_END } from "./cemetery";
+import { CEMETERY, CEMETERY_END } from "./cemetery";
+import { FIRST_GRAVES, FIRST_GRAVES_GROUND } from "./firstGraves";
+import type { Graveyard } from "./graveyard";
+import { afterwards } from "./graveyard";
 import type { GroundPoint, Standing } from "./ground";
 
 /** A building's plot by the road. */
 export interface RoadPlot extends Standing {
   /** The building's id. */
   readonly id: string;
-  /** How many times its made size it is drawn: those far up the road a little larger, so they can still be made out. */
+  /** How many times its made size it is drawn. */
   readonly scale: number;
 }
 
-/** What lines the road: a building, and whether the wounded are looked after there. */
+/** What lines the road: a building, whether the wounded are looked after there, and how many times its made size it is drawn, if it isn't as large as that. */
 export interface RoadsideBuilding {
   readonly id: string;
   readonly heals: boolean;
+  readonly scale?: number;
 }
 
-/** The lie of a camp: the road from the gathering place over the bridge and up to the gate, the plots beside it, and the ground's height everywhere. */
+/** The lie of a camp: the road from the viewer over the bridge and up to the gate, where by it the band gathers, the plots beside it, where the dead lie, and the ground's height everywhere. */
 export interface RoadPlan {
+  /** Which of the places a camp may be in this is, counted from the gate. */
+  readonly site: number;
+  /** The middle of where the band gathers. */
+  readonly gathers: GroundPoint;
+  /** Where whoever comes from the gate leaves the road for the camp. */
+  readonly leaves: GroundPoint;
+  /** How far up the road the level ground of the camp ends, in metres. */
+  readonly levelFrom: number;
+  readonly graveyard: Graveyard;
   /** The road's middle, from the viewer to the gate. */
   readonly road: readonly GroundPoint[];
   readonly plots: readonly RoadPlot[];
@@ -60,39 +74,108 @@ const BENDS: readonly GroundPoint[] = [
 ];
 /** How many points the road has between two bends. */
 const ROAD_STEPS = 8;
-/** The healer's plot, beside the gathering place, so that the wounded lie near the others. */
-const HEALER: Omit<RoadPlot, "id"> = { x: -13.2, z: 5.2, turn: 38, scale: 1 };
-/** The plots up the road, on its right and left in turn: where the first is, how far on the next, how far from the road, how much nearer it each one is, how far its front turns to the viewer, and how much larger each is drawn. */
-const ROADSIDE = { from: 23, apart: 6.7, off: 10.6, drawIn: 0.35, turned: 24, growth: 0.04 } as const;
+/** Where a band's camp may be, by how far up the road the middle of it is, in metres: right before the gate first, as `growth.json` has it, and by the stream at last. */
+export const CAMPSITES = [44, 28, 0] as const;
+const BY_THE_STREAM = CAMPSITES.length - 1;
+/** Ground that the camp stands on up on the hill, made level: so far from its middle, and so far until it is the hill again, in metres; across the road it reaches further, as many times. */
+const TERRACES: Readonly<Record<number, { readonly flat: number; readonly until: number; readonly wider: number }>> = { 0: { flat: 9, until: 17, wider: 1.25 }, 1: { flat: 7, until: 12, wider: 1.6 } };
+/** Whoever comes from the gate leaves the road so far above the middle of the camp, in metres: by the stream that is just past the bridge. */
+const LEAVES_ABOVE = 7.7;
+/** The healer's plot, beside the gathering place, so that the wounded lie near the others: from the middle of the camp. */
+const HEALER: Standing = { x: -13.2, z: 5.2, turn: 38 };
+/** The plots up the road in the order they are taken, from the gate down, as the camp moves down to make room: how far up, on which side, and how far from the road's middle, in metres. */
+const ROADSIDE = [
+  { z: 57, side: 1, off: 13 },
+  { z: 58.5, side: -1, off: 13.6 },
+  { z: 38, side: 1, off: 11.6 },
+  { z: 43.3, side: -1, off: 11.8 },
+  { z: 23, side: 1, off: 10.6 },
+  { z: 29.5, side: -1, off: 10.6 },
+] as const;
+/** How far the front of a building turns to the viewer. */
+const TURNED = 24;
 /** Ground made level for a building: flat this far from its middle, nearly as far as the largest one reaches, and sloping back into the hill by this far, where the next one's begins. */
 const LEVELLED = { flat: 4.6, until: 8.8 } as const;
 
-/** Lays the camp out along its road, its buildings in the order given, the healer's by the gathering place. */
-export function layRoad(buildings: readonly RoadsideBuilding[]): RoadPlan {
+/** So many buildings find a plot besides the healer's. */
+export const PLOTS = ROADSIDE.length;
+
+/** Lays the camp out along its road, its buildings in the order given, the healer's by the gathering place. `place`: where a camp that moves as it grows is by now; null for one that has always stood by the stream. */
+export function layRoad(buildings: readonly RoadsideBuilding[], place: CampPlaceModel | null = null): RoadPlan {
   const road = smoothed(BENDS);
+  const site = Math.min(place?.site ?? BY_THE_STREAM, BY_THE_STREAM);
+  const gathers = { x: 0, z: CAMPSITES[site] as number };
   const healer = buildings.find(({ heals }) => heals);
   const others = buildings.filter((building) => building !== healer);
-  const plots = [...(healer ? [{ id: healer.id, ...HEALER }] : []), ...others.map(({ id }, index) => roadsidePlot(id, index, road))];
-  const levels = plots.map((plot) => ({ plot, height: hillAt(plot) }));
+  const healers = healer ? [{ id: healer.id, scale: healer.scale ?? 1, ...HEALER, z: gathers.z + HEALER.z }] : [];
+  const roadside = others.map((building, index) => roadsidePlot(building, index, road));
+  const heightAt = levelled(site, gathers, healers, roadside);
   const gate = { x: 0, z: GATE.z, turn: 0 };
   return {
+    site,
+    gathers,
+    leaves: onRoad(road, gathers.z + LEAVES_ABOVE),
+    levelFrom: gathers.z + (TERRACES[site]?.flat ?? STREAM.z - BRIDGE.long / 2),
+    graveyard: graveyardOf(place),
     road,
-    plots,
+    plots: [...healers, ...roadside],
     bridge: { x: 0, z: STREAM.z, turn: 0 },
     gate,
     throat: { x: gate.x, z: gate.z + GATE.throat },
-    heightAt(at) {
-      const hill = hillAt(at);
-      const levelled = levels.reduce((height, level) => height + (level.height - height) * levelledBy(Math.hypot(at.x - level.plot.x, at.z - level.plot.z)), hill);
-      return levelled - STREAM.depth * inStream(at);
-    },
+    heightAt: (at) => heightAt(at) - STREAM.depth * inStream(at),
   };
 }
+
+/** Where the dead of a camp lie: by the gate of Hell until it has come down to the cemetery by the stream, where all lie who died since. */
+function graveyardOf(place: CampPlaceModel | null): Graveyard {
+  if (place && !place.hasCemetery) return FIRST_GRAVES;
+  return place && place.leftAtGate > 0 ? afterwards(FIRST_GRAVES, place.leftAtGate, CEMETERY) : CEMETERY;
+}
+
+/** Ground made level: how high it is, and how much of that a place has, from 0 to 1. */
+interface Layer {
+  readonly height: number;
+  shareAt(at: GroundPoint): number;
+}
+
+/** What a place has at least of the hill, so that there is always something to share. */
+const SOME_HILL = 1e-6;
+
+/** How high the hill is under these: where two meet, each counts for the more the more of it there is, so that what is all of one is level whatever lies beside it. */
+const onTop = (layers: readonly Layer[]) => (at: GroundPoint): number => {
+  let [height, shares] = [hillAt(at), 1];
+  for (const layer of layers) {
+    const share = layer.shareAt(at);
+    const counts = share / Math.max(SOME_HILL, 1 - share);
+    height += counts * layer.height;
+    shares += counts;
+  }
+  return height / shares;
+};
+
+/** How high the hill is everywhere with the ground levelled for what stands on it: for the camp, for the buildings beside it, which lie as high, for each by the road, and for the graves by the gate. */
+function levelled(site: number, gathers: GroundPoint, beside: readonly GroundPoint[], byTheRoad: readonly GroundPoint[]): (at: GroundPoint) => number {
+  const terrace = TERRACES[site];
+  const height = hillAt(gathers);
+  const camp = terrace ? [{ height, shareAt: ({ x, z }: GroundPoint) => lessFrom(Math.hypot(x / terrace.wider, z - gathers.z), terrace) }] : [];
+  const round = (middle: GroundPoint, high: number, reach: Parameters<typeof lessFrom>[1]): Layer => ({ height: high, shareAt: ({ x, z }) => lessFrom(Math.hypot(x - middle.x, z - middle.z), reach) });
+  const buildings = [...camp, ...beside.map((plot) => round(plot, height, LEVELLED)), ...byTheRoad.map((plot) => round(plot, onTop(camp)(plot), LEVELLED))];
+  return onTop([...buildings, round(FIRST_GRAVES_GROUND, onTop(buildings)(FIRST_GRAVES_GROUND), FIRST_GRAVES_GROUND)]);
+}
+
+/** All of it up to one distance, and less and less from there to another. */
+const lessFrom = (distance: number, { flat, until }: { readonly flat: number; readonly until: number }): number => 1 - eased(shareOf(distance, flat, until));
+
+/** How much of a place is in the yard of a building, from 0 to 1: ground made level, that whoever works there treads on all day. */
+export const inYard = ({ plots }: Pick<RoadPlan, "plots">, { x, z }: GroundPoint): number => Math.max(0, ...plots.map((plot) => lessFrom(Math.hypot(x - plot.x, z - plot.z), LEVELLED)));
 
 /** How far from the road's middle a place is, counting across the road. */
 export function offRoad(road: readonly GroundPoint[], at: GroundPoint): number {
   return Math.abs(at.x - roadAcross(road, at.z));
 }
+
+/** The middle of the road so far up. */
+export const onRoad = (road: readonly GroundPoint[], z: number): GroundPoint => ({ x: roadAcross(road, z), z });
 
 /** How deep in the stream's bed a place is, from 0 on its banks to 1 at the bottom. */
 export function inStream(at: GroundPoint): number {
@@ -118,11 +201,9 @@ export function pastFoot({ x, z }: GroundPoint): number {
   return -x - SIDES.from - wider * (1 - eased(shareOf(z, WIDENED.whole, WIDENED.gone)));
 }
 
-function roadsidePlot(id: string, index: number, road: readonly GroundPoint[]): RoadPlot {
-  const side = index % 2 === 0 ? 1 : -1;
-  const z = ROADSIDE.from + index * ROADSIDE.apart;
-  const at = { x: roadAcross(road, z) + side * (ROADSIDE.off - index * ROADSIDE.drawIn), z };
-  return { id, ...at, turn: -side * ROADSIDE.turned, scale: 1 + index * ROADSIDE.growth };
+function roadsidePlot({ id, scale = 1 }: RoadsideBuilding, index: number, road: readonly GroundPoint[]): RoadPlot {
+  const { z, side, off } = ROADSIDE[index % PLOTS] as (typeof ROADSIDE)[number];
+  return { id, x: roadAcross(road, z) + side * off, z, turn: -side * TURNED, scale };
 }
 
 /** The hill's height before anything was levelled on it. */
@@ -131,10 +212,6 @@ function hillAt({ x, z }: GroundPoint): number {
   const beyond = Math.max(0, pastFoot({ x, z }));
   const crags = 1 + SIDES.ragged * (Math.sin(z * 0.31 + x * 0.11) * 0.5 + Math.sin(z * 0.83 - x * 0.27 + 2) * 0.3 + Math.sin(z * 1.9 + x * 0.6) * 0.2);
   return HILL.height * up ** HILL.steepening + SIDES.rise * beyond ** 2 * crags;
-}
-
-function levelledBy(distance: number): number {
-  return 1 - eased(shareOf(distance, LEVELLED.flat, LEVELLED.until));
 }
 
 function roadAcross(road: readonly GroundPoint[], z: number): number {
