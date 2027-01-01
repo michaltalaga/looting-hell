@@ -142,7 +142,9 @@ export async function chooseRaid(page: Page, district?: string) {
   await sendEverybody(page);
 }
 
-async function sendEverybody(page: Page) {
+export async function sendEverybody(page: Page) {
+  // Nobody is chosen from a line-up that is not there yet.
+  await expect(lineUp(page).first()).toBeVisible();
   // All at once: a click by the mouse waits for the button to hold still for some frames, seconds of them where the band is drawn in 3D.
   await lineUp(page).evaluateAll((fighters: HTMLElement[]) => fighters.filter((fighter) => fighter.getAttribute("aria-pressed") === "false").forEach((fighter) => fighter.click()));
   await expect(setOut(page)).toBeEnabled();

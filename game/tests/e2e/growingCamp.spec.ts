@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { brought, building, chooseRaid, funds, hellMap, learnAll, lineUp, missions, readMission, scene, setOut } from "./campPage.ts";
+import { brought, building, chooseRaid, funds, hellMap, learnAll, missions, readMission, scene, sendEverybody } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
 import { campIsAt } from "./savedGame.ts";
@@ -50,8 +50,7 @@ test("what somebody in the camp waits for is told on their card, on the board an
   const known = await readMission(page, ERRAND);
   await expect(known).toContainText("waits for the cauldron");
   await known.getByRole("button", { name: "Take it" }).click();
-  await lineUp(page).evaluateAll((fighters: HTMLElement[]) => fighters.filter((fighter) => fighter.getAttribute("aria-pressed") === "false").forEach((fighter) => fighter.click()));
-  await expect(setOut(page)).toBeEnabled();
+  await sendEverybody(page);
   await page.getByRole("button", { name: "Quick battle" }).click();
   await learnAll(page);
   await expect(brought(page)).toContainText("cauldron");
