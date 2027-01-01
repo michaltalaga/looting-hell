@@ -3,6 +3,7 @@ import type { Board } from "../../../../src/domain/battle/board";
 import { doorsOf } from "../../../../src/domain/battle/doors";
 import { covers, distanceTo } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
+import type { Watch } from "../../../../src/domain/battle/ports/openingPlan";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { GUARDED_GROUND } from "../../../../src/rules/battle/tactics/guardedGround";
@@ -98,6 +99,25 @@ describe("where they keep watch", () => {
     const rooms = new HexSpace(atTheEdge);
     const posts = groupsOn(atTheEdge, rooms, GUARDED_GROUND.entrance(atTheEdge, rooms, BAND), 6, 1).flat();
     for (const { at } of posts) expect(covers(atTheEdge.floors[0]!, at)).toBe(false);
+  });
+});
+
+describe("who stays whatever they hear", () => {
+  const stayOn = (ground: Board, cells: HexSpace, guards: number, seed: number) => watchesOn(ground, cells, GUARDED_GROUND.entrance(ground, cells, BAND), guards, seed);
+
+  it("is one group of several: the one in a house, or else the one furthest in", () => {
+    const { board: withHouse } = housed({ width: 40, depth: 50 });
+    const rooms = new HexSpace(withHouse);
+    for (const seed of SEEDS) {
+      expect(stayOn(withHouse, rooms, 7, seed).map(({ stays = false }) => stays)).toEqual([true, false, false]);
+      const open = stayOn(board, space, 7, seed);
+      const far = ({ round: [home] }: Watch) => space.distance(home as Point, entrance[0] as Point);
+      expect(open.filter(({ stays }) => stays).map(far)).toEqual([Math.max(...open.map(far))]);
+    }
+  });
+
+  it("is nobody where all of them are together", () => {
+    for (const seed of SEEDS) expect(stayOn(board, space, 3, seed).some(({ stays }) => stays)).toBe(false);
   });
 });
 

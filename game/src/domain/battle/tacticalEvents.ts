@@ -65,6 +65,8 @@ export type TacticalFact =
   | { readonly type: "joinedFight"; readonly cause: FightCause; readonly aware: readonly BattleFighterId[] }
   /** This blow was heard by others who kept watch, the nearest of them this one: these go to see what it was. */
   | { readonly type: "heard"; readonly by: BattleFighterId; readonly whom: BattleFighterId; readonly who: readonly BattleFighterId[]; readonly from: Point }
+  /** These heard it too but stay where they are, and look to where it came from. */
+  | { readonly type: "lookedUp"; readonly who: readonly BattleFighterId[]; readonly from: Point }
   /** Those who came to see what they had heard found nobody there. */
   | { readonly type: "foundNobody"; readonly who: readonly BattleFighterId[] }
   /** Nobody who knows of the first side is left standing: it walks about freely again, even with nobody of the other left at all. */

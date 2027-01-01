@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { hearing } from "../../../../src/application/battle/tactics/hearing";
+import type { TacticalStep } from "../../../../src/application/battle/tactics/turns";
 import { battleAfter } from "../../../../src/domain/battle/applyTacticalEvent";
-import { isStanding } from "../../../../src/domain/battle/battleState";
+import { findBattleFighter, isStanding } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { walkTowards } from "../../../../src/domain/battle/approach";
@@ -50,6 +52,45 @@ function fightUntil({ session, until, fighter }: Battle, holds: () => boolean): 
 }
 
 const heardIn = ({ heard }: Battle) => heard.filter(({ type }) => type === "heard");
+
+/** Three who keep watch each by themselves, from the nearest to the furthest, their backs to where somebody of the band strikes a gate, or rings a bell. */
+function threeApart(keeping: readonly string[] = []) {
+  const battle = field([["a", 15, 1]], [["near", 15, 13, NORTH], ["further", 3, 16, NORTH], ["furthest", 30, 18, NORTH]], { board: WIDE, watches: [["near"], ["further"], ["furthest"]], noise: LOUD, keeping });
+  const { session, context } = battle;
+  /** What comes of a noise made where the one of the band stands. */
+  const noise = (type: "battered" | "called") => hearing(session.state, [type === "called" ? { type, fighterId: "a", weaponId: "Cleaver", trait: "ring" } : { type, fighterId: "a", weaponId: "Cleaver", harm: 1 }], context);
+  return { ...battle, noise, whoGo: (step: TacticalStep | null) => (step?.events ?? []).flatMap((event) => (event.type === "heard" ? event.who : [])), faces: (step: TacticalStep | null, id: string) => findBattleFighter(step!.state.battle, id)!.facing.z < 0 };
+}
+
+describe("who goes to see what it was", () => {
+  it("is the nearest group alone; the others stay, and look that way", () => {
+    const { noise, whoGo, faces } = threeApart();
+    const step = noise("battered");
+    expect(whoGo(step)).toEqual(["near"]);
+    expect(step!.state.alarms).toMatchObject([{ who: ["near"] }]);
+    for (const id of ["further", "furthest"]) expect(faces(step, id)).toBe(true);
+  });
+
+  it("is nobody else while they are on their way, and the next ones once those know of the band", () => {
+    const { session, noise, whoGo } = threeApart();
+    session["current"] = noise("battered")!.state;
+    expect(whoGo(noise("battered"))).toEqual([]);
+    session["current"] = { ...session.state, alarms: [], unaware: ["further", "furthest"] };
+    expect(whoGo(noise("battered"))).toEqual(["further"]);
+  });
+
+  it("is never one who keeps something there, who only looks up", () => {
+    const { noise, whoGo, faces } = threeApart(["near", "furthest"]);
+    const step = noise("battered");
+    expect(whoGo(step)).toEqual(["further"]);
+    expect(faces(step, "near")).toBe(true);
+  });
+
+  it("is everybody who doesn't where somebody calls for help", () => {
+    const { noise, whoGo } = threeApart(["furthest"]);
+    expect(whoGo(noise("called"))).toEqual(["near", "further"]);
+  });
+});
 
 describe("the noise of a fight", () => {
   it("is heard by others who keep watch, all of a group at once, who go to see and join in once they notice somebody", () => {

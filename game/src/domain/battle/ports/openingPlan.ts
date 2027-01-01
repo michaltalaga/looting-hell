@@ -16,6 +16,8 @@ export interface Post {
 export interface Watch {
   readonly posts: readonly Post[];
   readonly round: readonly Point[];
+  /** Whether they keep what there is there, and don't leave it to see what they hear; not unless it says so. */
+  readonly stays?: boolean;
 }
 
 /** The ground a prize is to lie on: a board that others come into on these cells, and those who keep watch there. */

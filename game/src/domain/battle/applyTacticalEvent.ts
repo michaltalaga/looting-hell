@@ -50,6 +50,8 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return aware(state, event);
     case "heard":
       return { ...state, alarms: [...alarmsWithout(state, event.who), { who: event.who, from: event.from }] };
+    case "lookedUp":
+      return event.who.reduce((so, id) => withFighter(so, id, (fighter) => ({ ...fighter, facing: facingTo(fighter.at, event.from) })), state);
     case "foundNobody":
       return { ...state, alarms: alarmsWithout(state, event.who) };
     case "fightEnded":

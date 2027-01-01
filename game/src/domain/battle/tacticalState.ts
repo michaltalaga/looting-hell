@@ -61,6 +61,8 @@ export interface TacticalState {
   readonly alarms?: readonly Alarm[];
   /** Those of them who haven't noticed anybody yet: they take no part in a fight, and stand where they are while there is one, unless they heard it. */
   readonly unaware: readonly BattleFighterId[];
+  /** Those of them who keep something there and don't leave it, whatever they hear; none: nobody does. */
+  readonly keeping?: readonly BattleFighterId[];
   /** Those of them who let the first side pass once they have seen its permit; none: nobody does. */
   readonly permit?: PermitDue;
   /** Those of them whom the first side has had in sight as it walked about freely, or one of their group; none: nobody. */

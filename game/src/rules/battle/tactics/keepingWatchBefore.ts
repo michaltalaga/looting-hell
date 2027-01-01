@@ -15,7 +15,7 @@ const LOOK_AHEAD = 10;
 
 /**
  * Another plan, but for the first who keep watch in it: they stand before a prop, such as a gate, to either side of its
- * middle and with their backs to it, and never leave it. Where there is none of that prop, all is as in the other plan.
+ * middle and with their backs to it, and never leave it, so nobody else has anything to keep. Where there is none of that prop, all is as in the other plan.
  */
 export function keepingWatchBefore(propId: string, plan: OpeningPlan): OpeningPlan {
   return {
@@ -24,7 +24,7 @@ export function keepingWatchBefore(propId: string, plan: OpeningPlan): OpeningPl
       const watches = plan.watches(board, space, entrance, guards, random);
       const [first, ...others] = watches;
       const kept = board.pieces.find((piece) => piece.propId === propId);
-      return first && kept ? [before(kept, first.posts.length, board, space), ...others] : watches;
+      return first && kept ? [before(kept, first.posts.length, board, space), ...others.map(({ posts, round }) => ({ posts, round }))] : watches;
     },
   };
 }
@@ -39,5 +39,5 @@ function before(kept: SceneryPiece, guards: number, board: Board, space: GridSpa
     taken.push(at);
     return { at, facing: facingTo(at, ahead) };
   });
-  return { posts, round: posts.slice(0, 1).map(({ at }) => at) };
+  return { posts, round: posts.slice(0, 1).map(({ at }) => at), stays: true };
 }

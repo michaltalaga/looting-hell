@@ -46,7 +46,7 @@ export class TacticalAi implements TacticalController {
   /** What there is to call others of the side with who keep watch elsewhere, by its trait's id, where any of them would hear it. */
   private callForHelp(state: TacticalState, activation: Activation, acting: BattleFighter, points: number, knowledge: TacticalKnowledge): string | undefined {
     const calls = askingsOf(state, acting, knowledge).filter(({ trait, kind }) => kind.asked === "call" && !hasAskedFor(activation, trait.id) && (kind.points?.(trait) ?? 0) <= points);
-    return calls.find(({ weapon }) => hearersOf(state, weapon, acting.at, knowledge).some(({ nearest }) => nearest.sideId === acting.sideId))?.trait.id;
+    return calls.find(({ weapon }) => hearersOf(state, weapon, acting.at, knowledge).some(({ nearest, stay }) => !stay && nearest.sideId === acting.sideId))?.trait.id;
   }
 
   private activate(state: TacticalState, sideId: SideId, goals: readonly BattleFighter[], knowledge: TacticalKnowledge): TacticalCommand | null {

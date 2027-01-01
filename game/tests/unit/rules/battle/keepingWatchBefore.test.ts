@@ -31,9 +31,14 @@ describe("keeping watch before a gate", () => {
     expect(plan.prize({}, { board, space, entrance, watches }, new SeededRandom(4))?.at.z).toBeGreaterThan(26);
   });
 
+  it("is theirs alone to keep, whatever they hear: the others go to see", () => {
+    for (const seed of [1, 2, 3, 4, 5]) expect(plan.watches(board, space, entrance, 6, new SeededRandom(seed)).map(({ stays = false }) => stays)).toEqual([true, false]);
+  });
+
   it("leaves the others where they would be, and all of them where there is no such thing", () => {
     const watches = (own: typeof plan, seed: number) => own.watches(board, space, entrance, 6, new SeededRandom(seed));
-    expect(watches(plan, 5).slice(1)).toEqual(watches(GUARDED_GROUND, 5).slice(1));
+    const placed = (own: typeof plan) => watches(own, 5).slice(1).map(({ posts, round }) => ({ posts, round }));
+    expect(placed(plan)).toEqual(placed(GUARDED_GROUND));
     expect(watches(keepingWatchBefore("well", GUARDED_GROUND), 5)).toEqual(watches(GUARDED_GROUND, 5));
   });
 });

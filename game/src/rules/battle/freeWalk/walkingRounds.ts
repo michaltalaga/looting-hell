@@ -4,9 +4,11 @@ import type { Pace } from "../../../domain/battle/pace";
 import type { Point } from "../../../domain/battle/point";
 import { metresBetween } from "../../../domain/battle/point";
 import type { FreeWalk } from "../../../domain/battle/ports/freeWalk";
-import type { GuardDuty } from "../../../domain/battle/ports/guardDuty";
+import type { Hearers } from "../../../domain/battle/hearers";
+import type { GuardDuty, Noise } from "../../../domain/battle/ports/guardDuty";
 import type { Way } from "../../../domain/battle/tacticalEvents";
 import type { Alarm, Patrol, TacticalState } from "../../../domain/battle/tacticalState";
+import { whoGoesToLook } from "./whoGoesToLook";
 
 /** How far the band gets, in metres, while a group stands at a stop of its round: long enough to come up to them from out of their sight. So a round is as hard to slip past at any pace. */
 const STANDS_WHILE = 9;
@@ -38,6 +40,10 @@ export class WalkingRounds implements GuardDuty {
     if (clock - this.askedAt > FIGHT_BETWEEN) this.beginAnew();
     this.askedAt = clock;
     return [...this.toLook(state), ...(state.patrols ?? []).flatMap((patrol) => this.onTheirRound(patrol, state))];
+  }
+
+  answering(state: TacticalState, hearers: readonly Hearers[], noise: Noise): readonly Hearers[] {
+    return whoGoesToLook(state, hearers, noise);
   }
 
   givingUp(state: TacticalState): readonly Alarm[] {

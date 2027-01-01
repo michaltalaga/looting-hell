@@ -12,14 +12,14 @@ export function keptPosts(ways: readonly (readonly GuardGroupPosts[])[], otherwi
     ...otherwise,
     watches(_board, space, _entrance, _guards, random): readonly Watch[] {
       const taken: Point[] = [];
-      return pickFrom(random, ways).map(({ posts, round = [] }) => {
+      return pickFrom(random, ways).map(({ posts, round = [], stays = false }) => {
         const kept = posts.flatMap((post) => {
           const [at] = cellsAt(space, post.at, 1, (cell) => taken.some((other) => space.crowds(other, cell)));
           if (!at) return [];
           taken.push(at);
           return [postAt(at, post)];
         });
-        return { posts: kept, round: [...kept.slice(0, 1).map(({ at }) => at), ...round.map((stop) => nearest(space, stop))] };
+        return { posts: kept, round: [...kept.slice(0, 1).map(({ at }) => at), ...round.map((stop) => nearest(space, stop))], ...(stays && { stays }) };
       });
     },
   };

@@ -145,6 +145,8 @@ export interface GuardPost {
 export interface GuardGroupPosts {
   readonly posts: readonly GuardPost[];
   readonly round?: readonly Point[];
+  /** Whether they stay by what they keep whatever they hear; not unless it says so. */
+  readonly stays?: boolean;
 }
 
 /** What of a battlefield is the same every time, however the rest of it falls out. Spots are in metres from its corner at the left of the near side. */

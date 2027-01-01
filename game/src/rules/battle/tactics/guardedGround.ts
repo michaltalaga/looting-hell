@@ -40,7 +40,7 @@ const LOOKS_ASIDE = (70 * Math.PI) / 180;
  * added where that holds too few): row by row from the edge, each filled from its middle. The others keep watch in small groups,
  * anywhere further in, the groups well apart, looking more or less to where somebody would come from, and walk a round of a few
  * spots there. Where there are houses to go into, one group stays on a floor of one of them, looking to its door, or to where
- * stairs come out there. Nobody stands on stairs. What the first side has come for lies on that floor, or else where the group
+ * stairs come out there. Nobody stands on stairs. One group, where there are several, stays to keep what there is, whatever it hears. What the first side has come for lies on that floor, or else where the group
  * furthest in begins its round: it is left alone while they are elsewhere. A thing that rests on something, as somebody in a
  * bed does, is on the one of those that is nearest to there.
  */
@@ -66,7 +66,7 @@ export const GUARDED_GROUND: OpeningPlan = {
     const taken: Point[] = [];
     const home = floorKept(board, places, random);
     const outside = places.filter((place) => !board.floors.some((floor) => covers(floor, place)));
-    return groupsOf(guards).map((size, index) => {
+    const watches = groupsOf(guards).map((size, index): Watch => {
       const house = index === 0 ? home : null;
       const middle = house ? pickFrom(random, house.cells) : apartFrom(taken, places, random);
       const cells = cellsAt(space, middle, size, (cell) => (house !== null && !isOnFloor(house.floor, cell)) || taken.some((other) => space.crowds(other, cell)));
@@ -75,6 +75,8 @@ export const GUARDED_GROUND: OpeningPlan = {
       const posts = cells.map((at): Post => ({ at, facing: turned(facingTo(at, watched), (random.next() * 2 - 1) * LOOKS_ASIDE) }));
       return { posts, round: house ? [middle] : roundFrom(middle, outside, space, random) };
     });
+    const keepers = watches.length > 1 ? keptBy(watches, { board, space, wayIn }) : null;
+    return watches.map((watch) => (watch === keepers ? { ...watch, stays: true } : watch));
   },
 
   wayOut(board: Board, space: GridSpace, entrance: readonly Point[]): readonly Point[] {
@@ -86,8 +88,7 @@ export const GUARDED_GROUND: OpeningPlan = {
   prize({ restsOn }, { board, space, entrance, watches }, random: RandomSource): PrizePlace | null {
     const [wayIn] = entrance;
     if (!wayIn) return null;
-    const homes = watches.flatMap(({ round: [home] }) => home ?? []).toSorted((one, other) => space.distance(other, wayIn) - space.distance(one, wayIn));
-    const home = homes.find((one) => board.floors.some((floor) => isOnFloor(floor, one))) ?? homes[0];
+    const home = keptBy(watches, { board, space, wayIn })?.round[0];
     if (!home) return null;
     const taken = [...entrance, ...watches.flatMap(({ posts, round }) => [...posts.map(({ at }) => at), ...round])];
     const resting = restsOn === undefined ? null : restingNear(home, restsOn, { board, space, wayIn, taken });
@@ -96,6 +97,13 @@ export const GUARDED_GROUND: OpeningPlan = {
     return at ? { at } : null;
   },
 };
+
+/** Those of them who keep what there is: who stay in a house, or else who begin their round furthest in. */
+function keptBy(watches: readonly Watch[], { board, space, wayIn }: Pick<PrizeGround, "board" | "space"> & { readonly wayIn: Point }): Watch | undefined {
+  const far = ({ round: [home] }: Watch) => (home ? space.distance(home, wayIn) : -1);
+  const homes = watches.filter(({ round }) => round.length > 0).toSorted((one, other) => far(other) - far(one));
+  return homes.find(({ round: [home] }) => home && board.floors.some((floor) => isOnFloor(floor, home))) ?? homes[0];
+}
 
 /** The nearest of these props to a spot that somebody can come up to, and the cell there; null where there is none. */
 function restingNear(home: Point, propId: string, { board, space, wayIn, taken }: Pick<PrizeGround, "board" | "space"> & { readonly wayIn: Point; readonly taken: readonly Point[] }): PrizePlace | null {

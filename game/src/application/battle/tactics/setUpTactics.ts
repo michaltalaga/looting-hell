@@ -43,14 +43,16 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
   const entrance = plan.entrance(board, space, intruders.fighters.length);
   const planned = plan.watches(board, space, entrance, guards.fighters.length, random);
   const posted = postedOn(planned.flatMap(({ posts }) => posts), guards.fighters);
-  const watches = planned.map(({ posts, round }) => ({
+  const watches = planned.map(({ posts, round, stays = false }) => ({
     group: posts.flatMap((post) => {
       const guard = posted.get(post);
       return guard ? [toBattle(guard, guards.side, tactics, post)] : [];
     }),
     round,
+    stays,
   })).filter(({ group }) => group.length > 0);
   const watching = watches.flatMap(({ group }) => group);
+  const keeping = watches.flatMap(({ group, stays }) => (stays ? group.map(({ id }) => id) : []));
   const first = intruders.side.id;
   const sought = objective?.type === "bring" ? objective : null;
   const lies = sought && plan.prize(sought, { board, space, entrance, watches: planned }, random);
@@ -80,6 +82,7 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
     watches: watches.map(({ group }) => group.map(({ id }) => id)),
     // Whoever asks for a permit does so at the door they keep.
     patrols: watches.map(({ group, round }) => ({ who: group.map(({ id }) => id), stops: group.some(({ id }) => letBy.includes(id)) ? round.slice(0, 1) : round })),
+    ...(keeping.length > 0 ? { keeping } : {}),
     ...(letBy.length > 0 ? { permit: { asking: letBy, letBy: [], shown: null } } : {}),
     unaware: watching.map(({ id }) => id),
     hunts: {},
