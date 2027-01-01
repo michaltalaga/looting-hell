@@ -20,7 +20,7 @@ export function laidOut(goods: readonly Good[], places: readonly Point[], { spac
 }
 
 function findOf({ loot, carried, amount }: Good, id: string, at: Point): Find {
-  return { id, lootId: loot.id, amount, name: carried.name, propId: carried.prop, bulk: carried.bulk, worth: lootWorth(loot, amount), at, carrierId: null };
+  return { id, lootId: loot.id, amount, name: carried.name, propId: carried.prop, bulk: carried.bulk, worth: lootWorth(loot, amount), ...(loot.forCamp ? { forCamp: true, isKnown: true } : {}), at, carrierId: null };
 }
 
 /** So many cells round where a group stays, the nearest to it as one walks and none that is taken; on the same floor where that is in a house. */

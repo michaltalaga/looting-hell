@@ -1,3 +1,5 @@
+import { applyEvents } from "../../domain/applyEvent";
+import type { StateEvent } from "../../domain/events";
 import { MILESTONES } from "../debug/milestones";
 import type { Command, CommandHandler } from "./command";
 import { accepted, refused } from "./command";
@@ -11,6 +13,11 @@ export const setMilestones: CommandHandler<Extract<Command, { type: "setMileston
   const unknown = milestoneIds.find((milestoneId) => !all.some(({ id }) => id === milestoneId));
   if (unknown !== undefined) return refused({ code: "unknownMilestone", milestoneId: unknown });
   const isWanted = (id: string) => milestoneIds.includes(id);
-  const changing = all.filter((milestone) => milestone.isOn(state) !== isWanted(milestone.id));
-  return accepted(state, ...changing.flatMap((milestone) => (isWanted(milestone.id) ? milestone.give(state) : milestone.takeAway(state))));
+  // One after another, as one may go by what another has changed.
+  const events = all.reduce<readonly StateEvent[]>((before, milestone) => {
+    const now = applyEvents(state, before);
+    const isGiven = isWanted(milestone.id);
+    return milestone.isOn(now) === isGiven ? before : [...before, ...(isGiven ? milestone.give(now) : milestone.takeAway(now))];
+  }, []);
+  return accepted(state, ...events);
 };

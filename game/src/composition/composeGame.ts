@@ -13,6 +13,7 @@ import type { StrategicView } from "../application/view/strategicView";
 import type { RosterRowModel } from "../application/view/viewModel";
 import type { CampaignStep } from "../domain/chronicle";
 import { stateAfter } from "../domain/chronicle";
+import type { HomeDefinition } from "../domain/model/home";
 import { homeForWarband } from "../domain/model/home";
 import type { Theme } from "../domain/model/theme";
 import type { BattleReportSource } from "../domain/ports/battleReportSource";
@@ -23,6 +24,7 @@ import { onEvent } from "../domain/ports/eventBus";
 import type { PageNavigator } from "../domain/ports/pageNavigator";
 import type { PlayTimer } from "../domain/ports/playTimer";
 import type { RandomSource, RepeatableRandom } from "../domain/ports/randomSource";
+import type { GrowthRules } from "../domain/rules/growthRules";
 import type { HomeRules } from "../domain/rules/homeRules";
 import type { InjuryDefinition } from "../domain/rules/ruleset";
 import { SimulatedBattle } from "../infrastructure/battle/simulatedBattle";
@@ -31,6 +33,8 @@ import { SYSTEM_CLOCK } from "../infrastructure/time/systemClock";
 import { EffectRegistry } from "../rules/effects/effectRegistry";
 import { STANDARD_EFFECT_HANDLERS } from "../rules/effects/handlers";
 import { DataDrivenHomeRules } from "../rules/home/dataDrivenHomeRules";
+import { GrowingCamp } from "../rules/home/growingCamp";
+import { WHOLE_CAMP } from "../rules/home/wholeCamp";
 import { ChangingHell } from "../rules/missions/changingHell";
 import { DataDrivenMissionBoard } from "../rules/missions/dataDrivenMissionBoard";
 import { standardRuleset } from "../rules/standard/standardRuleset";
@@ -147,11 +151,16 @@ export function campaignContext(theme: Theme, random: RandomSource, whims: Rando
   const effects = new EffectRegistry(STANDARD_EFFECT_HANDLERS);
   const problems = themeProblems(theme, ruleset, effects);
   if (problems.length > 0) throw new Error(`Theme "${theme.id}" is broken:\n${problems.join("\n")}`);
-  const homes = new Map<string, HomeRules>(theme.warbandTypes.map((type) => [type.id, new DataDrivenHomeRules(homeForWarband(theme.home, type.id))]));
-  const homeRulesFor = (warbandTypeId: string) => {
+  const homes = new Map(theme.warbandTypes.map(({ id }) => [id, rulesOfHome(homeForWarband(theme.home, id))]));
+  const homeOf = (warbandTypeId: string) => {
     const rules = homes.get(warbandTypeId);
     if (!rules) throw new Error(`Theme "${theme.id}" has no warband type "${warbandTypeId}"`);
     return rules;
   };
-  return { theme, ruleset, homeRulesFor, missions: new DataDrivenMissionBoard(theme), hell: new ChangingHell(theme.hell ?? []), effects, random, whims };
+  return { theme, ruleset, homeRulesFor: (id) => homeOf(id).rules, growthRulesFor: (id) => homeOf(id).growth, missions: new DataDrivenMissionBoard(theme), hell: new ChangingHell(theme.hell ?? []), effects, random, whims };
+}
+
+/** What may be built in a warband's home, and how that home grows: all of it at once where its content doesn't say. */
+function rulesOfHome(home: HomeDefinition): { readonly rules: HomeRules; readonly growth: GrowthRules } {
+  return { rules: new DataDrivenHomeRules(home), growth: home.growth ? new GrowingCamp(home, home.growth) : WHOLE_CAMP };
 }

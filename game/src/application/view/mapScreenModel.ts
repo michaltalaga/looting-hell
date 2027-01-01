@@ -37,6 +37,8 @@ export interface DistrictModel {
   readonly name: string;
   readonly about: string;
   readonly raid: MissionOfferModel;
+  /** What is to be had there that somebody in the camp waits for; null where there is nothing. */
+  readonly sought: { readonly lootId: string; readonly name: string } | null;
   /** How dangerous that is: so many marks of so many, and the same in words. */
   readonly danger: { readonly marks: number; readonly of: number; readonly label: string };
 }

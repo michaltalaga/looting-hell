@@ -22,7 +22,7 @@ import type { BandStart } from "../../../src/domain/rules/bandStart";
 import type { PostBattleContext } from "../../../src/domain/rules/postBattle";
 import { SimpleEventBus } from "../../../src/infrastructure/events/simpleEventBus";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
-import { READY_BAND } from "../../../src/rules/starts/bandStarts";
+import { GROWN_CAMP } from "../../../src/rules/starts/bandStarts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { BAND_OF_SIX } from "../../bandOfSix";
@@ -80,7 +80,7 @@ export function needing(improvementId: string, prerequisite: Prerequisite, theme
 }
 
 /** Mad Meg's mob sets out as the tests' own band; a warband of any other theme as its type says. */
-export const SIX_START: BandStart = { ...READY_BAND, id: "six", roster: (type) => (type.id === MAD_MEGS_MOB.id ? BAND_OF_SIX : type.startingRoster) };
+export const SIX_START: BandStart = { ...GROWN_CAMP, id: "six", roster: (type) => (type.id === MAD_MEGS_MOB.id ? BAND_OF_SIX : type.startingRoster) };
 
 /** A new game of the first warband of the theme. */
 export function newCampaign(ctx: CampaignContext = context()): CampaignState {

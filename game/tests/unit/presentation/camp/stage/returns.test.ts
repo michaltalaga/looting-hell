@@ -123,7 +123,7 @@ describe("coming home from a battle", () => {
 });
 
 describe("what comes home from a battle besides", () => {
-  const line = (lootId: string, by: string | null, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds: 40, amount: "+40", ...more });
+  const line = (lootId: string, by: string | null, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by, inBothArms: false, isPay: false, isTakenHome: false, takenTo: null, name: lootId, detail: "", funds: 40, amount: "+40", ...more });
   const CLIENT: ClientModel = { villagerId: "porter", name: "Porter", trade: "porter", waits: "Waits", verdict: "Pays", isServed: true, takes: { propId: "strongbox", broughtBy: "b" } };
   const withHaul = (haul: Partial<HaulModel>, dead: readonly string[] = [], alive = ["a", "b", "c"]) => {
     const { model, ...rest } = camp(alive, dead, [...alive, ...dead]);

@@ -1,0 +1,64 @@
+{
+  "warbands": ["mad-megs-mob"],
+  "mostWaiting": 2,
+  "sites": [{ "holds": 3 }, { "holds": 5 }, {}],
+  "newcomers": [
+    {
+      "improvementId": "fences-stall",
+      "villager": "fence",
+      "asks": "I hear you come out of Hell with your arms full. I buy. I never ask."
+    },
+    {
+      "improvementId": "cauldron-forge",
+      "villager": "smith",
+      "asks": "I could make a forge here. All I need is a cauldron. The cooks in the Kitchens have one.",
+      "needs": {
+        "lootId": "cooks-cauldron",
+        "districtId": "kitchens",
+        "errand": {
+          "name": "Get the cauldron",
+          "description": "Pier Smeets wants to make a forge of it. The cooks in the Kitchens have one to spare, though they may not see it that way."
+        }
+      }
+    },
+    {
+      "improvementId": "gaping-jaw",
+      "villager": "alewife",
+      "asks": "You look thirsty. A giant pawned his jaw in Hell. Bring it here and I will pour.",
+      "needs": {
+        "lootId": "giants-jaw",
+        "districtId": "pawnshops",
+        "errand": {
+          "name": "Get the giant's jaw",
+          "description": "Barbara Kroes wants a tavern with a door that people remember. A giant has pawned his jaw at the Pawnshops, and nobody has understood a word of his since."
+        }
+      }
+    },
+    {
+      "improvementId": "reliquary",
+      "villager": "relic-keeper",
+      "asks": "Saints can't lie in the mud. There is an altarpiece at the Indulgence Market. Fetch it.",
+      "needs": {
+        "lootId": "market-altarpiece",
+        "districtId": "indulgence-market",
+        "errand": {
+          "name": "Get the altarpiece",
+          "description": "Sister Odilia has saints to put up and nowhere to put them. A pardoner at the Indulgence Market nails his prices to an altarpiece."
+        }
+      }
+    },
+    {
+      "improvementId": "bell-of-alarms",
+      "villager": "watchman",
+      "asks": "I will keep watch, if I have something to ring. The ferryman has a bell. He won't miss it.",
+      "needs": {
+        "lootId": "ferrymans-bell",
+        "districtId": "ferry-landing",
+        "errand": {
+          "name": "Get the ferryman's bell",
+          "description": "Wouter Maes will keep watch over the camp once he has something to ring. The ferryman calls the dead with a bell, and they would come without it."
+        }
+      }
+    }
+  ]
+}

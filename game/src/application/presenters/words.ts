@@ -136,6 +136,11 @@ export function lootName(context: CampaignContext, lootId: string): string {
   return context.theme.loot.find((loot) => loot.id === lootId)?.name ?? lootId;
 }
 
+/** What a loot is called within a sentence, with its article. */
+export function carriedName(context: CampaignContext, lootId: string): string {
+  return context.theme.loot.find((loot) => loot.id === lootId)?.carried?.name ?? uncapitalised(lootName(context, lootId));
+}
+
 export function statLabel(context: CampaignContext, statId: string): string {
   return context.ruleset.stats.find((stat) => stat.id === statId)?.label ?? statId;
 }
@@ -165,6 +170,10 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return `There is no such ${context.theme.skin.improvementNoun}.`;
     case "notBuilt":
       return `${improvementName(context, refusal.improvementId)} isn't built.`;
+    case "nobodyForIt":
+      return `Nobody is here who could run ${improvementName(context, refusal.improvementId)}.`;
+    case "lacksThing":
+      return `Needs ${carriedName(context, refusal.lootId)} out of Hell first.`;
     case "rosterFull":
       return `No free places: the warband holds ${refusal.capacity}.`;
     case "wagesOwed":

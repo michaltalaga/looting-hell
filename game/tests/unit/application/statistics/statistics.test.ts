@@ -61,18 +61,18 @@ describe("a campaign's statistics", () => {
   it("count what was bought and what it cost, and the gold gained and spent by what for", async () => {
     const { controller, session, steps } = game();
     const before = session.state.funds;
-    await controller.handle({ type: "raise", improvementId: "gaping-jaw" });
+    await controller.handle({ type: "raise", improvementId: "bonesetters-tent" });
     await controller.handle({ type: "hire", recruitId: "rioter" });
     await controller.handle({ type: "hire", recruitId: "rioter" });
     const { hired, raised, healed, funds } = campaignStatistics(await steps());
     expect(hired.times).toEqual(new Map([["rioter", 2]]));
-    expect(raised.times).toEqual(new Map([["gaping-jaw", 1]]));
+    expect(raised.times).toEqual(new Map([["bonesetters-tent", 1]]));
     expect(healed).toEqual({ times: new Map(), cost: 0 });
     expect(hired.cost + raised.cost).toBe(before - session.state.funds);
     expect(funds).toEqual(new Map([["raise", -raised.cost], ["hire", -hired.cost]]));
 
     const built = session.state.funds;
-    await controller.handle({ type: "tearDown", improvementId: "gaping-jaw" });
+    await controller.handle({ type: "tearDown", improvementId: "bonesetters-tent" });
     const after = campaignStatistics(await steps());
     expect(after.funds.get("salvage")).toBe(session.state.funds - built);
     expect(after.raised, "it was bought all the same").toEqual(raised);
@@ -224,7 +224,7 @@ describe("the statistics on the screen", () => {
 
   it("list what was bought, the most often first, and what it cost", async () => {
     const { controller, sheet } = game();
-    await controller.handle({ type: "raise", improvementId: "gaping-jaw" });
+    await controller.handle({ type: "raise", improvementId: "bonesetters-tent" });
     for (const recruitId of ["looter", "rioter", "rioter"]) await controller.handle({ type: "hire", recruitId });
     await controller.handle({ type: "showStatistics", of: "campaign" });
     const [fighters, buildings, ...others] = part(sheet(), "What was bought");

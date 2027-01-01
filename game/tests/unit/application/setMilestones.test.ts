@@ -8,7 +8,9 @@ import { attempt, context, firstMission, inPhase, newCampaign, refusalOf, run } 
 
 const ctx = context();
 const camp = newCampaign(ctx);
-const set = (state: CampaignState, ...milestoneIds: readonly string[]) => run(state, { type: "setMilestones", milestoneIds }, ctx);
+/** What a camp that stands whole has lit from the first, and keeps unless a test is about that. */
+const standing = (milestonesModel(MILESTONES, camp, ctx)?.groups ?? []).flatMap(({ choices }) => choices.filter(({ isOn }) => isOn).map(({ id }) => id));
+const set = (state: CampaignState, ...milestoneIds: readonly string[]) => run(state, { type: "setMilestones", milestoneIds: [...standing, ...milestoneIds] }, ctx);
 const holding = (...stash: readonly StashedItem[]): CampaignState => ({ ...camp, warband: { ...camp.warband, stash } });
 
 interface Way {
@@ -73,7 +75,7 @@ describe("setting what a band has behind it", () => {
   it("does so on any screen, all in one step, and nothing where all is so already", () => {
     for (const phase of ["camp", "board", "map", "muster", "aftermath"] as const) expect(canOpen(set(inPhase(camp, phase), first.id))).toBe(true);
     const events = (state: CampaignState, ...milestoneIds: readonly string[]) => {
-      const outcome = attempt(state, { type: "setMilestones", milestoneIds }, ctx);
+      const outcome = attempt(state, { type: "setMilestones", milestoneIds: [...standing, ...milestoneIds] }, ctx);
       return outcome.ok ? outcome.events.map(({ type }) => type) : expect.fail("refused");
     };
     expect(events(holding({ lootId: first.lootId, amount: 1 }), done)).toEqual(["lootLost", "missionDone"]);
@@ -89,16 +91,19 @@ describe("what of it there is to choose from", () => {
   const choices = (state: CampaignState) => milestonesModel(MILESTONES, state, ctx)?.groups.flatMap((group) => group.choices) ?? [];
   const outcome = (state: CampaignState, id: string) => choices(state).find((choice) => choice.id === id)?.outcome;
 
-  it("is every relic there is, every paper of a permit and every mission done but once, those the band has lit", () => {
+  it("is every relic there is, every paper of a permit, every mission done but once and how the camp has grown, those the band has lit", () => {
     // Drolleries stand there too: drolleries.test.ts looks at those.
     const ids = choices(camp).map(({ id }) => id).filter((id) => !id.startsWith("drollery "));
     expect(new Set(ids)).toEqual(new Set([
-      ...ctx.theme.loot.filter(({ kept }) => kept).map(({ id, permit }) => `${permit ? "paper" : "relic"} ${id}`),
+      ...ctx.theme.loot.filter(({ kept }) => kept).map(({ id, permit, forCamp }) => `${forCamp ? "thing" : permit ? "paper" : "relic"} ${id}`),
       ...ctx.missions.missionsDoneOnceBy(camp.warband.typeId).map(({ id }) => `mission ${id}`),
+      ...ctx.homeRulesFor(camp.warband.typeId).improvements().map(({ id }) => `camp ${id}`),
+      ...(ctx.theme.home.growth?.sites ?? []).slice(1).map((_, index) => `move ${index + 1}`),
     ]));
     expect(ids).toHaveLength(new Set(ids).size);
-    expect(choices(camp).some(({ isOn }) => isOn)).toBe(false);
-    expect(choices(set(camp, second.id, done)).filter(({ isOn }) => isOn).map(({ id }) => id)).toEqual([second.id, done]);
+    const lit = (state: CampaignState) => choices(state).filter(({ id, isOn }) => isOn && !standing.includes(id)).map(({ id }) => id);
+    expect(lit(camp)).toEqual([]);
+    expect(lit(set(camp, second.id, done))).toEqual([second.id, done]);
   });
 
   it("says which level a relic opens, and which are shut again without it", () => {

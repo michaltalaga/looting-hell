@@ -4,6 +4,7 @@ import type { AbilityGrant } from "./model/abilities";
 import type { AftermathRecord } from "./model/aftermath";
 import type { CampaignState, FundsReason, Phase } from "./model/campaign";
 import type { Fighter } from "./model/fighter";
+import type { CampGrowth } from "./model/growth";
 import type { Stats } from "./model/stats";
 
 /**
@@ -68,6 +69,12 @@ export type StateEvent =
   /** A mission's worth of work was done on a level under way. */
   | { readonly type: "improvementBuilt"; readonly improvementId: string; readonly missionsLeft: number }
   | { readonly type: "improvementFinished"; readonly improvementId: string; readonly level: number }
+  /** Somebody turned up in the camp who wants an improvement built. */
+  | { readonly type: "newcomerArrived"; readonly improvementId: string }
+  /** The camp went on to another of its places down the road. Those dead named with it, as it came to its cemetery, stay in their graves by the gate for good. */
+  | { readonly type: "campMoved"; readonly site: number; readonly leftAtGate?: readonly string[] }
+  /** An admin has the camp grown so far and no further; whole where it doesn't say. */
+  | { readonly type: "growthSet"; readonly growth: CampGrowth | null }
   | { readonly type: "missionChosen"; readonly missionId: string }
   | { readonly type: "musterChanged"; readonly selection: readonly string[] }
   /** The team sets out, with the dice as they lay, so the same battle can be fought again. */

@@ -49,7 +49,7 @@ const ID_RANGE = 1_000_000_000;
 /**
  * Stands in for the battle engine until it produces real reports: rolls a plausible battle report
  * against a mission's guards, or else a rival with a rating near the warband's. From a mission won
- * whoever stands brings home one of the things the guards had by them, if they had any.
+ * whoever stands brings home one of the things the guards had by them, if they had any, and first what the camp waits for.
  */
 export class SimulatedBattle implements BattleReportSource {
   private readonly theme: Theme;
@@ -117,11 +117,12 @@ export class SimulatedBattle implements BattleReportSource {
     ];
   }
 
-  private hoardBroughtBy(fighterIds: readonly string[], { hoard }: BattleEncounter): LootTaken[] {
-    const goods = hoard ? goodsOf(hoard, this.theme.loot, this.random) : [];
+  private hoardBroughtBy(fighterIds: readonly string[], { hoard, wanted = [] }: BattleEncounter): LootTaken[] {
+    const goods = hoard ? goodsOf(hoard, this.theme.loot, this.random).map(({ loot, amount }) => ({ lootId: loot.id, amount })) : [];
+    const things = [...wanted.map((lootId) => ({ lootId, amount: 1 })), ...goods];
     return fighterIds.flatMap((by, index) => {
-      const good = goods[index];
-      return good ? [{ lootId: good.loot.id, amount: good.amount, by }] : [];
+      const thing = things[index];
+      return thing ? [{ ...thing, by }] : [];
     });
   }
 

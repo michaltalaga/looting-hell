@@ -1,13 +1,13 @@
 import { homeRulesOf } from "../campaignContext";
+import { raiseCheck } from "../campGrowth";
 import type { Command, CommandHandler } from "./command";
 import { accepted, refused, requireFunds, requireNoWagesOwed, requirePhase } from "./command";
 
-/** Adds an improvement to the home, or raises it a level, while no wages are owed. */
+/** Adds an improvement to the home that somebody there has asked for, or raises it a level, while no wages are owed. */
 export const raise: CommandHandler<Extract<Command, { type: "raise" }>> = (state, command, context) => {
   const wrongPhase = requirePhase(state, "camp");
   if (wrongPhase) return refused(wrongPhase);
-  const rules = homeRulesOf(context, state);
-  const check = rules.check(state.home, command.improvementId);
+  const check = raiseCheck(context, state, command.improvementId);
   const [firstRefusal] = check.refusals;
   if (firstRefusal) return refused(firstRefusal);
   if (!check.nextLevel) return refused({ code: "maxLevel" });
@@ -17,6 +17,7 @@ export const raise: CommandHandler<Extract<Command, { type: "raise" }>> = (state
   const short = requireFunds(state, cost);
   if (short) return refused(short);
   const { improvementId } = command;
+  const rules = homeRulesOf(context, state);
   const home = rules.raise(state.home, improvementId);
   return accepted(
     state,

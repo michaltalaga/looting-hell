@@ -1,6 +1,7 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { DistrictNow, LevelNow, WayDown } from "../../domain/rules/hellMap";
 import type { CampaignContext } from "../campaignContext";
+import { thingsFor } from "../campGrowth";
 import { dangerOf, MOST_DANGER } from "../danger";
 import { missionsOffered } from "../queries";
 import type { BelowModel, DistrictModel, LevelModel, MapScreenModel, WayDownModel } from "../view/mapScreenModel";
@@ -52,11 +53,13 @@ function whereToBeHad(lootId: string, state: CampaignState, context: CampaignCon
 
 function districtModel({ district, raid }: DistrictNow, state: CampaignState, context: CampaignContext): DistrictModel {
   const danger = dangerOf(raid.guards, context);
+  const [sought] = thingsFor(raid.id, context, state);
   return {
     districtId: district.id,
     name: district.name,
     about: district.about,
     raid: { ...missionCard(raid, state, context), action: commandAction("Go there", { type: "chooseMission", missionId: raid.id }, state, context) },
+    sought: sought === undefined ? null : { lootId: sought, name: lootName(context, sought) },
     danger: { marks: danger, of: MOST_DANGER, label: `Danger ${danger} of ${MOST_DANGER}` },
   };
 }

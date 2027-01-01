@@ -698,7 +698,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   });
 
   describe("the band as somebody waits for it at the gate of Hell", () => {
-    const line = (lootId: string, more: Partial<LootLineModel>): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds: 40, amount: "+40", ...more });
+    const line = (lootId: string, more: Partial<LootLineModel>): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, takenTo: null, name: lootId, detail: "", funds: 40, amount: "+40", ...more });
     const CLIENT: ClientModel = { villagerId: "porter", name: "Old porter", trade: "Porter", waits: "Waits for the strongbox", verdict: "Pays 60 gold", isServed: true, takes: { propId: "strongbox", broughtBy: "c" } };
     const PAY = line("gold", { isCoin: true, isPay: true, pieces: 60, funds: 60 });
     const UNHURT = [fighter("a", { leader: true }), fighter("c"), fighter("d")];

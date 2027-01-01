@@ -1,0 +1,16 @@
+{
+  "id": "ferrymans-bell",
+  "name": "Ferryman's bell",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_ferrymans_bell",
+  "size": {
+    "width": 0.62,
+    "depth": 0.62,
+    "height": 0.62
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

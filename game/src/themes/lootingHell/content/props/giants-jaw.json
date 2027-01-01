@@ -1,0 +1,16 @@
+{
+  "id": "giants-jaw",
+  "name": "Giant's jaw",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_giants_jaw",
+  "size": {
+    "width": 0.62,
+    "depth": 0.38,
+    "height": 0.36
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

@@ -32,7 +32,8 @@ export function createCampaign(context: CampaignContext, warbandTypeId: string, 
   }, empty);
   const funds = fundsToStart(context, type, start);
   const opening = start.fightsFirst ? context.missions.opening : null;
-  const home: HomeState = { levels: Object.fromEntries((type.startingBuildings ?? []).map((building) => [building.id, building.level])) };
+  const built: HomeState = { levels: Object.fromEntries((type.startingBuildings ?? []).map((building) => [building.id, building.level])) };
+  const home = start.campStands ? built : context.growthRulesFor(type.id).firstDay(built);
   const campaign: CampaignState = {
     themeId: context.theme.id,
     warband,

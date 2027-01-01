@@ -2,7 +2,7 @@ import type { Bulk } from "../model/loot";
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
 import type { Point } from "./point";
 
-/** A thing worth money that lies somewhere on the board until somebody takes it up, or that somebody has on them. */
+/** A thing worth taking that lies somewhere on the board until somebody takes it up, or that somebody has on them. */
 export interface Find {
   readonly id: string;
   /** What it is, and how much of that: one, or for a chest of coins so many of them. */
@@ -15,6 +15,8 @@ export interface Find {
   readonly bulk: Bulk;
   /** What it comes to in the funds as it is, before anything at home raises that. */
   readonly worth: number;
+  /** Whether it is for the band's camp and never sold: they know where it is from the first, as they came for it. */
+  readonly forCamp?: boolean;
   /** The cell it lies on; while somebody has it, the one it was taken up from. */
   readonly at: Point;
   readonly carrierId: BattleFighterId | null;
@@ -43,6 +45,9 @@ export function lyingFinds({ plunder }: Plundered): readonly Find[] {
 export function knownFinds(finds: readonly Find[]): readonly Find[] {
   return finds.filter(({ isKnown }) => isKnown);
 }
+
+/** Which of two a band takes first: what its camp waits for, then the dearer one. */
+export const dearerFirst = (one: Find, other: Find): number => Number(other.forCamp ?? false) - Number(one.forCamp ?? false) || other.worth - one.worth;
 
 export function findOf({ plunder }: Plundered, id: string): Find | null {
   return plunder?.finds.find((find) => find.id === id) ?? null;

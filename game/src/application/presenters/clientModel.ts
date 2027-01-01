@@ -2,9 +2,11 @@ import type { AftermathRecord } from "../../domain/model/aftermath";
 import { isMissionDone } from "../../domain/model/aftermath";
 import type { MissionDefinition } from "../../domain/model/mission";
 import { aboutPatient, handedToClient, keepsakeWonBy, relicWonBy } from "../../domain/model/mission";
+import type { Errand } from "../campGrowth";
 import type { CampaignContext } from "../campaignContext";
 import type { RelicHome } from "../view/viewModel";
 import type { ClientModel } from "../view/haulModel";
+import { carriedName } from "./words";
 
 /** What a client says of what they asked for: before the mission, while they wait for the band to come back, and as they get it or don't. */
 interface ClientWords {
@@ -19,6 +21,12 @@ export function clientTerms(mission: MissionDefinition, context: CampaignContext
   const words = wordsOf(mission, context);
   const client = clientOf(mission, context);
   return client && words ? `${client.name}, ${client.trade.toLowerCase()}, ${words.terms}` : null;
+}
+
+/** Who in the camp waits for something that is to be had on a raid, as it stands on its sheet; null for one the theme doesn't know. */
+export function waitsFor({ for: { villager, needs } }: Errand, context: CampaignContext): string | null {
+  const who = context.theme.clients?.find(({ id }) => id === villager);
+  return who ? `${who.name}, ${who.trade.toLowerCase()}, waits for ${carriedName(context, needs.lootId)}` : null;
 }
 
 /** Whoever had the mission done, as they wait for the band to come back from it, and what comes of that; null where nobody did. */

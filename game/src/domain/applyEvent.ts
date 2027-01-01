@@ -6,6 +6,7 @@ import { drolleriesThere, switchedOff, switchedOn, turnedUp } from "./model/drol
 import { isMissionDone } from "./model/aftermath";
 import type { Fighter } from "./model/fighter";
 import { READY } from "./model/fighter";
+import type { CampGrowth } from "./model/growth";
 import type { HomeState } from "./model/home";
 import { withLevel, without as withoutImprovement, withWork } from "./model/home";
 import type { Stats } from "./model/stats";
@@ -80,6 +81,12 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
       return withHome(state, (home) => withWork(home, event.improvementId, event.missionsLeft));
     case "improvementFinished":
       return withHome(state, (home) => withWork(home, event.improvementId, 0));
+    case "newcomerArrived":
+      return withHome(state, (home) => grown(home, (growth) => ({ ...growth, here: [...growth.here, event.improvementId], lastCame: state.warband.battlesPlayed })));
+    case "campMoved":
+      return withHome(state, (home) => grown(home, (growth) => ({ ...growth, site: event.site, ...(event.leftAtGate ? { leftAtGate: event.leftAtGate } : {}) })));
+    case "growthSet":
+      return withHome(state, ({ growth: _before, ...home }) => (event.growth ? { ...home, growth: event.growth } : home));
     case "missionChosen":
       return { ...state, missionId: event.missionId };
     case "musterChanged":
@@ -129,6 +136,9 @@ function updated(state: CampaignState, { fighterId, stats, gains, equipment, abi
 function withHome(state: CampaignState, change: (home: HomeState) => HomeState): CampaignState {
   return { ...state, home: change(state.home) };
 }
+
+/** A camp that stands whole has nothing left to grow. */
+const grown = (home: HomeState, change: (growth: CampGrowth) => CampGrowth): HomeState => (home.growth ? { ...home, growth: change(home.growth) } : home);
 
 /** One of the fighter's numbers changed for good, by something that befell them and not their type. */
 function withStat(fighter: Fighter, statId: string, amount: number): Fighter {

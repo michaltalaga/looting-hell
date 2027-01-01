@@ -23,10 +23,10 @@ function signOf({ id, at, over = at, name, fighterId, left }: GoalSign): BoardSi
   return { id, at: over, name: capitalised(name), on: fighterId === undefined ? { type: "pointAtCell", at } : { type: "pointAtFighter", fighterId } };
 }
 
-/** What is said over everything else that lies there for a side to take, as far as they know of it. */
+/** What is said over everything else that lies there for a side to take, as far as they know of it: what it comes to, but of a thing for their camp, which is never sold, only that it is that. */
 export function findSigns({ phase, battle }: TacticalState, sideId: SideId, currency = "gold"): readonly BoardSign[] {
   if (phase === "over" || battle.plunder?.sideId !== sideId) return [];
-  return knownFinds(lyingFinds(battle)).map(({ id, at, name, worth }) => ({ id, at, name: capitalised(name), worth: `${worth} ${currency}`, on: { type: "pointAtFind", findId: id } }));
+  return knownFinds(lyingFinds(battle)).map(({ id, at, name, worth, forCamp }) => ({ id, at, ...(forCamp ? { name: `${capitalised(name)} for the camp` } : { name: capitalised(name), worth: `${worth} ${currency}` }), on: { type: "pointAtFind", findId: id } }));
 }
 
 /** The cells over which a side gets out with what it is out for; none while it has nothing to get out, or nobody is left who would keep them from it. */

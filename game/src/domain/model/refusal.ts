@@ -11,6 +11,10 @@ export type Refusal =
   | { readonly code: "unknownFighter"; readonly fighterId: string }
   | { readonly code: "unknownImprovement"; readonly improvementId: string }
   | { readonly code: "notBuilt"; readonly improvementId: string }
+  /** Nobody is in the camp yet who would have any use of it. */
+  | { readonly code: "nobodyForIt"; readonly improvementId: string }
+  /** Something to build it with still has to be brought out of hell. */
+  | { readonly code: "lacksThing"; readonly lootId: string }
   | { readonly code: "rosterFull"; readonly capacity: number }
   | { readonly code: "wagesOwed"; readonly amount: number }
   | { readonly code: "underConstruction"; readonly improvementId: string; readonly missionsLeft: number }

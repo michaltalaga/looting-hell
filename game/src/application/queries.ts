@@ -17,7 +17,9 @@ import { rosterFromDraft } from "../domain/rules/roster";
 import type { UpkeepBill, UpkeepContext, WageDue } from "../domain/rules/ruleset";
 import type { CampaignContext } from "./campaignContext";
 import { isDrolleryNow } from "./drolleries/drolleries";
-import { homeRulesOf, payTermsOf, wagesOf, warbandTypeOf } from "./campaignContext";
+import { growthRulesOf, homeRulesOf, payTermsOf, wagesOf, warbandTypeOf } from "./campaignContext";
+import type { BandAtHome } from "./campGrowth";
+import { thingsFor } from "./campGrowth";
 
 /** Every active home effect of the campaign's warband folded into one set of hooks. */
 export function hooksFor(context: CampaignContext, state: CampaignState): EffectHooks {
@@ -72,9 +74,14 @@ function wageDueTo(context: CampaignContext, { warband, phase, lastAftermath }: 
   return (fighter) => context.ruleset.pay.wageForMission(fighter, lastAftermath, terms);
 }
 
-/** The special missions on offer to the campaign's warband: one that is a part of a drollery only while there is any of that. */
+/** The special missions on offer to the campaign's warband: one that is a part of a drollery only while there is any of that, and none from a client who has yet to turn up in the camp. */
 export function missionsOffered(context: CampaignContext, state: CampaignState): readonly MissionDefinition[] {
-  return context.missions.missionsFor(state.warband).filter(({ drollery }) => drollery === undefined || isDrolleryNow(drollery, state, context)).map((mission) => told(mission, state));
+  const growth = growthRulesOf(context, state);
+  return context.missions
+    .missionsFor(state.warband)
+    .filter(({ drollery }) => drollery === undefined || isDrolleryNow(drollery, state, context))
+    .filter(({ client }) => client === undefined || growth.isAbout(client, state.home))
+    .map((mission) => told(mission, state));
 }
 
 /** A mission to bring somebody home names them: whoever lies in hell now, or did until it was done. */
@@ -158,11 +165,8 @@ export function foeOf(context: CampaignContext, foeId: string): FoeType {
   return foe;
 }
 
-/** A band that keeps nothing, and so has no permit either. */
-const EMPTY_HANDED: Pick<Warband, "stash"> = { stash: [] };
-
-/** The fight a mission leads this band to, as the battle receives it: its guards, rated by the same rule as the warband, on its own kinds of battlefield. */
-export function encounterOf(context: CampaignContext, mission: MissionDefinition, band = EMPTY_HANDED): BattleEncounter {
+/** The fight a mission leads this band to, as the battle receives it: its guards, rated by the same rule as the warband, on its own kinds of battlefield, and what its camp waits for from there. One that nobody is told of has no permit, and nobody waiting. */
+export function encounterOf(context: CampaignContext, mission: MissionDefinition, band?: BandAtHome): BattleEncounter {
   const guards: Fighter[] = mission.guards.groups.flatMap((group, groupIndex) => {
     const { id: recruitId, name, stats, equipment } = foeOf(context, group.foe);
     return Array.from({ length: group.count }, (_, index) => ({
@@ -179,11 +183,13 @@ export function encounterOf(context: CampaignContext, mission: MissionDefinition
     }));
   });
   const fighters: RosterFighter[] = guards.map(({ id, name, recruitId, stats, equipment }) => ({ id, name, recruitId, stats, equipment }));
-  return { name: mission.name, ...(mission.premise ? { premise: mission.premise } : {}), ...(mission.untilWon ? { untilWon: true } : {}), opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [], ...(mission.size ? { size: mission.size } : {}), ...(mission.hoard ? { hoard: mission.hoard } : {}), ...(mission.emptyHouses ? { emptyHouses: true } : {}), ...(mission.guards.before ? { kept: mission.guards.before } : {}), ...objectiveIn(mission), ...lettingPass(mission, band, context) };
+  const wanted = band ? thingsFor(mission.id, context, band) : [];
+  return { name: mission.name, ...(mission.premise ? { premise: mission.premise } : {}), ...(mission.untilWon ? { untilWon: true } : {}), opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [], ...(mission.size ? { size: mission.size } : {}), ...(mission.hoard ? { hoard: mission.hoard } : {}), ...(mission.emptyHouses ? { emptyHouses: true } : {}), ...(mission.guards.before ? { kept: mission.guards.before } : {}), ...(wanted.length > 0 ? { wanted } : {}), ...objectiveIn(mission), ...lettingPass(mission, band?.warband, context) };
 }
 
 /** Which of a mission's guards let a band pass, as it has the permit that they ask for. */
-function lettingPass({ guards }: MissionDefinition, band: Pick<Warband, "stash">, { theme }: CampaignContext): Pick<BattleEncounter, "letBy"> {
+function lettingPass({ guards }: MissionDefinition, band: Warband | undefined, { theme }: CampaignContext): Pick<BattleEncounter, "letBy"> {
+  if (!band) return {};
   const letBy = guards.groups.flatMap(({ asksFor, count }, group) => (asksFor !== undefined && hasPermit(asksFor, theme.loot, band) ? Array.from({ length: count }, (_, index) => guardId(group, index)) : []));
   return letBy.length > 0 ? { letBy } : {};
 }

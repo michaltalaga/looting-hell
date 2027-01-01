@@ -23,8 +23,10 @@ export interface LootDefinition {
   readonly price?: number;
   /** Whether the band keeps it for good and never sells it, as a relic that opens a way in hell. */
   readonly kept?: boolean;
-  /** What it is of a permit, which it is kept for; none of anything else that is kept, which is a relic. */
+  /** What it is of a permit, which it is kept for; none of anything else that is kept. */
   readonly permit?: PermitPart;
+  /** Whether it is kept to build the camp with, and so is no relic either. */
+  readonly forCamp?: boolean;
   /** What is told of it to whoever looks at it among what the band keeps; none for what has no story yet. */
   readonly story?: string;
   /** None: it never lies about, but is only paid out. */
@@ -32,7 +34,7 @@ export interface LootDefinition {
 }
 
 /** Whether a loot is a relic: kept for its own sake. */
-export const isRelic = ({ kept, permit }: LootDefinition): boolean => kept === true && permit === undefined;
+export const isRelic = ({ kept, permit, forCamp }: LootDefinition): boolean => kept === true && permit === undefined && forCamp !== true;
 
 /** What so many of a loot are worth in the funds, before home effects: currency itself, an item its price, and nothing what is never sold. */
 export function lootWorth(loot: LootDefinition, amount: number): number {

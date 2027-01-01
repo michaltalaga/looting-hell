@@ -1,0 +1,16 @@
+{
+  "id": "cooks-cauldron",
+  "name": "Cook's cauldron",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_cooks_cauldron",
+  "size": {
+    "width": 0.62,
+    "depth": 0.58,
+    "height": 0.68
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

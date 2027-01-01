@@ -20,6 +20,7 @@ import type { Ruleset } from "../domain/rules/ruleset";
 import { drolleryProblems } from "./drolleries/drolleryCheck";
 import { OCCASIONS } from "./drolleries/occasions";
 import { epitaphProblems } from "./epitaphCheck";
+import { growthProblems } from "./growthCheck";
 import { hellProblems } from "./hellCheck";
 import { permitProblems } from "./permitCheck";
 
@@ -57,6 +58,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...theme.home.improvements.flatMap((improvement) => prerequisiteReachProblems(improvement, theme)),
     ...theme.foes.flatMap((foe) => foeProblems(foe, known)),
     ...everyMissionOf(theme).flatMap((mission) => [...missionProblems(mission, known), ...(mission === theme.opening ? [] : offerProblems(mission)), ...postProblems(mission, theme.battlefield?.terrains ?? []), ...barrierProblems(mission, theme.battlefield?.terrains ?? []), ...keepsakeProblems(mission, theme.loot), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
+    ...growthProblems(theme),
     ...hellProblems(theme),
     ...permitProblems(theme),
     ...drolleryProblems(theme.drolleries ?? [], OCCASIONS),

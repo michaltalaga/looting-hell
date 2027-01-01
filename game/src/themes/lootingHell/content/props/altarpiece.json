@@ -1,0 +1,16 @@
+{
+  "id": "altarpiece",
+  "name": "Little altarpiece",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_altarpiece",
+  "size": {
+    "width": 0.62,
+    "depth": 0.28,
+    "height": 0.84
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

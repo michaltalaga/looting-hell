@@ -195,5 +195,53 @@
       "prop": "brass-candlestick",
       "name": "the candlestick"
     }
+  },
+  {
+    "id": "cooks-cauldron",
+    "name": "Cook's cauldron",
+    "kind": "item",
+    "kept": true,
+    "forCamp": true,
+    "carried": {
+      "bulk": "hands",
+      "prop": "cooks-cauldron",
+      "name": "the cauldron"
+    }
+  },
+  {
+    "id": "giants-jaw",
+    "name": "Giant's jaw",
+    "kind": "item",
+    "kept": true,
+    "forCamp": true,
+    "carried": {
+      "bulk": "hands",
+      "prop": "giants-jaw",
+      "name": "the giant's jaw"
+    }
+  },
+  {
+    "id": "market-altarpiece",
+    "name": "Altarpiece",
+    "kind": "item",
+    "kept": true,
+    "forCamp": true,
+    "carried": {
+      "bulk": "hands",
+      "prop": "altarpiece",
+      "name": "the altarpiece"
+    }
+  },
+  {
+    "id": "ferrymans-bell",
+    "name": "Ferryman's bell",
+    "kind": "item",
+    "kept": true,
+    "forCamp": true,
+    "carried": {
+      "bulk": "hands",
+      "prop": "ferrymans-bell",
+      "name": "the ferryman's bell"
+    }
   }
 ]

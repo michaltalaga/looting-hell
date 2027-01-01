@@ -14,16 +14,18 @@ import type { ImprovementTool } from "../debug/improvementTools";
 import { drolleriesNow } from "../drolleries/drolleries";
 import { findsThere } from "./findsThere";
 import { newFighter } from "../fighterFactory";
-import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
+import { raiseCheck } from "../campGrowth";
+import { fighterCapacity, healCost, hireCost } from "../queries";
 import type { StatModel } from "../view/fighterFactsModel";
 import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, LastBattle, RosterRowModel, TearDownModel } from "../view/viewModel";
+import { campPlace, isKnownOf, waitingFor } from "./campPlace";
 import { clientModel, relicHome } from "./clientModel";
 import { commandAction } from "./commandAction";
 import { epitaphsOf } from "./epitaphs";
+import { onTheBoard } from "./errands";
 import { fighterFacts } from "./fighterFacts";
 import { bedNote, linedUpFighter } from "./linedUpFighter";
 import { lootOf } from "./lootLine";
-import { missionCard } from "./missionModel";
 import { noticesUp } from "./noticesUp";
 import { relicsKept } from "./relicsKept";
 import { stowedThings } from "./stowedThings";
@@ -55,8 +57,9 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     ...bandRows(state, context, statuses),
     lastBattle: lastBattleOf(state, context),
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, state, context)),
-    improvements: rules.improvements().map((improvement) => improvementCard(improvement, improvementTools, state, context)),
-    missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),
+    improvements: rules.improvements().filter(({ id }) => isKnownOf(id, state, context)).map((improvement) => improvementCard(improvement, improvementTools, state, context)),
+    place: campPlace(state, context),
+    missions: onTheBoard(state, context),
     toMissions: commandAction("Missions", { type: "goTo", phase: "board" }, state, context),
     toMap: context.theme.hell ? commandAction(skin.phaseNames.map, { type: "goTo", phase: "map" }, state, context) : null,
     gateName: skin.gateName,
@@ -205,7 +208,7 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
   const rules = homeRulesOf(context, state);
   const level = rules.level(state.home, improvement.id);
   const maxLevel = improvement.levels.length;
-  const check = rules.check(state.home, improvement.id);
+  const check = raiseCheck(context, state, improvement.id);
   const missionsLeft = rules.missionsToBuild(state.home, improvement.id);
   const status = missionsLeft > 0 ? "building" : statusOf(level, maxLevel, rules.isDormant(state.home, improvement.id), check.refusals.length > 0);
   const current = improvement.levels[level - 1];
@@ -222,6 +225,7 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
     levelLabel: status === "building" ? `Level ${level} of ${maxLevel} · ready after ${plural(missionsLeft, "mission", "missions")}` : levelLabel(status, level, maxLevel),
     relics: improvement.keepsRelics && level > 0 ? relicsKept(state.warband, context) : [],
     summary: shown?.summary ?? "",
+    waiting: waitingFor(improvement.id, state, context),
     next: nextLine(status, level, check.nextLevel?.summary ?? null, firstRefusal ? describeRefusal(firstRefusal, state, context) : null),
     upkeepLabel: `Upkeep ${money(current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0), context)} a mission`,
     action: check.nextLevel && commandAction(`${level === 0 ? "Build" : "Upgrade"} · ${money(check.nextLevel.cost, context)}`, { type: "raise", improvementId: improvement.id }, state, context),

@@ -4,7 +4,7 @@ import type { ClientModel, LootLineModel } from "../../../../../src/application/
 import { haulOf } from "../../../../../src/presentation/camp/loot/haulOf";
 import { elementOf } from "../../../../../src/presentation/dom/ui/pageSurface";
 
-const line = (lootId: string, funds: number, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds, amount: `+${funds}`, ...more });
+const line = (lootId: string, funds: number, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, takenTo: null, name: lootId, detail: "", funds, amount: `+${funds}`, ...more });
 const CLIENT: ClientModel = { villagerId: "fence", name: "Lambrecht", trade: "Fence", waits: "Waits", verdict: "Pays", isServed: true, takes: null };
 const haul = (loot: readonly LootLineModel[], client: ClientModel | null = null) => haulOf({ loot, client, currency: "gold" });
 

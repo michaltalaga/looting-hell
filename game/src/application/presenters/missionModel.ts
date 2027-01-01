@@ -1,11 +1,12 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { MissionDefinition, MissionGuards, RewardLine } from "../../domain/model/mission";
 import { guardCount } from "../../domain/model/mission";
+import { errandsOf } from "../campGrowth";
 import type { CampaignContext } from "../campaignContext";
 import { foeOf, hoardWorth, intelLevel } from "../queries";
 import type { MissionCardModel } from "../view/missionCardModel";
 import type { BadgeModel } from "../view/viewModel";
-import { clientTerms } from "./clientModel";
+import { clientTerms, waitsFor } from "./clientModel";
 import { OPENS_THE_WAY, opensNext } from "./relicsKept";
 import { lootName, money } from "./words";
 
@@ -23,15 +24,16 @@ const EN_DASH = "–";
 /** A mission as it is written up: its reward, and its guards as much as the warband's scouts know. */
 export function missionCard(mission: MissionDefinition, state: CampaignState, context: CampaignContext): MissionCardModel {
   const scouted = intelLevel(context, state) >= SCOUTED;
+  const errand = errandsOf(context, state).find(({ raid }) => raid.id === mission.id);
   return {
     missionId: mission.id,
     name: mission.name,
     description: mission.description,
-    reward: [...(mission.rescue && mission.objective ? [mission.objective.name] : []), ...mission.reward.map((line) => rewardWords(line, context)), ...(mission.hoard ? [`about ${money(hoardWorth(context, state, mission.hoard), context)}`] : [])],
+    reward: [...(mission.rescue && mission.objective ? [mission.objective.name] : []), ...(errand ? [`${lootName(context, errand.for.needs.lootId)} for the camp`] : []), ...mission.reward.map((line) => rewardWords(line, context)), ...(mission.hoard ? [`about ${money(hoardWorth(context, state, mission.hoard), context)}`] : [])],
     guards: scouted ? `${mission.guards.name}: ${guardCount(mission.guards)}` : roughGuards(mission.guards),
     guardGroups: scouted ? mission.guards.groups.map((group) => ({ name: foeOf(context, group.foe).name, count: group.count })) : null,
     intel: intelBadge(scouted),
-    client: clientTerms(mission, context),
+    client: errand ? waitsFor(errand, context) : clientTerms(mission, context),
     opens: opensWords(mission, state, context),
   };
 }

@@ -1,4 +1,5 @@
 import type { Params } from "./abilities";
+import type { CampGrowth, GrowthPlan } from "./growth";
 
 /**
  * One effect of an improvement, as data. Its kind names the effect handler that
@@ -58,6 +59,8 @@ export interface HomeDefinition {
   readonly capacity?: HomeCapacity;
   /** What is left of an improvement torn down sells for this much of what it cost, in percent; nothing without it. */
   readonly salvagePercent?: number;
+  /** How it grows from the first day on; without it all of it may be built from then on. */
+  readonly growth?: GrowthPlan;
 }
 
 /** The levels a warband has reached, keyed by improvement id. Missing means level 0. */
@@ -65,6 +68,8 @@ export interface HomeState {
   readonly levels: Readonly<Record<string, number>>;
   /** Levels still being built: the missions left, keyed by improvement id. A building works at the level below until its new one stands. */
   readonly building?: Readonly<Record<string, number>>;
+  /** How far it has grown; none where it stands whole, as in a game saved before camps grew. */
+  readonly growth?: CampGrowth;
 }
 
 /** An improvement at a level, as a warband starts with it. */
@@ -75,9 +80,10 @@ export interface StartingImprovement {
 
 export const EMPTY_HOME: HomeState = { levels: {} };
 
-/** The home one warband type may build: the shared improvements and its own. */
-export function homeForWarband(home: HomeDefinition, warbandTypeId: string): HomeDefinition {
-  return { ...home, improvements: home.improvements.filter((improvement) => !improvement.warbands || improvement.warbands.includes(warbandTypeId)) };
+/** The home one warband type may build: the shared improvements and its own, growing if its camp does. */
+export function homeForWarband({ growth, ...home }: HomeDefinition, warbandTypeId: string): HomeDefinition {
+  const isFor = ({ warbands }: { readonly warbands?: readonly string[] }) => !warbands || warbands.includes(warbandTypeId);
+  return { ...home, improvements: home.improvements.filter(isFor), ...(growth && isFor(growth) ? { growth } : {}) };
 }
 
 /** The home with an improvement at a level; none takes it away. */

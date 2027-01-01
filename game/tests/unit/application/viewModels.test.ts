@@ -813,8 +813,8 @@ describe("aftermath screen", () => {
     expect(model.standing.map((f) => [f.name, f.growth?.learnt, f.growth?.levels.map(({ gain }) => gain)])).toEqual([["D", "+3", ["+1 Move"]], ["E", "+2", []]]);
     expect(model.succession).toBeNull();
     expect(model.loot).toEqual([
-      { lootId: "mammons-gold", isCoin: true, pieces: 20, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: "Mammon's gold", detail: "Into the coffer", funds: 24, amount: "+24 gold" },
-      { lootId: "gilded-lead-cloak", isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: "Gilded lead cloak", detail: "Kept", funds: 0, amount: "—" },
+      { lootId: "mammons-gold", isCoin: true, pieces: 20, by: null, inBothArms: false, isPay: false, isTakenHome: false, takenTo: null, name: "Mammon's gold", detail: "Into the coffer", funds: 24, amount: "+24 gold" },
+      { lootId: "gilded-lead-cloak", isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, takenTo: null, name: "Gilded lead cloak", detail: "Kept", funds: 0, amount: "—" },
     ]);
     const sold = { ...record, loot: [{ lootId: "gilded-lead-cloak", amount: 2, funds: 240 }] };
     expect(aftermathModel({ ...state, lastAftermath: sold }, ctx).loot).toMatchObject([{ detail: "Sold, ×2", pieces: 2, funds: 240, amount: "+240 gold" }]);

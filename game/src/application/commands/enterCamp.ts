@@ -4,6 +4,7 @@ import type { HomeState } from "../../domain/model/home";
 import type { HomeRules } from "../../domain/rules/homeRules";
 import type { WagePayment } from "../../domain/rules/ruleset";
 import { homeRulesOf } from "../campaignContext";
+import { grownMeanwhile } from "../campGrowth";
 import { upkeepBill, wagesDue } from "../queries";
 import type { Command, CommandHandler } from "./command";
 import { accepted, refused, requirePhase } from "./command";
@@ -12,7 +13,7 @@ import { accepted, refused, requirePhase } from "./command";
  * Leaves the aftermath for home, a mission later: upkeep falls due. The buildings' keep is paid first
  * (a building the coffer can't keep loses a level); then every fighter's wage, higher for those who went,
  * with whatever they were owed before. What the coffer can't pay is owed to them. Buildings under way get a
- * mission nearer done, and a new ledger opens.
+ * mission nearer done, the camp has grown meanwhile, and a new ledger opens.
  */
 export const enterCamp: CommandHandler<Extract<Command, { type: "enterCamp" }>> = (state, _command, context) => {
   const wrongPhase = requirePhase(state, "aftermath");
@@ -37,6 +38,7 @@ export const enterCamp: CommandHandler<Extract<Command, { type: "enterCamp" }>> 
     ...spent("wages", payment.paid),
     ...debts(fighters, payment),
     ...building(settlement.home, rules),
+    ...grownMeanwhile(context, { ...state, home: settlement.home }),
     { type: "phaseChanged", phase: "camp" },
   );
 };

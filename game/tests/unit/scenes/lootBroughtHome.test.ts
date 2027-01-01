@@ -19,7 +19,7 @@ import { DrawnBand } from "../support/solids";
 const BAND = 9;
 const STRONGBOX = "iron-strongbox";
 const OFFICER = "customs-devil";
-const line = (lootId: string, funds: number, by: string | null, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds, amount: `+${funds}`, ...more });
+const line = (lootId: string, funds: number, by: string | null, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by, inBothArms: false, isPay: false, isTakenHome: false, takenTo: null, name: lootId, detail: "", funds, amount: `+${funds}`, ...more });
 const PAY = line("mammons-gold", 300, null, { isCoin: true, pieces: 300, isPay: true });
 const LOOT = [line("painting", 120, "f1", { inBothArms: true }), line("painting", 120, "f3", { inBothArms: true }), line("silver-chalice", 160, "f2", { pieces: 2 }), line("brass-candlestick", 40, "f3"), line("brass-candlestick", 80, "f5", { pieces: 2 })];
 const client = (villagerId: string, about: Partial<ClientModel> = {}): ClientModel => ({ villagerId, name: villagerId, trade: "Client", waits: "Waits", verdict: "Pays", isServed: true, takes: null, ...about });

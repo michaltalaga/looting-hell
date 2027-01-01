@@ -4,6 +4,7 @@ import type { FigureModel } from "./figureModel";
 import type { HaulModel } from "./haulModel";
 import type { Intent } from "./intent";
 import type { MapScreenModel } from "./mapScreenModel";
+import type { CampPlaceModel, WaitingModel } from "./campGrowthModel";
 import type { FindModel } from "./findModel";
 import type { MissionCardModel, MissionOfferModel } from "./missionCardModel";
 import type { NoticeModel } from "./noticeModel";
@@ -118,6 +119,8 @@ export interface ImprovementCardModel {
   /** The relics that lie in it, in the order they came in. */
   readonly relics: readonly RelicModel[];
   readonly summary: string;
+  /** Whoever waits for it to be built, and what they need first; null once it is, and where nobody does. */
+  readonly waiting: WaitingModel | null;
   readonly next: string | null;
   readonly upkeepLabel: string;
   readonly action: ActionModel | null;
@@ -192,7 +195,10 @@ export interface CampScreenModel {
   readonly dead: readonly RosterRowModel[];
   readonly lastBattle: LastBattle;
   readonly hires: readonly HireModel[];
+  /** Those there is any word of in the camp yet. */
   readonly improvements: readonly ImprovementCardModel[];
+  /** Where the camp stands by now, if it moves as it grows; null for one that stands in one place from its first day. */
+  readonly place: CampPlaceModel | null;
   /** The missions on offer, as they hang on the camp's board. */
   readonly missions: readonly MissionCardModel[];
   /** The way to the board of missions, which are always on offer. */

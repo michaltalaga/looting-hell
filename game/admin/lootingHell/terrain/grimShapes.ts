@@ -2,6 +2,7 @@ import type { Option } from "../../editor/schema.ts";
 
 /** Things of the world above and of Hell again, sculpted and painted in the grim style of the dressed figures (`pipeline/scenery/`): their full quality. */
 export const GRIM_SHAPES: readonly Option[] = [
+  { id: "grim_altarpiece", label: "Little altarpiece, to be carried" },
   { id: "grim_anvil", label: "Anvil, grim" },
   { id: "grim_arena_gate", label: "Arena gate, grim" },
   { id: "grim_arm_on_cushion", label: "Arm of St. Christopher on its cushion" },
@@ -72,6 +73,7 @@ export const GRIM_SHAPES: readonly Option[] = [
   { id: "grim_colossus_head", label: "Fallen colossus, grim" },
   { id: "grim_comb_wall", label: "Honeycomb wall, grim" },
   { id: "grim_confessional", label: "Confessional, grim" },
+  { id: "grim_cooks_cauldron", label: "Cook's cauldron, to be carried" },
   { id: "grim_cottage", label: "Thatched cottage, grim" },
   { id: "grim_crate", label: "Crate, grim" },
   { id: "grim_crooked_inn", label: "Crooked inn to go into, its lower half" },
@@ -128,6 +130,8 @@ export const GRIM_SHAPES: readonly Option[] = [
   { id: "grim_hanging_cage", label: "Hanging cage, grim" },
   { id: "grim_harp", label: "Giant harp, grim" },
   { id: "grim_harpy_nest", label: "Harpies' nest, grim" },
+  { id: "grim_ferrymans_bell", label: "Ferryman's bell, to be carried" },
+  { id: "grim_giants_jaw", label: "Giant's jaw, to be carried" },
   { id: "grim_haystack", label: "Haystack, grim" },
   { id: "grim_head_lantern", label: "Man who carries his head, grim" },
   { id: "grim_hellmouth", label: "Hellmouth, grim" },

@@ -11,7 +11,7 @@ import type { TacticalState } from "../domain/battle/tacticalState";
 import type { BattleEncounter, BattleObjective } from "../domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../domain/contracts/battleReport";
-import type { PropDefinition, TerrainType } from "../domain/model/battlefield";
+import type { Household, PropDefinition, TerrainType } from "../domain/model/battlefield";
 import type { Theme } from "../domain/model/theme";
 import type { EventBus } from "../domain/ports/eventBus";
 import type { RepeatableRandom } from "../domain/ports/randomSource";
@@ -106,6 +106,7 @@ export function openTactics({ theme, roster, encounter, objective = encounter?.o
     intruders: { side: { id: PLAYER_SIDE, name: roster.warbandName, warbandTypeId: roster.warbandTypeId }, fighters: armed(roster.fighters, theme, roster.abilities) },
     guards: { side: { id: RIVAL_SIDE, name: enemy.name, warbandTypeId: enemy.kindsId }, fighters: enemy.fighters },
     plunder: allPlunder(
+      ...(encounter?.wanted ?? []).map((loot) => new GuardedHoard(oneOf(loot), theme.loot)),
       ...(encounter?.emptyHouses ? [] : [new PlunderedHouses(battlefield.props, theme.loot)]),
       ...(encounter?.hoard ? [new GuardedHoard(encounter.hoard, theme.loot)] : []),
     ),
@@ -155,3 +156,6 @@ function enemyIn(situation: EnemySituation): Enemy {
   }
   throw new Error("Nobody stands against the roster");
 }
+
+/** A thing that those who keep watch have by them every time. */
+const oneOf = (loot: string): Household => ({ count: { min: 1, max: 1 }, goods: [{ loot, weight: 1 }] });

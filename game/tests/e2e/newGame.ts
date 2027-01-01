@@ -22,7 +22,7 @@ export const OWN_COMPUTER = {
 };
 
 /** The player's games, where a new one begins in camp at once: the fight every game opens with has a test of its own, and all others would have to win it first. */
-export const GAMES_FROM_CAMP = `/games?seed=${SEED}&start=ready`;
+export const GAMES_FROM_CAMP = `/games?seed=${SEED}&start=grown`;
 
 /** A request that saves a game, as the camp makes after each change. */
 export const isSave = (response: Response) => response.request().method() === "PUT" && response.url().includes("/api/games/");

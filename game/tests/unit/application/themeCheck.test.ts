@@ -226,7 +226,9 @@ describe("theme check", () => {
       { ...outskirts!, districts: [{ ...ferry!, raids: [raid!, raid!, { ...raid!, id: "poor", hoard: loot }] }, { ...pawnshops!, raids: [] }] },
       { ...dis!, barrier: { ...dis!.barrier!, lootId: "painting", foundAfter: 4 }, districts: [] },
     ];
-    expect(check({ ...LOOTING_HELL, hell })).toEqual([
+    // Nobody in the camp waits for anything out of the districts left out here.
+    const { growth: _, ...home } = LOOTING_HELL.home;
+    expect(check({ ...LOOTING_HELL, home, hell })).toEqual([
       'mission poor: "toe-of-st-servatius" in it is no loot that can be carried out',
       `mission ${raid!.id}: there is another one of that id`,
       `district ${pawnshops!.id}: nothing goes on there`,

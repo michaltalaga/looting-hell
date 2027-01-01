@@ -20,6 +20,8 @@ export interface LootLineModel {
   readonly isPay: boolean;
   /** Whether it is what the client was brought and takes home for the band, so that it is neither paid nor sold. */
   readonly isTakenHome: boolean;
+  /** Who in the camp is given it to build with, by their id among those who live there; null for whatever else there is. */
+  readonly takenTo: string | null;
   readonly name: string;
   /** Where it came from and went. */
   readonly detail: string;

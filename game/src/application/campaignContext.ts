@@ -4,6 +4,7 @@ import type { Theme } from "../domain/model/theme";
 import type { Wage, WarbandType } from "../domain/model/warband";
 import type { RandomSource } from "../domain/ports/randomSource";
 import type { EffectEngine } from "../domain/rules/effects";
+import type { GrowthRules } from "../domain/rules/growthRules";
 import type { HellMap } from "../domain/rules/hellMap";
 import type { HomeRules } from "../domain/rules/homeRules";
 import type { MissionBoard } from "../domain/rules/missionBoard";
@@ -16,6 +17,8 @@ export interface CampaignContext {
   readonly ruleset: Ruleset;
   /** The home rules of a warband type: which buildings it may raise, and how they work for it. */
   readonly homeRulesFor: (warbandTypeId: string) => HomeRules;
+  /** How a warband type's camp grows. */
+  readonly growthRulesFor: (warbandTypeId: string) => GrowthRules;
   readonly missions: MissionBoard;
   readonly hell: HellMap;
   readonly effects: EffectEngine;
@@ -33,6 +36,11 @@ export function warbandTypeOf(context: CampaignContext, typeId: string): Warband
 /** The home rules of the campaign's own warband. */
 export function homeRulesOf(context: CampaignContext, state: CampaignState): HomeRules {
   return context.homeRulesFor(state.warband.typeId);
+}
+
+/** How the camp of the campaign's own warband grows. */
+export function growthRulesOf(context: CampaignContext, state: CampaignState): GrowthRules {
+  return context.growthRulesFor(state.warband.typeId);
 }
 
 /** What each fighter of a warband type is paid, by the ruleset's scale. */

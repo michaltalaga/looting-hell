@@ -10,6 +10,7 @@ import type { MissionDefinition } from "../../domain/model/mission";
 import { hasPermit, partsOf } from "../../domain/model/permit";
 import { hasDone, keeps } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
+import { CAMP_MOVES, NEWCOMERS, THINGS_FOR_THE_CAMP } from "./campMilestones";
 import { hasOccasion } from "../drolleries/drolleries";
 import { OCCASIONS } from "../drolleries/occasions";
 import { listed } from "../presenters/words";
@@ -57,7 +58,7 @@ const MISSIONS_DONE: MilestoneKind = {
 const DROLLERIES: MilestoneKind = { heading: "Funny things", of: (_state, { theme }) => (theme.drolleries ?? []).map(funny) };
 
 /** Every kind there is today. */
-export const MILESTONES: readonly MilestoneKind[] = [RELICS, PERMITS, MISSIONS_DONE, DROLLERIES];
+export const MILESTONES: readonly MilestoneKind[] = [NEWCOMERS, THINGS_FOR_THE_CAMP, CAMP_MOVES, RELICS, PERMITS, MISSIONS_DONE, DROLLERIES];
 
 /** What there is to choose from of these kinds; null where there is nothing. */
 export function milestonesModel(kinds: readonly MilestoneKind[], state: CampaignState, context: CampaignContext): MilestonesModel | null {

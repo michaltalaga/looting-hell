@@ -97,9 +97,9 @@ describe("going back", () => {
     await act(history().kept[0]);
     expect(played(session.state)).toEqual(then);
 
-    await controller.handle({ type: "raise", improvementId: "gaping-jaw" });
+    await controller.handle({ type: "raise", improvementId: "bonesetters-tent" });
     const later = opened(kept);
-    expect(later.session.state.home.levels["gaping-jaw"]).toBe(1);
+    expect(later.session.state.home.levels["bonesetters-tent"]).toBe(2);
     await later.act(later.history().kept[0]);
     expect(played(later.session.state)).toEqual(then);
   });
@@ -128,11 +128,11 @@ describe("going back", () => {
     await controller.handle({ type: "goTo", phase: "board" });
     await controller.handle({ type: "goTo", phase: "camp" });
     await controller.handle({ type: "grantFunds", amount: 100 });
-    await controller.handle({ type: "raise", improvementId: "gaping-jaw" });
+    await controller.handle({ type: "raise", improvementId: "bonesetters-tent" });
     expect(labels(history().earlier)).toEqual(["Added 100 gold", "The beginning"]);
     await fight();
     expect(history().keep.name).toBe("After Plunder the sunken farm");
-    expect(labels(history().earlier)).toEqual(["Set out: Plunder the sunken farm", "The Gaping Jaw, level 1", "Added 100 gold", "The beginning"]);
+    expect(labels(history().earlier)).toEqual(["Set out: Plunder the sunken farm", "Bonesetter's Tent, level 2", "Added 100 gold", "The beginning"]);
     await controller.handle({ type: "enterCamp" });
     expect(history().keep.name).toBe("After 1 battle");
     await act(history().earlier.at(-1));
@@ -145,13 +145,13 @@ describe("going back", () => {
 describe("a building torn down", () => {
   it("is a step like any other: told by its name, and gone back from, with the gold it brought", async () => {
     const { controller, history, act, session } = opened();
-    await controller.handle({ type: "raise", improvementId: "gaping-jaw" });
+    await controller.handle({ type: "raise", improvementId: "bonesetters-tent" });
     const { home, funds } = session.state;
-    await controller.handle({ type: "tearDown", improvementId: "gaping-jaw" });
+    await controller.handle({ type: "tearDown", improvementId: "bonesetters-tent" });
     expect(session.state.home).not.toEqual(home);
     await act(history().earlier[0]);
     expect(session.state).toMatchObject({ home, funds });
-    expect(history().earlier[0]?.label).toBe("The Gaping Jaw torn down");
+    expect(history().earlier[0]?.label).toBe("Bonesetter's Tent torn down");
   });
 });
 

@@ -1,6 +1,7 @@
 """Every grim prop, by the name of its shape."""
 from collections.abc import Callable
 
+import camp_things
 import carts
 import fair
 import farmhouse
@@ -22,6 +23,7 @@ from part import Prop
 from planned import Plan
 
 SHAPES: dict[str, Callable[[], Prop]] = {
+    "grim_altarpiece": camp_things.altarpiece,
     "grim_arrow_on_cushion": relics.arrow_on_cushion,
     "grim_backpack": finds.backpack,
     "grim_arm_on_cushion": relics.arm_on_cushion,
@@ -42,6 +44,7 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_coffin": graves.coffin,
     "grim_coals_on_cushion": relics.coals_on_cushion,
     "grim_coin_chest": finds.coin_chest,
+    "grim_cooks_cauldron": camp_things.cooks_cauldron,
     "grim_cottage": homes.cottage,
     "grim_crate": goods.crate,
     "grim_crooked_inn": wayhouses.crooked_inn,
@@ -52,8 +55,10 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_farmhouse": farmhouse.farmhouse,
     "grim_farmhouse_door": farmhouse.farmhouse_door,
     "grim_farmhouse_top": farmhouse.farmhouse_top,
+    "grim_ferrymans_bell": camp_things.ferrymans_bell,
     "grim_feather_on_cushion": relics.feather_on_cushion,
     "grim_fence": yard.fence,
+    "grim_giants_jaw": camp_things.giants_jaw,
     "grim_haystack": yard.haystack,
     "grim_gate_leaf": gate_doors.gate_leaf,
     "grim_gate_of_hell": gate_doors.gate_of_hell,

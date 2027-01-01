@@ -66,6 +66,9 @@ const TOLD: Told = {
   improvementLowered: null,
   improvementBuilt: null,
   improvementFinished: null,
+  newcomerArrived: null,
+  campMoved: null,
+  growthSet: null,
   missionChosen: null,
   musterChanged: null,
   phaseChanged: null,
@@ -90,6 +93,7 @@ const CAME_BY: Partial<Told> = {
   lootLost: ({ lootId }, names) => `${lootName(names.context, lootId)} taken away`,
   missionDone: ({ missionId }, names) => `${missionName(names.context, missionId)} done`,
   missionUndone: ({ missionId }, names) => `${missionName(names.context, missionId)} not done`,
+  growthSet: () => "The camp grown by hand",
 };
 
 /** The moments of the campaign the player can go back to: those they saved under a name, before each battle, and every step worth telling. */

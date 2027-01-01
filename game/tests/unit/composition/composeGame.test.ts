@@ -46,11 +46,11 @@ describe("composition root", () => {
     const services = host();
     const game = composeGame(services);
     const stop = game.start();
-    services.view.perform({ type: "raise", improvementId: "gaping-jaw" });
-    expect(services.store.load()?.home.levels["gaping-jaw"]).toBe(1);
+    services.view.perform({ type: "raise", improvementId: "bonesetters-tent" });
+    expect(services.store.load()?.home.levels["bonesetters-tent"]).toBe(2);
     stop();
-    services.view.perform({ type: "raise", improvementId: "gaping-jaw" });
-    expect(services.store.load()?.home.levels["gaping-jaw"]).toBe(1);
+    services.view.perform({ type: "raise", improvementId: "bonesetters-tent" });
+    expect(services.store.load()?.home.levels["bonesetters-tent"]).toBe(2);
   });
 
   it("plays a whole loop with the simulated battle", async () => {

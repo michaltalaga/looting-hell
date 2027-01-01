@@ -26,6 +26,8 @@ export interface BattleEncounter {
   readonly letBy?: readonly string[];
   /** What those who stand there have by them to be carried off; none: nothing. */
   readonly hoard?: Household;
+  /** What the camp waits for that is to be had there, by the loot's id, which is among the things of those who stand there every time; none: nothing. */
+  readonly wanted?: readonly string[];
   /** The houses there hold nothing to be carried off, whoever lives in them. */
   readonly emptyHouses?: boolean;
 }
