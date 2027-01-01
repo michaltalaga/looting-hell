@@ -73,6 +73,31 @@
       "prompt": "One enormous wooden bed with clawed feet seen from its side, and in it one small frightened man tucked in up to his chin, his head wrapped in a white bandage with two bandage knots standing up like little horns; two tall horned devils in long aprons bend over him with worried faces, one lays a wet cloth on his forehead, the other smooths the blanket. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
       "seed": 6103,
       "then": "the old paper round the drawing made plain"
+    },
+    "cooks-cauldron": {
+      "made": "2027-01-01",
+      "job": "667bdccb-dba2-4154-aeab-9c9138a40a1d",
+      "prompt": "A huge round black iron cauldron on three legs stands over a small fire of logs on a patch of ground, and a fat horned devil cook in an apron stirs it with a long wooden ladle. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 7103
+    },
+    "giants-jaw": {
+      "made": "2027-01-01",
+      "job": "667bdccb-dba2-4154-aeab-9c9138a40a1d",
+      "prompt": "The enormous bare lower jawbone of a giant with a row of big teeth, one of them of gold, lies on a patch of ground with a paper tag tied to it, and a thin horned devil pawnbroker stands beside it holding up a small pair of scales. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 7202
+    },
+    "market-altarpiece": {
+      "made": "2027-01-01",
+      "job": "667bdccb-dba2-4154-aeab-9c9138a40a1d",
+      "prompt": "A gothic carved wooden altarpiece with two open painted wings and a pointed top stands on a patch of ground, many small paper slips nailed all over it, and a fat pardoner with small horns stands beside it with a hammer in his hand. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 7303,
+      "then": "cut out of the sheet it was drawn on, its paper made white"
+    },
+    "ferrymans-bell": {
+      "made": "2027-01-01",
+      "job": "667bdccb-dba2-4154-aeab-9c9138a40a1d",
+      "prompt": "A large bronze bell hangs from a crooked wooden gallows post on a patch of ground, and a gaunt hooded ferryman pulls its rope, his long oar leaning on the post. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 7403
     }
   }
 }

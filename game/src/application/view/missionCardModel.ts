@@ -10,6 +10,8 @@ export interface GuardGroupModel {
 export interface MissionNameModel {
   readonly missionId: string;
   readonly name: string;
+  /** Which print its sheet has, by name; the mission's own when left out. */
+  readonly print?: string;
 }
 
 /** A mission: what it pays and who guards it, as much as is known. */

@@ -30,6 +30,16 @@ describe("the missions' sheets as a board in a scene shows them", () => {
     expect(words).not.toContain("Guarded");
   });
 
+  it("have the print of what somebody in the camp wants, where that is what a mission is told by", async () => {
+    const wanted = { ...mission("mill"), print: "cauldron" };
+    const { paint, asked } = recordingTools(recordingContext().context);
+    const board = parchments(new Map([["mill", "mill.webp"], ["cauldron", "cauldron.webp"]]), paint);
+    await board.strip([wanted]);
+    expect(asked).toContain("cauldron.webp");
+    expect(asked).not.toContain("mill.webp");
+    expect(elementOf(board.notice(wanted, box({}))).querySelector(".quest-picture")).not.toBeNull();
+  });
+
   it("show a prize that is no gold by its name alone, in the middle of its row", async () => {
     const xOf = async (prize: string, amount: string) => {
       const { context, drawn, written } = recordingContext();

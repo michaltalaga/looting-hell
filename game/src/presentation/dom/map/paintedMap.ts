@@ -54,7 +54,7 @@ export class PaintedMap implements MapSpreader {
       sheet.show(sight?.told());
       corners.show(ways({ left: [actionButton(model.back, emit, "other")], right: [sight?.way()] }));
     };
-    const sights = model.levels.flatMap((level) => [levelSight(level, this.sheets, look), ...level.districts.map((district) => districtSight(district, this.sheets, emit, look))]);
+    const sights = model.levels.flatMap((level) => [levelSight(level, this.sheets, look), ...level.districts.map((district) => districtSight(district, this.sheets, relicSlot, emit, look))]);
     const below = model.below && belowSight(model.below, this.sheets, relicSlot, emit, look);
     const all = [...sights, ...(below ? [below] : [])];
     const key = model.below?.way?.open.enabled ? model.below.way.key : null;

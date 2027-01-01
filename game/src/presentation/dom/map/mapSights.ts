@@ -63,13 +63,14 @@ const wayLines = ({ barrier, key, why, where }: WayDownModel, relicSlot: RelicSl
 const keyWords = (key: KeyModel): PieceOf<"part"> => line({ name: "hell-map-key-words" }, line({ name: "hell-map-key-state" }, needed(key)), key.name);
 const needed = ({ isKept }: KeyModel): string => (isKept ? "You have the" : "Needs the");
 
-/** A district, by a mark on the map as towns have; whoever points at it, or at the thing itself, sees its name there and how dangerous it is now. */
-export function districtSight({ districtId, name, about, raid, danger }: DistrictModel, sheets: Sheets, emit: Emit, look: (id: string) => void): Sight {
+/** A district, by a mark on the map as towns have; whoever points at it, or at the thing itself, sees its name there and how dangerous it is now. What the camp waits for is drawn beside the mark of where it is to be had. */
+export function districtSight({ districtId, name, about, raid, sought, danger }: DistrictModel, sheets: Sheets, relicSlot: RelicSlot, emit: Emit, look: (id: string) => void): Sight {
   const button = el(
     "button",
-    { className: "hell-map-place-mark", attrs: { type: "button", "data-district": districtId, "data-focus": `district ${districtId}`, "aria-label": `${name}. ${danger.label}` }, onClick: () => look(districtId) },
+    { className: "hell-map-place-mark", attrs: { type: "button", "data-district": districtId, "data-focus": `district ${districtId}`, "aria-label": [name, danger.label, ...(sought ? [`${sought.name} for the camp`] : [])].join(". ") }, onClick: () => look(districtId) },
     ...placeMark(),
-    elementOf(tipSheet({ name: "hell-map-tip" }, name, dangerMarks(danger))),
+    sought && elementOf(relicSlot("hell-map-sought", sought.lootId)),
+    elementOf(tipSheet({ name: "hell-map-tip" }, name, dangerMarks(danger), sought && line({ name: "hell-map-tip-sought" }, sought.name))),
   );
   const { action } = raid;
   return {
@@ -82,7 +83,7 @@ export function districtSight({ districtId, name, about, raid, danger }: Distric
         tale(about),
         heading({ name: "hell-map-raid" }, raid.name),
         paragraph({}, raid.description),
-        client(raid),
+        sought ? box({ name: "hell-map-needed" }, relicSlot("hell-map-relic", sought.lootId), client(raid)) : client(raid),
         guards(raid),
         paragraph({ name: "hell-map-danger" }, "Danger", dangerMarks(danger, true)),
         prize(raid),

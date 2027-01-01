@@ -289,6 +289,22 @@
 .hell-map-place-mark.selected > svg {
   filter: drop-shadow(0 0 6px rgb(255 190 84 / 0.95));
 }
+/* What the camp waits for from there, a little aside of the mark, which stays clear. */
+.hell-map-sought {
+  position: absolute;
+  right: calc(100% - 1.6 * var(--round));
+  bottom: calc(100% - 2 * var(--round));
+  width: calc(1.5 * var(--dot));
+  height: calc(1.5 * var(--dot));
+  filter: drop-shadow(0 0 1px #1c110b) drop-shadow(0 1px 2px rgb(0 0 0 / 0.7));
+}
+.hell-map-sought img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: right bottom;
+}
 /* What it is called, and how dangerous it is, stands over it for whoever points at it. */
 .hell-map-place-mark .hell-map-tip {
   position: absolute;

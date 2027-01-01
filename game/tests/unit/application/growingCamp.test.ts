@@ -119,7 +119,7 @@ describe("a thing that somebody in the camp waits for", () => {
 
   it("is asked for on the board and marked on the map, and both lead to that raid", () => {
     const { missions } = boardModel(waiting, ctx);
-    expect(missions[0]).toMatchObject({ missionId: raid.id, name: FIRST.needs!.errand.name, action: { enabled: true } });
+    expect(missions[0]).toMatchObject({ missionId: raid.id, name: FIRST.needs!.errand.name, print: thingOf(FIRST), action: { enabled: true } });
     const sought = (state: CampaignState) => mapModel(state, ctx).levels.flatMap(({ districts }) => districts).flatMap(({ districtId, sought: thing }) => (thing ? [[districtId, thing.lootId]] : []));
     expect(sought(waiting)).toEqual([[FIRST.needs!.districtId, thingOf(FIRST)]]);
     const brought = afterMission(waiting, [thingOf(FIRST)], raid.id);

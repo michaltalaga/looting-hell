@@ -9,11 +9,12 @@ import { standsFree } from "../../../tools/missionPictures/print.ts";
 const PRINTS = join(import.meta.dirname, "../../../src/themes/lootingHell/missionPictures");
 
 describe("the missions' prints", () => {
-  it("has one for every mission on the board, and none for a mission that is gone", () => {
-    const { missions, hell = [] } = LOOTING_HELL;
+  it("has one for every mission on the board and every thing that the camp is built with, and none for what is gone", () => {
+    const { missions, home, hell = [] } = LOOTING_HELL;
     const pictured = [...MISSION_PICTURES.keys()];
-    expect(pictured).toEqual(expect.arrayContaining(missions.map(({ id }) => id)));
-    expect([...missions, ...raidsOf(hell)].map(({ id }) => id)).toEqual(expect.arrayContaining(pictured));
+    const wanted = (home.growth?.newcomers ?? []).flatMap(({ needs }) => needs?.lootId ?? []);
+    expect(pictured).toEqual(expect.arrayContaining([...missions.map(({ id }) => id), ...wanted]));
+    expect([...[...missions, ...raidsOf(hell)].map(({ id }) => id), ...wanted]).toEqual(expect.arrayContaining(pictured));
   });
 
   it.each([...MISSION_PICTURES.keys()])("stands free on its sheet, with nothing of it cut off: %s", async (id) => {

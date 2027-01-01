@@ -156,8 +156,8 @@ export async function paintedStrip(missions: readonly MissionCardModel[], pictur
   const hangs = missions.map((_, index) => drawing.hang(index));
   const [papers, prints, sign] = await Promise.all([
     Promise.all(hangs.map(({ paper }) => tools.loadImage(paper))),
-    Promise.all(missions.map(({ missionId }) => {
-      const picture = pictures.get(missionId);
+    Promise.all(missions.map(({ missionId, print = missionId }) => {
+      const picture = pictures.get(print);
       return picture ? tools.loadImage(picture) : Promise.resolve(null);
     })),
     tools.loadImage(style.sign.picture),

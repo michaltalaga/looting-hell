@@ -13,5 +13,5 @@ export function onTheBoard(state: CampaignState, context: CampaignContext): read
 
 /** A thing somebody waits for as a mission of its own: in truth it is the raid that goes on where that thing is, told by what it is for. */
 function errandCard({ raid, for: { needs } }: Errand, state: CampaignState, context: CampaignContext): MissionCardModel {
-  return { ...missionCard(raid, state, context), ...needs.errand };
+  return { ...missionCard(raid, state, context), ...needs.errand, print: needs.lootId };
 }

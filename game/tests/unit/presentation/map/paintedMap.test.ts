@@ -104,6 +104,19 @@ describe("the map of hell", () => {
     expect(intents).toEqual([{ type: "chooseMission", missionId: ferry.raid.missionId }]);
   });
 
+  it("draws what the camp waits for beside where it is to be had, and on what is told of that district", () => {
+    const sought = { lootId: "cooks-cauldron", name: "Cook's cauldron" };
+    show({ ...model, levels: [{ ...open, districts: open.districts.map((each) => (each === pawnshops ? { ...each, sought } : each)) }] });
+    const drawnIn = (element: HTMLElement) => [...element.querySelectorAll<HTMLElement>("[data-loot]")].map(({ dataset }) => dataset["loot"]);
+    expect(drawnIn(district(pawnshops.districtId))).toEqual([sought.lootId]);
+    expect(drawnIn(district(ferry.districtId))).toEqual([]);
+    for (const said of [district(pawnshops.districtId).textContent, district(pawnshops.districtId).getAttribute("aria-label")]) expect(said).toContain(sought.name);
+    district(pawnshops.districtId).click();
+    expect(drawnIn(at(".hell-map-told"))).toEqual([sought.lootId]);
+    district(ferry.districtId).click();
+    expect(drawnIn(at(".hell-map-told"))).toEqual([]);
+  });
+
   it("looks at one thing at a time, by its mark or by the thing itself", () => {
     district(ferry.districtId).click();
     at(`[data-covers="district ${pawnshops.districtId}"]`).click();

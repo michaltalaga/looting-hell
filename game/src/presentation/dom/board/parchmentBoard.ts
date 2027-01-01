@@ -119,8 +119,8 @@ export class ParchmentBoard implements MissionBoardView {
   }
 
   /** A sheet with a mission's name and print on it, on the parchment of this place on the board. */
-  private sheet({ missionId, name }: MissionNameModel, look: string, index: number, ...told: readonly Child[]): PieceOf<"part"> {
-    const picture = this.pictures.get(missionId);
+  private sheet({ missionId, name, print = missionId }: MissionNameModel, look: string, index: number, ...told: readonly Child[]): PieceOf<"part"> {
+    const picture = this.pictures.get(print);
     const written = card({ name: `quest-sheet ${look}`, label: name, marks: { mission: missionId } }, title({}, name), picture && drawing(this.paints.print(picture), picture), ...told);
     return { ...written, ground: this.paints.paper(index) };
   }
