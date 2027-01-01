@@ -67,6 +67,8 @@ export interface AftermathRecord {
   readonly patient?: { readonly fighterId: string; readonly name: string };
   /** Who took over the band, its leader dead; none while its leader lives. */
   readonly newLeaderId?: string;
+  /** No wages and no keep of the buildings fall due for it. */
+  readonly unpaid?: boolean;
   readonly abilitiesUsed: readonly { readonly abilityId: string; readonly round: number }[];
   readonly fundsGained: number;
 }

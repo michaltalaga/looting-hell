@@ -4,6 +4,7 @@
   "description": "The gate stands open, and a handful of devils keep it. Whoever takes it from them can go in and out as they please.",
   "premise": "Anybody may walk into Hell. The devils at the gate are there so that nobody walks out, and they look the other way.",
   "untilWon": true,
+  "unpaid": true,
   "terrains": ["before-the-gate"],
   "guards": {
     "name": "the keepers of the gate",

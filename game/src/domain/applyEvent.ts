@@ -93,7 +93,7 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
           isDone: isMissionDone(event.aftermath),
         }),
         lastAftermath: event.aftermath,
-        battlesSinceUpkeep: state.battlesSinceUpkeep + 1,
+        battlesSinceUpkeep: state.battlesSinceUpkeep + (event.aftermath.unpaid ? 0 : 1),
       };
     case "ledgerOpened":
       return { ...state, ledger: openLedger(state.funds), battlesSinceUpkeep: 0 };

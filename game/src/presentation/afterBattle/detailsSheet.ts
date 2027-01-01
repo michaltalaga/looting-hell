@@ -23,7 +23,7 @@ export function detailsSheet(model: AftermathScreenModel, emit: Emit): PieceOf<"
           model.battlefield !== null && told("Battlefield", model.battlefield),
         ),
       ),
-      box({ name: "details-foot" }, paragraph({ name: "muted" }, model.upkeepNote), actionButton(model.statistics, emit, "other")),
+      box({ name: "details-foot" }, model.upkeepNote !== null && paragraph({ name: "muted" }, model.upkeepNote), actionButton(model.statistics, emit, "other")),
     ),
   );
 }

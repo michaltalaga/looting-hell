@@ -3,6 +3,7 @@ import type { CampaignState } from "../../domain/model/campaign";
 import { isMissionDone } from "../../domain/model/aftermath";
 import { leaderTypeOf } from "../../domain/model/warband";
 import type { InjuryOutcome } from "../../domain/rules/ruleset";
+import { billTotal } from "../../domain/rules/ruleset";
 import type { CampaignContext } from "../campaignContext";
 import { warbandTypeOf } from "../campaignContext";
 import { drolleriesNow } from "../drolleries/drolleries";
@@ -52,7 +53,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext, d
     standing: stood.map((fighter) => veteran(fighter, state, context)),
     loot,
     brought: broughtHome(loot, record.fundsGained, context) ?? wonThere(record, context),
-    upkeepNote: `Upkeep for this mission, ${money(bill.buildings + bill.wages, context)} (wages ${money(bill.wages, context)}, buildings ${money(bill.buildings, context)}), is paid at ${context.theme.skin.homeShortName.toLowerCase()}.`,
+    upkeepNote: billTotal(bill) === 0 ? null : `Upkeep for this mission, ${money(billTotal(bill), context)} (wages ${money(bill.wages, context)}, buildings ${money(bill.buildings, context)}), is paid at ${context.theme.skin.homeShortName.toLowerCase()}.`,
     details: {
       open: { label: "Details", intent: { type: "showDetails" }, enabled: true, reason: null },
       close: { label: "Close", intent: { type: "closeDetails" }, enabled: true, reason: null },

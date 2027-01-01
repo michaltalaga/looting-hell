@@ -35,7 +35,7 @@ export interface CampaignState {
   /** The mission chosen for the next fight, by id; none before one is chosen (and in games saved before missions). */
   readonly missionId?: string | null;
   readonly lastAftermath: AftermathRecord | null;
-  /** Missions gone on since upkeep was last charged. */
+  /** Missions gone on since upkeep was last charged, but for those nobody is paid for. */
   readonly battlesSinceUpkeep: number;
   /** The drolleries there are now; none in a game saved before there were any. */
   readonly drolleries?: DrolleriesThere;

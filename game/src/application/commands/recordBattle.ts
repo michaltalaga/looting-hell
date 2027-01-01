@@ -32,7 +32,7 @@ export const recordBattle: CommandHandler<Extract<Command, { type: "recordBattle
     hasDrollery: (drolleryId, campaign) => isDrolleryNow(drolleryId, campaign, context),
     campaign: applyEvents(state, rolled),
     events: [],
-    aftermath: { ...firstAftermath(command.report, state.warband), missionId: mission?.id ?? null },
+    aftermath: { ...firstAftermath(command.report, state.warband), missionId: mission?.id ?? null, ...(mission?.unpaid ? { unpaid: true } : {}) },
   });
   const recorded = (aftermath: AftermathRecord): StateEvent => ({ type: "battleRecorded", aftermath });
   const knowsWay = (campaign: CampaignState) => context.hell.knownTo(campaign.warband).below?.isFound === true;

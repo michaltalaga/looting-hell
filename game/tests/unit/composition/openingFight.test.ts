@@ -10,7 +10,7 @@ import { MemoryCampaignStore } from "../../../src/infrastructure/storage/memoryC
 import { HeadlessStrategicView } from "../../../src/presentation/headless/headlessStrategicView";
 import { GATE_FIRST } from "../../../src/rules/starts/bandStarts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { attempt, context, inPhase, RecordingNavigator, refusalOf, report } from "../support/fixtures";
+import { attempt, context, inPhase, mustered, RecordingNavigator, refusalOf, report, run } from "../support/fixtures";
 
 const OPENING = LOOTING_HELL.opening!;
 const ctx = context();
@@ -75,6 +75,21 @@ describe("a new game", () => {
     expect(board.kind === "board" && board.missions.map(({ missionId }) => missionId)).not.toContain(OPENING.id);
     expect(refusalOf(attempt(game.session.state, { type: "chooseMission", missionId: OPENING.id }, ctx))).toBeDefined();
     expect(fights).toHaveLength(1);
+  });
+
+  it("has nobody to pay for that fight as the camp is pitched, and says nothing of it, but for the next", async () => {
+    const { fights, game, view } = opened(newGame());
+    await fights[0]!.end(report(game.session.state, { winner: "us" }));
+    const { funds } = game.session.state;
+    expect(view.last.screen).toMatchObject({ kind: "aftermath", upkeepNote: null });
+    await game.controller.handle({ type: "enterCamp" });
+    const pitched = game.session.state;
+    expect(pitched.funds).toBe(funds);
+    expect(pitched.ledger.entries).toEqual([]);
+    expect(pitched.warband.fighters.flatMap(({ owed = 0 }) => owed)).toEqual(pitched.warband.fighters.map(() => 0));
+
+    const fought = run(mustered(ctx, pitched), { type: "recordBattle", report: report(pitched) }, ctx);
+    expect(run(fought, { type: "enterCamp" }, ctx).ledger.entries.map(({ kind }) => kind)).toContain("wages");
   });
 
   it("opens on that fight again as the page is loaded anew", () => {

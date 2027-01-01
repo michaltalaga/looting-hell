@@ -51,6 +51,8 @@ export interface MissionDefinition {
   readonly premise?: string;
   /** Nothing comes of losing it, or of leaving it: the same team begins it again, until it is won. */
   readonly untilWon?: boolean;
+  /** Nobody is paid for it, nor are the buildings kept: it was fought before there was a camp to keep, for the band's own sake. */
+  readonly unpaid?: boolean;
   readonly guards: MissionGuards;
   /** What the warband goes there for. None: only beating the guards wins the battle, and the reward. */
   readonly objective?: MissionObjective;

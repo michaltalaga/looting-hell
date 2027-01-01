@@ -79,7 +79,8 @@ export interface AftermathScreenModel {
   readonly loot: readonly LootLineModel[];
   /** What was brought home and all the funds it came to, bonuses too, in a line, or what is theirs now where nothing was, such as a fighter of theirs who was left in hell; null for neither. */
   readonly brought: string | null;
-  readonly upkeepNote: string;
+  /** What the mission costs once they are home; null for one that costs nothing. */
+  readonly upkeepNote: string | null;
   /** What opens and closes the sheet with all there is to know, and whether it is open. */
   readonly details: { readonly open: ActionModel; readonly close: ActionModel; readonly isOpen: boolean };
   readonly statistics: ActionModel;

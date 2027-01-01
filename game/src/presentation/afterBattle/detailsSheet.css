@@ -62,3 +62,7 @@
 .details-foot > .button {
   flex: none;
 }
+/* Where there is nothing to say, it stands where it always does. */
+.details-foot > .button:only-child {
+  margin-left: auto;
+}
