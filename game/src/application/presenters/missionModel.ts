@@ -1,6 +1,6 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { MissionDefinition, MissionGuards, RewardLine } from "../../domain/model/mission";
-import { guardCount } from "../../domain/model/mission";
+import { guardCount, guardKinds } from "../../domain/model/mission";
 import { errandsOf } from "../campGrowth";
 import type { CampaignContext } from "../campaignContext";
 import { foeOf, hoardWorth, intelLevel } from "../queries";
@@ -31,7 +31,7 @@ export function missionCard(mission: MissionDefinition, state: CampaignState, co
     description: mission.description,
     reward: [...(mission.rescue && mission.objective ? [mission.objective.name] : []), ...(errand ? [`${lootName(context, errand.for.needs.lootId)} for the camp`] : []), ...mission.reward.map((line) => rewardWords(line, context)), ...(mission.hoard ? [`about ${money(hoardWorth(context, state, mission.hoard), context)}`] : [])],
     guards: scouted ? `${mission.guards.name}: ${guardCount(mission.guards)}` : roughGuards(mission.guards),
-    guardGroups: scouted ? mission.guards.groups.map((group) => ({ name: foeOf(context, group.foe).name, count: group.count })) : null,
+    guardGroups: scouted ? guardKinds(mission.guards).map((group) => ({ name: foeOf(context, group.foe).name, count: group.count })) : null,
     intel: intelBadge(scouted),
     client: errand ? waitsFor(errand, context) : clientTerms(mission, context),
     opens: opensWords(mission, state, context),

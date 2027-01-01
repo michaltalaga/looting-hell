@@ -1,5 +1,6 @@
 import type { FoeType } from "../../../src/domain/model/foe.ts";
 import type { MissionDefinition } from "../../../src/domain/model/mission.ts";
+import { guardKinds } from "../../../src/domain/model/mission.ts";
 import { h } from "../../editor/view/dom.ts";
 import type { MissionGroup } from "./missionGroups.ts";
 import type { PortraitOf } from "./pictured.ts";
@@ -33,7 +34,7 @@ export class MissionChoice {
   }
 
   private line({ id, name, description, guards }: MissionDefinition): HTMLElement {
-    const groups = guards.groups.flatMap(({ foe, count }) => {
+    const kinds = guardKinds(guards).flatMap(({ foe, count }) => {
       const kind = this.foes.get(foe);
       return kind ? [{ kind, count }] : [];
     });
@@ -41,7 +42,7 @@ export class MissionChoice {
       "button",
       { className: "mission-line", attrs: { type: "button" }, tip: description, on: { click: () => this.onChoose(id) } },
       h("span", { className: "name" }, name),
-      h("span", { className: "guards", attrs: { role: "img", "aria-label": `Guards: ${groups.map(({ kind, count }) => `${count} × ${kind.name}`).join(", ")}` } }, ...groups.map(({ kind, count }) => h("span", { className: "guard" }, pictured(kind, this.portraitOf), String(count)))),
+      h("span", { className: "guards", attrs: { role: "img", "aria-label": `Guards: ${kinds.map(({ kind, count }) => `${count} × ${kind.name}`).join(", ")}` } }, ...kinds.map(({ kind, count }) => h("span", { className: "guard" }, pictured(kind, this.portraitOf), String(count)))),
     );
   }
 }

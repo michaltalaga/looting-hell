@@ -8,6 +8,7 @@ import { MemoryOpenSections } from "../../../admin/editor/openSections.ts";
 import type { MissionOrder, OneMissionStudy } from "../../../balance/studies/oneMission.ts";
 import { studyOneMission } from "../../../balance/studies/oneMission.ts";
 import type { SettingStore } from "../../../src/domain/ports/settingStore";
+import { guardCount } from "../../../src/domain/model/mission.ts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { quickCrew, quickWorld } from "../balance/quickWorld.ts";
 
@@ -71,6 +72,16 @@ describe("the page that simulates a mission", () => {
     expect(root.querySelectorAll("[data-fallen]")).toHaveLength(order.team.length + 1);
     expect(found("Gold")).toContain("Wages");
     expect(root.querySelector(".what-was-tried")?.textContent).toContain(RAID.name);
+  });
+
+  it("shows who guards a mission once for each kind, however many groups they come in", () => {
+    open();
+    const opening = LOOTING_HELL.opening!;
+    const guards = [...root.querySelectorAll<HTMLElement>(".mission-line")].find((line) => line.querySelector(".name")?.textContent === opening.name)!.querySelectorAll(".guard");
+    const kinds = new Set(opening.guards.groups.map(({ foe }) => foe));
+    expect(opening.guards.groups.length).toBeGreaterThan(kinds.size);
+    expect(guards).toHaveLength(kinds.size);
+    expect([...guards].reduce((total, guard) => total + Number(/\d+$/.exec(guard.textContent ?? "")?.[0]), 0)).toBe(guardCount(opening.guards));
   });
 
   it("sets a try beside the one before it, as long as it is the same mission", async () => {

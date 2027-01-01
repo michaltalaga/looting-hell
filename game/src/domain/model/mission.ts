@@ -106,6 +106,13 @@ export function aboutPatient(mission: MissionDefinition, name: string): MissionD
   return { ...mission, description: named(mission.description, name), ...(objective ? { objective: { ...objective, name: named(objective.name, name) } } : {}) };
 }
 
+/** How many guards there are of each kind, wherever they are and whenever they come: one line for a kind, in the order the mission names them. */
+export function guardKinds({ groups }: Pick<MissionGuards, "groups">): readonly Pick<GuardGroup, "foe" | "count">[] {
+  const counts = new Map<string, number>();
+  for (const { foe, count } of groups) counts.set(foe, (counts.get(foe) ?? 0) + count);
+  return [...counts].map(([foe, count]) => ({ foe, count }));
+}
+
 export function guardCount(guards: MissionGuards): number {
   return guards.groups.reduce((total, group) => total + group.count, 0);
 }
