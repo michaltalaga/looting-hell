@@ -10,6 +10,7 @@ import { arrangeVillagers } from "../../../src/presentation/camp/road/arrangeVil
 import { layCemetery } from "../../../src/presentation/camp/road/cemetery";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { asRoadsideBuilding } from "../../../src/presentation/camp/road/gathering";
+import { lookIn } from "../../../src/presentation/camp/road/lookIn";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { pointAt } from "../../../src/presentation/camp/road/thing";
@@ -22,7 +23,7 @@ import { PageLayer } from "../../../src/presentation/dom/ui/pageLayer";
 import { box } from "../../../src/presentation/ui/pieces";
 import type { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { wholeCampOf } from "../support/campPlaces";
+import { BEFORE_ANY_CAMP, wholeCampOf } from "../support/campPlaces";
 
 /** All of them at once: whoever comes with one has to be clear of the others too. */
 const DROLLERIES = (LOOTING_HELL.drolleries ?? []).map(({ id }) => id);
@@ -76,17 +77,23 @@ function clearOf(box: Box, others: readonly Box[]): number {
   return 1 - covered.length / spots.length;
 }
 
+/** Every warband in its whole camp, and right before the gate of Hell while it has none. */
+const WHERE = LOOTING_HELL.warbandTypes.flatMap(({ id: warbandId, recruits }) => [
+  { warbandId, recruits, where: "in its camp", ...wholeCampOf(warbandId) },
+  { warbandId, recruits, where: "before there is any camp", improvements: [], place: BEFORE_ANY_CAMP },
+]);
+
 describe("picking fighters in the camp", () => {
-  it.each(LOOTING_HELL.warbandTypes.map((warband) => ({ warband })))("leaves everybody in $warband.id's camp clear enough to click, the wounded in their beds too", ({ warband }) => {
-    const look = campLooks().lookFor(warband.id);
-    const { improvements: buildings, place } = wholeCampOf(warband.id);
-    const plan = layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, look.lifeAt(id))), place);
+  it.each(WHERE)("leaves everybody of $warbandId $where clear enough to click, the wounded in their beds too", ({ warbandId, recruits, improvements: buildings, place }) => {
+    const whole = campLooks().lookFor(warbandId);
+    const plan = layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, whole.lifeAt(id))), place);
+    const look = lookIn(whole, plan);
     const hidden = new Set<string>();
     for (const screen of SCREENS)
       for (const size of BANDS)
         for (const hurt of HURT)
           for (const places of [[], plan.plots.map((plot) => ({ plot, level: 1, life: look.lifeAt(plot.id), isWhole: true }))]) {
-            const band = Array.from({ length: size }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: warband.recruits[index % warband.recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= Math.min(hurt, size - 2), owed: false }));
+            const band = Array.from({ length: size }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: recruits[index % recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= Math.min(hurt, size - 2), owed: false }));
             const { fighters, bedsides } = arrangeBand(band, look.gathering, places);
             const everybody = [...fighters, ...arrangeVillagers(look, { buildings: places, cemetery: layCemetery(0), bedsides, drolleries: DROLLERIES })];
             const boxes = buttonsOf(everybody.map((person) => placeAt({ ...inPlace(person), id: person.id }, plan)), pointAt(look.gathering.hire, plan.heightAt(look.gathering.hire)), plan, screen);

@@ -52,15 +52,19 @@ test("each mission is a parchment on the board with its name, picture and prize 
   await expect(known).toContainText("4 × Imp");
 });
 
-test("what a client asked for is gone from the board once it is done, and a board with nothing left on it says so and leads back", async ({ page }) => {
+test("what a client asked for is gone once it is done, and with nothing left the camp offers no missions, and a game left reading them says so and leads back", async ({ page }) => {
   const board = await missions(page);
   await expect(board.locator(".quest-none")).toHaveCount(0);
   await hasDone(page, ["sunken-farm", "burning-chapel"]);
   await expect((await missions(page)).locator("[data-mission]")).toHaveCount(1);
   await expect(board.locator('[data-mission="relic-procession"]')).toBeVisible();
 
-  await hasDone(page, ["sunken-farm", "burning-chapel", "relic-procession"]);
-  await expect((await missions(page)).locator("[data-mission]")).toHaveCount(0);
+  const all = ["sunken-farm", "burning-chapel", "relic-procession"];
+  await hasDone(page, all);
+  await expect(page.getByRole("button", { name: "Into Hell" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Missions", exact: true })).toHaveCount(0);
+  await hasDone(page, all, { readsMissions: true });
+  await expect(board.locator("[data-mission]")).toHaveCount(0);
   await expect(board.locator(".quest-none")).toBeInViewport(WHOLE);
   await expect(page).toHaveScreenshot("missions-none.png", KIT_LAYOUT);
   await board.getByRole("button", { name: "Back to camp" }).click();
