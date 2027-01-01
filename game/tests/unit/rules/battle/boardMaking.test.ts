@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { battlefieldProblems } from "../../../../src/application/battle/battlefieldCheck";
 import type { Board, Obstacle } from "../../../../src/domain/battle/board";
-import { areNearer, cornersOf, footprintOver } from "../../../../src/domain/battle/footprint";
+import { areNearer, cornersOf, covers, footprintOver } from "../../../../src/domain/battle/footprint";
 import type { Footprint } from "../../../../src/domain/battle/footprint";
 import type { PropDefinition } from "../../../../src/domain/model/battlefield";
 import { levelOf } from "../../../../src/domain/battle/storeys";
@@ -40,13 +40,17 @@ const groundFloors = (board: Board) => board.floors.filter(({ at }) => levelOf(a
 /** Which house something is a part of, by its place among them; -1 for what stands by itself. */
 const houseIn = (board: Board) => ({ footprint }: Obstacle) => groundFloors(board).findIndex((floor) => overlaps(floor, footprint));
 
-/** Every piece stays on the board, off the deployment and other clear ground, and clear of every other piece: the parts of a house, all over its floor, touch each other alone. */
+/** Whether something is all within another and bars no way of its own, as a small door in a gate. */
+const isPartOf = (small: Obstacle, large: Obstacle) => small.footing === null && cornersOf(small.footprint).every((corner) => covers(large.footprint, corner));
+
+/** Every piece stays on the board, off the deployment and other clear ground, and clear of every other piece: the parts of a house, all over its floor, touch each other alone, and a door is in its gate. */
 function expectTidy(board: Board, clear: readonly Area[] = [], setUpOn: readonly Area[] = board.deployment): void {
   const ofHouse = houseIn(board);
+  const belongTogether = (one: Obstacle, other: Obstacle) => (ofHouse(one) >= 0 && ofHouse(one) === ofHouse(other)) || isPartOf(one, other) || isPartOf(other, one);
   for (const [index, obstacle] of board.obstacles.entries()) {
     expect(inside(obstacle.footprint, board)).toBe(true);
     for (const kept of [...setUpOn, ...clear]) expect(overlaps(obstacle.footprint, footprintOver(kept))).toBe(false);
-    for (const other of board.obstacles.slice(index + 1)) if (ofHouse(obstacle) < 0 || ofHouse(obstacle) !== ofHouse(other)) expect(overlaps(obstacle.footprint, other.footprint)).toBe(false);
+    for (const other of board.obstacles.slice(index + 1)) if (!belongTogether(obstacle, other)) expect(overlaps(obstacle.footprint, other.footprint)).toBe(false);
   }
   const houses = groundFloors(board);
   for (const [index, floor] of houses.entries()) for (const other of houses.slice(index + 1)) expect(overlaps(floor, other)).toBe(false);

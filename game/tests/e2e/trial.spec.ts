@@ -25,6 +25,8 @@ const BIGGER_BAND = 20;
 const MOST_TURNS = 20;
 /** The place with a gate to break down, and one against one there who are so unequal that it is soon over. */
 const BEFORE_THE_GATE = "&place=before-the-gate&first=leader&against=looter";
+/** The same place with nobody before the gate, and that one behind it. */
+const BEHIND_THE_GATE = `&fighters=1${BEFORE_THE_GATE}&behind=1`;
 /** How many places it offers. */
 const PLACES = 8;
 const PHONE = { width: 412, height: 839 };
@@ -287,6 +289,15 @@ test.describe("one against one, in a small window", () => {
     await expect(battle).toHaveAttribute("data-phase", "over", ENEMY_TURN);
     await expect(page.getByTestId("battle-ending").getByText("Victory", { exact: true })).toBeVisible(DRAWN);
     await expect(page.getByTestId("banner")).toContainText("The gate of Hell is broken down.", DRAWN);
+  });
+
+  test("whoever is behind the gate of Hell comes out of its small door once it is struck, and the player is the first to act", async ({ page }) => {
+    const battle = await openTrial(page, BEHIND_THE_GATE);
+    await moveVeryFast(page);
+    await expect(page.getByTestId("enemies")).toHaveText("No enemy in sight");
+    await followSign(page, () => expect(battle).toHaveAttribute("data-phase", "fighting", ENEMY_TURN));
+    await expect(page.getByTestId("enemies")).toContainText("1 enemy in sight", DRAWN);
+    await expect(page.getByTestId("turn").filter({ hasText: "Your turn" })).toBeVisible(ENEMY_TURN);
   });
 });
 

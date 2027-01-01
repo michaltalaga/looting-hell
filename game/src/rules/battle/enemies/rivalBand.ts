@@ -8,6 +8,8 @@ import { armed } from "./arming";
 
 /** The warband that no saved game knows, and what its fighters' ids begin with. */
 export const RIVAL_WARBAND_ID = "rival";
+/** The id of one of its fighters, by their place among them. */
+export const rivalId = (index: number): string => `${RIVAL_WARBAND_ID}-${index + 1}`;
 /** What is paid for each of them, as no mission pays for the battle. */
 const PAID_FOR_EACH = 10;
 
@@ -23,7 +25,7 @@ function bandOf(type: WarbandType, count: number): readonly { readonly fighter: 
   return Array.from({ length: count }, (_, index) => {
     const recruit = type.recruits[index % type.recruits.length] as RecruitType;
     const name = type.namePool[index % Math.max(1, type.namePool.length)] ?? recruit.name;
-    const id = `${RIVAL_WARBAND_ID}-${index + 1}`;
+    const id = rivalId(index);
     return { fighter: { id, name, recruitId: recruit.id, stats: recruit.stats, equipment: recruit.equipment }, abilities: referencesOf(id, 1, recruit.abilities) };
   });
 }

@@ -11,6 +11,7 @@ import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { RepeatableRandom } from "../domain/ports/randomSource";
 import type { MoodChoice } from "../presentation/battle/tactics/moodPicker";
 import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
+import { rivalId } from "../rules/battle/enemies/rivalBand";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
 import { FIELDS_FOR } from "./battleGrounds";
@@ -22,8 +23,8 @@ import { THEME, TRIAL_BANDS, TRIAL_TERRAINS, TRIAL_WEAPONS } from "./theme";
 export const TRIAL_BAND_SIZES = [14, 20] as const;
 /** The most a side may bring when the address asks for more than is on offer, as the performance check does. */
 export const MOST_A_SIDE = 50;
-/** What in the address picks the size of the bands, the place and its mood, and who stands first in the player's band and in the enemy's. */
-export const TRIAL_CHOICES = { size: "fighters", place: "place", mood: "mood", first: "first", against: "against" } as const;
+/** What in the address picks the size of the bands, the place and its mood, who stands first in the player's band and in the enemy's, and how many of the enemy are behind what is to be broken down there. */
+export const TRIAL_CHOICES = { size: "fighters", place: "place", mood: "mood", first: "first", against: "against", behind: "behind" } as const;
 
 /** The moods a place is offered in, the first unless another is asked for. */
 export const TRIAL_MOODS: readonly MoodChoice<Mood>[] = [{ id: "grimdark", name: "Grimdark" }, { id: "bright", name: "Bright" }];
@@ -43,9 +44,10 @@ const themeAt = (place: TerrainType, bands: readonly WarbandType[]): Theme => ({
   battlefield: { props: THEME.battlefield?.props ?? [], terrains: [place] },
 });
 
-/** What is to be broken down in a place, where the theme has a mission about that: a gate that stands shut there is no scenery. */
-function barredBy({ id }: TerrainType): BattleObjective | undefined {
-  return everyMissionOf(THEME).flatMap(({ terrains = [], objective }) => (objective?.type === "break" && terrains.includes(id) ? [objective] : []))[0];
+/** What is to be broken down in a place, where the theme has a mission about that: a gate that stands shut there is no scenery. This many of the enemy come out of the door in it, from the first blow on. */
+function barredBy({ id }: TerrainType, behind: number): BattleObjective | undefined {
+  const waiting = Array.from({ length: behind }, (_, index) => ({ who: rivalId(index), after: 0 }));
+  return everyMissionOf(THEME).flatMap(({ terrains = [], objective }) => (objective?.type === "break" && terrains.includes(id) ? [{ ...objective, behind: waiting }] : []))[0];
 }
 
 /** The band with this one before the figures picked for it, if somebody is asked for. */
@@ -58,6 +60,8 @@ export interface TrialHost {
   readonly first?: RecruitType | null;
   /** The same for the enemy's. */
   readonly against?: RecruitType | null;
+  /** How many of the enemy, the first of them on, are behind what is to be broken down in that place; nobody, unless told otherwise. */
+  readonly behind?: number;
   readonly place: TerrainType;
   /** Anywhere, unless told otherwise. */
   readonly movement?: MovementId;
@@ -71,17 +75,23 @@ export interface TrialHost {
 }
 
 /** A battle between two bands picked for it, by the game's own rules; nothing of it reaches a campaign. */
-export function composeTrial({ fightersASide, first = null, against = null, place, movement = "free", ...host }: TrialHost): ComposedTactics {
+export function composeTrial({ fightersASide, first = null, against = null, behind = 0, place, movement = "free", ...host }: TrialHost): ComposedTactics {
   const [picked, ...rivals] = TRIAL_BANDS as readonly [WarbandType, ...WarbandType[]];
   const own = ledBy(first, picked);
   const theme = themeAt(place, [own, ...rivals.map((band) => ledBy(against, band))]);
-  return composeTactics({ roster: rosterOf(own, fightersASide), objective: barredBy(place), ...host, theme, fields: FIELDS_FOR[movement](theme), leaveLabels: { won: "Fight again", lost: "Fight again" } });
+  return composeTactics({ roster: rosterOf(own, fightersASide), objective: barredBy(place, behind), ...host, theme, fields: FIELDS_FOR[movement](theme), leaveLabels: { won: "Fight again", lost: "Fight again" } });
 }
 
 /** The band size asked for in the address (`?fighters=12`), if a side may bring that many; else the smallest on offer. */
 export function bandSizeFrom(search: string): number {
   const asked = Number(new URLSearchParams(search).get(TRIAL_CHOICES.size));
   return Number.isInteger(asked) && asked >= 1 && asked <= MOST_A_SIDE ? asked : TRIAL_BAND_SIZES[0];
+}
+
+/** How many of the enemy the address has behind the gate (`?behind=1`), where the place has one; else nobody. */
+export function behindFrom(search: string): number {
+  const asked = Number(new URLSearchParams(search).get(TRIAL_CHOICES.behind));
+  return Number.isInteger(asked) && asked > 0 ? Math.min(asked, MOST_A_SIDE) : 0;
 }
 
 /** The fighter type asked for in the address (`?first=archer`, and `?against=looter` for the enemy's), any of the game's, to try a weapon or what somebody can do; else nobody. */

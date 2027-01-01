@@ -12,8 +12,8 @@ import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 /** The window the test draws in: a small one is drawn faster. */
 const SMALL_WINDOW = { width: 960, height: 640 };
 const THE_PLACE = "The gate of Hell";
-/** What the player has to be told, as guards who look away from them would seem a fault of the game otherwise. */
-const WHY_THEY_LOOK_AWAY = /so that nobody walks out, and they look the other way/;
+/** What the player has to be told, as guards who look away from them would seem a fault of the game otherwise, and so that they choose where everybody stands before they strike the gate. */
+const WHAT_TO_EXPECT = /so that nobody walks out, and they look the other way.*brings more of them out/;
 
 test.use({ ...OWN_COMPUTER, viewport: SMALL_WINDOW });
 test.describe.configure({ timeout: TEST_IN_3D_MS });
@@ -31,7 +31,7 @@ test("a new game opens on the fight for the gate of Hell, which begins again unt
 
   // The place and why its guards look away are told while the field is made ready, and over the field.
   await expect(page.getByTestId("opening-screen").or(page.getByTestId("battle-opening")).getByText(THE_PLACE).first()).toBeVisible(DRAWN);
-  await expect(page.getByTestId("battle-premise")).toHaveText(WHY_THEY_LOOK_AWAY, DRAWN);
+  await expect(page.getByTestId("battle-premise")).toHaveText(WHAT_TO_EXPECT, DRAWN);
   await expectToFit(page, "the opening fight's title");
   const battle = await skipOpening(page);
   await expect(battle).toHaveAttribute("data-phase", "walking");

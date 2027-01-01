@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TacticalViewModel } from "../../../src/application/view/battle/tacticalViewModel";
 import { gridOf } from "../../../src/composition/battlefieldProviders";
-import { bandSizeFrom, composeTrial, firstFrom, moodFrom, MOST_A_SIDE, placeFrom, TRIAL_BAND_SIZES, TRIAL_MOODS, trialPlaces } from "../../../src/composition/composeTrial";
+import { bandSizeFrom, behindFrom, composeTrial, firstFrom, moodFrom, MOST_A_SIDE, placeFrom, TRIAL_BAND_SIZES, TRIAL_MOODS, trialPlaces } from "../../../src/composition/composeTrial";
 import type { TacticalState } from "../../../src/domain/battle/tacticalState";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -14,10 +14,10 @@ const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recru
 const CREATURES = ["flayer", "hellhound"];
 const FRAME = 1 / 30;
 
-function trial(fightersASide: number, seed = 3, place = "", first = "", against = "") {
+function trial(fightersASide: number, seed = 3, place = "", first = "", against = "", behind = "") {
   const shown: TacticalViewModel[] = [];
   let finished = 0;
-  const { battle } = composeTrial({ fightersASide, first: firstFrom(`?first=${first}`), against: firstFrom(`?against=${against}`, "against"), place: placeFrom(`?place=${place}`), view: { show: (model) => shown.push(model) }, random: new SeededRandom(seed), finish: () => (finished += 1) });
+  const { battle } = composeTrial({ fightersASide, first: firstFrom(`?first=${first}`), against: firstFrom(`?against=${against}`, "against"), behind: behindFrom(`?behind=${behind}`), place: placeFrom(`?place=${place}`), view: { show: (model) => shown.push(model) }, random: new SeededRandom(seed), finish: () => (finished += 1) });
   battle.start();
   return { battle, last: () => shown.at(-1) as TacticalViewModel, finished: () => finished };
 }
@@ -47,6 +47,17 @@ describe("the trial battle", () => {
   it("has the gate of Hell to break down where the address asks for that place, and nothing of the kind elsewhere", () => {
     expect(trial(1, 3, "before-the-gate").battle.state.battle).toMatchObject({ board: { terrainId: "before-the-gate" }, barrier: { propId: "gate-leaf" } });
     expect(trial(1).battle.state.battle.barrier).toBeUndefined();
+  });
+
+  it("has as many of the enemy behind that gate as the address asks for, and nobody where there is no gate", () => {
+    const sidesAndBehind = (place: string, behind: string) => {
+      const { battle } = trial(3, 3, place, "", "", behind).battle.state;
+      return [battle.fighters.length - 3, battle.barrier?.behind?.length ?? 0];
+    };
+    expect(sidesAndBehind("before-the-gate", "2")).toEqual([1, 2]);
+    expect(sidesAndBehind("before-the-gate", "3")).toEqual([0, 3]);
+    for (const none of ["", "-1", "some"]) expect(sidesAndBehind("before-the-gate", none)).toEqual([3, 0]);
+    expect(sidesAndBehind("", "2")).toEqual([3, 0]);
   });
 
   it("has a place far larger than any mission's, to walk about before anybody is met", () => {
