@@ -26,14 +26,14 @@ const rioterCost = MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "riote
 const owing = (state: typeof camp, amount: number) => updateFighter(state, fighterNamed(state, "Neel Ladle").id, { owed: amount });
 
 describe("a new campaign", () => {
-  it("starts at home with the starting roster and funds, and nobody in the camp but for what stands there", () => {
+  it("starts at home with the starting roster and funds, and nobody and nothing in the camp", () => {
     const camp = createCampaign(ctx, MAD_MEGS_MOB.id, READY_BAND);
     expect(camp.phase).toBe("camp");
     expect(camp.funds).toBe(500);
     expect(camp.ledger).toEqual({ opening: 500, entries: [] });
     expect(camp.warband.fighters.map((f) => f.name)).toEqual(MAD_MEGS_MOB.startingRoster.map((s) => s.name));
     expect(new Set(camp.warband.fighters.map((f) => f.id)).size).toBe(MAD_MEGS_MOB.startingRoster.length);
-    expect(camp.home).toEqual({ levels: { "bonesetters-tent": 1 }, growth: { here: ["bonesetters-tent"], site: 0 } });
+    expect(camp.home).toEqual({ levels: {}, growth: { here: [], site: 0 } });
     expect(camp.missionId).toBeNull();
   });
 

@@ -9,15 +9,19 @@ import type { CampStyle } from "../../../../src/presentation/camp/campStyles";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
 import type { CampFigure, CampLook, Likeness, Villager } from "../../../../src/presentation/camp/road/campLook";
 import type { BuildingLife, CemeteryLife, Gathering } from "../../../../src/presentation/camp/road/gathering";
+import type { Planks } from "../../../../src/presentation/camp/road/missionBoard";
 import { allScenery } from "../../../../src/presentation/camp/road/sceneryNow";
 import type { PictureRoom } from "../../../../src/presentation/ui/piece";
 import { GATHERINGS, ROADSIDE } from "../../../../src/themes/lootingHell/camp";
 
 // A small made-up camp for the camp's tests: two groups to sit in, a healer, a smithy and a shrine.
 
+/** Where sheets are nailed to the board in it. */
+export const PLANKS: Planks = { wide: 4, high: 1.38, middle: 1.68, out: 0.075 };
+
 export const YARD: Gathering = {
   id: "yard",
-  scenery: [{ model: "props/board", x: 4, z: 4, turn: 0, opens: "missions" }, { model: "camp/table", x: -3, z: 0, turn: 0, scale: 2 }],
+  scenery: [{ model: "props/board", x: 4, z: 4, turn: 0, planks: PLANKS }, { model: "camp/table", x: -3, z: 0, turn: 0, scale: 2 }],
   lamp: { x: 2, z: 2, high: 3 },
   leader: { x: 0, z: 0, turn: 5, doing: "stand" },
   groups: { table: { x: -3, z: 0 }, dice: { x: 3, z: 0 } },
@@ -59,6 +63,7 @@ export const FIRST_STOCK: CemeteryLife["stock"] = { cross: { x: 15, z: 53, turn:
 /** What the made-up camp is made of; fighters of the type "ghost" have no figure. */
 export const LOOK: CampLook = {
   gathering: YARD,
+  beforeCamp: { ...YARD, id: "before", villagers: [] },
   roadside: [{ model: "props/rock", x: 8, z: 20, turn: 0 }, { model: "camp/lid", x: 8, z: 4, turn: 0, opens: "tally", during: "counted" }],
   noticeAt: (id) => (id === "tolls" ? { model: "props/notice", x: 5, z: 45, turn: 0 } : null),
   models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", stretcher: "/stretcher.glb", rope: "/rope.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb", peel: "/peel.glb", peelBoard: "/peel-board.glb" },

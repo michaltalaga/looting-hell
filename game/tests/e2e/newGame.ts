@@ -5,7 +5,7 @@ import { newFighter } from "../../src/application/fighterFactory.ts";
 import type { CampaignState } from "../../src/domain/model/campaign.ts";
 import type { Warband, WarbandType } from "../../src/domain/model/warband.ts";
 import { findRecruit, joinedBy } from "../../src/domain/model/warband.ts";
-import { BAND_OF_SIX } from "../bandOfSix.ts";
+import { BAND_OF_SIX, HOME_OF_SIX } from "../bandOfSix.ts";
 import { SEED } from "./dice.ts";
 import { expect } from "./fixtures.ts";
 import { layoutOnly } from "./screenshots.ts";
@@ -47,7 +47,7 @@ const readMob = async () => JSON.parse(await readFile(join(import.meta.dirname, 
 /** The address a new game is sent to, as it is made. */
 const NEW_GAMES = "**/api/games";
 
-/** A new game of Mad Meg's mob on its way to be kept gets the tests' own band; any other goes as it is. */
+/** A new game of Mad Meg's mob on its way to be kept gets the tests' own band and its camp; any other goes as it is. */
 async function withBandOfSix(route: Route): Promise<void> {
   const request = route.request();
   if (request.method() !== "POST") return route.fallback();
@@ -58,7 +58,7 @@ async function withBandOfSix(route: Route): Promise<void> {
   const id = campaign.warband.fighters[0]!.grownBy!;
   const nobodyYet: Warband = { ...campaign.warband, fighters: [], nextSerial: 1 };
   const warband = BAND_OF_SIX.reduce((band, { recruitId, name }) => joinedBy(band, newFighter(band, findRecruit(mob, recruitId)!, name, { id })), nobodyYet);
-  return route.continue({ postData: { ...sent, state: { ...sent.state, campaign: { ...campaign, warband } } } });
+  return route.continue({ postData: { ...sent, state: { ...sent.state, campaign: { ...campaign, warband, home: HOME_OF_SIX } } } });
 }
 
 /**

@@ -25,7 +25,7 @@ import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { GROWN_CAMP } from "../../../src/rules/starts/bandStarts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
-import { BAND_OF_SIX } from "../../bandOfSix";
+import { BAND_OF_SIX, HOME_OF_SIX } from "../../bandOfSix";
 
 export const DEFAULT_SEED = 1234;
 
@@ -79,14 +79,18 @@ export function needing(improvementId: string, prerequisite: Prerequisite, theme
   return { ...theme, home: { ...theme.home, improvements } };
 }
 
+/** The game with a bonesetter's tent from the first day, so that there is a building to raise, and to tear down. */
+export const WITH_A_TENT: Theme = { ...LOOTING_HELL, warbandTypes: LOOTING_HELL.warbandTypes.map((type) => ({ ...type, startingBuildings: [{ id: "bonesetters-tent", level: 1 }] })) };
+
 /** Mad Meg's mob sets out as the tests' own band; a warband of any other theme as its type says. */
 export const SIX_START: BandStart = { ...GROWN_CAMP, id: "six", roster: (type) => (type.id === MAD_MEGS_MOB.id ? BAND_OF_SIX : type.startingRoster) };
 
-/** A new game of the first warband of the theme. */
+/** A new game of the first warband of the theme, Mad Meg's mob in the camp that the tests' own band has. */
 export function newCampaign(ctx: CampaignContext = context()): CampaignState {
   const [type] = ctx.theme.warbandTypes;
   if (!type) throw new Error("Theme has no warband type");
-  return createCampaign(ctx, type.id, SIX_START);
+  const campaign = createCampaign(ctx, type.id, SIX_START);
+  return type.id === MAD_MEGS_MOB.id ? { ...campaign, home: HOME_OF_SIX } : campaign;
 }
 
 export function fighterNamed(state: CampaignState, name: string): Fighter {

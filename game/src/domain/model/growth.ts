@@ -17,6 +17,8 @@ export interface Newcomer {
   readonly asks: string;
   /** None: gold is all it takes. */
   readonly needs?: NeededThing;
+  /** Whether the wounded are their business: while somebody of the band is, they turn up before whoever's turn it is. */
+  readonly healsWounded?: boolean;
 }
 
 /** One of the places on the road where the camp stands for a while. */
@@ -39,7 +41,7 @@ export interface GrowthPlan {
 
 /** How far the camp of a band has grown. */
 export interface CampGrowth {
-  /** The improvements that somebody is there for, by id, in the order they turned up; those it began with first. */
+  /** The improvements that somebody is there for, by id, in the order they turned up; those it began with first. While there are none the band has no camp yet, and only stands before the gate. */
   readonly here: readonly string[];
   /** How many battles the band had fought when the last of them turned up; it doesn't say before anybody has. */
   readonly lastCame?: number;

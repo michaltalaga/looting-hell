@@ -50,7 +50,7 @@ const COME_NEAR = 1.5;
 const CARRIED_ON = 4;
 /** So far within a sheet's left edge the mouse is on it for sure, in pixels. */
 const SHEET_EDGE = 20;
-/** Under the planks of the mission board, for whoever stands before it. */
+/** Under the planks that the missions are nailed to, for whoever stands before them. */
 const BESIDE_THE_BOARD = { x: 5, y: WINDOW.height - 10 };
 /** A sheet on the way to be read is at least so many times smaller than there when it takes over from the one nailed up. In pixel art, drawn on the CPU, frames come half a second apart, a quarter of the way: the first in which it is whole may show it at three quarters of its size. */
 const STILL_SMALLER = 1.25;
@@ -289,10 +289,18 @@ test("a click on a villager has them say something over their head, and somethin
   for (const { by, isWhole, isOverThem } of [first!, second!]) expect({ by, isWhole, isOverThem }).toEqual({ by: "porter", isWhole: true, isOverThem: true });
 });
 
-test("a young camp stands by the gate of Hell and has only what somebody is there for, nobody gets to see that there is more of the road, and whoever waits says what for", async ({ page }) => {
+test("a band stands right before the gate of Hell until somebody turns up; then its young camp is down the road and has only what somebody is there for, nobody gets to see that there is more of the road, and whoever waits says what for", async ({ page }) => {
   await nobodyWalksOff(page);
   await openCamp(page);
   const isReady = () => expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+  await campIsAt(page, 0, []);
+  await isReady();
+  await expect(scene(page).locator("[data-plot]")).toHaveCount(0);
+  await expect(scene(page).getByRole("button", { name: "The gate of Hell" })).toBeVisible();
+  for (const name of ["Missions", "Go to the cemetery"]) await expect(scene(page).getByRole("button", { name })).toBeHidden();
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("band-before-the-gate.png", { ...KIT_LAYOUT, ...DRAWN });
+
   await campIsAt(page, 0, ["bonesetters-tent", "fences-stall", "cauldron-forge"], { built: { "fences-stall": 1 } });
   await isReady();
   await expect(scene(page).locator("[data-plot]")).toHaveCount(3);
@@ -660,13 +668,13 @@ test("the player raises the camera and lowers it with the wheel and Ctrl held, g
   expect(await heightOf(leader)).toBeCloseTo(tall, 0);
 });
 
-test("the player walks up to the board where the band gathers, reads the missions there, and walks back", async ({ page }) => {
+test("the player walks up to the half of the gate that the missions are nailed to, reads them there, and walks back", async ({ page }) => {
   await openCamp(page, "Landsknecht company");
   const board = page.getByTestId("board-screen");
   const start = await plateDown(page, "bell-of-alarms");
   const sheetSeen = await watchSheet(page);
   const drawings = await drawingsWhile(page, async () => {
-    await scene(page).getByRole("button", { name: "Mission board" }).click();
+    await scene(page).getByRole("button", { name: "Missions" }).click();
     await expect(board).toHaveAttribute("data-reading", "there", WALKED);
     await expect.poll(async () => (await sheetSeen()).at(-1)?.reading).toBe("there");
   });
@@ -697,7 +705,7 @@ test("the player walks up to the board where the band gathers, reads the mission
   await atStart();
 
   // Straight back to the camp from picking a team, no board of missions is in the way.
-  await scene(page).getByRole("button", { name: "Mission board" }).click();
+  await scene(page).getByRole("button", { name: "Missions" }).click();
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
   await (await readMission(page)).getByRole("button", { name: "Take it" }).click();
   await page.getByRole("button", { name: "Back to camp" }).click();
@@ -706,7 +714,7 @@ test("the player walks up to the board where the band gathers, reads the mission
   await atStart();
 
   // As from any building, the wheel leads away from the board, over a sheet too, and the player goes on from near it; turned the other way it changes nothing there.
-  await scene(page).getByRole("button", { name: "Mission board" }).click();
+  await scene(page).getByRole("button", { name: "Missions" }).click();
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
   await page.mouse.move(one!.left + SHEET_EDGE, one!.middle);
   await page.mouse.wheel(0, -PUSH);
@@ -857,7 +865,7 @@ test.describe("seen in all its dots, as squares are counted in them", () => {
     await expect(card(page, "gaping-jaw")).toBeVisible();
     await page.keyboard.press("Escape");
     await atRest(plate(page, "gaping-jaw"));
-    await scene(page).getByRole("button", { name: "Mission board" }).click();
+    await scene(page).getByRole("button", { name: "Missions" }).click();
     const board = page.getByTestId("board-screen");
     await expect(board).toHaveAttribute("data-reading", "there", WALKED);
     await expect(board.locator("[data-mission] canvas").first()).toBeVisible();

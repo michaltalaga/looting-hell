@@ -4,10 +4,10 @@ import { CEMETERY_GATE, layCemetery } from "../../../../src/presentation/camp/ro
 import type { GroundPoint } from "../../../../src/presentation/camp/road/ground";
 import { FIRST_GRAVES_GROUND } from "../../../../src/presentation/camp/road/firstGraves";
 import type { RoadPlan } from "../../../../src/presentation/camp/road/roadPlan";
-import { CAMPSITES, fromStream, inStream, layRoad, offRoad, pastFoot, PLOTS, STREAM } from "../../../../src/presentation/camp/road/roadPlan";
+import { CAMPSITES, fromStream, GATE_FOOT, inStream, layRoad, offRoad, pastFoot, PLOTS, STREAM } from "../../../../src/presentation/camp/road/roadPlan";
 import { homeForWarband } from "../../../../src/domain/model/home";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
-import { CAMP_PLACES, mostAt } from "../../support/campPlaces";
+import { BEFORE_ANY_CAMP, CAMP_PLACES, mostAt } from "../../support/campPlaces";
 
 const BUILDINGS = ["smithy", "healer", "shrine", "tower", "stall", "tavern"].map((id) => ({ id, heals: id === "healer" }));
 const plan = layRoad(BUILDINGS);
@@ -144,9 +144,17 @@ describe("the road of a camp that moves down it as it grows", () => {
     }
   });
 
+  it("has the band stand between the gate and all of those places while it has no camp, right where it comes out", () => {
+    const before = layRoad([], BEFORE_ANY_CAMP);
+    expect(before.gathers.z).toBeGreaterThan((plans[0] as RoadPlan).gathers.z);
+    for (const { z } of [before.gathers, before.leaves]) expect(z).toBeLessThan(GATE_FOOT);
+    expect(before.leaves.z).toBeGreaterThan(before.gathers.z);
+    expect(before.graveyard.hasGate).toBe(false);
+  });
+
   it("buries the dead by the gate until the camp has a cemetery, where those who died before stay out of", () => {
     expect(plans.map(({ graveyard }) => graveyard.hasGate)).toEqual([false, false, true]);
-    const since = layRoad(BUILDINGS, { site: 2, leftAtGate: 2, hasCemetery: true }).graveyard;
+    const since = layRoad(BUILDINGS, { site: 2, hasCamp: true, leftAtGate: 2, hasCemetery: true }).graveyard;
     expect([0, 1].map((nth) => since.graveOf(nth))).toEqual([0, 1].map((nth) => plans[0]?.graveyard.graveOf(nth)));
     expect(since.graveOf(2)).toEqual(plan.graveyard.graveOf(0));
   });

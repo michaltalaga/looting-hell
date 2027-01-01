@@ -1,4 +1,5 @@
 import type { CampGrowth, GrowthPlan, Newcomer } from "../../domain/model/growth";
+import { isRecovering } from "../../domain/model/fighter";
 import type { HomeDefinition, HomeState } from "../../domain/model/home";
 import type { Refusal } from "../../domain/model/refusal";
 import type { Warband } from "../../domain/model/warband";
@@ -28,11 +29,13 @@ export class GrowingCamp implements GrowthRules {
     return growth ?? { here: this.arrivals, site: this.lastSite, leftAtGate: [] };
   }
 
-  afterMission(home: HomeState): GrownSince {
+  afterMission(home: HomeState, { fighters }: Pick<Warband, "fighters">): GrownSince {
     const { here, site } = this.growthOf(home);
     const known = this.arrivals.filter((id) => here.includes(id));
     const waiting = known.filter((id) => levelOf(home, id) === 0);
-    const newcomer = waiting.length < this.plan.mostWaiting ? (this.arrivals.find((id) => !here.includes(id)) ?? null) : null;
+    const away = this.arrivals.filter((id) => !here.includes(id));
+    const sooner = fighters.some(isRecovering) ? away.find((id) => this.newcomerFor(id)?.healsWounded) : undefined;
+    const newcomer = waiting.length < this.plan.mostWaiting ? (sooner ?? away[0] ?? null) : null;
     const crowd = known.length + (newcomer === null ? 0 : 1);
     return { newcomer, site: site < this.lastSite && crowd > (this.plan.sites[site]?.holds ?? Number.POSITIVE_INFINITY) ? site + 1 : null };
   }
@@ -61,7 +64,7 @@ export class GrowingCamp implements GrowthRules {
 
   isAbout(villagerId: string, { growth }: HomeState): boolean {
     const wants = this.plan.newcomers.filter(({ villager }) => villager === villagerId);
-    return !growth || wants.length === 0 || wants.some(({ improvementId }) => growth.here.includes(improvementId));
+    return !growth || (wants.length === 0 ? growth.here.length > 0 : wants.some(({ improvementId }) => growth.here.includes(improvementId)));
   }
 
   get sites(): number {

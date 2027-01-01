@@ -11,7 +11,7 @@ const MOST_EXPERIENCE = 32;
 export const READY_BAND: BandStart = {
   id: "ready",
   name: "Straight to camp",
-  note: "The gate of Hell is taken already, and the first tent is up.",
+  note: "The gate of Hell is taken already, and the band stands before it.",
   fightsFirst: false,
   campStands: false,
   roster: (type) => type.startingRoster,

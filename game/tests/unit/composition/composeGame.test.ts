@@ -7,7 +7,7 @@ import { MemoryCampaignStore } from "../../../src/infrastructure/storage/memoryC
 import { HeadlessStrategicView } from "../../../src/presentation/headless/headlessStrategicView";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { RecordingNavigator, context, newCampaign, withFunds } from "../support/fixtures";
+import { RecordingNavigator, WITH_A_TENT, context, newCampaign, withFunds } from "../support/fixtures";
 
 function host(overrides: { theme?: Theme; store?: MemoryCampaignStore; isAdmin?: boolean } = {}) {
   return {
@@ -43,7 +43,7 @@ describe("composition root", () => {
   });
 
   it("autosaves every change and stops when asked", () => {
-    const services = host();
+    const services = host({ theme: WITH_A_TENT });
     const game = composeGame(services);
     const stop = game.start();
     services.view.perform({ type: "raise", improvementId: "bonesetters-tent" });
@@ -141,10 +141,10 @@ describe("composition root", () => {
       const { screen } = view.last;
       return screen.kind === "camp" ? screen.improvements.flatMap((card) => card.tools) : [];
     };
-    const player = host();
+    const player = host({ theme: WITH_A_TENT });
     composeGame(player).start();
     expect(tools(player)).toEqual([]);
-    const tester = host({ isAdmin: true });
+    const tester = host({ theme: WITH_A_TENT, isAdmin: true });
     composeGame(tester).start();
     const [remove] = tools(tester);
     if (!remove) throw new Error("No building can be removed");

@@ -6,6 +6,7 @@ import { composeGame } from "../../../../src/composition/composeGame";
 import { playedOutBattles } from "../../../../src/composition/playedOutBattles";
 import type { TacticalFact } from "../../../../src/domain/battle/tacticalEvents";
 import type { CampaignStep } from "../../../../src/domain/chronicle";
+import type { CampaignState } from "../../../../src/domain/model/campaign";
 import type { AftermathRecord } from "../../../../src/domain/model/aftermath";
 import type { CampaignStore } from "../../../../src/domain/ports/campaignStore";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
@@ -17,9 +18,11 @@ import { context, firstMission, newCampaign, NOW, RecordingNavigator } from "../
 const MINUTE = 60;
 const ctx = context();
 const MOB = newCampaign(ctx).warband.typeId;
+/** The tests' own band in its camp, with nothing built. */
+const AT_HOME: CampaignState = { ...newCampaign(ctx), home: { levels: {} } };
 
-/** A game played on, each step taking a minute, its missions fought on the board. */
-function game({ store = new MemoryCampaignStore(), timed = true }: { readonly store?: CampaignStore; readonly timed?: boolean } = {}) {
+/** A game played on from a camp with missions to choose from, each step taking a minute, its missions fought on the board. */
+function game({ store = new MemoryCampaignStore(AT_HOME), timed = true }: { readonly store?: CampaignStore; readonly timed?: boolean } = {}) {
   const view = new HeadlessStrategicView();
   const random = new SeededRandom(3);
   const opened = composeGame({

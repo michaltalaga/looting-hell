@@ -47,6 +47,7 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
   const state: CampaignState = { ...campaign, phase: "camp" };
   const skin = context.theme.skin;
   const capacity = fighterCapacity(context, state);
+  const missions = onTheBoard(state, context);
   return {
     kind: "camp",
     warbandType: state.warband.typeId,
@@ -58,8 +59,8 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, state, context)),
     improvements: improvementsHere(state, context).map((improvement) => improvementCard(improvement, improvementTools, state, context)),
     place: campPlace(state, context),
-    missions: onTheBoard(state, context),
-    toMissions: commandAction("Missions", { type: "goTo", phase: "board" }, state, context),
+    missions,
+    toMissions: missions.length > 0 ? commandAction("Missions", { type: "goTo", phase: "board" }, state, context) : null,
     toMap: toMap(state, context),
     gateName: skin.gateName,
     promptsVillagers,

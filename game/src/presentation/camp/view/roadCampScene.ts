@@ -12,7 +12,7 @@ import type { CampLook } from "../road/campLook";
 import type { Room } from "../road/missionBoard";
 import { asRoadsideBuilding } from "../road/gathering";
 import type { RoadPlan } from "../road/roadPlan";
-import { layRoad } from "../road/roadPlan";
+import { layRoad, siteOf } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
 import { CampStage } from "../stage/campStage";
 import type { GravePlace } from "../stage/cemetery";
@@ -237,10 +237,11 @@ class RoadCampScene implements CampScene {
 
   /** The stage of the camp, the same as long as its buildings and its place are: raising one leaves the rest where they were. */
   private stageFor({ buildings, place }: CampSceneModel): CampStage {
-    const key = [place?.site, place?.hasCemetery && place.leftAtGate, ...buildings.map(({ id }) => id)].join();
+    const site = place && siteOf(place);
+    const key = [site, place?.hasCemetery && place.leftAtGate, ...buildings.map(({ id }) => id)].join();
     if (this.stage && key === this.stageKey) return this.stage;
     this.stageKey = key;
-    return this.stage = this.makeStage(layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, this.look.lifeAt(id))), place), place?.site ?? null);
+    return this.stage = this.makeStage(layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, this.look.lifeAt(id))), place), site);
   }
 
   private draw(): void {

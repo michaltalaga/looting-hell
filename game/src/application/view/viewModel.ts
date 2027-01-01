@@ -203,10 +203,10 @@ export interface CampScreenModel {
   readonly improvements: readonly ImprovementCardModel[];
   /** Where the camp stands by now, if it moves as it grows; null for one that stands in one place from its first day. */
   readonly place: CampPlaceModel | null;
-  /** The missions on offer, as they hang on the camp's board. */
+  /** The missions on offer, as they hang in the camp; none before anybody is there who wants something done. */
   readonly missions: readonly MissionCardModel[];
-  /** The way to the board of missions, which are always on offer. */
-  readonly toMissions: ActionModel;
+  /** The way to the missions; null while there are none. */
+  readonly toMissions: ActionModel | null;
   /** The way to the map of hell; null where the theme has none. */
   readonly toMap: ActionModel | null;
   /** What that way leads through. */

@@ -19,6 +19,7 @@ const firstDay = withFunds(createCampaign(ctx, MOB, READY_BAND), RICH);
 const WITHOUT_A_THING = plan.newcomers.find(({ needs }) => !needs)!;
 const [FIRST, SECOND] = plan.newcomers.filter(({ needs }) => needs) as [Newcomer, Newcomer];
 
+const isNeedless = (improvementId: string) => plan.newcomers.some((newcomer) => newcomer.improvementId === improvementId && !newcomer.needs);
 const thingOf = ({ needs }: Newcomer) => needs!.lootId;
 const raidAt = (districtId: string, { warband }: CampaignState) => ctx.hell.knownTo(warband).levels.flatMap(({ districts }) => districts).find(({ district }) => district.id === districtId)!.raid;
 const here = (state: CampaignState) => state.home.growth?.here ?? [];
@@ -32,14 +33,23 @@ function afterMission(state: CampaignState, brought: readonly string[] = [], mis
 const after = (missions: number, state = firstDay): CampaignState => (missions === 0 ? state : after(missions - 1, afterMission(state)));
 const raise = (state: CampaignState, { improvementId }: Newcomer) => run(state, { type: "raise", improvementId }, ctx);
 const known = (state: CampaignState) => campModel(state, ctx).improvements.map(({ improvementId }) => improvementId);
+/** As soon as somebody has turned up, with everything built by then that nothing has to be brought for. */
+function onceThereIs({ improvementId: wanted }: Newcomer): CampaignState {
+  let state = firstDay;
+  while (!here(state).includes(wanted)) {
+    for (const improvementId of here(state)) if (isNeedless(improvementId) && !state.home.levels[improvementId]) state = run(state, { type: "raise", improvementId }, ctx);
+    state = afterMission(state);
+  }
+  return state;
+}
 const cardOf = (state: CampaignState, { improvementId }: Newcomer) => campModel(state, ctx).improvements.find((card) => card.improvementId === improvementId)!;
 
 describe("a camp on its first day", () => {
-  it("has what stands there and nobody else, and no word of whatever else may be built", () => {
+  it("is none yet: nobody is there but the band, nothing is built, and there is no word of what may be", () => {
     for (const start of [READY_BAND, GATE_FIRST]) {
       const state = createCampaign(ctx, MOB, start);
-      expect(Object.keys(state.home.levels)).toEqual(here(state));
-      expect(known(state)).toEqual(here(state));
+      expect([here(state), Object.keys(state.home.levels), known(state)]).toEqual([[], [], []]);
+      expect(campModel(state, ctx).place).toMatchObject({ hasCamp: false });
     }
     expect(refusalOf(attempt(firstDay, { type: "raise", improvementId: FIRST.improvementId }, ctx))).toEqual({ code: "nobodyForIt", improvementId: FIRST.improvementId });
   });
@@ -49,6 +59,14 @@ describe("a camp on its first day", () => {
     const wantedBy = (state: CampaignState) => missionsOffered(ctx, state).flatMap(({ client }) => client ?? []);
     expect(wantedBy(firstDay).filter((client) => away.includes(client))).toEqual([]);
     expect(wantedBy(newCampaign(ctx)).filter((client) => away.includes(client))).not.toEqual([]);
+  });
+
+  it("has no missions at all before the first of them has, and some from then on", () => {
+    const offered = (state: CampaignState) => [campModel(state, ctx).missions.length > 0, campModel(state, ctx).toMissions !== null];
+    expect(offered(firstDay)).toEqual([false, false]);
+    expect(offered(after(1))).toEqual([true, true]);
+    expect(campModel(after(1), ctx).place).toMatchObject({ hasCamp: true });
+    expect(offered(newCampaign(ctx))).toEqual([true, true]);
   });
 
   it("is still to come while the gate is fought for, which brings nobody", () => {
@@ -65,6 +83,17 @@ describe("somebody new in the camp", () => {
     expect(here(two)).toEqual([...here(one), plan.newcomers[1]!.improvementId]);
     expect(here(three)).toEqual(here(two));
     expect(here(afterMission(raise(three, WITHOUT_A_THING)))).toEqual([...here(two), plan.newcomers[2]!.improvementId]);
+  });
+
+  it("is whoever heals the wounded before anybody else while there are some, and comes in turn when there are none", () => {
+    const healer = plan.newcomers.find(({ healsWounded }) => healsWounded)!.improvementId;
+    const rules = ctx.growthRulesFor(MOB);
+    const { fighters } = firstDay.warband;
+    const wounded = fighters.map((one, index) => (index === 1 ? { ...one, condition: { kind: "recovering", injuryId: "broken-arm", battlesToMiss: 1 } as const } : one));
+    expect(rules.afterMission(firstDay.home, { fighters }).newcomer).toBe(plan.newcomers[0]!.improvementId);
+    expect(plan.newcomers[0]!.improvementId).not.toBe(healer);
+    expect(rules.afterMission(firstDay.home, { fighters: wounded }).newcomer).toBe(healer);
+    expect(rules.afterMission(after(1).home, { fighters: wounded }).newcomer).toBe(healer);
   });
 
   it("is told of as new in the camp they come to, and no more after the next mission", () => {
@@ -95,7 +124,7 @@ describe("somebody new in the camp", () => {
 });
 
 describe("a thing that somebody in the camp waits for", () => {
-  const waiting = after(2);
+  const waiting = onceThereIs(FIRST);
   const raid = raidAt(FIRST.needs!.districtId, waiting);
 
   it("keeps what they want from being built until it is brought, however much gold there is", () => {
@@ -169,8 +198,8 @@ describe("a camp with no more room", () => {
     const next = before.warband.battlesPlayed + 1;
     const moved = afterMission(buriedOn(before, [next - 2, next - 1, next]));
     expect(moved.home.growth?.leftAtGate).toEqual([`dead-${next - 2}`, `dead-${next - 1}`]);
-    expect(campModel(moved, ctx).place).toEqual({ site: plan.sites.length - 1, leftAtGate: 2, hasCemetery: true });
-    expect(campModel(buriedOn(before, [1]), ctx).place).toEqual({ site: plan.sites.length - 2, leftAtGate: 1, hasCemetery: false });
+    expect(campModel(moved, ctx).place).toEqual({ site: plan.sites.length - 1, hasCamp: true, leftAtGate: 2, hasCemetery: true });
+    expect(campModel(buriedOn(before, [1]), ctx).place).toEqual({ site: plan.sites.length - 2, hasCamp: true, leftAtGate: 1, hasCemetery: false });
   });
 });
 
@@ -216,6 +245,6 @@ describe("a theme whose camp names a building that is no more", () => {
     const theme: Theme = { ...LOOTING_HELL, home: { ...LOOTING_HELL.home, improvements: LOOTING_HELL.home.improvements.filter(({ id }) => id !== plan.newcomers[0]!.improvementId) } };
     const without = context(theme);
     const home = without.growthRulesFor(MOB).firstDay({ levels: {} });
-    expect(without.growthRulesFor(MOB).afterMission(home).newcomer).toBe(plan.newcomers[1]!.improvementId);
+    expect(without.growthRulesFor(MOB).afterMission(home, { fighters: [] }).newcomer).toBe(plan.newcomers[1]!.improvementId);
   });
 });

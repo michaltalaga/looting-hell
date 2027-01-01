@@ -77,7 +77,7 @@ describe("a campaign played by the simulator", () => {
   });
 
   it("ends broke where every battle is lost with everybody who went, once nobody can go and nothing is left to pay for it", async () => {
-    const { missions: gone, isStuck } = await play(decided(false, true), { missions: 200, changes: [readChange(`${band.id}.startingFunds=1500`)] });
+    const { missions: gone, isStuck } = await play(decided(false, true), { missions: 200, changes: [readChange(`${band.id}.startingFunds=4500`)] });
     expect(isStuck).toBe(true);
     expect(gone.length).toBeLessThan(200);
     expect(gone.every(({ isWon }) => !isWon)).toBe(true);

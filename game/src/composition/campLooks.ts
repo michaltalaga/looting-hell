@@ -9,7 +9,7 @@ import type { WaitingThere } from "../presentation/camp/road/waitingThere";
 import { CLINGS } from "../presentation/camp/onFoot/stretcher";
 import { POSES } from "../presentation/camp/road/poses";
 import type { FigureSource } from "../presentation/battle/figureSource";
-import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, CREATURES_IN_CAMP, FIND_MODELS, GATHERINGS, LOOT_MODELS, NOTICES, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS, VILLAGERS_FILED, WAITING } from "./theme";
+import { ANVIL_WORK, BEFORE_CAMP, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, CREATURES_IN_CAMP, FIND_MODELS, GATHERINGS, LOOT_MODELS, NOTICES, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS, VILLAGERS_FILED, WAITING } from "./theme";
 import type { HandsFull } from "./theme";
 import { FIGURE_SETS } from "./figureSets";
 import { GAME_LOOKS } from "./gameLooks";
@@ -68,6 +68,7 @@ function lookOf(warband: WarbandType, figures: FigureSource, weaponModel: CampLo
   const standIn = dressed(STAND_IN_FIGURE, figures);
   return {
     gathering,
+    beforeCamp: BEFORE_CAMP as Gathering,
     roadside: ALONG_THE_ROAD,
     noticeAt: (noticeId) => NOTICES[noticeId] ?? null,
     models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), stretcher: campModel("stretcher"), rope: campModel("rope"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site"), peel: campModel("peel"), peelBoard: campModel("peel-board") },

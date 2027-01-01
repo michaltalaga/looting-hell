@@ -9,6 +9,12 @@
       "asks": "I hear you come out of Hell with your arms full. I buy. I never ask."
     },
     {
+      "improvementId": "bonesetters-tent",
+      "villager": "bonesetter",
+      "asks": "Sooner or later you will all need me. Get me a tent, and I will sew you up.",
+      "healsWounded": true
+    },
+    {
       "improvementId": "cauldron-forge",
       "villager": "smith",
       "asks": "I could make a forge here. All I need is a cauldron. The cooks in the Kitchens have one.",

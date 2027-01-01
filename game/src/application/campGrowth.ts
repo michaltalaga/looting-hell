@@ -38,7 +38,7 @@ export function grownMeanwhile(context: CampaignContext, state: CampaignState): 
   const { opening } = context.missions;
   if (opening && state.lastAftermath?.missionId === opening.id) return [];
   const rules = growthRulesOf(context, state);
-  const { newcomer, site } = rules.afterMission(state.home);
+  const { newcomer, site } = rules.afterMission(state.home, state.warband);
   return [
     ...(newcomer === null ? [] : [{ type: "newcomerArrived", improvementId: newcomer } as const]),
     ...(site === null ? [] : [{ type: "campMoved", site, ...(rules.hasCemetery(site) ? { leftAtGate: buriedBefore(state.warband) } : {}) } as const]),

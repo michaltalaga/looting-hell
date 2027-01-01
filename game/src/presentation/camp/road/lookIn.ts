@@ -2,7 +2,7 @@ import type { CampLook } from "./campLook";
 import type { CemeteryLife, Gathering, Since, Stop } from "./gathering";
 import type { GroundPoint } from "./ground";
 import type { RoadPlan } from "./roadPlan";
-import { CAMPSITES } from "./roadPlan";
+import { BEFORE_CAMP, CAMPSITES } from "./roadPlan";
 
 /** How far a camp reaches from its middle, toward the viewer, up the road and to either side of it, in metres: nothing of what stands along the road is in the middle of it. Where it ends up, that is laid out round it. */
 const REACHES = { near: 9, far: 7.5, aside: 15 } as const;
@@ -12,13 +12,14 @@ const BUILT_ON = 5;
 /**
  * What a camp is made of where it stands now: what gathers round its middle goes along with it, and is there as far as the
  * camp has grown by then; what stands along the road stays where it is, but for what the camp or a building has taken the place of.
+ * While there is no camp yet nothing has, and the band stands among it.
  */
 export function lookIn(look: CampLook, plan: Pick<RoadPlan, "site" | "gathers" | "plots" | "graveyard">): CampLook {
-  const isOnItsWay = plan.site < CAMPSITES.length - 1;
-  const isThereYet = ({ since = 0 }: Since) => since <= plan.site;
+  const isOnItsWay = plan.site > BEFORE_CAMP && plan.site < CAMPSITES.length - 1;
+  const isThereYet = ({ since }: Since) => since === undefined || since <= plan.site;
   return {
     ...look,
-    gathering: gatheringRound(look.gathering, plan.gathers, isThereYet),
+    gathering: gatheringRound(plan.site === BEFORE_CAMP ? look.beforeCamp : look.gathering, plan.gathers, isThereYet),
     roadside: look.roadside.filter((thing) => isThereYet(thing) && !(isOnItsWay && isInTheCamp(thing, plan.gathers)) && plan.plots.every((plot) => Math.hypot(plot.x - thing.x, plot.z - thing.z) > BUILT_ON)),
     cemeteryLife: plan.graveyard.hasGate ? look.cemeteryLife : keptAtFirst(look.cemeteryLife),
   };

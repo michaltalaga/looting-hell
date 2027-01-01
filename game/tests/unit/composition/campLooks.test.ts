@@ -17,14 +17,14 @@ import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import { villagersOf } from "../../../src/presentation/camp/road/arrangeVillagers";
 import { layCemetery } from "../../../src/presentation/camp/road/cemetery";
 import { asRoadsideBuilding, DOINGS, isThere } from "../../../src/presentation/camp/road/gathering";
+import type { Gathering } from "../../../src/presentation/camp/road/gathering";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
-import { besideOf } from "../../../src/presentation/camp/road/ground";
+import { besideOf, turnedBetween } from "../../../src/presentation/camp/road/ground";
 import { lookIn } from "../../../src/presentation/camp/road/lookIn";
-import { PLANKS } from "../../../src/presentation/camp/road/missionBoard";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { allScenery, missionBoardOf, namedSpots } from "../../../src/presentation/camp/road/sceneryNow";
-import { CAMP_BUILDINGS, GATHERINGS } from "../../../src/themes/lootingHell/camp";
+import { BEFORE_CAMP, CAMP_BUILDINGS, GATHERINGS } from "../../../src/themes/lootingHell/camp";
 import { VILLAGERS_FILED } from "../../../src/themes/lootingHell/figures";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
@@ -185,7 +185,7 @@ describe("what each warband's camp is made of", () => {
   });
 
   it("names only things there are: what one does, the groups one sits with, the fighters a building suits", () => {
-    for (const { seats, groups, leader, villagers } of Object.values(GATHERINGS)) {
+    for (const { seats, groups, leader, villagers } of [...Object.values(GATHERINGS), BEFORE_CAMP as Gathering]) {
       for (const { doing } of villagers) expect(DOINGS).toContain(doing);
       expect(DOINGS).toContain(leader.doing);
       for (const seat of seats) {
@@ -233,14 +233,14 @@ describe("what each warband's camp is made of", () => {
   it.each(warbands)("leaves nobody and nothing standing between $warband.id's mission board and whoever reads it, wherever the camp is by then", ({ look: whole, buildings }) => {
     const board = missionBoardOf(whole);
     if (!board) throw new Error("No board");
-    const { scale = 1 } = board;
+    const { scale = 1, planks } = board;
     const along = READER.away * scale;
-    const reader = besideOf(board, { x: 0, out: PLANKS.out + READER.away, turn: 0 }, scale);
+    const reader = besideOf({ ...board, turn: turnedBetween(0, board.turn + (planks.turn ?? 0)) }, { x: 0, out: planks.out + READER.away, turn: 0 }, scale);
     const towards = { x: (board.x - reader.x) / along, z: (board.z - reader.z) / along };
     const between = ({ x, z }: GroundPoint) => {
       const ahead = (x - reader.x) * towards.x + (z - reader.z) * towards.z;
       const aside = Math.abs((x - reader.x) * towards.z - (z - reader.z) * towards.x);
-      return ahead > READER.behind && ahead < along - READER.behind && aside < ((PLANKS.wide * scale) / 2) * (ahead / along) + READER.shoulder;
+      return ahead > READER.behind && ahead < along - READER.behind && aside < ((planks.wide * scale) / 2) * (ahead / along) + READER.shoulder;
     };
     for (const place of CAMP_PLACES) {
       const plan = layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, whole.lifeAt(id))), place);

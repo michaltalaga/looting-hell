@@ -65,10 +65,10 @@ export async function coffer(page: Page) {
   return page.getByTestId("ledger");
 }
 
-/** Goes from the camp to the board of missions, unless it shows already: by the board that stands in the camp, or by the button a browser that draws no 3D has instead. */
+/** Goes from the camp to the missions, unless they show already: by what they are nailed to in the camp, or by the button a browser that draws no 3D has instead. */
 export async function missions(page: Page) {
   const board = page.getByTestId("board-screen");
-  if (!(await board.isVisible())) await page.getByTestId("camp-screen").getByRole("button", { name: /^(Mission board|Missions)$/ }).click();
+  if (!(await board.isVisible())) await page.getByTestId("camp-screen").getByRole("button", { name: "Missions", exact: true }).click();
   await expect(board).toBeVisible();
   return board;
 }

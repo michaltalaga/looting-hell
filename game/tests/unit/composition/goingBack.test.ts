@@ -10,7 +10,7 @@ import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBat
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { HeadlessStrategicView } from "../../../src/presentation/headless/headlessStrategicView";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { context, firstMission, NOW, RecordingNavigator } from "../support/fixtures";
+import { context, firstMission, NOW, RecordingNavigator, WITH_A_TENT } from "../support/fixtures";
 
 /** Keeps a game with its steps, as they come back from the site: through JSON. */
 class KeptGame implements CampaignStore {
@@ -47,7 +47,7 @@ function opened(kept = new KeptGame(), seed = 3) {
       return quick.fight(roster, encounter);
     },
   };
-  const game = composeGame({ view, store: kept, navigator: new RecordingNavigator(), random, clock: { now: () => NOW }, boardBattles: () => board, isAdmin: true, steps: kept.all });
+  const game = composeGame({ theme: WITH_A_TENT, view, store: kept, navigator: new RecordingNavigator(), random, clock: { now: () => NOW }, boardBattles: () => board, isAdmin: true, steps: kept.all });
   game.start();
   const history = (): HistoryModel => view.last.history ?? expect.fail("No way back is offered");
   const { controller, session } = game;

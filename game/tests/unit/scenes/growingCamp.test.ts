@@ -8,7 +8,7 @@ import { bringingHome } from "../../../src/presentation/camp/road/campLook";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
-import { CAMP_PLACES, wholeCampOf } from "../support/campPlaces";
+import { BEFORE_ANY_CAMP, CAMP_PLACES, wholeCampOf } from "../support/campPlaces";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
 import { Marching } from "../support/marching";
@@ -24,6 +24,7 @@ const { newcomers } = LOOTING_HELL.home.growth!;
  * and how many have died, the last of them in this battle.
  */
 const DAYS = [
+  { what: "nobody yet, and no camp: only the ground right before the gate, with two hurt and one to bury", site: null, here: 0, unbuilt: 0, brings: [], dead: 1, hurt: 2 },
   { what: "a buyer who has just turned up, with loot for them, and somebody to bury by the gate", site: 0, here: 2, unbuilt: 1, brings: [], dead: 1, hurt: 1 },
   { what: "somebody who has just turned up, with one dead more for a grave that others lie in", site: 0, here: 3, unbuilt: 2, brings: [], dead: 8, hurt: 0 },
   { what: "a buyer who waits already, with somebody else who has just turned up, and half of those who went to be carried home", site: 0, here: 3, unbuilt: 2, brings: [], dead: 0, hurt: 3 },
@@ -73,7 +74,7 @@ describe("a camp on its way down the road, as its band comes home", () => {
     const models = sceneOfModels(onTestFinished);
     const model = campOn(day);
     const buried = model.dead.slice(0, -1).map(({ id }) => id);
-    const camp = campStageOf(WARBAND.id, models, { still: () => false, seen: { dead: buried }, figures: FIGURE_SETS.pixel, grown: { place: { ...CAMP_PLACES[day.site]!, leftAtGate: model.dead.length }, here: day.here } });
+    const camp = campStageOf(WARBAND.id, models, { still: () => false, seen: { dead: buried }, figures: FIGURE_SETS.pixel, grown: { place: { ...(day.site === null ? BEFORE_ANY_CAMP : CAMP_PLACES[day.site]!), leftAtGate: model.dead.length }, here: day.here } });
     const { stage, plan, look, whereabouts, cast, litters, drawn } = camp;
     stage.build(model.buildings);
     stage.settle(model, false);
@@ -86,12 +87,12 @@ describe("a camp on its way down the road, as its band comes home", () => {
     const things = [look.lootModel("painting")!, ...model.stowed.map(({ propId }) => look.sceneryModel(`props/${propId}`))];
     await watch.takeIn([...cast().map(({ figure }) => figure), ...everybody, ...things.map((thing) => bringingHome(everybody[0]!, thing)), wearingPack(everybody[0]!, look.pack!)], (name) => name.startsWith("grave"));
 
-    const newest = model.buildings.at(-1)!.waiting!;
+    const newest = model.buildings.at(-1)?.waiting;
     const said = new Set<string>();
     const isLaidDown = (ownerId: string) => stage.models.isShown(`stowed ${ownerId} 0`);
     expect(model.stowed.map(({ ownerId }) => isLaidDown(ownerId))).toEqual(model.stowed.map(() => false));
-    const isOver = () => said.has(newest.asks) && model.stowed.every(({ ownerId }) => isLaidDown(ownerId)) && stage.goodsHome.seen.isSettled && stage.walkers.every(({ id }) => whereabouts.rounds.has(id)) && !model.dead.some(({ id }) => stage.isCarried(id));
-    const busy = () => stage.walkers.map(({ id }) => id).filter((id) => id === newest.villagerId || !whereabouts.rounds.has(id));
+    const isOver = () => (!newest || said.has(newest.asks)) && model.stowed.every(({ ownerId }) => isLaidDown(ownerId)) && stage.goodsHome.seen.isSettled && stage.walkers.every(({ id }) => whereabouts.rounds.has(id)) && !model.dead.some(({ id }) => stage.isCarried(id));
+    const busy = () => stage.walkers.map(({ id }) => id).filter((id) => id === newest?.villagerId || !whereabouts.rounds.has(id));
     let now = 0;
     for (; now < LONG && !isOver(); now += LOOK) {
       await arrived(models.library);
@@ -102,7 +103,8 @@ describe("a camp on its way down the road, as its band comes home", () => {
       marching.look(stage.band, cast());
     }
     expect.soft(isOver()).toBe(true);
-    expect.soft(stage.goodsHome.goods.sales.length).toBeGreaterThan(0);
+    // Before anybody is there to buy it, loot is sold on the way.
+    expect.soft(stage.goodsHome.goods.sales.length > 0).toBe(model.buildings.length > 0);
     watch.expectNothingAmiss(GO_FAR);
     expect(marching.all).toEqual([]);
   });

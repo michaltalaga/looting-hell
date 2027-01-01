@@ -1,6 +1,7 @@
 import type { PartFit } from "../../domain/model/look";
 import campBuildings from "./content/campBuildings.json";
 import cemetery from "./content/cemetery.json";
+import beforeTheGate from "./content/gatherings/before-the-gate.json";
 import street from "./content/gatherings/street.json";
 import tavern from "./content/gatherings/tavern.json";
 import roadside from "./content/roadside.json";
@@ -8,6 +9,8 @@ import waiting from "./content/waiting.json";
 
 /** Where a warband may gather in its camp, by id; which one it does is the warband's own choice (`gathersAt`). */
 export const GATHERINGS = { street, tavern } as const;
+/** Where any of them stands before the gate of Hell while it has no camp yet. */
+export const BEFORE_CAMP = beforeTheGate;
 /** What stands along the road up to Hell's gate, whoever's camp it is. */
 export const ROADSIDE = roadside;
 /** Where each permit's notice hangs, at the gate of Hell, by the permit. */

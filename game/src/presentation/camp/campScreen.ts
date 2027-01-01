@@ -343,7 +343,7 @@ export class CampScreen {
       const button = actionButton(action, this.emit, "onward", { name });
       return { ...button, within: [...button.within, icon("onward")] };
     };
-    return box({ name: "camp-ways-on" }, leading(model.toMissions, "camp-to-missions"), model.toMap && leading(model.toMap, "camp-to-hell"));
+    return box({ name: "camp-ways-on" }, model.toMissions && leading(model.toMissions, "camp-to-missions"), model.toMap && leading(model.toMap, "camp-to-hell"));
   }
 }
 

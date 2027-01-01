@@ -24,8 +24,8 @@ export interface GrowthRules {
   readonly arrivals: readonly string[];
   /** How many places the camp stands in, one after another. */
   readonly sites: number;
-  /** What the end of one more mission brings. */
-  afterMission(home: HomeState): GrownSince;
+  /** What the end of one more mission brings to the camp of this band. */
+  afterMission(home: HomeState, warband: Pick<Warband, "fighters">): GrownSince;
   /** Whether a place is the last one, where the camp has its cemetery. */
   hasCemetery(site: number): boolean;
   /** Who wants an improvement, and what they say; none for one that comes without a word. */
@@ -34,6 +34,6 @@ export interface GrowthRules {
   inNeed(home: HomeState, warband: Pick<Warband, "stash">): readonly InNeed[];
   /** What keeps an improvement from being begun, however much gold there is; null where nothing does. */
   barTo(improvementId: string, home: HomeState, warband: Pick<Warband, "stash">): Refusal | null;
-  /** Whether one of the theme's clients, by id, may be about in the camp: nobody is who has yet to turn up. */
+  /** Whether one of the theme's clients, by id, may be about in the camp: nobody is who has yet to turn up, nor anybody at all before the first who does. */
   isAbout(villagerId: string, home: HomeState): boolean;
 }

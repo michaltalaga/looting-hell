@@ -17,6 +17,9 @@ What goes on there is in the code; here is what it is meant to be, why, and what
 
 Michal, 31 December 2026 and 1 January 2027: it felt unnatural that the whole camp opened after the first fight, with everything there to be built at once. It is to unlock by itself along the way.
 
+- **At first there is no camp at all** (Michal, 1 January): the band stands by the broken gate of Hell, seen from so near that the gate fills the picture, and has nothing to do but to go in. The camp begins with the first who turns up.
+- **Nobody, no mission**: a mission is somebody's wish, so none hangs there before anybody does who could have one.
+- **The bonesetter turns up too**, as Michal wanted no tent at the start. Whoever is wounded before that gets well by themselves, which is why the first fight leaves nobody in need of a healer, and the bonesetter comes before their turn once somebody is.
 - **What isn't there yet isn't shown**, not even as an empty plot, as a few tents in a large field looked forsaken. So the camp begins right at the gate of Hell and moves down the road as it fills up.
 - **That it will move is a surprise** (Michal), so nothing beforehand may tell of what lies further down, the cemetery least of all. That is why the first dead lie in a small patch by the gate. They stay there when the camp moves on.
 - **Buildings are made of what is carried out of Hell** (Michal: "mega cool"), and **somebody turns up first and asks for it**: a player who doesn't know that there is a forge to be built would pass the cauldron by and never come back for it.
@@ -38,7 +41,7 @@ Michal, 31 December 2026 and 1 January 2027: it felt unnatural that the whole ca
 - **The priest says of everybody that they were the best of us**: always, not by chance (Michal, 31 December).
 - **A building goes up out of its own model**, so a new one needs no animation of its own.
 - **Whoever is hired is seen first**: a click had hired somebody Michal had never seen.
-- **The missions board stands against the rock beside the entrance to Hell, for good**, like a menu by a restaurant's door (Michal, 1 January 2027), and is large, as it has to be made out from afar. A sheet says little, and nothing hangs without what holds it.
+- **The missions are nailed to the broken gate of Hell, for good**, which leans against the rock beside the entrance, like a menu by a restaurant's door (Michal, 1 January 2027). It took the place of a board made for them, as one thing with a story does for two. Both halves lean to the left, as one reads from left to right (Michal), with the missions on the one nearer the entrance. A sheet says little, and nothing hangs without what holds it.
 
 His picks: a fighter's card of scraps nailed to a board; the Reliquary as an altarpiece stolen from a church, for Mad Meg's mob alone (https://claude.ai/artifact/2yJnQ7j2uwN5q7qh96TNdG).
 

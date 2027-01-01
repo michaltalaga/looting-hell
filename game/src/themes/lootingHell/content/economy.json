@@ -12,12 +12,7 @@
   "warbands": {
     "mad-megs-mob": {
       "startingFunds": 500,
-      "startingBuildings": [
-        {
-          "id": "bonesetters-tent",
-          "level": 1
-        }
-      ],
+      "startingBuildings": [],
       "wages": {
         "leader": {
           "camp": 0,

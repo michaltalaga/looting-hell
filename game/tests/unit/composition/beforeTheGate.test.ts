@@ -7,6 +7,10 @@ import { openTactics } from "../../../src/composition/openTactics";
 import { metresBetween } from "../../../src/domain/battle/point";
 import type { MissionObjective } from "../../../src/domain/model/mission";
 import { guardCount } from "../../../src/domain/model/mission";
+import type { CampLook } from "../../../src/presentation/camp/road/campLook";
+import type { Scenery } from "../../../src/presentation/camp/road/gathering";
+import { placeMatrix } from "../../../src/presentation/camp/road/thing";
+import { spotIn } from "../../../src/presentation/space/matrix";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { PACES } from "../../../src/rules/battle/tactics/paces";
 import { GATE_FIRST } from "../../../src/rules/starts/bandStarts";
@@ -80,6 +84,21 @@ describe("the fight before the gate of Hell", () => {
     expect(inCamp).toHaveLength(stoodThere.length);
     expect(inCamp.map(({ model }) => model)).toEqual(expect.arrayContaining(stoodThere));
     for (const part of inCamp) expect("scale" in part).toBe(false);
+  });
+
+  it("has them lean there side by side as they hung, with the small door in its half and the missions nailed to the one nearer the entrance", () => {
+    const { board } = fields[0]!.session.state.battle;
+    const leaning = (propId: string) => (ROADSIDE as CampLook["roadside"]).find((thing): thing is Scenery => "model" in thing && thing.model === `props/${propId}`)!;
+    const hung = (propId: string) => board.pieces.find((piece) => piece.propId === propId)!;
+    const [withDoor, door, other] = [leaning(DOOR.in), leaning(DOOR.propId), leaning(GATE.propId)];
+    expect([door.turn, door.leans]).toEqual([withDoor.turn, withDoor.leans]);
+    // Whoever looks at it, in the battle as in the camp, has the same side of the leaf before them.
+    const inItsHalf = spotIn({ x: hung(DOOR.in).at.x - hung(DOOR.propId).at.x, y: 0, z: 0 }, placeMatrix({ ...withDoor, height: 0 }));
+    expect(Math.hypot(inItsHalf.x - door.x, inItsHalf.z - door.z)).toBeLessThan(0.01);
+    expect(Math.sign(other.x - withDoor.x)).toBe(Math.sign(hung(GATE.propId).at.x - hung(DOOR.in).at.x));
+    expect(Math.abs(Math.cos(((other.turn - withDoor.turn) * Math.PI) / 180) + 1)).toBeLessThan(0.05);
+    expect([withDoor, other].map(({ x }) => x < 0)).toEqual([true, true]);
+    expect([withDoor.planks, Math.abs(other.x) < Math.abs(withDoor.x) && other.planks !== undefined]).toEqual([undefined, true]);
   });
 
   it("has them look to the gate, with their backs to whoever comes", () => {

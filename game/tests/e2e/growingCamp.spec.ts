@@ -23,13 +23,16 @@ async function fightAndComeHome(page: Page) {
   await expect(page.getByTestId("camp-screen")).toBeVisible();
 }
 
-test("a camp begins with the healer alone, and after a raid somebody turns up who wants something built", async ({ page }) => {
+test("a band that has only just got to Hell has no camp and no missions, and after a raid somebody turns up who wants something built", async ({ page }) => {
   await startGame(page, undefined, FIRST_IS_WON);
-  await campIsAt(page, 0, [TENT]);
-  await expect(plots(page)).toHaveCount(1);
+  await campIsAt(page, 0, []);
+  await expect(scene(page)).toBeVisible();
+  await expect(plots(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Missions", exact: true })).toHaveCount(0);
   await chooseRaid(page);
   await fightAndComeHome(page);
-  await expect(plots(page)).toHaveCount(2);
+  await expect(plots(page)).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Missions", exact: true })).toBeVisible();
   await expect(await building(page, STALL)).toContainText("Not built");
   await expect((await building(page, STALL)).getByRole("button", { name: /^Build/ })).toBeEnabled();
 });

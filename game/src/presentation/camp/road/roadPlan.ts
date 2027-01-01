@@ -23,7 +23,7 @@ export interface RoadsideBuilding {
 
 /** The lie of a camp: the road from the viewer over the bridge and up to the gate, where by it the band gathers, the plots beside it, where the dead lie, and the ground's height everywhere. */
 export interface RoadPlan {
-  /** Which of the places a camp may be in this is, counted from the gate. */
+  /** Which of the places a camp may be in this is, counted from the gate; `BEFORE_CAMP` while there is no camp yet. */
   readonly site: number;
   /** The middle of where the band gathers. */
   readonly gathers: GroundPoint;
@@ -77,10 +77,14 @@ const ROAD_STEPS = 8;
 /** Where a band's camp may be, by how far up the road the middle of it is, in metres: right before the gate first, as `growth.json` has it, and by the stream at last. */
 export const CAMPSITES = [44, 28, 0] as const;
 const BY_THE_STREAM = CAMPSITES.length - 1;
+/** In place of one of those while nobody but the band is there: it stands right before the gate then, its middle so far up the road, in metres. */
+export const BEFORE_CAMP = -1;
+const BEFORE_THE_GATE = 61;
 /** Ground that the camp stands on up on the hill, made level: so far from its middle, and so far until it is the hill again, in metres; across the road it reaches further, as many times. */
 const TERRACES: Readonly<Record<number, { readonly flat: number; readonly until: number; readonly wider: number }>> = { 0: { flat: 9, until: 17, wider: 1.25 }, 1: { flat: 7, until: 12, wider: 1.6 } };
-/** Whoever comes from the gate leaves the road so far above the middle of the camp, in metres: by the stream that is just past the bridge. */
+/** Whoever comes from the gate leaves the road so far above the middle of the camp, in metres: by the stream that is just past the bridge. Right before the gate, they do as soon as they are out of it. */
 const LEAVES_ABOVE = 7.7;
+const OUT_OF_THE_GATE = HILL.top - 1;
 /** The healer's plot, beside the gathering place, so that the wounded lie near the others: from the middle of the camp. */
 const HEALER: Standing = { x: -13.2, z: 5.2, turn: 38 };
 /** The plots up the road in the order they are taken, from the gate down, as the camp moves down to make room: how far up, on which side, and how far from the road's middle, in metres. */
@@ -100,11 +104,14 @@ const LEVELLED = { flat: 4.6, until: 8.8 } as const;
 /** So many buildings find a plot besides the healer's. */
 export const PLOTS = ROADSIDE.length;
 
+/** Which of its places a camp that moves as it grows is in. */
+export const siteOf = ({ site, hasCamp }: CampPlaceModel): number => (hasCamp ? Math.min(site, BY_THE_STREAM) : BEFORE_CAMP);
+
 /** Lays the camp out along its road, its buildings in the order given, the healer's by the gathering place. `place`: where a camp that moves as it grows is by now; null for one that has always stood by the stream. */
 export function layRoad(buildings: readonly RoadsideBuilding[], place: CampPlaceModel | null = null): RoadPlan {
   const road = smoothed(BENDS);
-  const site = Math.min(place?.site ?? BY_THE_STREAM, BY_THE_STREAM);
-  const gathers = { x: 0, z: CAMPSITES[site] as number };
+  const site = place ? siteOf(place) : BY_THE_STREAM;
+  const gathers = { x: 0, z: CAMPSITES[site] ?? BEFORE_THE_GATE };
   const healer = buildings.find(({ heals }) => heals);
   const others = buildings.filter((building) => building !== healer);
   const healers = healer ? [{ id: healer.id, scale: healer.scale ?? 1, ...HEALER, z: gathers.z + HEALER.z }] : [];
@@ -114,8 +121,8 @@ export function layRoad(buildings: readonly RoadsideBuilding[], place: CampPlace
   return {
     site,
     gathers,
-    leaves: onRoad(road, gathers.z + LEAVES_ABOVE),
-    levelFrom: gathers.z + (TERRACES[site]?.flat ?? STREAM.z - BRIDGE.long / 2),
+    leaves: onRoad(road, Math.min(gathers.z + LEAVES_ABOVE, OUT_OF_THE_GATE)),
+    levelFrom: site === BY_THE_STREAM ? STREAM.z - BRIDGE.long / 2 : gathers.z + (TERRACES[site]?.flat ?? 0),
     graveyard: graveyardOf(place),
     road,
     plots: [...healers, ...roadside],

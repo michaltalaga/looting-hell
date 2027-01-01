@@ -1,0 +1,56 @@
+{
+  "id": "before-the-gate",
+  "name": "Before the gate of Hell",
+  "scenery": [],
+  "lamp": { "x": -4.2, "z": 4.5, "high": 2.6 },
+  "leader": { "x": -4.6, "z": 0.6, "turn": 12, "doing": "stand" },
+  "groups": {
+    "gate": { "x": -6.2, "z": 0.2 },
+    "road": { "x": 0.6, "z": 0.3 },
+    "left": { "x": -10.6, "z": -0.8 },
+    "right": { "x": 5.6, "z": 0.8 },
+    "far": { "x": 10.4, "z": 1.6 },
+    "behind": { "x": -6.8, "z": -3.9 }
+  },
+  "seats": [
+    { "group": "gate", "x": -6.9, "z": 1.1, "doing": "talk", "alone": "fold-arms" },
+    { "group": "road", "x": -2.4, "z": -0.1, "doing": "nod", "alone": "stand", "turn": -40 },
+    { "group": "gate", "x": -7.0, "z": -0.8, "doing": "nod", "alone": "stand" },
+    { "group": "road", "x": 0.9, "z": 1.4, "doing": "talk", "alone": "stand" },
+    { "group": "road", "x": 1.6, "z": -0.4, "doing": "fold-arms", "alone": "fold-arms" },
+    { "group": "left", "x": -9.7, "z": -0.3, "doing": "talk", "alone": "stand" },
+    { "group": "left", "x": -11.5, "z": -1.1, "doing": "nod", "alone": "stand" },
+    { "group": "right", "x": 4.8, "z": 0.3, "doing": "talk", "alone": "stand" },
+    { "group": "right", "x": 6.5, "z": 1.2, "doing": "fold-arms", "alone": "stand" },
+    { "group": "gate", "x": -5.2, "z": -1.4, "doing": "stand", "alone": "stand" },
+    { "group": "left", "x": -10.1, "z": -2.3, "doing": "drink", "alone": "drink" },
+    { "group": "right", "x": 5.9, "z": -0.9, "doing": "drink", "alone": "drink" },
+    { "group": "road", "x": -0.6, "z": 0.8, "doing": "stand", "alone": "stand" },
+    { "group": "far", "x": 9.4, "z": 1.6, "doing": "talk", "alone": "stand" },
+    { "group": "far", "x": 11.1, "z": 0.8, "doing": "nod", "alone": "stand" },
+    { "group": "left", "x": -11.7, "z": 0.5, "doing": "fold-arms", "alone": "fold-arms" },
+    { "group": "gate", "x": -3.2, "z": -1.9, "doing": "fold-arms", "alone": "fold-arms" },
+    { "group": "behind", "x": -7.6, "z": -3.4, "doing": "talk", "alone": "stand" },
+    { "group": "behind", "x": -5.9, "z": -3.8, "doing": "nod", "alone": "stand" },
+    { "group": "far", "x": 10.0, "z": 3.1, "doing": "stand", "alone": "stand" },
+    { "group": "road", "x": -0.4, "z": -1.3, "doing": "drink", "alone": "drink" },
+    { "group": "left", "x": -13.3, "z": -0.9, "doing": "stand", "alone": "stand" },
+    { "group": "right", "x": 7.6, "z": -0.4, "doing": "stand", "alone": "stand" },
+    { "group": "behind", "x": -6.8, "z": -5.3, "doing": "drink", "alone": "drink" },
+    { "group": "far", "x": 12.4, "z": 2.4, "doing": "drink", "alone": "drink" }
+  ],
+  "beds": [
+    { "x": 9.6, "z": -2.0, "turn": -28 },
+    { "x": 12.0, "z": -2.6, "turn": -28 },
+    { "x": 10.4, "z": -4.8, "turn": -28 },
+    { "x": 12.8, "z": -5.4, "turn": -28 }
+  ],
+  "moreBeds": [
+    { "x": -11.6, "z": -5.0, "turn": 28 },
+    { "x": -14.0, "z": -4.0, "turn": 28 },
+    { "x": -12.4, "z": -7.4, "turn": 28 },
+    { "x": -14.8, "z": -6.8, "turn": 28 }
+  ],
+  "villagers": [],
+  "hire": { "x": 0.6, "z": -3.4 }
+}

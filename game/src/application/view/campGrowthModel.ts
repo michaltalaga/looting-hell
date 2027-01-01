@@ -27,6 +27,8 @@ export interface ThingForCamp {
 export interface CampPlaceModel {
   /** Which of its places that is, counted from the gate of hell. */
   readonly site: number;
+  /** Whether anybody has turned up in it yet: until then there is no camp, and the band stands right before the gate of hell. */
+  readonly hasCamp: boolean;
   /** How many of the band's dead, the first of them, lie by the gate and not in the camp's cemetery. */
   readonly leftAtGate: number;
   readonly hasCemetery: boolean;

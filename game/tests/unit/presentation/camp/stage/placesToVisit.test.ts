@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MISSION_BOARD, PlacesToVisit, planksOf, visitedAs } from "../../../../../src/presentation/camp/stage/placesToVisit";
+import { planksOf } from "../../../../../src/presentation/camp/road/missionBoard";
+import { MISSION_BOARD, PlacesToVisit, visitedAs } from "../../../../../src/presentation/camp/stage/placesToVisit";
 import type { Standing } from "../../../../../src/presentation/camp/view/onlooker";
 import { Vector3 } from "../../../../../src/presentation/space/vector3";
+import { PLANKS } from "../campFixtures";
 
 const TOP = 4;
 const buildings: Standing = {
@@ -13,7 +15,7 @@ const buildings: Standing = {
 const GROUND = 2;
 
 describe("what the viewer comes up to in a camp", () => {
-  const places = new PlacesToVisit(buildings, planksOf({ x: 3, z: 5, turn: 0 }, GROUND));
+  const places = new PlacesToVisit(buildings, planksOf({ x: 3, z: 5, turn: 0, planks: PLANKS }, GROUND));
 
   it("has the missions' board beside the buildings, with its planks over the ground it stands on", () => {
     expect(places.cornersOf("smithy")).toHaveLength(2);

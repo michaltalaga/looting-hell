@@ -91,6 +91,8 @@ export interface FighterLikeness {
 export interface CampLook {
   /** Where the band gathers. */
   readonly gathering: Gathering;
+  /** Where it stands right before the gate of Hell while it has no camp yet. */
+  readonly beforeCamp: Gathering;
   /** What stands along the road, whoever's camp it is, and places there. */
   readonly roadside: readonly (Scenery | Spot)[];
   /** Where a notice hangs at the gate of Hell, by what it is of, and what it hangs on; null for one that hangs nowhere. */

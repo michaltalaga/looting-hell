@@ -11,8 +11,8 @@ export function campPlace(state: CampaignState, context: CampaignContext): CampP
   const growth = rules.growthOf(state.home);
   if (!growth) return null;
   const { dead = [] } = state.warband;
-  const { site, leftAtGate } = growth;
-  return { site, leftAtGate: leftAtGate ? dead.filter(({ id }) => leftAtGate.includes(id)).length : dead.length, hasCemetery: rules.hasCemetery(site) };
+  const { here, site, leftAtGate } = growth;
+  return { site, hasCamp: here.length > 0, leftAtGate: leftAtGate ? dead.filter(({ id }) => leftAtGate.includes(id)).length : dead.length, hasCemetery: rules.hasCemetery(site) };
 }
 
 /** The improvements there is any word of in the camp yet, in the order it came. */

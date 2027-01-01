@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { chips, LAYOUT_ONLY, skipOpening } from "./battlePage.ts";
-import { band, learnAll, missions } from "./campPage.ts";
+import { band, learnAll } from "./campPage.ts";
 import { SEED } from "./dice.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
@@ -65,5 +65,7 @@ test("a new game opens on the fight for the gate of Hell, which begins again unt
   await afterBattle.getByRole("button", { name: "Pitch camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible(DRAWN);
   await expect(band(page)).toHaveCount(setOut, DRAWN);
-  await expect(await missions(page)).not.toContainText(THE_PLACE);
+  // Nobody else is there yet, so there is nothing to do but to go in.
+  await expect(page.getByRole("button", { name: "The gate of Hell" })).toBeVisible(DRAWN);
+  await expect(page.getByRole("button", { name: "Missions", exact: true })).toHaveCount(0);
 });

@@ -52,5 +52,8 @@ const graves = Object.entries(GRAVES).map(([kind, name]): CampThing => ({
   models: [{ model: `grave-${kind}`, label: "The grave" }, { model: `marker-${kind}`, label: "What marks it" }],
 }));
 
+/** What no camp has any more, by its page: the missions hang on the gate of Hell. */
+const PUT_AWAY: readonly unknown[] = ["mission-board"];
+
 /** The camp's models (`docs/design/camps.md`): each building at every level it has, what stands along the road, what the band gathers round, the graves, and what the stray dog brings to his den. */
-export const CAMP_MODELS = givenModels({ id: "camp", label: "Camp", itemLabel: "thing in camp", given: [...buildings, ...things, ...graves] });
+export const CAMP_MODELS = givenModels({ id: "camp", label: "Camp", itemLabel: "thing in camp", given: [...buildings, ...things, ...graves], putAway: ({ id }) => PUT_AWAY.includes(id) });

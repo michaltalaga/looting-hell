@@ -2,6 +2,7 @@ import type { Components } from "../components/components";
 import type { Marker } from "./cemetery";
 import type { EulogyWords } from "./eulogy";
 import type { Beside, GroundPoint, Standing } from "./ground";
+import type { Planks } from "./missionBoard";
 import type { RoadsideBuilding } from "./roadPlan";
 import type { Leaning } from "./thing";
 
@@ -11,7 +12,7 @@ export type Doing = (typeof DOINGS)[number];
 
 /** What a camp that moves down the road has only from one of its places on. */
 export interface Since {
-  /** Which that is, counted from the gate of Hell as in `CAMPSITES`; without it, it is there from the first day. */
+  /** Which that is, counted from the gate of Hell as in `CAMPSITES`; without it, it is always there. */
   readonly since?: number;
 }
 
@@ -33,8 +34,10 @@ export interface Scenery extends Spot {
   readonly bedded?: number;
   /** How it leans, as what is propped against something does; upright when left out. */
   readonly leans?: Leaning;
-  /** What a click on it opens; without it, nobody clicks it. */
-  readonly opens?: "missions" | "tally";
+  /** What a click on it opens; without it, nobody clicks it but for what is nailed to it. */
+  readonly opens?: "tally";
+  /** The part of it that the missions' sheets are nailed to, which a click on it opens; on most things there is none. */
+  readonly planks?: Planks;
   /** Who of the villagers is to be found at it. */
   readonly keepers?: readonly Keeper[];
 }

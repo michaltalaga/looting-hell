@@ -6,7 +6,7 @@ import type { ModelPart } from "../../../../../src/presentation/engine/thingEngi
 import { inThrees } from "../../../../../src/presentation/space/box";
 import { Matrix } from "../../../../../src/presentation/space/matrix";
 import { WrittenThings } from "../../../support/writtenThings";
-import { settle } from "../campFixtures";
+import { PLANKS, settle } from "../campFixtures";
 
 /** A triangle a metre high. */
 const POST = [0, 0, 0, 1, 0, 0, 0, 1, 0];
@@ -42,7 +42,7 @@ describe("what stands in the camp, on an engine that isn't Babylon", () => {
 
   it("has the missions' sheets nailed to its board, one for each, and taken down again", () => {
     const engine = new WrittenThings();
-    const sheets = new MissionSheets(engine, { x: 10, z: 20, turn: 0 }, 1, () => undefined);
+    const sheets = new MissionSheets(engine, { x: 10, z: 20, turn: 0, planks: PLANKS }, 1, () => undefined);
     const hang = { tilt: 0, drop: 0 };
     sheets.nail({ picture: {} as HTMLCanvasElement, hangs: [hang, hang] });
     const [hung] = [...engine.hanging.values()];

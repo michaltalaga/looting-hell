@@ -1,23 +1,41 @@
 import { SHEET_RATIO } from "../../board/missionBoardView";
+import { Matrix, spotIn } from "../../space/matrix";
+import type { Vector3 } from "../../space/vector3";
 import type { Standing } from "./ground";
-import { besideOf } from "./ground";
+import { besideOf, turnedBetween } from "./ground";
+import type { Thing } from "./thing";
+import { placeMatrix } from "./thing";
 
-/** A board where it stands, and how many times its made size it is drawn. */
-export type StandingBoard = Standing & { readonly scale?: number };
+/** The part of a thing that the missions' sheets are nailed to, such as planks of an old gate, in metres as the thing was made: how wide and high it is, how high its middle, and how far before the thing's own middle. */
+export interface Planks {
+  readonly wide: number;
+  readonly high: number;
+  readonly middle: number;
+  readonly out: number;
+  /** The side of the thing it is on, as degrees from its front; the front itself when left out. */
+  readonly turn?: number;
+}
 
-/** The part of the mission board's planks the sheets are nailed to, in metres: how wide and high, how high its middle is, and how far before the board's own middle. `mission_board` in `pipeline/camp/gathering.py` is sculpted to it. */
-export const PLANKS = { wide: 4, high: 1.38, middle: 1.68, out: 0.075 } as const;
-/** How wide the whole board is and how high its planks reach, in metres. */
-export const BOARD = { wide: 4.9, high: 2.55 } as const;
+/** What the missions are nailed to, where it stands and as it leans, and how many times its made size it is drawn. */
+export type StandingBoard = Standing & Pick<Thing, "scale" | "leans"> & { readonly planks: Planks };
 
-/** Where the corners of its planks are, clockwise from the top left one as one looks at them: `y` is how high over the ground it stands on. */
-export function plankCorners(board: StandingBoard): readonly { readonly x: number; readonly y: number; readonly z: number }[] {
-  const { scale = 1 } = board;
-  const [low, high, side] = [PLANKS.middle - PLANKS.high / 2, BOARD.high, BOARD.wide / 2];
-  return [[-side, high], [side, high], [side, low], [-side, low]].map(([right = 0, y = 0]) => {
-    const { x, z } = besideOf(board, { x: right, out: PLANKS.out, turn: 0 }, scale);
-    return { x, y: y * scale, z };
-  });
+const RADIANS = Math.PI / 180;
+
+/** What stands on the board's planks in the scene, on ground so high: from axes at the foot of the side they are on, which looks along +Z there, with its right, as one looks at it, along -X. */
+export function planksPlace(board: StandingBoard, height: number): Matrix {
+  return Matrix.RotationY(-(board.planks.turn ?? 0) * RADIANS).multiply(placeMatrix({ ...board, height }));
+}
+
+/** Where a point of its planks is, so far to the right of and above their middle as one looks at them, in metres as the board was made. */
+function onPlanks(board: StandingBoard, height: number, right: number, up: number): Vector3 {
+  const { middle, out } = board.planks;
+  return spotIn({ x: -right, y: middle + up, z: out }, planksPlace(board, height));
+}
+
+/** Where the corners of its planks are, clockwise from the top left one as one looks at them, on ground so high. */
+export function planksOf(board: StandingBoard, height: number): readonly Vector3[] {
+  const [side, up] = [board.planks.wide / 2, board.planks.high / 2];
+  return ([[-side, up], [side, up], [side, -up], [-side, -up]] as const).map(([right, over]) => onPlanks(board, height, right, over));
 }
 
 /** A sheet is never wider than this, in metres, and hangs this share of its width from the next. */
@@ -32,14 +50,14 @@ export interface NailedSheet {
 }
 
 /** Finds a place on the planks for every mission's sheet, however many there are: side by side, in as many rows as leave them largest. */
-export function nailSheets(count: number): readonly NailedSheet[] {
+export function nailSheets(count: number, { wide: across, high: down }: Pick<Planks, "wide" | "high">): readonly NailedSheet[] {
   if (count === 0) return [];
   const layouts = Array.from({ length: count }, (_, index) => {
     const rows = index + 1;
     const columns = Math.ceil(count / rows);
-    const across = PLANKS.wide / (columns + (columns - 1) * SHEET.apart);
-    const down = PLANKS.high / (rows * SHEET.ratio + (rows - 1) * SHEET.apart);
-    return { rows, columns, wide: Math.min(SHEET.widest, across, down) };
+    const widest = across / (columns + (columns - 1) * SHEET.apart);
+    const highest = down / (rows * SHEET.ratio + (rows - 1) * SHEET.apart);
+    return { rows, columns, wide: Math.min(SHEET.widest, widest, highest) };
   });
   const { rows, columns, wide } = layouts.reduce((best, layout) => (layout.wide > best.wide ? layout : best));
   const high = wide * SHEET.ratio;
@@ -75,13 +93,15 @@ const CLOSE = { share: 0.85, farthest: 4.6 } as const;
  * large that opens this many radians from top to bottom. The planks fill the view when the room is far from their shape.
  */
 export function readingSpot(board: StandingBoard, ground: number, count: number, room: Room, view: { readonly wide: number; readonly high: number }, opening: number): Lookout {
-  const { scale = 1 } = board;
-  const sheets = nailSheets(count);
+  const { scale = 1, planks } = board;
+  const sheets = nailSheets(count, planks);
   const extent = (from: "right" | "up", size: "wide" | "high") => Math.max(0, ...sheets.map((sheet) => 2 * Math.abs(sheet[from]) + sheet[size]));
   const spread = 2 * Math.tan(opening / 2);
   const behindRoom = Math.min(extent("right", "wide") / Math.max(1, room.wide), extent("up", "high") / Math.max(1, room.high));
-  const perPixel = Math.min(Math.max(behindRoom, PLANKS.high / (CLOSE.share * view.high)), (CLOSE.farthest * spread) / view.high);
+  const perPixel = Math.min(Math.max(behindRoom, planks.high / (CLOSE.share * view.high)), (CLOSE.farthest * spread) / view.high);
   const aside = (view.wide / 2 - (room.left + room.wide / 2)) * perPixel;
-  const { x, z } = besideOf(board, { x: aside, out: PLANKS.out + (perPixel * view.high) / spread, turn: 0 }, scale);
-  return { x, z, y: ground + (PLANKS.middle + (room.top + room.high / 2 - view.high / 2) * perPixel) * scale, turn: -board.turn };
+  const middle = onPlanks(board, ground, 0, 0);
+  const turn = turnedBetween(0, board.turn + (planks.turn ?? 0));
+  const { x, z } = besideOf({ x: middle.x, z: middle.z, turn }, { x: aside, out: (perPixel * view.high) / spread, turn: 0 }, scale);
+  return { x, z, y: middle.y + (room.top + room.high / 2 - view.high / 2) * perPixel * scale, turn: -turn };
 }

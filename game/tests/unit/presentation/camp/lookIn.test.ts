@@ -3,8 +3,8 @@ import type { CampLook } from "../../../../src/presentation/camp/road/campLook";
 import { lookIn } from "../../../../src/presentation/camp/road/lookIn";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import { allScenery } from "../../../../src/presentation/camp/road/sceneryNow";
-import { CAMP_PLACES } from "../../support/campPlaces";
-import { FIRST_STOCK, LOOK, STOCK } from "./campFixtures";
+import { BEFORE_ANY_CAMP, CAMP_PLACES } from "../../support/campPlaces";
+import { FIRST_STOCK, LOOK, PLANKS, STOCK } from "./campFixtures";
 
 const BUILDINGS = [{ id: "smithy", heals: false }, { id: "healer", heals: true }];
 const [byTheGate, onItsWay, byTheStream] = CAMP_PLACES.map((place) => layRoad(BUILDINGS, place));
@@ -25,7 +25,7 @@ const GROWING: CampLook = {
   roadside: [
     { model: "gallows", ...here({ x: 9, z: onItsWay.gathers.z + 1 }) },
     { model: "rock", ...here(byTheGate.plots.find(({ id }) => id === "smithy") ?? { x: 0, z: 0 }) },
-    { model: "missions", ...here({ x: -8, z: 65 }), opens: "missions" },
+    { model: "missions", ...here({ x: -8, z: 65 }), planks: PLANKS },
     { model: "hut", ...here({ x: -27, z: 8 }), since: 2 },
   ],
 };
@@ -54,6 +54,16 @@ describe("what a camp is made of where it stands", () => {
   it("leaves out what stands along the road where the camp or a building has come to stand", () => {
     expect(modelsIn(lookIn(GROWING, onItsWay))).toEqual(["fire", "table", "missions"]);
     expect(modelsIn(lookIn(GROWING, layRoad([], CAMP_PLACES[2] ?? null)))).toContain("rock");
+  });
+
+  it("is only the band and what stands along the road while nobody has turned up, right before the gate", () => {
+    const before = layRoad([], BEFORE_ANY_CAMP);
+    const { gathering, roadside } = lookIn(GROWING, before);
+    expect(before.gathers.z).toBeGreaterThan(byTheGate.gathers.z + 10);
+    expect(gathering).toMatchObject({ id: "before", middle: before.gathers, villagers: [] });
+    expect(gathering.seats).toMatchObject(LOOK.beforeCamp.seats.map(({ x, z }) => ({ x: x + before.gathers.x, z: z + before.gathers.z })));
+    // What stands right before the gate does so among the band, as nobody has made room for a camp there.
+    expect(roadside.map((thing) => ("model" in thing ? thing.model : ""))).toEqual(["gallows", "rock", "missions"]);
   });
 
   it("has what marks graves stand ready by the first ones until there is a cemetery", () => {

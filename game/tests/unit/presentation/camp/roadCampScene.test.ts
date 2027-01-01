@@ -28,7 +28,7 @@ import { pageView } from "../../../../src/presentation/dom/ui/pageView";
 import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
 import { box } from "../../../../src/presentation/ui/pieces";
 import { Place } from "../../../../src/presentation/ui/place";
-import { CAMP_PLACES } from "../../support/campPlaces";
+import { BEFORE_ANY_CAMP, CAMP_PLACES } from "../../support/campPlaces";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, SHEETS, WOMAN } from "./campFixtures";
 import { NullStage } from "./nullStage";
@@ -1351,6 +1351,17 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(whereabouts.view).not.toBeNull();
     scene.show({ ...CAMP, place: further! });
     expect(whereabouts.view).toBeNull();
+  });
+
+  it("is looked at right before the gate while the band has no camp, and anew once it has one", async () => {
+    scene.show({ ...CAMP, buildings: [], missions: [], place: BEFORE_ANY_CAMP });
+    await draw();
+    const before = camera().position.z;
+    whereabouts.view = { x: -2, z: 60, up: 1, away: 10, turn: 0, tilt: 0.3 };
+    scene.show({ ...CAMP, place: CAMP_PLACES[0]! });
+    expect(whereabouts.view).toBeNull();
+    await draw();
+    expect(camera().position.z).toBeLessThan(before - 10);
   });
 
   it("rests while it is put away", async () => {

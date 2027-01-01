@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { MILESTONES } from "../../../src/application/debug/milestones";
 import { composeGame } from "../../../src/composition/composeGame";
+import type { CampaignState } from "../../../src/domain/model/campaign";
 import { WRONG_PATIENT } from "../../../src/domain/model/mixUp";
 import { swappedIn } from "../../../src/domain/model/warband";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
@@ -25,6 +27,9 @@ interface Told {
   readonly mixedUp: string | undefined;
 }
 
+/** The switches that are on already, such as who has turned up in the camp. */
+const reached = (state: CampaignState): readonly string[] => MILESTONES.flatMap(({ of }) => of(state, context())).filter((milestone) => milestone.isOn(state)).map(({ id }) => id);
+
 /** The first quick battle of the whole band by these dice, as the browser tests fight it, with what an admin has switched on. */
 async function firstBattle(seed: number, milestoneIds: readonly string[] = []): Promise<Told> {
   const store = new MemoryCampaignStore(newCampaign(context(undefined, new SeededRandom(SEED))));
@@ -32,7 +37,7 @@ async function firstBattle(seed: number, milestoneIds: readonly string[] = []): 
   const game = composeGame({ view, store, navigator: new RecordingNavigator(), random: new SeededRandom(seed) });
   const { controller, session } = game;
   game.start();
-  if (milestoneIds.length > 0) await controller.handle({ type: "setMilestones", milestoneIds });
+  if (milestoneIds.length > 0) await controller.handle({ type: "setMilestones", milestoneIds: [...reached(session.state), ...milestoneIds] });
   await controller.handle({ type: "chooseMission", missionId: "sunken-farm" });
   for (const { id } of session.state.warband.fighters) await controller.handle({ type: "toggleMuster", fighterId: id });
   await controller.handle({ type: "fight" });
