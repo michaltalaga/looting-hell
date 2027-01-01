@@ -89,7 +89,7 @@ try {
     files: new HttpSourceFiles(SOURCES_API, http),
     drafts: new HttpDrafts(DRAFTS_API, http, jobs),
     grids: new HttpGrids(GRIDS_API, http, jobs),
-    links: [{ label: "Balance", href: "balance.html" }, { label: "Concept art", href: "gallery.html" }],
+    links: [{ label: "Simulate a mission", href: "simulate.html" }, { label: "Balance", href: "balance.html" }, { label: "Concept art", href: "gallery.html" }],
     sections: new BrowserOpenSections(window.localStorage),
     viewer: stageViewer(webglEngine, loadModel, FULL_QUALITY),
     pictures: fighterPictures(new FigurePictures(webglStudioCanvas, loadModel, GAME_VERSIONS[0].look), pixelFigures),

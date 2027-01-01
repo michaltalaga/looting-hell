@@ -1,0 +1,172 @@
+/* The page that simulates one mission: where to and who goes on the left, what came of it on the right. */
+.one-mission {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+
+.mission-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+
+.mission-choices[inert],
+.mission-outcome[inert] {
+  opacity: 0.55;
+}
+
+.one-mission .portrait {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--input);
+  border-radius: 4px;
+  color: var(--muted);
+  image-rendering: pixelated;
+}
+
+/* Where to */
+.mission-groups {
+  min-height: 0;
+  margin: 0 -8px;
+  overflow-y: auto;
+}
+
+.mission-groups h3 {
+  position: sticky;
+  top: 0;
+  padding: 6px 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.mission-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 3px 8px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mission-line:hover {
+  background: var(--card);
+}
+
+.mission-line[aria-pressed="true"] {
+  background: var(--input);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.mission-line .guards {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.mission-line .guard {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Who goes */
+.panel .going {
+  margin-left: 10px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.team-rows {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.team-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 28px 24px 28px;
+  align-items: center;
+  gap: 8px;
+}
+
+.team-row button {
+  height: 28px;
+  padding: 0;
+}
+
+.team-row output {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.team-row.stays :is(.portrait, .name, output) {
+  opacity: 0.55;
+}
+
+.team-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* What came of it */
+.mission-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.mission-outcome .panel {
+  flex: 1;
+}
+
+.what-was-tried h2 {
+  font-size: 18px;
+}
+
+.what-was-tried .note {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.fallen {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 44px;
+  align-content: start;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.fallen-row {
+  display: contents;
+}
+
+.fallen .bar-place i {
+  display: block;
+  height: 16px;
+  background: var(--price);
+  border-radius: 0 4px 4px 0;
+}
+
+.fallen .amount {
+  text-align: right;
+}

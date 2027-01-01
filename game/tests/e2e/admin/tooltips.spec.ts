@@ -4,8 +4,8 @@ import { ADMIN_URL } from "./adminContent.ts";
 
 test.use({ baseURL: ADMIN_URL });
 
-/** Pages with a hover text each: a warband, a grid, the balance of prices and the concept art. */
-const PAGES = ["/#record/warbands/mad-megs-mob", "/#grid/ui-kits", "/balance.html", "/gallery.html"];
+/** Pages with a hover text each: a warband, a grid, the balance of prices, a mission simulated and the concept art. */
+const PAGES = ["/#record/warbands/mad-megs-mob", "/#grid/ui-kits", "/balance.html", "/simulate.html", "/gallery.html"];
 
 for (const address of PAGES) {
   test(`${address} has no hover text of the browser's`, async ({ page }) => {

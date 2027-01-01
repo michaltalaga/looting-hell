@@ -19,7 +19,7 @@ const crew = pageCrew();
 
 new BalancePage({
   title: "Looting Hell: balance",
-  links: [{ label: "Content editor", href: "." }],
+  links: [{ label: "Content editor", href: "." }, { label: "Simulate a mission", href: "simulate.html" }],
   warbands: LOOTING_HELL.warbandTypes,
   sections: new BrowserOpenSections(localStorage),
   howLong: howLong(new URLSearchParams(location.search)),
