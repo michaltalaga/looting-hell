@@ -3,6 +3,7 @@ import type { ImprovementDefinition } from "../../../src/domain/model/home";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { CAMPSITES } from "../../../src/presentation/camp/road/roadPlan";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { PLAYED_WARBANDS } from "./warbands";
 
 /** Every place a camp is in as it moves down the road, the last by the stream with the cemetery there, where nobody of the dead lies by the gate. */
 export const CAMP_PLACES: readonly CampPlaceModel[] = CAMPSITES.map((_, site) => ({ site, leftAtGate: 0, hasCemetery: site === CAMPSITES.length - 1 }));
@@ -18,3 +19,9 @@ export function wholeCampOf(warbandId: string): { readonly improvements: readonl
   const turnOf = ({ id }: ImprovementDefinition) => newcomers.findIndex(({ improvementId }) => improvementId === id);
   return { improvements: home.improvements.toSorted((one, other) => turnOf(one) - turnOf(other)), place: CAMP_PLACES.at(-1) ?? null };
 }
+
+/** The camps that scenes are played in: every warband's as it is in the end, and the one that grows in each of its places before too, as full there as it gets. */
+export const PLAYED_CAMPS = [
+  ...PLAYED_WARBANDS.map(({ id, recruits }) => ({ id, recruits, where: "once it is whole", grown: undefined })),
+  ...PLAYED_WARBANDS.filter(({ id }) => wholeCampOf(id).place).flatMap(({ id, recruits }) => CAMP_PLACES.slice(0, -1).map((place) => ({ id, recruits, where: `in place ${place.site} on its way down the road`, grown: { place, here: mostAt(place) } }))),
+];

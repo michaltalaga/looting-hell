@@ -5,6 +5,7 @@ import { isRearedUp } from "../../../src/presentation/camp/onFoot/postures/onIts
 import { isLow } from "../../../src/presentation/camp/onFoot/upAndDown";
 import { bandOf, buildingsAt } from "../presentation/camp/campFixtures";
 import { TOOL_AT_WORK } from "../support/atWork";
+import { PLAYED_CAMPS } from "../support/campPlaces";
 import { atEachStop, campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps, present } from "../support/overlaps";
@@ -12,7 +13,6 @@ import { isStowed, sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, shared, solidOf, surfaceOf } from "../support/solids";
-import { PLAYED_WARBANDS } from "../support/warbands";
 
 /** Enough for somebody at every building's post, some of them hurt. */
 const BAND = 24;
@@ -23,9 +23,9 @@ const ASPECT = 1;
 
 /** Where somebody's place is too near to something, it is luck whether they come and go without a brush: it depends on which foot and arm happen to be ahead. So a whole round of steps is looked at in the very place, of villagers everywhere they go round to and of the band where each of them belongs. */
 describe("room to walk up to every place that somebody has", () => {
-  it.each(PLAYED_WARBANDS)("$id, with its buildings at every level", async ({ id: warbandId, recruits }) => {
+  it.each(PLAYED_CAMPS)("$id, with its buildings at every level, $where", async ({ id: warbandId, recruits, grown }) => {
     const setUp = sceneOfModels(onTestFinished);
-    const { stage, improvements, whereabouts, cast: castNow, things: thingsNow, drawn: everybodyDrawn } = campStageOf(warbandId, setUp);
+    const { stage, improvements, whereabouts, cast: castNow, things: thingsNow, drawn: everybodyDrawn } = campStageOf(warbandId, setUp, { grown });
     const { band: crowd, models } = stage;
     const drawn = new DrawnBand(setUp.library);
     const band = bandOf(recruits, BAND, HURT);

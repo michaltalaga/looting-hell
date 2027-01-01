@@ -8,7 +8,7 @@ Behind the gate of Hell lies a map, on which the player picks where to go lootin
 - **Each fold is sealed, and a relic breaks the seal** (Michal, 29 December). A seal rolled up inside a roll was nothing that could be ("super weak"). The relic is a saint's, won in a special mission and kept for good; raids find out first which one it takes. Whether a band may go down without it, at a higher risk, is open.
 - **The next level is sketched with a pen and then painted** before the player's eyes (Michal, 28 December), like the buildings going up.
 - **The map never blinks** (Michal saw it vanish and come back): the next one is laid out unseen and shown once all of it is there.
-- **A raid has no client and promises nothing**: what the band carries out is all it earns.
+- **A raid has no client and promises nothing**: what the band carries out is all it earns. The one thing told beforehand is what somebody in the camp waits for (`camps.md`, "How it grows"): it is drawn beside its place, and has a sheet on the board that leads to the very same raid (Michal, 1 January 2027).
 
 Not done: a mission brings only the first relic, so the way ends in the Storm but for an admin. The Pawnshops, a heap of jugs after Bruegel, are a stand-in: devils who live in what people threw away belong to our world, and Michal wants Hell as it was really pictured (28 December). What their homes look like is being worked out apart.
 

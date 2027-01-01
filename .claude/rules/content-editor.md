@@ -5,7 +5,7 @@ Content a designer tunes (warbands, fighter types, stats, costs, equipment, abil
 - **It runs only on a developer's own machine**, never built or deployed (Michal). It writes files in the checkout, which are committed like code.
 - **`game/admin/editor/` and `game/admin/stage/` know no game.** What they edit and show comes from a provider (`game/admin/lootingHell/`). A new kind of content is a new collection there, a new kind of field a `FieldKind` in `editor/view/kinds/`.
 - **What the editor lets be saved, the game must start with**: Michal deletes and changes things there freely. So a file the editor doesn't edit, and a saved game, may name a fighter type that is gone: that is passed over, never an error. What does stop the game is a problem in the theme check, which runs before a save.
-- **Not in the editor yet**: missions, the map of Hell, the dog's finds, the economy, what goes on at each building. A new warband and a new villager begin in code, then are edited here.
+- **Not in the editor yet**: missions, the map of Hell, the dog's finds, the economy, who turns up in the camp and what they ask for, what goes on at each building. A new warband and a new villager begin in code, then are edited here.
 
 ## Its screens
 

@@ -14,20 +14,22 @@ interface Changes {
   readonly drolleries?: readonly string[];
   /** What everybody in the band has learnt so far, too little for a level. */
   readonly experience?: number;
+  /** The buildings that somebody is there for by now, the camp being no further along than that, and which of its places on the road it stands in, counted from the gate. */
+  readonly camp?: { readonly here: readonly string[]; readonly site: number };
   /** The mission that a team is being picked for, by its id: it is in the camp otherwise. */
   readonly picksFor?: string;
 }
 
 /** Has the game that is open saved with these changes and opens it again, in the camp or where a team is picked. */
 async function changeSave(page: Page, changes: Changes): Promise<void> {
-  const isSaved = await page.evaluate(async ({ missionsDone, relics, built, drolleries, experience, picksFor }) => {
+  const isSaved = await page.evaluate(async ({ missionsDone, relics, built, drolleries, experience, camp, picksFor }) => {
     const game = `/api/games/${new URLSearchParams(window.location.search).get("game")}`;
     const { state } = (await (await fetch(game)).json()) as { state: { campaign: { warband: { fighters: readonly object[] }; home: { levels: object } } } };
     const { warband, home } = state.campaign;
     const fighters = warband.fighters.map((fighter) => ({ ...fighter, ...(experience === undefined ? {} : { experience }) }));
     const now = picksFor === undefined ? { phase: "camp" } : { phase: "muster", missionId: picksFor };
     const funny = drolleries ? { drolleries: { byChance: {}, switchedOn: drolleries } } : {};
-    const campaign = { ...state.campaign, ...now, ...funny, warband: { ...warband, fighters, ...(missionsDone ? { missionsDone } : {}), ...(relics ? { stash: relics.map((lootId) => ({ lootId, amount: 1 })) } : {}) }, home: { ...home, levels: { ...home.levels, ...built } } };
+    const campaign = { ...state.campaign, ...now, ...funny, warband: { ...warband, fighters, ...(missionsDone ? { missionsDone } : {}), ...(relics ? { stash: relics.map((lootId) => ({ lootId, amount: 1 })) } : {}) }, home: { ...home, levels: { ...home.levels, ...built }, ...(camp ? { growth: camp } : {}) } };
     return (await fetch(game, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ summary: {}, state: { ...state, campaign }, steps: [] }) })).ok;
   }, changes);
   expect(isSaved).toBe(true);
@@ -43,6 +45,9 @@ export const hasRelics = (page: Page, relics: readonly string[]) => changeSave(p
 
 /** The band has a place for the relics it carries out of hell, without which no mission for one can be taken. */
 export const hasReliquary = (page: Page) => changeSave(page, { built: { reliquary: 1 } });
+
+/** The camp is this far along: who is there by now, by the buildings they want, and in which of its places. */
+export const campIsAt = (page: Page, site: number, here: readonly string[], others: Changes = {}) => changeSave(page, { ...others, camp: { here, site } });
 
 /** Everybody in the band has this much experience, less than a level takes. */
 export const hasLearnt = (page: Page, experience: number) => changeSave(page, { experience });

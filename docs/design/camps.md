@@ -13,6 +13,17 @@ What goes on there is in the code; here is what it is meant to be, why, and what
 - **Few villagers, "closer to 0 than to 100"** (Michal, 25 December), told at a glance from the player's own people, each with a real name and work to do.
 - **What works for one works for all**: another warband's camp has the same by its content alone.
 
+## How it grows
+
+Michal, 31 December 2026 and 1 January 2027: it felt unnatural that the whole camp opened after the first fight, with everything there to be built at once. It is to unlock by itself along the way.
+
+- **What isn't there yet isn't shown**, not even as an empty plot, as a few tents in a large field looked forsaken. So the camp begins right at the gate of Hell and moves down the road as it fills up.
+- **That it will move is a surprise** (Michal), so nothing beforehand may tell of what lies further down, the cemetery least of all. That is why the first dead lie in a small patch by the gate. They stay there when the camp moves on.
+- **Buildings are made of what is carried out of Hell** (Michal: "mega cool"), and **somebody turns up first and asks for it**: a player who doesn't know that there is a forge to be built would pass the cauldron by and never come back for it.
+- **Nothing that is asked for can be lost**: it lies in its place on every raid there until somebody brings it home.
+- **They come one at a time, and never do more than a few wait**, so that there is a choice but no list of errands. Hiring is open from the first day, as the band has to make up for its dead.
+- **Games begun before this, and the Landsknechts, have the whole camp.**
+
 ## Why it is so
 
 - **The gate of Hell** shuts the whole valley, so there is no way past it. It stays subtle, with no fortress, no gold and few bodies, and those living, robbed of dignity, in quiet hopeless despair, never a scream: Hell is a torment of the mind to Michal (25 December, out of some seventy concepts).
@@ -27,7 +38,7 @@ What goes on there is in the code; here is what it is meant to be, why, and what
 - **The priest says of everybody that they were the best of us**: always, not by chance (Michal, 31 December).
 - **A building goes up out of its own model**, so a new one needs no animation of its own.
 - **Whoever is hired is seen first**: a click had hired somebody Michal had never seen.
-- **The missions board is the largest thing where the band gathers**, as he couldn't make it out from afar. A sheet says little, and nothing hangs without what holds it.
+- **The missions board stands against the rock beside the entrance to Hell, for good**, like a menu by a restaurant's door (Michal, 1 January 2027), and is large, as it has to be made out from afar. A sheet says little, and nothing hangs without what holds it.
 
 His picks: a fighter's card of scraps nailed to a board; the Reliquary as an altarpiece stolen from a church, for Mad Meg's mob alone (https://claude.ai/artifact/2yJnQ7j2uwN5q7qh96TNdG).
 

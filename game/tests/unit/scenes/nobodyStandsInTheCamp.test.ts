@@ -5,6 +5,7 @@ import { POSES } from "../../../src/presentation/camp/road/poses";
 import { bandOf, buildingsAt, fighter } from "../presentation/camp/campFixtures";
 import { butForHandsAndFeet } from "../support/aloft";
 import { handsIn, TOOL_AT_WORK } from "../support/atWork";
+import { PLAYED_CAMPS } from "../support/campPlaces";
 import { atEachStop, campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps, present } from "../support/overlaps";
@@ -12,7 +13,6 @@ import { isStowed, sceneCamp } from "../support/sceneCamp";
 import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
-import { PLAYED_WARBANDS } from "../support/warbands";
 
 /** More than a gathering has seats for, so that somebody is in every place there is, and so many of them hurt. */
 const BAND = 30;
@@ -33,9 +33,9 @@ const holdsTheirWork = (one: string, other: string) => other === `work ${one.spl
 const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith(`(${POSES.tend.clip})`)) && [one, other].some((who) => who.endsWith(`(${POSES.lie.clip})`));
 
 describe("nobody in their place in the camp stands in anybody else, nor in a thing", () => {
-  it.each(PLAYED_WARBANDS)("$id, with its buildings at every level and its cemetery filling up", async ({ id: warbandId, recruits }) => {
+  it.each(PLAYED_CAMPS)("$id, with its buildings at every level and its cemetery filling up, $where", async ({ id: warbandId, recruits, grown }) => {
     const models = sceneOfModels(onTestFinished);
-    const { stage, improvements, whereabouts, cast, things: thingsNow, drawn: everybodyDrawn } = campStageOf(warbandId, models);
+    const { stage, improvements, whereabouts, cast, things: thingsNow, drawn: everybodyDrawn } = campStageOf(warbandId, models, { grown });
     const inHand = new DrawnBand(models.library);
     const solids = new Map<string, Solid>();
     const thingsThere = (): readonly Present[] => {
