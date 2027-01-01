@@ -14,10 +14,8 @@
       { "foe": "clerk-devil", "count": 1 },
       { "foe": "imp", "count": 1 },
       { "foe": "imp", "count": 1, "behindUntil": 0.05 },
-      { "foe": "clerk-devil", "count": 1, "behindUntil": 0.3 },
-      { "foe": "imp", "count": 1, "behindUntil": 0.3 },
-      { "foe": "fiend", "count": 1, "behindUntil": 0.65 },
-      { "foe": "imp", "count": 1, "behindUntil": 0.65 }
+      { "foe": "imp", "count": 2, "behindUntil": 0.3 },
+      { "foe": "fiend", "count": 1, "behindUntil": 0.65 }
     ]
   },
   "objective": { "type": "break", "propId": "gate-leaf", "name": "the gate of Hell", "holds": 140, "door": { "in": "gate-leaf-wicket", "propId": "gate-wicket" } },

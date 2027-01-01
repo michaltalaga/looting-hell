@@ -93,6 +93,16 @@ describe("those behind a gate", () => {
     expect(session.state.battle.barrier!.behind).toEqual([]);
   });
 
+  it("have the blows at the gate stop until they are out, or it would be down before anybody met them", () => {
+    const { batter, until, session, out, told, fighter } = gateWith({ x1: 1 });
+    batter("a", "b");
+    until(() => out().length > 0);
+    const before = told("battered").length;
+    expect(until(() => !isComingOut(session.state.battle, fighter("x1")))).toBe(true);
+    // A blow on its way as the door opened still lands.
+    expect(told("battered").length - before).toBeLessThanOrEqual(1);
+  });
+
   it("go past whoever stands by the door where there is room", () => {
     const { batter, until, fighter, out, told } = gateWith({ x1: 1 }, { a: cell(13, 12), b: cell(9.6, 13.5) });
     const { at } = fighter("b");

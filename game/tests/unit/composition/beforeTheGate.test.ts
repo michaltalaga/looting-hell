@@ -36,7 +36,7 @@ const fields = SEEDS.map(open);
 const guardsIn = ({ session, rivalId }: ReturnType<typeof open>) => session.state.battle.fighters.filter(({ sideId }) => sideId === rivalId);
 
 describe("the fight before the gate of Hell", () => {
-  it("has all its guards there, the porter among them, and as many again behind the gate", () => {
+  it("has all its guards there, the porter among them, and more behind the gate than before it", () => {
     for (const field of fields) {
       const { battle } = field.session.state;
       const guards = guardsIn(field);

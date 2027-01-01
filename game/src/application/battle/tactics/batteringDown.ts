@@ -5,6 +5,7 @@ import type { BattleFighter, BattleFighterId } from "../../../domain/battle/batt
 import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
 import type { Blow } from "../../../domain/battle/blow";
 import { battering, blowDue, followingThrough } from "../../../domain/battle/blow";
+import { isComingOut } from "../../../domain/battle/comingOut";
 import { inBothHands } from "../../../domain/battle/plunder";
 import { metresBetween, METRES_A_STEP } from "../../../domain/battle/point";
 import { armsOf, oddsAtThing } from "../../../domain/battle/strikes";
@@ -23,9 +24,13 @@ export function waysToBatter({ battle }: TacticalState, fighterIds: readonly Bat
   return walk.waysWhere(battle, able, (_, cell) => isBeside(barrier, cell) && !(doorway && isBeforeDoor(doorway, cell)), { at, steps });
 }
 
-/** The battle with everybody who has got to what stands in their way at it: whoever isn't striking begins to. What comes of a blow is known only once it lands (`batteringDown`). */
+/**
+ * The battle with everybody who has got to what stands in their way at it: whoever isn't striking begins to, unless somebody is just
+ * coming out of the door in it, or it would be down before they are met. What comes of a blow is known only once it lands (`batteringDown`).
+ */
 export function atTheBarrier(state: TacticalState, context: Pick<TacticalContext, "tactics" | "playback">): TacticalState {
   const { battle, battering: ids = [] } = state;
+  if (battle.fighters.some((fighter) => isComingOut(battle, fighter))) return state;
   return ids.reduce((so, id) => {
     const fighter = findBattleFighter(battle, id);
     const barrier = fighter && barrierBefore(battle, fighter.sideId);
