@@ -4,7 +4,7 @@ import { homeForWarband } from "../../domain/model/home";
 import type { LootDefinition } from "../../domain/model/loot";
 import { raidsOf } from "../../domain/model/hell";
 import type { MissionDefinition } from "../../domain/model/mission";
-import { relicWonBy } from "../../domain/model/mission";
+import { isForWarband, relicWonBy } from "../../domain/model/mission";
 import type { Refusal } from "../../domain/model/refusal";
 import { everyMissionOf } from "../../domain/model/theme";
 import type { Warband } from "../../domain/model/warband";
@@ -39,7 +39,7 @@ export class DataDrivenMissionBoard implements MissionBoard {
   }
 
   missionsFor(warband: Warband): readonly MissionDefinition[] {
-    return this.missions.filter((mission) => isFor(mission, warband.typeId) && isDue(mission, warband) && isOpen(mission, warband));
+    return this.missions.filter((mission) => isForWarband(mission, warband.typeId) && isDue(mission, warband) && isOpen(mission, warband));
   }
 
   barTo(mission: MissionDefinition, { typeId }: Warband, { levels }: HomeState): Refusal | null {
@@ -50,11 +50,11 @@ export class DataDrivenMissionBoard implements MissionBoard {
   }
 
   everyMissionFor(warbandTypeId: string): readonly MissionDefinition[] {
-    return [...this.missions, ...this.raids].filter((mission) => mission.drollery === undefined && !mission.rescue && isFor(mission, warbandTypeId));
+    return [...this.missions, ...this.raids].filter((mission) => mission.drollery === undefined && !mission.rescue && isForWarband(mission, warbandTypeId));
   }
 
   missionsDoneOnceBy(warbandTypeId: string): readonly MissionDefinition[] {
-    return this.missions.filter((mission) => isFor(mission, warbandTypeId) && isDoneOnce(mission));
+    return this.missions.filter((mission) => isForWarband(mission, warbandTypeId) && isDoneOnce(mission));
   }
 
   mission(missionId: string): MissionDefinition | undefined {
@@ -66,4 +66,3 @@ export class DataDrivenMissionBoard implements MissionBoard {
 const isDoneOnce = ({ client, rescue }: MissionDefinition): boolean => client !== undefined && !rescue;
 const isOpen = (mission: MissionDefinition, warband: Warband): boolean => (mission.rescue ? swappedIn(warband) !== undefined : !(isDoneOnce(mission) && hasDone(warband, mission.id)));
 const isDue = ({ after = [] }: MissionDefinition, warband: Warband): boolean => after.every((missionId) => hasDone(warband, missionId));
-const isFor = ({ warbands }: MissionDefinition, warbandTypeId: string): boolean => !warbands || warbands.includes(warbandTypeId);

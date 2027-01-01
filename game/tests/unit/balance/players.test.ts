@@ -11,7 +11,7 @@ const subjects = { typeIds: Object.keys(STRENGTH), missionIds: Object.keys(GUARD
 const taught = (count: number) => playersTaughtBy(fights(300), count, subjects, new SeededRandom(3));
 
 /** Missions to the vault that were won and brought only so much. */
-const poorVaults = (count: number, prize: number): readonly MissionTale[] => Array.from({ length: count }, () => ({ missionId: "vault", isWon: true, rounds: 5, team: [], gold: { prize }, healing: 0 }));
+const poorVaults = (count: number, prize: number): readonly MissionTale[] => Array.from({ length: count }, () => ({ missionId: "vault", isWon: true, isDone: true, rounds: 5, team: [], gold: { prize }, healing: 0 }));
 
 describe("players who learned from the same fights", () => {
   it("each know something else a little wrong, and are right taken together", () => {

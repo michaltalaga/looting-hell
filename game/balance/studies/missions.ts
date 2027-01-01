@@ -23,7 +23,6 @@ const SURELY = 0.9;
 export function studyMissions(context: CampaignContext, warbandId: string, practice: Practice, gone: readonly MissionTale[], lossOf: (typeId: string) => number): readonly MissionStudy[] {
   return context.missions.everyMissionFor(warbandId).map(({ id, name }) => {
     const tales = gone.filter(({ missionId }) => missionId === id);
-    const each = tales.map(({ gold, team, healing }) => sum(Object.values(gold)) - healing - sum(team.filter(({ died }) => died).map(({ typeId }) => lossOf(typeId))));
     return {
       missionId: id,
       name,
@@ -37,10 +36,15 @@ export function studyMissions(context: CampaignContext, warbandId: string, pract
           fell: mean(tales.map(({ team }) => team.filter(({ fell }) => fell).length)),
           died: mean(tales.map(({ team }) => team.filter(({ died }) => died).length)),
           gold: goldOnAverage(tales.map(({ gold }) => gold)),
-          left: mean(each),
+          left: mean(tales.map((tale) => leftOf(tale, lossOf))),
         },
     };
   });
+}
+
+/** The gold that is left of a mission, once wages, healing and the dead are paid for. `lossOf` is what a death takes from the band. */
+export function leftOf({ gold, team, healing }: MissionTale, lossOf: (typeId: string) => number): number {
+  return sum(Object.values(gold)) - healing - sum(team.filter(({ died }) => died).map(({ typeId }) => lossOf(typeId)));
 }
 
 /** How strong a team has to be to win so often. */

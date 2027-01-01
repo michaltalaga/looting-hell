@@ -5,11 +5,9 @@ import { playCampaign } from "../../../balance/play/playCampaign.ts";
 import type { WorldWith } from "../../../balance/play/world.ts";
 import type { Practice } from "../../../balance/player/practice.ts";
 import { raidsOf } from "../../../src/domain/model/hell";
-import type { BattleReportSource } from "../../../src/domain/ports/battleReportSource";
-import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBattle";
 import { BAND_OF_SIX } from "../../bandOfSix.ts";
 import { SIX_START, context } from "../support/fixtures";
-import { quickWorld, worldFoughtBy } from "./quickWorld.ts";
+import { decided, quickWorld } from "./quickWorld.ts";
 
 const [band] = context().theme.warbandTypes;
 if (!band) throw new Error("There is no warband");
@@ -21,16 +19,6 @@ const PRACTICE: Practice = { strength: {}, guards: guardedBy(3), steepness: 4, f
 
 const play = (worldWith: WorldWith, job: Partial<CampaignJob> = {}): Promise<CampaignTale> => playCampaign(worldWith(job.changes ?? []), { kind: "campaign", changes: [], warbandId: band.id, styleId: "usual", without: null, practice: PRACTICE, missions: 12, seed: 3, ...job });
 const sum = (gold: Readonly<Record<string, number>>) => Object.values(gold).reduce((total, amount) => total + amount, 0);
-
-/** An engine that decides every battle the same way: the quick one's report with the winner, and who fell, put otherwise. */
-const decided = (isWon: boolean, falls: boolean) => worldFoughtBy((theme, random): BattleReportSource => ({
-  async fight(roster, encounter) {
-    const report = await new SimulatedBattle(theme, random).fight(roster, encounter);
-    const own = new Set(roster.fighters.map(({ id }) => id));
-    const winner = report.participants.find(({ fighterIds }) => fighterIds.some((id) => own.has(id)) === isWon);
-    return { ...report, winnerWarbandId: winner?.warbandId ?? null, loot: isWon ? report.loot : [], fighters: report.fighters.map((fighter) => ({ ...fighter, takenOut: falls && own.has(fighter.fighterId) ? { by: "the enemy" } : null })) };
-  },
-}));
 
 describe("a campaign played by the simulator", () => {
   it("is played by the game's own rules, so its gold adds up from one homecoming to the next, and comes out the same with the same dice", async () => {

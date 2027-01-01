@@ -21,6 +21,6 @@ export function fights(count: number, seed = 1): readonly MissionTale[] {
       const fell = random.next() < chanceOf(-1 - 2 * ahead);
       return { typeId, fell, died: fell && random.next() < 0.25, felled: 1 };
     });
-    return { missionId, isWon, rounds: 5, team: told, gold: { wages: -20, ...(isWon ? { prize: PRIZES[missionId] ?? 0 } : {}) }, healing: 0 };
+    return { missionId, isWon, isDone: isWon, rounds: 5, team: told, gold: { wages: -20, ...(isWon ? { prize: PRIZES[missionId] ?? 0 } : {}) }, healing: 0 };
   });
 }

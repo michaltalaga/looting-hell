@@ -16,3 +16,13 @@ export const worldFoughtBy = (engine: (theme: Theme, random: RandomSource) => Ba
 export const quickWorld = worldFoughtBy();
 /** Somebody who plays one job after another right here. */
 export const quickCrew = crewOf([jobPlayer(quickWorld)]);
+
+/** An engine that decides every battle the same way: the quick one's report with the winner, and who fell, put otherwise. */
+export const decided = (isWon: boolean, falls: boolean) => worldFoughtBy((theme, random): BattleReportSource => ({
+  async fight(roster, encounter) {
+    const report = await new SimulatedBattle(theme, random).fight(roster, encounter);
+    const own = new Set(roster.fighters.map(({ id }) => id));
+    const winner = report.participants.find(({ fighterIds }) => fighterIds.some((id) => own.has(id)) === isWon);
+    return { ...report, winnerWarbandId: winner?.warbandId ?? null, loot: isWon ? report.loot : [], fighters: report.fighters.map((fighter) => ({ ...fighter, takenOut: falls && own.has(fighter.fighterId) ? { by: "the enemy" } : null })) };
+  },
+}));

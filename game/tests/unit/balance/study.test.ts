@@ -15,7 +15,7 @@ const ask = (...words: string[]) => {
 };
 
 function mission(home: Partial<HomeTale> = {}): CampaignMission {
-  return { missionId: "gate", isWon: true, rounds: 4, team: [{ typeId: "looter", fell: true, died: false, felled: 1 }], gold: { prize: 100, wages: -30 }, healing: 25, expected: 0.8, home: { funds: 200, owed: 0, fighters: 5, hurt: 1, hired: [], raised: [], gold: { heal: -20 }, stillToBuy: { price: 300, funds: 180 }, ...home } };
+  return { missionId: "gate", isWon: true, isDone: true, rounds: 4, team: [{ typeId: "looter", fell: true, died: false, felled: 1 }], gold: { prize: 100, wages: -30 }, healing: 25, expected: 0.8, home: { funds: 200, owed: 0, fighters: 5, hurt: 1, hired: [], raised: [], gold: { heal: -20 }, stillToBuy: { price: 300, funds: 180 }, ...home } };
 }
 const tale = (missions: readonly CampaignMission[], isStuck = false): CampaignTale => ({ missions, isStuck });
 

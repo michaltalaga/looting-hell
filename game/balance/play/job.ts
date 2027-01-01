@@ -1,7 +1,7 @@
 import type { Change } from "../changes/change.ts";
 import type { Practice } from "../player/practice.ts";
 
-/** One mission fought by a band made up for it, to learn how strong its fighters are and what comes of the mission. */
+/** One mission fought by a band made up for it, to learn how strong its fighters are and what comes of the mission. It may be any the game has. */
 export interface MissionJob {
   readonly kind: "mission";
   readonly changes: readonly Change[];
@@ -9,6 +9,8 @@ export interface MissionJob {
   readonly missionId: string;
   /** Who goes, by the type of fighter each is. */
   readonly team: readonly string[];
+  /** How much experience each of them has, and the levels that come with it; none: they are new to the trade. */
+  readonly experience?: number;
   readonly seed: number;
 }
 
@@ -44,6 +46,8 @@ export type Gold = Readonly<Record<string, number>>;
 export interface MissionTale {
   readonly missionId: string;
   readonly isWon: boolean;
+  /** Whether what they went there for is done too, as it isn't where the guards were beaten and it was left there. */
+  readonly isDone: boolean;
   readonly rounds: number;
   readonly team: readonly FighterTale[];
   /** What it brought and cost until everybody at home was paid, by what for, as the campaign names it: spending is negative. */

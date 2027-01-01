@@ -2,6 +2,7 @@ import type { CampaignContext } from "../../src/application/campaignContext.ts";
 import type { CampaignSession } from "../../src/application/campaignSession.ts";
 import type { Command } from "../../src/application/commands/command.ts";
 import { chosenMission, encounterOf, healCost, previewMuster } from "../../src/application/queries.ts";
+import { isMissionDone } from "../../src/domain/model/aftermath.ts";
 import type { LedgerEntry } from "../../src/domain/model/campaign.ts";
 import { findFighter } from "../../src/domain/model/warband.ts";
 import type { BattleReportSource } from "../../src/domain/ports/battleReportSource.ts";
@@ -24,7 +25,8 @@ export function must(session: CampaignSession, command: Command): void {
 /** Sends these of the band on a mission and brings them home, all of it by the game's own commands. */
 export async function goOnMission({ context, session, battles }: Campaign, missionId: string, fighterIds: readonly string[]): Promise<MissionTale> {
   const counted = session.state.ledger.entries.length;
-  must(session, { type: "chooseMission", missionId });
+  // A band about to go on its opening fight has it chosen already.
+  if (session.state.phase !== "muster") must(session, { type: "chooseMission", missionId });
   const picked = new Set(session.state.musterSelection);
   for (const fighterId of new Set([...picked, ...fighterIds])) if (picked.has(fighterId) !== fighterIds.includes(fighterId)) must(session, { type: "toggleMuster", fighterId });
   const typeIds = new Map(session.state.warband.fighters.map(({ id, recruitId }) => [id, recruitId]));
@@ -41,7 +43,7 @@ export async function goOnMission({ context, session, battles }: Campaign, missi
     felled: sum(report.actions.filter((action) => action.fighterId === fighterId && action.kind === "takedown").map(({ count }) => count)),
   }));
   must(session, { type: "enterCamp" });
-  return { missionId, isWon: lastAftermath?.outcome === "won", rounds: report.rounds, team, gold: goldIn([...ledger.entries.slice(counted), ...session.state.ledger.entries]), healing };
+  return { missionId, isWon: lastAftermath?.outcome === "won", isDone: lastAftermath !== null && isMissionDone(lastAftermath), rounds: report.rounds, team, gold: goldIn([...ledger.entries.slice(counted), ...session.state.ledger.entries]), healing };
 }
 
 /** These entries of a ledger, all of a kind put together. */

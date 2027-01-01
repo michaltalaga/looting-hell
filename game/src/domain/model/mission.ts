@@ -76,6 +76,9 @@ export interface MissionDefinition {
   readonly drollery?: string;
 }
 
+/** Whether warbands of this type are ever offered a mission. */
+export const isForWarband = ({ warbands }: Pick<MissionDefinition, "warbands">, warbandTypeId: string): boolean => !warbands || warbands.includes(warbandTypeId);
+
 /** What a mission is done for that the band keeps for good, such as a relic, and is never paid for; none of one that pays in what is spent or sold. */
 export function keepsakeWonBy({ reward }: Pick<MissionDefinition, "reward">, loot: readonly LootDefinition[]): LootDefinition | undefined {
   return loot.find(({ id, kept }) => kept && reward.some(({ lootId }) => lootId === id));
