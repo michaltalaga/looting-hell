@@ -64,8 +64,8 @@ export class Furnishings {
   settle(drolleries: readonly string[], notices: readonly string[]): void {
     this.notices.settle(notices);
     for (const [name, thing] of this.scenery) {
-      const { model, x, z, turn, scale } = thing;
-      if (isThereWith(thing, drolleries)) this.models.place(name, { x, z, turn, ...(scale === undefined ? {} : { scale }), model: this.sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
+      const { model, x, z, turn, scale, leans } = thing;
+      if (isThereWith(thing, drolleries)) this.models.place(name, { x, z, turn, ...(scale === undefined ? {} : { scale }), ...(leans === undefined ? {} : { leans }), model: this.sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
       else this.models.remove(name);
     }
   }

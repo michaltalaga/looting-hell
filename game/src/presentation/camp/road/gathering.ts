@@ -2,6 +2,7 @@ import type { Components } from "../components/components";
 import type { Marker } from "./cemetery";
 import type { EulogyWords } from "./eulogy";
 import type { Beside, GroundPoint, Standing } from "./ground";
+import type { Leaning } from "./thing";
 
 /** What a fighter in camp may be seen doing, or a dog, for the last six; how each looks is the scene's affair. */
 export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "forge", "hammer", "drill", "dig", "shovel", "bless", "pray", "rummage", "look-over", "knock", "stir", "saw", "hang-up", "count", "look-out", "keep-watch", "keep-desk", "nod-off", "do-papers", "lie", "paws-dig", "sniff", "steal", "steal-high", "gnaw", "doze", "after-a-flea"] as const;
@@ -21,6 +22,8 @@ export interface Spot extends Standing {
 /** A model standing in the camp, by its address under the site's `models/`, without its ending. */
 export interface Scenery extends Spot {
   readonly model: string;
+  /** How it leans, as what is propped against something does; upright when left out. */
+  readonly leans?: Leaning;
   /** What a click on it opens; without it, nobody clicks it. */
   readonly opens?: "missions" | "tally";
   /** Who of the villagers is to be found at it. */

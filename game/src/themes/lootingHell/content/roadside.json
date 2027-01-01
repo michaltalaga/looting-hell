@@ -33,6 +33,8 @@
   },
   { "model": "props/skull-lamp", "x": -4.2, "z": 65.5, "turn": 0 },
   { "model": "props/skull-lamp", "x": 4.2, "z": 65.5, "turn": 0 },
+  { "model": "props/gate-leaf", "x": 7.2, "z": 65.7, "turn": 5, "leans": { "back": 12, "aside": 2 } },
+  { "model": "props/gate-leaf", "x": 11.7, "z": 65.2, "turn": 9, "leans": { "back": 14, "aside": 9 } },
   { "model": "props/gallows", "x": -8.2, "z": 51.0, "turn": 25, "scale": 1.4 },
   { "model": "props/grim-iron-fence", "x": 18.4, "z": 27.3, "turn": -50 },
   { "model": "props/grim-tombstone", "x": 17.5, "z": 32.8, "turn": -20 },

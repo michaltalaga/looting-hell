@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import type { Room } from "../../../../src/presentation/battle/room/room";
 import { between, roomAt, roundRoom } from "../../../../src/presentation/battle/room/room";
 import { CampModels } from "../../../../src/presentation/camp/stage/campModels";
+import type { Box } from "../../../../src/presentation/space/box";
 import { tinyJoined } from "../../admin/stage/tinyModels";
 import { bareThings } from "../../support/thingsThere";
 
@@ -37,6 +38,24 @@ it("measure the room of a thing over a floor of its own, such as a loft's, apart
   expect(highest(top / 2)).toBeLessThan(fromTheGround);
   expect(models.roomOf("tower", 0.5, top)).toEqual([]);
   expect(highest()).toBe(fromTheGround);
+  scene.getEngine().dispose();
+});
+
+it("lean back against what is behind them, and aside, over the spot they stand on", async () => {
+  const scene = new Scene(new NullEngine());
+  const models = new CampModels(bareThings(scene, () => Promise.resolve(tinyJoined(["post"]))), () => undefined, () => 0);
+  const post = { model: "/post.glb", x: 4, z: 20, turn: 0, height: 0 };
+  models.place("upright", post);
+  models.place("back", { ...post, leans: { back: 20, aside: 0 } });
+  models.place("aside", { ...post, leans: { back: 0, aside: 20 } });
+  await expect.poll(() => models.loading).toBe(false);
+  const [upright, back, aside] = ["upright", "back", "aside"].map((name) => models.boundsOf(name)!) as [Box, Box, Box];
+  // It faces the viewer, so what is behind it is further off.
+  expect(back.max.z).toBeGreaterThan(upright.max.z);
+  expect(back.max.x).toBeCloseTo(upright.max.x);
+  expect(Math.abs(aside.max.x + aside.min.x - 2 * post.x)).toBeGreaterThan(Math.abs(upright.max.x + upright.min.x - 2 * post.x));
+  expect(aside.max.z).toBeCloseTo(upright.max.z);
+  for (const leaning of [back, aside]) expect(leaning.max.y).toBeLessThan(upright.max.y + 0.2);
   scene.getEngine().dispose();
 });
 

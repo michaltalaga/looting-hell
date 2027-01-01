@@ -16,6 +16,7 @@ What goes on there is in the code; here is what it is meant to be, why, and what
 ## Why it is so
 
 - **The gate of Hell** shuts the whole valley, so there is no way past it. It stays subtle, with no fortress, no gold and few bodies, and those living, robbed of dignity, in quiet hopeless despair, never a scream: Hell is a torment of the mind to Michal (25 December, out of some seventy concepts).
+- **The camp is the field of the band's first fight, later** (Michal, 31 December): what stood there by the entrance to Hell stands there still, and the gate they broke down is about, the very same one.
 - **No full circle when looking about**, as nothing has a back.
 - **A click on a building walks up to it, a click on somebody never moves the viewer** (Michal, 28 and 31 December): it sometimes did, and he couldn't tell what it depended on. Each building may have a UI of its own from near one day.
 - **Graves of a row lie apart**, so that several can be buried at once: with one after another Michal waited half a minute. For the same reason nobody goes back for the next one who fell: "let others come".
