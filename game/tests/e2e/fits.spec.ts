@@ -6,6 +6,7 @@ import { WHOLE } from "./inSight.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { noteBlows } from "./notedBlows.ts";
 import { openOptions } from "./optionsTray.ts";
+import { campIsAt } from "./savedGame.ts";
 
 // What is drawn in 3D is checked with the rest of the 3D camp (camp3d.spec.ts).
 test.use({ draws3d: false });
@@ -76,6 +77,30 @@ const haveToHire = (page: Page, many: number) =>
       line.append(another);
     }
   }, many);
+
+test("what somebody in the camp waits for, on their card, on the board and on the map of hell, fits a laptop's window", async ({ page }) => {
+  await startGame(page);
+  await campIsAt(page, 1, ["bonesetters-tent", "fences-stall", "cauldron-forge", "gaping-jaw"], { built: { "fences-stall": 1 } });
+  for (const id of ["cauldron-forge", "gaping-jaw"]) {
+    await building(page, id);
+    await expectToFit(page, "the card of who waits");
+  }
+  await page.keyboard.press("Escape");
+  await missions(page);
+  for (const name of ["Get the cauldron", "Get the giant's jaw"]) {
+    await expect(await readMission(page, name)).toBeInViewport(WHOLE);
+    await expectToFit(page, "what somebody waits for, on the board");
+    await page.keyboard.press("Escape");
+  }
+  await page.keyboard.press("Escape");
+  await hellMap(page);
+  const map = mapInFront(page);
+  for (const district of ["kitchens", "pawnshops"]) {
+    await map.locator(`[data-district="${district}"]`).click();
+    await expect(map.locator(".hell-map-told .quest-sheet")).toBeInViewport(WHOLE);
+    await expectToFit(page, "what somebody waits for, on the map");
+  }
+});
 
 for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
   test(`the camp of ${warband}, its cards and its missions fit a laptop's window`, async ({ page }) => {

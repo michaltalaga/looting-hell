@@ -7,6 +7,7 @@ import type { Spoken } from "../../speech/speech";
 import type { HeadSeen } from "../../speech/wordsOver";
 import { WordsOver } from "../../speech/wordsOver";
 import type { Covering, LaidAt, LaidPiece, Layer } from "../../ui/layer";
+import type { Taking } from "../../ui/oneOverAnother";
 import { oneOverAnother } from "../../ui/oneOverAnother";
 import type { Piece } from "../../ui/piece";
 
@@ -137,21 +138,26 @@ export class Overlay {
       }
       piece.put(sign ? hung(sign, at, width, height) : at && { spot: at, order: orderOf(ON_TOP.buttons, foot, eye), ...(tall > 0 && { size: sizeSeen(each, at) }) });
     }
-    putClear(plates);
+    const hanging = putClear(plates);
     const allSeen = (points: readonly Vector3[]) => points.flatMap((point) => seen(point) ?? []);
     for (const { piece, points, lit, whole, middle } of this.covered.values()) {
       const at = seen(middle);
       const isFarOff = at !== null && (at.x < -FAR_OFF * width || at.x > (1 + FAR_OFF) * width);
       piece.over(isFarOff ? [] : allSeen(points), lightAt(Vector3.Distance(middle, eye.at)), this.orderOfCover(middle, whole, eye), lit && !isFarOff ? allSeen(lit) : undefined);
     }
-    this.words.show(this.said.spoken, (id) => {
-      const { headOf, nameOver } = this.said.by;
-      const [tag, head] = [nameOver(id), headOf(id)];
-      const name = tag && this.laid.get(tag);
-      if (!name) return head && headSeen(seen(head), false);
-      const at = seen(name.foot);
-      return headSeen(at && { x: at.x, y: at.y - sizeSeen(name, at).height }, true);
-    }, { width, height });
+    this.words.show(
+      this.said.spoken,
+      (id) => {
+        const { headOf, nameOver } = this.said.by;
+        const [tag, head] = [nameOver(id), headOf(id)];
+        const name = tag && this.laid.get(tag);
+        if (!name) return head && headSeen(seen(head), false);
+        const at = seen(name.foot);
+        return headSeen(at && { x: at.x, y: at.y - sizeSeen(name, at).height }, true);
+      },
+      { width, height },
+      hanging,
+    );
   }
 
   /** The nearer one on top, but a part always over its whole, whichever of their middles is nearer. */
@@ -162,11 +168,15 @@ export class Overlay {
   }
 }
 
-/** Puts plates where they hang, those further off over the nearer ones they would be hidden by. */
-function putClear(plates: readonly { readonly piece: LaidPiece; readonly at: LaidAt }[]): void {
+/** Puts plates where they hang, those further off over the nearer ones they would be hidden by. Gives what is taken by them then. */
+function putClear(plates: readonly { readonly piece: LaidPiece; readonly at: LaidAt }[]): readonly Taking[] {
   const fromFarOff = plates.toSorted((one, other) => one.at.order - other.at.order);
   const places = oneOverAnother(fromFarOff.map(({ piece, at }) => ({ at, takes: piece.takes })));
-  fromFarOff.forEach(({ piece }, index) => piece.put(places[index] ?? null));
+  return fromFarOff.map(({ piece, at: hangs }, index) => {
+    const at = places[index] ?? hangs;
+    piece.put(at);
+    return { at, takes: piece.takes };
+  });
 }
 
 const headSeen = (spot: Spot | null, isNamed: boolean): HeadSeen | null => spot && { spot, isNamed };

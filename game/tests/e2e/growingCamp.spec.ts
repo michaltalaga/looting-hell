@@ -4,7 +4,7 @@ import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
 import { campIsAt } from "./savedGame.ts";
 
-// A camp that begins with next to nothing, from the day the gate of Hell was taken. What it looks like on its way down the road is looked at in growingCamp3d.spec.ts.
+// A camp that begins with next to nothing, from the day the gate of Hell was taken. What it looks like on its way down the road is looked at in camp3d.spec.ts.
 test.use({ draws3d: false });
 
 const [TENT, STALL, FORGE] = ["bonesetters-tent", "fences-stall", "cauldron-forge"];
@@ -48,7 +48,7 @@ test("what somebody in the camp waits for is told on their card, on the board an
   await page.keyboard.press("Escape");
 
   const known = await readMission(page, ERRAND);
-  await expect(known).toContainText("for the camp");
+  await expect(known).toContainText("waits for the cauldron");
   await known.getByRole("button", { name: "Take it" }).click();
   await lineUp(page).evaluateAll((fighters: HTMLElement[]) => fighters.filter((fighter) => fighter.getAttribute("aria-pressed") === "false").forEach((fighter) => fighter.click()));
   await expect(setOut(page)).toBeEnabled();

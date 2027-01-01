@@ -5,7 +5,9 @@ import type { Cemetery } from "./cemetery";
 import { isThere } from "./gathering";
 import type { Call, Job, Keeper, Scenery, Stop } from "./gathering";
 import { besideOf } from "./ground";
-import type { Beside, GroundPoint, Standing } from "./ground";
+import type { Beside, Standing } from "./ground";
+import { BRIDGE } from "./roadPlan";
+import type { RoadPlan } from "./roadPlan";
 import { allScenery, isEverThereWith, isThereWith } from "./sceneryNow";
 
 /** Where villagers belong: in the places of the camp that have some, at the buildings that stand, in the cemetery as it is, and by whoever lies wounded. */
@@ -18,8 +20,8 @@ export interface VillagersPlaces extends Pick<BandArrangement, "bedsides"> {
 
 /** Whoever keeps a grave stands no nearer to the cemetery's fence than this, in metres. */
 const OFF_THE_FENCE = 0.65;
-/** Where those come from who live elsewhere: down the road, behind the viewer wherever they are, so far before the middle of the camp, in two files so far apart, in metres. */
-const FROM_ELSEWHERE = { z: -33, file: 0.7, apart: 1.4 } as const;
+/** Where those come from who live elsewhere: down the road, behind the viewer wherever they are, so far before the middle of the camp, in two files so far apart, and at least so far before the bridge, for others to get off it past them, in metres. */
+const FROM_ELSEWHERE = { z: -33, file: 0.7, apart: 1.4, offTheBridge: 3 } as const;
 /** So many of the newest graves are seen to by whoever goes round them. */
 const GRAVES_VISITED = 2;
 
@@ -45,7 +47,11 @@ export function arrangeVillagers({ gathering, roadside, cemeteryLife }: Pick<Cam
 }
 
 /** Has these, who live elsewhere and come only to lend a hand, where nobody sees them until they are needed. */
-export const arrangeOthers = (ids: readonly string[], camp: GroundPoint): readonly Placement[] => ids.map((id, index) => ({ id, x: index % 2 === 0 ? -FROM_ELSEWHERE.file : FROM_ELSEWHERE.file, z: camp.z + FROM_ELSEWHERE.z - Math.floor(index / 2) * FROM_ELSEWHERE.apart, turn: 0, doing: "stand" }));
+export function arrangeOthers(ids: readonly string[], { gathers, bridge }: Pick<RoadPlan, "gathers" | "bridge">): readonly Placement[] {
+  const { z, file, apart, offTheBridge } = FROM_ELSEWHERE;
+  const first = Math.min(gathers.z + z, bridge.z - BRIDGE.long / 2 - offTheBridge);
+  return ids.map((id, index) => ({ id, x: index % 2 === 0 ? -file : file, z: first - Math.floor(index / 2) * apart, turn: 0, doing: "stand" }));
+}
 
 /** Who of the villagers is ever seen in a camp where these buildings may stand, and drolleries turn up, by id; with none of either, those who are always about. */
 export function villagersOf({ gathering, roadside, cemeteryLife, lifeAt }: Pick<CampLook, "gathering" | "roadside" | "cemeteryLife" | "lifeAt">, buildingIds: readonly string[], drolleries: readonly string[] = []): readonly string[] {

@@ -211,7 +211,7 @@ export class CampStage implements Curtained {
     const settled = { model, band, isInCamp };
     const were = isInCamp ? returns.lendingAHand : [];
     const others = returns.callOthers(settled, residents, were);
-    const villagers = [...residents, ...arrangeOthers(others, this.plan.gathers)];
+    const villagers = [...residents, ...arrangeOthers(others, this.plan)];
     const places = this.rounds.settle({ ...band, villagers });
     goings.settle(places, isInCamp ? look.gathering.hire : null);
     for (const id of others) if (!were.includes(id)) goings.putInPlace(id);

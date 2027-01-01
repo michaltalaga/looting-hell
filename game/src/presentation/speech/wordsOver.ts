@@ -1,6 +1,7 @@
 import type { Spot } from "../space/spot";
 import { LaidTags } from "../ui/laidTags";
 import type { Layer } from "../ui/layer";
+import type { Taking } from "../ui/oneOverAnother";
 import { oneOverAnother } from "../ui/oneOverAnother";
 import type { PieceOf } from "../ui/piece";
 import { line, status } from "../ui/pieces";
@@ -24,8 +25,8 @@ export class WordsOver {
     this.tags = new LaidTags(layer);
   }
 
-  /** Has these words there and no others, each over the head of whoever says it, for as long as that is in a picture of this size, and clear of what is said beside it. `headOf`: null for somebody who isn't seen. */
-  show(spoken: readonly Spoken[], headOf: (id: string) => HeadSeen | null, picture: { readonly width: number; readonly height: number }): void {
+  /** Has these words there and no others, each over the head of whoever says it, for as long as that is in a picture of this size, and clear of what is said beside it. `headOf`: null for somebody who isn't seen. `plates`: what else hangs in the picture to be read, which the words go up over. */
+  show(spoken: readonly Spoken[], headOf: (id: string) => HeadSeen | null, picture: { readonly width: number; readonly height: number }, plates: readonly Taking[] = []): void {
     this.tags.show(
       spoken.flatMap((said) => {
         const head = headOf(said.by);
@@ -33,7 +34,7 @@ export class WordsOver {
         return [{ id: said.key, at: { spot: head.spot, within: picture, order: ON_TOP }, shown: `${head.isNamed} ${said.isEnding}`, piece: () => wordsOf(said, head) }];
       }),
       // What was said last stands right over its speaker.
-      (all) => (all.length > 1 ? oneOverAnother(all) : all.map(({ at }) => at)),
+      (all) => (all.length + plates.length > 1 ? oneOverAnother([...all, ...plates]).slice(0, all.length) : all.map(({ at }) => at)),
     );
   }
 }

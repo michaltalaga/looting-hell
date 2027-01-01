@@ -90,7 +90,8 @@ class RoadCampScene implements CampScene {
   private readonly missions: KeptDrawn<readonly MissionCardModel[], SheetStrip>;
   /** How many missions nobody has died on; null where nobody counts them. */
   private readonly tally: KeptDrawn<number | null, Canvas>;
-  private readonly makeStage: (plan: RoadPlan) => CampStage;
+  /** `site`: in which of its places on the road the camp is, null for one that has only one. */
+  private readonly makeStage: (plan: RoadPlan, site: number | null) => CampStage;
   private readonly still: () => boolean;
   private readonly pace: FramePace;
   private readonly hear: CampListener;
@@ -126,15 +127,18 @@ class RoadCampScene implements CampScene {
     const moved = () => {
       this.stale = true;
     };
-    this.makeStage = (plan) => new CampStage((place) => this.canvas.camp(place), plan, look, whereabouts, {
-      changed: moved,
-      rested: () => {
-        if (this.model) this.show(this.model);
-      },
-      hear,
-      clear: () => partOf(view, room()),
-      still,
-    });
+    this.makeStage = (plan, site) => {
+      whereabouts.standsIn(site);
+      return new CampStage((place) => this.canvas.camp(place), plan, look, whereabouts, {
+        changed: moved,
+        rested: () => {
+          if (this.model) this.show(this.model);
+        },
+        hear,
+        clear: () => partOf(view, room()),
+        still,
+      });
+    };
     const stage = () => this.stage;
     this.overlay = new Overlay(view.layer);
     this.pickables = new Pickables(this.overlay, {
@@ -236,7 +240,7 @@ class RoadCampScene implements CampScene {
     const key = [place?.site, place?.hasCemetery && place.leftAtGate, ...buildings.map(({ id }) => id)].join();
     if (this.stage && key === this.stageKey) return this.stage;
     this.stageKey = key;
-    return this.stage = this.makeStage(layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, this.look.lifeAt(id))), place));
+    return this.stage = this.makeStage(layRoad(buildings.map(({ id }) => asRoadsideBuilding(id, this.look.lifeAt(id))), place), place?.site ?? null);
   }
 
   private draw(): void {

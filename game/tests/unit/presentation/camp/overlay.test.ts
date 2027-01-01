@@ -54,6 +54,22 @@ describe("what is laid over a picture", () => {
     for (const name of ["before", "aside", "somebody"]) expect(lifts.get(name)).toBe(0);
   });
 
+  it("has what somebody says go up over a plate that hangs there, which stays, and only for as long as it does", () => {
+    const { layer, lifts } = writtenLayer({ width: 100, height: 30 });
+    const overlay = new Overlay(layer);
+    const liftOfWords = () => [...lifts].find(([name]) => name.startsWith("spoken"))?.[1];
+    const plate = box({ name: "plate" });
+    overlay.hang(plate, new Vector3(0.1, 1.9, 0));
+    overlay.hang(box({ name: "aside" }), new Vector3(3, 1.9, 0));
+    overlay.say([{ key: "wants", by: "smith", words: "That cauldron, I want it.", isEnding: false }], { headOf: () => new Vector3(0, 1.8, 0), nameOver: () => null });
+    overlay.arrange(EYE, 800, 600);
+    expect(liftOfWords()).toBeGreaterThan(30);
+    for (const name of ["plate", "aside"]) expect(lifts.get(name)).toBe(0);
+    overlay.take(plate);
+    overlay.arrange(EYE, 800, 600);
+    expect(liftOfWords()).toBe(0);
+  });
+
   it("has a part of a thing over the whole of it, also where its middle lies further off, but under whatever stands before both", () => {
     const { layer, orders } = writtenLayer();
     const overlay = new Overlay(layer);

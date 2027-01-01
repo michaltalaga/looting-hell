@@ -34,6 +34,8 @@ export class Whereabouts {
   readonly hoard: Hoard;
   /** What of that is known from one visit to the next. */
   readonly stray: HoardMemory;
+  /** In which of its places on the road the camp stood last; it doesn't say before it has been shown. */
+  private site?: number | null;
 
   /** `before`: what the player saw of the camp before they left it for a battle. */
   constructor(before?: Partial<Pick<Whereabouts, "buildings" | "seen" | "stray">>, chance = 0) {
@@ -42,5 +44,11 @@ export class Whereabouts {
     this.hoard = new Hoard(this.stray, chance);
     this.buildings = new Map(before?.buildings);
     this.seen = before?.seen ?? { band: null };
+  }
+
+  /** The camp is in this of its places, or has only one. Once it has moved on the player comes in anew, as whatever they went to look at is elsewhere now. */
+  standsIn(site: number | null): void {
+    if (this.site !== undefined && this.site !== site) [this.view, this.taken] = [null, null];
+    this.site = site;
   }
 }

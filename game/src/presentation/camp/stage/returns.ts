@@ -50,7 +50,7 @@ interface Settled {
 /** What it takes to tell who comes home, and to have them do so. */
 interface Needs {
   readonly plan: RoadPlan;
-  readonly look: Pick<CampLook, "villager" | "lendAHand" | "relicModel">;
+  readonly look: Pick<CampLook, "villager" | "lendAHand" | "relicModel" | "lifeAt">;
   readonly figures: CampFigures;
   readonly goings: Goings;
   readonly homecoming: Homecoming;
@@ -131,9 +131,10 @@ export class Returns {
     const fell = fallenSince(isInCamp ? before.fallen : fallenBefore(team, model), model, { ...band, graveyard: plan.graveyard }, isInCamp).filter((brought) => !homecoming.isCarried(brought.id));
     const cargo = team.length > 0 ? this.cargoOf(model, team.map((id) => ({ id, fell: fell.some((brought) => brought.id === id) })), relic ? [] : villagers) : NOTHING;
     const { haul, loads } = cargo;
+    const staysThere = team.length > 0 ? this.neededThere(model, haul) : new Set<string>();
     const isBringing = (id: string) => id === relic?.bearerId || id === loads.brings || loads.of.has(id) || id === haul?.client?.villagerId || this.isBringing(id);
     const fighters = leastMissed(band.fighters);
-    const handsOf = (people: readonly Placement[]) => people.map(({ id }) => id).filter((id) => this.canCarry(id, model) && !homecoming.isBusy(id) && !isBringing(id));
+    const handsOf = (people: readonly Placement[]) => people.map(({ id }) => id).filter((id) => this.canCarry(id, model) && !homecoming.isBusy(id) && !isBringing(id) && !staysThere.has(id));
     return {
       team,
       relic,
@@ -142,6 +143,14 @@ export class Returns {
       inHell: handsOf(fighters.filter(({ id }) => team.includes(id))),
       inCamp: handsOf([...fighters.filter(({ id }) => !team.includes(id)), ...villagers]),
     };
+  }
+
+  /** Those in the camp who have something else to do as a band comes home from a battle than to carry, by their ids: whoever buys what it brings, and whoever has only just turned up. */
+  private neededThere({ buildings }: CampSceneModel, haul: Haul | null): ReadonlySet<string> {
+    const { look, buyers } = this.needs;
+    const isSold = haul?.finds.some(({ takenTo }) => takenTo === null) ?? false;
+    const buying = isSold ? buyers().flatMap(({ id }) => look.lifeAt(id).keepers ?? []) : [];
+    return new Set([...buying.map(({ villager }) => villager), ...buildings.flatMap(({ waiting }) => (waiting?.isNew ? [waiting.villagerId] : []))]);
   }
 
   /** What this team brings home, and which of them have it on them; `waiting`: those who live here, any of whom may have had the mission done and wait for them. */

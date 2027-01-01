@@ -16,13 +16,14 @@ export function oneOverAnother(all: readonly Taking[]): readonly LaidAt[] {
     const box = boxOf(at, takes);
     const raised = raisedClearOf(clear, box);
     clear.push(raised);
-    return { ...at, lift: box.bottom - raised.bottom };
+    return { ...at, lift: (at.lift ?? 0) + box.bottom - raised.bottom };
   }).toReversed();
 }
 
-function boxOf({ spot, within }: LaidAt, takes: Size): Box {
+function boxOf({ spot, within, lift = 0 }: LaidAt, takes: Size): Box {
   const { x, y } = within ? wholeIn(within, spot, takes) : spot;
-  return { left: x - takes.width / 2, right: x + takes.width / 2, top: y - takes.height, bottom: y };
+  const bottom = y - lift;
+  return { left: x - takes.width / 2, right: x + takes.width / 2, top: bottom - takes.height, bottom };
 }
 
 /** Goes up over one that is in its way after another, until none is. */

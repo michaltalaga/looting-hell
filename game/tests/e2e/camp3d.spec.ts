@@ -12,7 +12,7 @@ import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 import { goAt, hurry } from "./pace.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
-import { hasPapers, hasRelics } from "./savedGame.ts";
+import { campIsAt, hasPapers, hasRelics } from "./savedGame.ts";
 import { signInAs } from "./signInPage.ts";
 import { noteWords } from "./wordsSeen.ts";
 
@@ -287,6 +287,38 @@ test("a click on a villager has them say something over their head, and somethin
   const [first, second] = await said();
   expect(second?.words).not.toBe(first?.words);
   for (const { by, isWhole, isOverThem } of [first!, second!]) expect({ by, isWhole, isOverThem }).toEqual({ by: "porter", isWhole: true, isOverThem: true });
+});
+
+test("a young camp stands by the gate of Hell and has only what somebody is there for, nobody gets to see that there is more of the road, and whoever waits says what for", async ({ page }) => {
+  await nobodyWalksOff(page);
+  await openCamp(page);
+  const isReady = () => expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
+  await campIsAt(page, 0, ["bonesetters-tent", "fences-stall", "cauldron-forge"], { built: { "fences-stall": 1 } });
+  await isReady();
+  await expect(scene(page).locator("[data-plot]")).toHaveCount(3);
+  await expect(scene(page).getByRole("button", { name: "Go to the cemetery" })).toBeHidden();
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("camp-at-the-gate.png", { ...KIT_LAYOUT, ...DRAWN });
+
+  // Dragged up by far, the camp comes no further than where the player came in.
+  const before = await plateDown(page, "bonesetters-tent");
+  await page.mouse.move(BARE.x, BARE.y + DRAG / 2);
+  await page.mouse.down();
+  await page.mouse.move(BARE.x, BARE.y - DRAG, { steps: 10 });
+  await page.mouse.up();
+  await atRest(plate(page, "bonesetters-tent"));
+  expect(Math.abs((await plateDown(page, "bonesetters-tent")) - before)).toBeLessThan(WALKED_ON);
+
+  const said = await noteWords(page);
+  await villager(page, "smith").click();
+  await expect.poll(async () => (await said()).map(({ by, words, isWhole }) => ({ by, isWhole, asks: words.includes("cauldron") })), DRAWN).toEqual([{ by: "smith", isWhole: true, asks: true }]);
+
+  await campIsAt(page, 1, ["bonesetters-tent", "fences-stall", "cauldron-forge", "gaping-jaw"], { built: { "cauldron-forge": 1 } });
+  await isReady();
+  await expect(scene(page).locator("[data-plot]")).toHaveCount(4);
+  await expect(scene(page).getByRole("button", { name: "Go to the cemetery" })).toBeHidden();
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("camp-on-its-way.png", { ...KIT_LAYOUT, ...DRAWN });
 });
 
 /** Writes down in every frame from now on how far the last of these people is seen from the bonesetter's tent: so many times its width, wherever they are looked at from. */

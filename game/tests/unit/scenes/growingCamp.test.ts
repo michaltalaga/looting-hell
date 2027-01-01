@@ -26,6 +26,7 @@ const { newcomers } = LOOTING_HELL.home.growth!;
 const DAYS = [
   { what: "a buyer who has just turned up, with loot for them, and somebody to bury by the gate", site: 0, here: 2, unbuilt: 1, brings: [], dead: 1, hurt: 1 },
   { what: "somebody who has just turned up, with one dead more for a grave that others lie in", site: 0, here: 3, unbuilt: 2, brings: [], dead: 8, hurt: 0 },
+  { what: "a buyer who waits already, with somebody else who has just turned up, and half of those who went to be carried home", site: 0, here: 3, unbuilt: 2, brings: [], dead: 0, hurt: 3 },
   { what: "two who wait, and what each of them is to build with", site: 1, here: 5, unbuilt: 2, brings: ["gaping-jaw", "reliquary"], dead: 0, hurt: 0 },
   { what: "what somebody is to build with, and somebody else who has just turned up", site: 1, here: 4, unbuilt: 2, brings: ["cauldron-forge"], dead: 1, hurt: 2 },
 ] as const;
