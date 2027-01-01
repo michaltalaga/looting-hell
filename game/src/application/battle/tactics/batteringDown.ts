@@ -10,15 +10,17 @@ import { metresBetween, METRES_A_STEP } from "../../../domain/battle/point";
 import { armsOf, oddsAtThing } from "../../../domain/battle/strikes";
 import type { TacticalFact, Way } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
+import { isBeforeDoor } from "../../../domain/battle/wayOutOfDoor";
 import type { TacticalContext } from "./tacticalCommands";
 import type { TacticalStep } from "./turns";
 
-/** The way each of these goes to a place of their own at what stands in the way of their side, while they walk about freely; those with both hands full stay. */
+/** The way each of these goes to a place of their own at what stands in the way of their side, but not before the door in it, while they walk about freely; those with both hands full stay. */
 export function waysToBatter({ battle }: TacticalState, fighterIds: readonly BattleFighterId[], barrier: Barrier, { walk }: Pick<TacticalContext, "walk">): readonly Way[] {
   const at = middleOfBarrier(barrier);
   const steps = Math.max(...barrier.grounds.map((ground) => metresBetween(at, ground.at) + ground.width + ground.depth)) / METRES_A_STEP;
+  const { doorway } = barrier;
   const able = fighterIds.filter((id) => !inBothHands(battle, { id }));
-  return walk.waysWhere(battle, able, (_, cell) => isBeside(barrier, cell), { at, steps });
+  return walk.waysWhere(battle, able, (_, cell) => isBeside(barrier, cell) && !(doorway && isBeforeDoor(doorway, cell)), { at, steps });
 }
 
 /** The battle with everybody who has got to what stands in their way at it: whoever isn't striking begins to. What comes of a blow is known only once it lands (`batteringDown`). */

@@ -5,21 +5,16 @@ import { atHeight } from "../../../../domain/battle/point";
 import type { Level } from "../../../../domain/battle/storeys";
 import { floorHeight } from "../../../../domain/battle/storeys";
 import type { PropLook, StoreyLook } from "../../../../domain/model/scenery";
-import { eased } from "../../../../domain/shares";
-import { Matrix } from "../../../space/matrix";
+import type { Matrix } from "../../../space/matrix";
 import type { HousePick, HungLeaf, OnPage, PageSpot, Roof } from "./housePicks";
 import { isLeafAt, isRoofAt, spotUnder } from "./housePicks";
 import type { BoardSeen, MovingParts } from "./movingParts";
 import { GONE } from "./movingParts";
+import { swingOn, swung } from "./swinging";
 import { pieceMatrix } from "./piecePlace";
 
-/** How far a door swings, in degrees, until it lies along the wall, and how long that takes, in seconds. */
-const WIDE_OPEN = 172;
-const SWING_SECONDS = 0.35;
 /** Whoever is within this many metres of a door as it opens has opened it. */
 const AT_HAND = 1.6;
-/** Its hinges come off the middle of the wall as it swings, or it would end in it: as far as the wall is thick, and half as much as the leaf is. */
-const LEAF_THICKNESS = 0.06;
 
 /** How far before and behind a door, in metres, there is floor if it leads from room to room. */
 const NEXT_ROOM = 0.6;
@@ -97,8 +92,7 @@ export class HouseParts implements MovingParts {
       const { ground } = leaf.door;
       const opener = leaf.open === 0 && standing.filter(({ at }) => distanceTo(ground, at) < AT_HAND).toSorted((one, other) => distanceTo(ground, one.at) - distanceTo(ground, other.at))[0];
       if (opener) leaf.way = seenFrom(ground, opener.at).z > 0 ? 1 : -1;
-      const step = this.isNew ? 1 : seconds / SWING_SECONDS;
-      leaf.open = bound > leaf.open ? Math.min(1, leaf.open + step) : Math.max(0, leaf.open - step);
+      leaf.open = this.isNew ? bound : swingOn(leaf.open, bound, seconds);
       moved = true;
     }
     this.isNew = false;
@@ -145,12 +139,6 @@ function sidesSeen({ top: { openTo }, isInside, open, way }: Leaf): HungLeaf["se
   return way === 1 ? "nowhere" : "both";
 }
 
-/** A leaf turned about its hinges, which are on its right as seen from outside, its own -X. */
 function placeOf({ door: { ground }, width, open, way }: Leaf): Matrix {
-  const swung = eased(open);
-  const off = -way * swung * (ground.depth / 2 + LEAF_THICKNESS / 2);
-  return Matrix.Translation(width / 2, 0, 0)
-    .multiply(Matrix.RotationY((way * swung * WIDE_OPEN * Math.PI) / 180))
-    .multiply(Matrix.Translation(-width / 2, 0, off))
-    .multiply(pieceMatrix(ground));
+  return swung({ width, open, way, wall: ground.depth }).multiply(pieceMatrix(ground));
 }

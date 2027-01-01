@@ -167,7 +167,7 @@ export class BattleStage implements GridStage {
     this.board = board;
     this.engine.prepareFor(board);
     this.boardIsComing = true;
-    this.boardShown = this.scenery.show({ board, props, things, barrier: field.barrier?.propId ?? null }, () => this.engine.lay(board, props)).then((stands) => {
+    this.boardShown = this.scenery.show({ board, props, things, barrier: field.barrier }, () => this.engine.lay(board, props)).then((stands) => {
       if (!stands) return;
       const glowing = glowingPieces(board, props);
       this.engine.kindle(board, glowing);

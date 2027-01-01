@@ -1,8 +1,10 @@
 import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import { facingTo, findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
+import { isComingOut } from "../../../domain/battle/comingOut";
 import { noticed, watchOf } from "../../../domain/battle/noticing";
 import { goesByPermit } from "../../../domain/battle/permit";
+import type { Point } from "../../../domain/battle/point";
 import { isSameSpot } from "../../../domain/battle/point";
 import type { StrikeOdds } from "../../../domain/battle/ports/tacticalRules";
 import { bestStrike } from "../../../domain/battle/strikes";
@@ -25,13 +27,14 @@ interface FirstBlow {
 /**
  * The fight that begins now, if the two sides have just met while one walked about freely: somebody got to the enemy they went for
  * and strikes a free blow, after which the first round begins; or one who keeps watch noticed them, and it begins at once.
- * One who goes by the band's permit asks for that first, and there is no fight.
+ * One who goes by the band's permit asks for that first, and there is no fight; and nobody falls upon one who comes out of a door to them by surprise.
  * Everybody who walks about, guards on their rounds too, goes to a cell of their own first. Pure, as commands are: time does this, not a side.
  */
 export function meeting(state: TacticalState, context: TacticalContext): TacticalStep | null {
-  const blow = firstBlow(state, context);
-  if (blow) return struckFirst(state, blow, context);
   const cause = noticed(state, context);
+  const isExpected = cause !== null && state.battle.barrier?.lastOut?.fighterId === cause.by;
+  const blow = isExpected ? null : firstBlow(state, context);
+  if (blow) return struckFirst(state, blow, context);
   if (cause && goesByPermit(state, cause.by)) return asking(state, cause, context);
   return cause ? met(state, cause, [{ type: "roundStarted", round: state.round + 1, sideId: context.turns.opener(state, cause) }], context) : null;
 }
@@ -47,7 +50,7 @@ export function joining(state: TacticalState, context: TacticalContext): Tactica
 function firstBlow(state: TacticalState, context: TacticalContext): FirstBlow | null {
   for (const [hunterId, targetId] of Object.entries(state.hunts)) {
     const [attacker, target] = [findBattleFighter(state.battle, hunterId), findBattleFighter(state.battle, targetId)];
-    if (!attacker || !target || attacker.route.length > 0 || attacker.blow || !isStanding(attacker) || !isStanding(target)) continue;
+    if (!attacker || !target || attacker.route.length > 0 || attacker.blow || !isStanding(attacker) || !isStanding(target) || isComingOut(state.battle, target)) continue;
     const plan = bestStrike(state, attacker, target, freeEffort(state.battle, attacker, context), context);
     if (plan) return { attacker, target, odds: plan.first };
   }
@@ -69,7 +72,9 @@ function met(state: TacticalState, cause: FightCause, since: readonly TacticalFa
     return route.length === 0 && cell !== null && isThere({ at }, cell);
   };
   const walking = state.battle.fighters.filter((fighter) => isStanding(fighter) && !(state.unaware.includes(fighter.id) && isOnACell(fighter)));
-  const cells = walk.cellsFor(state.battle, walking.map(({ id }) => id));
+  // Whoever is still coming out of a door goes on to where they were bound.
+  const leaving = walking.flatMap((fighter) => (isComingOut(state.battle, fighter) ? [[fighter.id, fighter.route.at(-1) as Point] as const] : []));
+  const cells = new Map([...walk.cellsFor(state.battle, walking.map(({ id }) => id).filter((id) => !leaving.some(([other]) => other === id))), ...leaving]);
   const places = walking.map((fighter): Place => {
     const at = cells.get(fighter.id) ?? fighter.at;
     return { fighterId: fighter.id, at, facing: isThere(fighter, at) ? fighter.facing : facingTo(fighter.at, at) };

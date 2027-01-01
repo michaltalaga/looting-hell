@@ -55,14 +55,14 @@ export class FightersShown {
     return shown;
   }
 
-  /** Everybody of a battle, and one of the band with each thing they may be seen to carry. */
+  /** Everybody of a battle, those yet to come into it too, and one of the band with each thing they may be seen to carry. */
   cast(battle: BattleState): readonly FighterShown[] {
-    const { fighters, prize, plunder } = battle;
+    const { fighters, prize, plunder, barrier } = battle;
     const bearer = prize && fighters.find(({ sideId }) => sideId === prize.sideId);
     const finder = plunder && fighters.find(({ sideId }) => sideId === plunder.sideId);
     const as = (fighter: BattleFighter, load: Partial<LoadShown>): FighterShown => ({ ...this.of(fighter, battle), load: { ...NOTHING, ...load } });
     return [
-      ...fighters.map((fighter) => this.of(fighter, battle)),
+      ...[...fighters, ...(barrier?.behind ?? []).map(({ who }) => who)].map((fighter) => this.of(fighter, battle)),
       ...(bearer ? [as(bearer, { onBack: prize.propId })] : []),
       ...(finder && plunder.finds.some(isSmall) ? [as(finder, { pack: this.people.pack })] : []),
       ...(finder ? largeThings(battle).map((inArms) => as(finder, { inArms })) : []),

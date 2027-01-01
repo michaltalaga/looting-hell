@@ -194,8 +194,12 @@ function lettingPass({ guards }: MissionDefinition, band: Warband | undefined, {
   return letBy.length > 0 ? { letBy } : {};
 }
 
-/** What a mission is about, with whom to kill picked out among its guards. */
+/** What a mission is about, with whom to kill picked out among its guards, or who of them is behind what is to be broken down. */
 function objectiveIn({ objective, guards }: MissionDefinition): Pick<BattleEncounter, "objective"> {
+  if (objective?.type === "break") {
+    const behind = guards.groups.flatMap(({ count, behindUntil }, group) => (behindUntil === undefined ? [] : Array.from({ length: count }, (_, index) => ({ who: guardId(group, index), after: behindUntil * objective.holds }))));
+    return { objective: { ...objective, ...(behind.length > 0 ? { behind } : {}) } };
+  }
   if (objective?.type !== "kill") return objective ? { objective } : {};
   const group = guards.groups.findIndex(({ foe }) => foe === objective.foe);
   return group < 0 ? {} : { objective: { type: "kill", fighterId: guardId(group, 0), name: objective.name, ...(objective.thenOthers ? { thenOthers: objective.thenOthers } : {}) } };

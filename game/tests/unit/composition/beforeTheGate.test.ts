@@ -4,6 +4,8 @@ import { playOut } from "../../../src/application/battle/tactics/playOut";
 import { createCampaign } from "../../../src/application/newCampaign";
 import { encounterOf, previewMuster } from "../../../src/application/queries";
 import { openTactics } from "../../../src/composition/openTactics";
+import { metresBetween } from "../../../src/domain/battle/point";
+import type { MissionObjective } from "../../../src/domain/model/mission";
 import { guardCount } from "../../../src/domain/model/mission";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { PACES } from "../../../src/rules/battle/tactics/paces";
@@ -18,7 +20,12 @@ const SEEDS = Array.from({ length: 12 }, (_, seed) => seed);
 const PLAYED = [1, 2, 3];
 /** Seconds that a band stands about where it came in, for guards on their rounds to come as near as they ever do. */
 const STANDS_ABOUT = 60;
+/** The least room between two guards at the start, in metres: a shout or a blow reaches the one, not all of them. */
+const WELL_APART = 8;
 const ctx = context();
+const GATE = OPENING.objective as Extract<MissionObjective, { type: "break" }>;
+const DOOR = GATE.door!;
+const LEAVES = [GATE.propId, DOOR.in];
 
 function open(seed: number) {
   const campaign = createCampaign(ctx, "mad-megs-mob", GATE_FIRST);
@@ -29,13 +36,23 @@ const fields = SEEDS.map(open);
 const guardsIn = ({ session, rivalId }: ReturnType<typeof open>) => session.state.battle.fighters.filter(({ sideId }) => sideId === rivalId);
 
 describe("the fight before the gate of Hell", () => {
-  it("has all its guards there, the porter among them", () => {
+  it("has all its guards there, the porter among them, and as many again behind the gate", () => {
     for (const field of fields) {
       const { battle } = field.session.state;
       const guards = guardsIn(field);
-      expect(guards).toHaveLength(guardCount(OPENING.guards));
+      const behind = battle.barrier!.behind!;
+      expect(behind.length).toBeGreaterThanOrEqual(guards.length);
+      expect(guards.length + behind.length).toBe(guardCount(OPENING.guards));
+      expect(new Set([...guards, ...behind.map(({ who }) => who)].map(({ id }) => id)).size).toBe(guards.length + behind.length);
       expect(guards.map(({ recruitId }) => recruitId)).toContain("horned-warden");
       expect(battle.fighters.length - guards.length).toBe(LOOTING_HELL.warbandTypes[0]!.startingRoster.length);
+    }
+  });
+
+  it("has those few guards well apart, so that one noise doesn't bring them all at once", () => {
+    for (const field of fields) {
+      const guards = guardsIn(field);
+      for (const one of guards) for (const other of guards) if (one !== other) expect(metresBetween(one.at, other.at)).toBeGreaterThan(WELL_APART);
     }
   });
 
@@ -48,15 +65,21 @@ describe("the fight before the gate of Hell", () => {
       // Edge to edge, in one line.
       expect(left!.at.x + left!.width / 2).toBeCloseTo(right!.at.x - right!.width / 2);
       expect(left!.at.z).toBe(right!.at.z);
-      expect(board.pieces.filter(({ propId }) => propId === barrier!.propId)).toHaveLength(2);
+      expect(board.pieces.filter(({ propId }) => LEAVES.some((leaf) => leaf === propId))).toHaveLength(2);
+      // The small door is within one of them, so that whoever comes out does so where there is an opening.
+      const { at, width } = barrier!.doorway!;
+      expect(barrier!.grounds.some((leaf) => Math.abs(at.x - leaf.at.x) + width / 2 < leaf.width / 2 && at.z === leaf.at.z)).toBe(true);
     }
   });
 
-  it("leaves that very gate in the camp, both leaves of it and as large as they were", () => {
-    const { barrier } = fields[0]!.session.state.battle;
-    const leaves = ROADSIDE.filter(({ model }) => model === `props/${barrier!.propId}`);
-    expect(leaves).toHaveLength(barrier!.grounds.length);
-    for (const leaf of leaves) expect("scale" in leaf).toBe(false);
+  it("leaves that very gate in the camp, both leaves of it and the small door, as large as they were", () => {
+    const { board } = fields[0]!.session.state.battle;
+    const isOfTheGate = (model: string | undefined) => [...LEAVES, DOOR.propId].some((propId) => model === `props/${propId}`);
+    const inCamp = ROADSIDE.filter(({ model }) => isOfTheGate(model));
+    const stoodThere = board.pieces.map(({ propId }) => `props/${propId}`).filter(isOfTheGate);
+    expect(inCamp).toHaveLength(stoodThere.length);
+    expect(inCamp.map(({ model }) => model)).toEqual(expect.arrayContaining(stoodThere));
+    for (const part of inCamp) expect("scale" in part).toBe(false);
   });
 
   it("has them look to the gate, with their backs to whoever comes", () => {
@@ -94,7 +117,10 @@ describe("the fight before the gate of Hell", () => {
     expect(session.state.retreated).toBeNull();
     expect(session.state.battle.winner).toBe(sideId);
     expect(session.state.battle.barrier!.holdsStill).toBe(0);
-    expect(session.course.slice(-2).map(({ type }) => type)).toEqual(["brokenDown", "battleWon"]);
+    const told = session.course.map(({ type }) => type);
+    expect(told.filter((type) => type === "brokenDown" || type === "battleWon")).toEqual(["brokenDown", "battleWon"]);
+    expect(told.at(-1)).toBe("battleWon");
+    expect(told).toContain("cameOut");
     expect(report(session.state, session.course).loot.flatMap(({ items }) => items)).toEqual([]);
   }, 60_000);
 });

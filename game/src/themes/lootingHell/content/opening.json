@@ -1,8 +1,8 @@
 {
   "id": "gate-of-hell",
   "name": "The gate of Hell",
-  "description": "The gate is shut, and a handful of devils keep it. Break it down, and you can go in and out as you please.",
-  "premise": "The gate of Hell is shut. The devils before it are there so that nobody walks out, and they look the other way.",
+  "description": "The gate is shut, and a few devils keep it. Break it down, and you can go in and out as you please.",
+  "premise": "The gate of Hell is shut. The devils before it are there so that nobody walks out, and they look the other way. Hammering at it brings more of them out by its small door, one at a time, so place your people before you begin.",
   "untilWon": true,
   "unpaid": true,
   "terrains": ["before-the-gate"],
@@ -11,10 +11,15 @@
     "groups": [
       { "foe": "horned-warden", "count": 1 },
       { "foe": "clerk-devil", "count": 1 },
-      { "foe": "imp", "count": 2 }
+      { "foe": "imp", "count": 1 },
+      { "foe": "imp", "count": 1, "behindUntil": 0.05 },
+      { "foe": "clerk-devil", "count": 1, "behindUntil": 0.3 },
+      { "foe": "imp", "count": 1, "behindUntil": 0.3 },
+      { "foe": "fiend", "count": 1, "behindUntil": 0.65 },
+      { "foe": "imp", "count": 1, "behindUntil": 0.65 }
     ]
   },
-  "objective": { "type": "break", "propId": "gate-leaf", "name": "the gate of Hell", "holds": 140 },
+  "objective": { "type": "break", "propId": "gate-leaf", "name": "the gate of Hell", "holds": 140, "door": { "in": "gate-leaf-wicket", "propId": "gate-wicket" } },
   "emptyHouses": true,
   "won": "The way into Hell is open",
   "reward": []

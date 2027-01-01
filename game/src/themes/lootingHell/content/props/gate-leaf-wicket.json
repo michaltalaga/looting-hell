@@ -1,0 +1,16 @@
+{
+  "id": "gate-leaf-wicket",
+  "name": "Leaf of the gate of Hell with a small door's opening",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_gate_leaf_wicket",
+  "size": {
+    "width": 4.0,
+    "depth": 0.5,
+    "height": 6.35
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": false
+}

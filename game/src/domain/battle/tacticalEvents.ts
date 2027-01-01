@@ -85,6 +85,8 @@ export type TacticalFact =
   | { readonly type: "doorOpened" | "doorClosed"; readonly doorId: DoorId; readonly by: BattleFighterId; readonly facing?: Point }
   /** This one's blow at what stands in the way of their side has landed, and did it so much harm. */
   | { readonly type: "battered"; readonly fighterId: BattleFighterId; readonly weaponId: string; readonly harm: number }
+  /** One of those behind it comes out of the small door in it, from here to this cell. */
+  | { readonly type: "cameOut"; readonly fighterId: BattleFighterId; readonly from: Point; readonly at: Point }
   /** This one's was the blow it gave way to. */
   | { readonly type: "brokenDown"; readonly fighterId: BattleFighterId }
   /** Somebody who came for the prize has it on their back now. */
@@ -144,7 +146,7 @@ export type TacticalEvent = TacticalFact | WentBack;
 export type StrikeRolled = Extract<TacticalFact, { type: "strikeRolled" }>;
 
 /** What the player is told of as it happens. */
-export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "hurt" | "called" | "sighted" | "permitAsked" | "permitAccepted" | "fightBegan" | "joinedFight" | "prizeTaken" | "prizeDropped" | "findsSeen" | "findTaken" | "findsDropped" | "brokenDown" }>;
+export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "hurt" | "called" | "sighted" | "permitAsked" | "permitAccepted" | "fightBegan" | "joinedFight" | "prizeTaken" | "prizeDropped" | "findsSeen" | "findTaken" | "findsDropped" | "cameOut" | "brokenDown" }>;
 
 /** What else came of a blow as it landed, besides its wounds: what it left somebody with, and whom running into something hurt. */
 export type BlowsAftermath = Extract<TacticalFact, { type: "ailed" | "hurt" }>;

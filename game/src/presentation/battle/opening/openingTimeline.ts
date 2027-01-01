@@ -3,7 +3,7 @@ import { PATIENCE } from "../../patience";
 /** How long the camera drifts over the whole field, in seconds, under the name of the place. */
 export const FIELD_SECONDS = 4;
 /** The same where the reason for the fight is told as well, which takes longer to read. */
-export const TELLING_SECONDS = 8;
+export const TELLING_SECONDS = 11;
 /** How long the camera then flies in to where the band comes in. */
 export const LANDING_SECONDS = 2.8;
 /** A frame moves the opening on by no more than this, in seconds: the first ones after loading can take long, and would eat the first title. */

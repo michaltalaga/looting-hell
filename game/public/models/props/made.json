@@ -911,12 +911,28 @@
       "height": 6.35
     }
   },
+  "gate-leaf-wicket": {
+    "shape": "grim_gate_leaf_wicket",
+    "size": {
+      "width": 4.0,
+      "depth": 0.5,
+      "height": 6.35
+    }
+  },
   "gate-of-hell": {
     "shape": "grim_gate_of_hell",
     "size": {
       "width": 35.9,
       "depth": 16,
       "height": 18
+    }
+  },
+  "gate-wicket": {
+    "shape": "grim_gate_wicket",
+    "size": {
+      "width": 1.28,
+      "depth": 0.3,
+      "height": 2.15
     }
   },
   "giant-ears": {

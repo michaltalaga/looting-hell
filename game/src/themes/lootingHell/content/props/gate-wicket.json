@@ -1,0 +1,16 @@
+{
+  "id": "gate-wicket",
+  "name": "Small door in the gate of Hell",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_gate_wicket",
+  "size": {
+    "width": 1.28,
+    "depth": 0.3,
+    "height": 2.15
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": false
+}

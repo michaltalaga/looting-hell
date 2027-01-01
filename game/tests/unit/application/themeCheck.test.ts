@@ -3,7 +3,7 @@ import { themeProblems } from "../../../src/application/themeCheck";
 import type { Drollery } from "../../../src/domain/model/drollery";
 import type { FindDefinition } from "../../../src/domain/model/find";
 import { MISSILES, SHOOTS_NOTHING } from "../../../src/domain/model/missile";
-import type { MissionDefinition } from "../../../src/domain/model/mission";
+import type { GuardGroup, MissionDefinition } from "../../../src/domain/model/mission";
 import { relicWonBy } from "../../../src/domain/model/mission";
 import type { Theme } from "../../../src/domain/model/theme";
 import { EffectRegistry } from "../../../src/rules/effects/effectRegistry";
@@ -172,8 +172,20 @@ describe("theme check", () => {
 
   it("finds an opening fight with more guards than its battlefield has posts, but not that it pays nothing and nobody asked for it", () => {
     const { opening } = LOOTING_HELL;
-    const crowded: MissionDefinition = { ...opening!, guards: { ...opening!.guards, groups: [...opening!.guards.groups, { foe: "imp", count: 20 }] } };
-    expect(check({ ...LOOTING_HELL, opening: crowded })).toEqual([expect.stringContaining(`mission ${crowded.id}: has 24 guards`)]);
+    const withMore = (more: Partial<GuardGroup>): Theme => ({ ...LOOTING_HELL, opening: { ...opening!, guards: { ...opening!.guards, groups: [...opening!.guards.groups, { foe: "imp", count: 20, ...more }] } } });
+    expect(check(withMore({}))).toEqual([expect.stringContaining(`mission ${opening!.id}: has 23 guards`)]);
+    // Those behind the gate need no post: they come out of its door.
+    expect(check(withMore({ behindUntil: 0.5 }))).toEqual([]);
+  });
+
+  it("finds guards behind what is to be broken down where nothing is, or where there is no door for them", () => {
+    const opening = LOOTING_HELL.opening!;
+    const { door: _shut, ...gate } = opening.objective as Extract<MissionDefinition["objective"], { type: "break" }>;
+    const { objective: _none, ...aimless } = opening;
+    const where = expect.stringContaining(`mission ${opening.id}: has guards behind`);
+    expect(check({ ...LOOTING_HELL, opening: { ...opening, objective: gate } })).toEqual([where]);
+    expect(check({ ...LOOTING_HELL, opening: aimless })).toEqual([where]);
+    expect(check({ ...LOOTING_HELL, opening: { ...opening, objective: { ...gate, door: { in: "gate-leaf-wicket", propId: "rock" } } } })).toEqual([expect.stringContaining('"rock"')]);
   });
 
   it("finds what is to be broken down where nothing like it stands, or where it falls at a touch", () => {

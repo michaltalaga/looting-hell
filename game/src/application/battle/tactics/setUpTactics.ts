@@ -1,14 +1,14 @@
-import type { BarrierKind } from "../../../domain/battle/barrier";
+import type { Barrier, WaitingBehind } from "../../../domain/battle/barrier";
 import type { Board } from "../../../domain/battle/board";
 import { groundOfPiece } from "../../../domain/battle/board";
-import type { BattleFighter, BattleSide, BattleState, SideId } from "../../../domain/battle/battleState";
+import type { BattleFighter, BattleSide, BattleState } from "../../../domain/battle/battleState";
 import type { FighterToField } from "../../../domain/battle/fighterToField";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { OpeningPlan, Post } from "../../../domain/battle/ports/openingPlan";
 import type { PlunderPlan } from "../../../domain/battle/ports/plunderPlan";
 import type { TacticalRules } from "../../../domain/battle/ports/tacticalRules";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import type { BattleObjective } from "../../../domain/contracts/battleEncounter";
+import type { BattleObjective, BreakingDown } from "../../../domain/contracts/battleEncounter";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 
 /** One side of a turn-based battle, and its fighters. */
@@ -37,12 +37,16 @@ export interface TacticalSetup {
 
 /** Into the board, away from the edge the intruders come in over. */
 const INWARDS = { x: 0, z: 1 };
+/** Where somebody is who isn't on the board yet. */
+const NOWHERE = { x: 0, z: 0 };
 
 /** A battle as it opens: the intruders at the edge they come in over, the others keeping watch in their groups. Whoever finds no room stays out. */
 export function setUpTactics({ board, space, plan, tactics, random, intruders, guards, letBy = [], objective, plunder }: TacticalSetup): TacticalState {
+  const behind = objective?.type === "break" ? behindIt(objective, guards, tactics) : [];
+  const keepingWatch = guards.fighters.filter(({ id }) => !behind.some(({ who }) => who.id === id));
   const entrance = plan.entrance(board, space, intruders.fighters.length);
-  const planned = plan.watches(board, space, entrance, guards.fighters.length, random);
-  const posted = postedOn(planned.flatMap(({ posts }) => posts), guards.fighters);
+  const planned = plan.watches(board, space, entrance, keepingWatch.length, random);
+  const posted = postedOn(planned.flatMap(({ posts }) => posts), keepingWatch);
   const watches = planned.map(({ posts, round, stays = false }) => ({
     group: posts.flatMap((post) => {
       const guard = posted.get(post);
@@ -73,7 +77,7 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
       ],
       ...(sought && lies ? { prize: { propId: sought.propId, name: sought.name, ...lies, wayOut, sideId: first, carrierId: null } } : {}),
       ...(objective?.type === "kill" && watching.some(({ id }) => id === objective.fighterId) ? { quarry: { sideId: first, fighterId: objective.fighterId, name: objective.name, ...(objective.thenOthers ? { thenOthers: objective.thenOthers } : {}) } } : {}),
-      ...(objective?.type === "break" ? barredBy(board, objective, first) : {}),
+      ...(objective?.type === "break" ? barredBy(board, objective, { sideId: first, behind }) : {}),
       ...(finds.length > 0 ? { plunder: { sideId: first, wayOut, finds } } : {}),
       clock: 0,
       winner: null,
@@ -97,10 +101,18 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
   };
 }
 
-/** What stands in a side's way: all there is of it on the board; nothing where there is none. */
-function barredBy(board: Board, { propId, name, holds }: BarrierKind, sideId: SideId): Pick<BattleState, "barrier"> {
-  const grounds = board.pieces.filter((piece) => piece.propId === propId).flatMap((piece) => groundOfPiece(board, piece) ?? []);
-  return grounds.length > 0 ? { barrier: { sideId, propId, name, holds, grounds, holdsStill: holds } } : {};
+/** What stands in a side's way: all there is of it on the board, and whoever is behind the door in it; nothing where there is none. */
+function barredBy(board: Board, { propId, name, holds, door }: BreakingDown, { sideId, behind }: Required<Pick<Barrier, "sideId" | "behind">>): Pick<BattleState, "barrier"> {
+  const groundsOf = (drawnAs: string | undefined) => board.pieces.filter((piece) => piece.propId === drawnAs).flatMap((piece) => groundOfPiece(board, piece) ?? []);
+  const grounds = [...groundsOf(propId), ...groundsOf(door?.in)];
+  const [doorway] = groundsOf(door?.propId);
+  if (grounds.length === 0) return {};
+  return { barrier: { sideId, propId, name, holds, ...(door ? { door } : {}), grounds, holdsStill: holds, ...(doorway ? { doorway, behind } : {}) } };
+}
+
+/** Those who are behind what is to be broken down, the first to come out first. Where they are is settled as they do. */
+function behindIt({ behind = [] }: BreakingDown, { side, fighters }: SideToField, tactics: TacticalRules): readonly WaitingBehind<BattleFighter>[] {
+  return behind.toSorted((one, other) => one.after - other.after).flatMap(({ who, after }) => fighters.filter(({ id }) => id === who).map((fighter) => ({ who: toBattle(fighter, side, tactics, { at: NOWHERE, facing: INWARDS }), after })));
 }
 
 /** Who stands at each of these posts: at one kept for a kind of fighter the next of that kind, and at the rest whoever is left, in turn. */

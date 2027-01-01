@@ -1,5 +1,6 @@
 import type { BattleFighter, BattleFighterId } from "./battleState";
-import { isStanding } from "./battleState";
+import { facingTo, isStanding } from "./battleState";
+import { isComingOut, isJustOut } from "./comingOut";
 import { goesByPermit, letsBy } from "./permit";
 import type { Point } from "./point";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
@@ -16,13 +17,14 @@ export function noticed(state: TacticalState, knowledge: Pick<TacticalKnowledge,
   // Whoever goes by a permit minds no fight, and nobody at all once they have seen it.
   const minds = (id: BattleFighterId) => state.unaware.includes(id) && !(state.phase === "fighting" ? goesByPermit : letsBy)(state, id);
   let nearest: { readonly cause: FightCause; readonly metres: number } | null = null;
-  for (const watcher of standing.filter(({ id }) => minds(id))) {
+  for (const watcher of standing.filter((fighter) => minds(fighter.id) && !isComingOut(state.battle, fighter))) {
     const group = watchOf(state, watcher.id);
     // Whoever steals up on somebody of theirs isn't heard.
     const isStealingUp = ({ id }: BattleFighter) => group.includes(state.hunts[id] ?? "");
     for (const intruder of standing) {
       if (intruder.sideId === watcher.sideId) continue;
-      const notice = tactics.notices(watcher, space.cellAt(intruder.at) ?? intruder.at, space, noticedShare(intruder, knowledge));
+      const looking = isJustOut(state.battle, watcher) ? { ...watcher, facing: facingTo(watcher.at, intruder.at) } : watcher;
+      const notice = tactics.notices(looking, space.cellAt(intruder.at) ?? intruder.at, space, noticedShare(intruder, knowledge));
       if (notice === null || (notice === "heard" && isStealingUp(intruder))) continue;
       const metres = metresBetween(watcher.at, intruder.at);
       if (!nearest || metres < nearest.metres) nearest = { cause: { type: "noticed", by: watcher.id, whom: intruder.id }, metres };

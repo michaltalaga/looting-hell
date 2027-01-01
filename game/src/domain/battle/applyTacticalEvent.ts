@@ -4,6 +4,7 @@ import { afterTheirTurn, comingTo, havingBled, recovered, withAilment } from "./
 import type { BattleFighter, BattleFighterId, SideId } from "./battleState";
 import { facingMiddle, facingTo, findBattleFighter, replaceBattleFighter, wounded } from "./battleState";
 import { facingBarrier } from "./barrier";
+import { withOneOut } from "./comingOut";
 import { notBattering, notStriking, turnedTo } from "./blow";
 import { watchOf } from "./noticing";
 import type { Find } from "./plunder";
@@ -71,6 +72,8 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return event.facing ? didSo(doorMoved(state, event), event.by, { type: "useDoor" }) : doorMoved(state, event);
     case "battered":
       return battered(state, event);
+    case "cameOut":
+      return withOneOut(state, event);
     case "brokenDown":
       return { ...state, battering: [] };
     case "prizeTaken":

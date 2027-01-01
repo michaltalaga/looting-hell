@@ -14,6 +14,7 @@ import { Chronicle } from "../../chronicle/chronicle";
 import { comesUp, readFor, readingOn } from "./askingForPermit";
 import { atDoors } from "./atDoors";
 import { atTheBarrier, batteringDown } from "./batteringDown";
+import { comingOut } from "./comingOut";
 import { findsInSight } from "./findsInSight";
 import { gettingHome } from "./gettingHome";
 import { landBlow } from "./landBlow";
@@ -49,7 +50,7 @@ export interface SessionContext extends TacticalContext {
 type FollowUp = (state: TacticalState, just: readonly TacticalFact[], context: TacticalContext) => TacticalStep | null;
 
 /** Asked in turn, each about the battle as the one before has left it: hooks, so another is only another line. */
-const FOLLOW_UPS: readonly FollowUp[] = [dropping, hearing, comingToLook, gettingHome];
+const FOLLOW_UPS: readonly FollowUp[] = [dropping, hearing, comingToLook, comingOut, gettingHome];
 
 /** The battle after something has happened in it, and that with all that follows of it: one step of the chronicle, so nobody goes back to in between. */
 function withWhatFollows(state: TacticalState, happened: readonly TacticalEvent[], context: TacticalContext): { readonly state: TacticalState; readonly events: readonly TacticalEvent[] } {

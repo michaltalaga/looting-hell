@@ -66,6 +66,13 @@ describe("a battle's sounds", () => {
     expect(player.heard().at(-1)).toBe("gate-falls");
   });
 
+  it("are a door flying open for whoever comes out of it, and falling shut behind them", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    tell({ type: "cameOut", fighterId: "guard", from: { x: 0, z: 2 }, at: { x: 0, z: 0 } });
+    expect(player.heard()).toEqual(["door-opens", "door-shuts"]);
+  });
+
   it("are those of its place until it is left, the camp's music ending, and nothing after", () => {
     const { player, sounds, tell } = setUp();
     const stop = sounds.start();

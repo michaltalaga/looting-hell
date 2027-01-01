@@ -1,3 +1,4 @@
+import type { BarrierShown } from "../../../../application/view/battle/battlePicture";
 import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { PropLook } from "../../../../domain/model/scenery";
 import type { Matrix } from "../../../space/matrix";
@@ -11,12 +12,12 @@ import { LyingThings } from "./lyingThings";
 import type { BoardSeen, MovingParts } from "./movingParts";
 import { pieceMatrix } from "./piecePlace";
 
-/** What scenery is of: a board, the props its pieces are, those that things lying about on it are, one for each thing, and the one that what is to be broken down there is. */
+/** What scenery is of: a board, the props its pieces are, those that things lying about on it are, one for each thing, and what is to be broken down there. */
 export interface SceneryOf {
   readonly board: BoardPicture;
   readonly props: readonly PropLook[];
   readonly things?: readonly string[] | undefined;
-  readonly barrier?: string | null;
+  readonly barrier?: BarrierShown | null;
 }
 
 /** A prop that stands on the board: in which places it always does, and whether some of it moves, which is then in none of those. */

@@ -208,19 +208,24 @@ function offerProblems({ id, objective, client, reward, hoard, rescue }: Mission
   ];
 }
 
-/** A battlefield with posts for its guards needs one for each of them, in whichever way they are set out: whoever has none stays out of the fight. */
+/** A battlefield with posts for its guards needs one for each of them, but for those behind what is to be broken down, in whichever way they are set out: whoever has none stays out of the fight. */
 function postProblems({ id, terrains = [], guards }: MissionDefinition, known: readonly TerrainType[]): string[] {
-  const count = guardCount(guards);
+  const count = guardCount({ ...guards, groups: guards.groups.filter(({ behindUntil }) => behindUntil === undefined) });
   const least = ({ fixed }: TerrainType) => Math.min(...(fixed?.watches ?? []).map((groups) => groups.reduce((total, { posts }) => total + posts.length, 0)));
   return known.filter((terrain) => terrains.includes(terrain.id) && least(terrain) < count).map((terrain) => `mission ${id}: has ${count} guards, and "${terrain.id}" posts for no more than ${least(terrain)}`);
 }
 
-/** What is to be broken down has to stand on every battlefield of its mission, and that is sure only where it has a place of its own there. */
-function barrierProblems({ id, terrains = [], objective }: MissionDefinition, known: readonly TerrainType[]): string[] {
-  if (objective?.type !== "break") return [];
-  const { propId, name } = objective;
-  const stands = ({ fixed }: TerrainType) => fixed?.landmarks.some(({ prop }) => prop === propId) ?? false;
-  return terrains.length === 0 ? [`mission ${id}: says no battlefield where ${name} stands`] : known.filter((terrain) => terrains.includes(terrain.id) && !stands(terrain)).map((terrain) => `mission ${id}: "${terrain.id}" has no "${propId}" to break down`);
+/** What is to be broken down has to stand on every battlefield of its mission, with the door that those behind it come out of, and that is sure only where it has a place of its own there. */
+function barrierProblems({ id, terrains = [], objective, guards }: MissionDefinition, known: readonly TerrainType[]): string[] {
+  const areBehind = guards.groups.some(({ behindUntil }) => behindUntil !== undefined);
+  if (objective?.type !== "break") return areBehind ? [`mission ${id}: has guards behind what is to be broken down, and nothing is`] : [];
+  const { propId, name, door } = objective;
+  const lacks = ({ fixed }: TerrainType) => [propId, ...(door ? [door.in, door.propId] : [])].filter((needed) => !fixed?.landmarks.some(({ prop }) => prop === needed));
+  return [
+    ...(areBehind && !door ? [`mission ${id}: has guards behind ${name}, and no door in it for them`] : []),
+    ...(terrains.length === 0 ? [`mission ${id}: says no battlefield where ${name} stands`] : []),
+    ...known.filter((terrain) => terrains.includes(terrain.id)).flatMap((terrain) => lacks(terrain).map((prop) => `mission ${id}: "${terrain.id}" has no "${prop}" to break down`)),
+  ];
 }
 
 function warbandListProblems(warbands: readonly string[] | undefined, known: KnownIds, where: string): string[] {

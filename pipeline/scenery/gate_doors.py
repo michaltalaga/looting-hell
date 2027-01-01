@@ -1,5 +1,6 @@
 """The gate of Hell for a battlefield before it, and the leaves that shut it: one as it hangs, and two of an older gate, off their hinges: one lies on the road, trodden into the mud, the other leans on its long side, propped up for somebody to hide behind."""
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,6 +29,25 @@ SHUT = Measures(4.0, 3.5, 6.35, 9, (0.7, 2.35, 4.0, 5.3))
 """What fills half of the gate's mouth, its edges in the rock."""
 THICK = 0.26
 STUDS_APART = 0.62
+@dataclass(frozen=True)
+class Hole:
+    """An opening in a leaf for a small door: the planks that end over it, the first of them and how many, and how high it is, in metres."""
+
+    first: int
+    planks: int
+    high: float
+
+    def sides(self, of: Measures) -> tuple[float, float]:
+        """How far its sides are from the leaf's middle, the one at the leaf's hinges first."""
+        each = of.wide / of.planks
+        return each * self.first - of.wide / 2, each * (self.first + self.planks) - of.wide / 2
+
+
+WICKET = Hole(2, 3, 2.19)
+"""Up to the band over it, and clear of the ring."""
+WICKET_BANDS = (0.5, 1.72)
+JAMB = 0.13
+"""How wide the iron round the small door is, in metres."""
 TREAD = 0.09
 """How far the planks of the one that lies stand out of the ground, in metres: no more than a step, as people walk over it."""
 LEAN, SUNK = 24, 0.12
@@ -39,8 +59,8 @@ def height_at(across: float, of: Measures) -> float:
     return of.straight + (of.tall - of.straight) * float(np.sqrt(max(0.0, 1 - ((of.wide - across) / (of.wide * 1.04)) ** 2)))
 
 
-def leaf(seed: int, lost: tuple[int, ...] = (), broken: tuple[int, ...] = (), of: Measures = OLD) -> list[Part]:
-    """One leaf as it once stood, looking ahead, its hinges at the left and its foot on the ground: planks as thick as a hand is wide, banded with iron and studded with bronze. Those `lost` are gone, and those `broken` end early."""
+def leaf(seed: int, lost: tuple[int, ...] = (), broken: tuple[int, ...] = (), of: Measures = OLD, hole: Hole | None = None) -> list[Part]:
+    """One leaf as it once stood, looking ahead, its hinges at the left and its foot on the ground: planks as thick as a hand is wide, banded with iron and studded with bronze. Those `lost` are gone, those `broken` end early, and those over a `hole` begin where it ends."""
     rng = np.random.default_rng(seed)
     each, left = of.wide / of.planks, -of.wide / 2
     parts = []
@@ -48,13 +68,21 @@ def leaf(seed: int, lost: tuple[int, ...] = (), broken: tuple[int, ...] = (), of
         if plank in lost:
             continue
         x, high = left + each * (plank + 0.5), height_at(each * (plank + 0.5), of) * (rng.uniform(0.62, 0.7) if plank in broken else 1)
-        parts.append(beam((x, 0, 0), (x, 0, high), each - 0.05, THICK * rng.uniform(0.88, 1.0), "charred" if plank in broken else "dark_wood", seed * 31 + plank, bend=0.003, rough=0.05, cuts=2, ends=("sawn", "broken" if plank in broken else "sawn")))
+        foot = hole.high if hole and hole.first <= plank < hole.first + hole.planks else 0
+        parts.append(beam((x, 0, foot), (x, 0, high), each - 0.05, THICK * rng.uniform(0.88, 1.0), "charred" if plank in broken else "dark_wood", seed * 31 + plank, bend=0.003, rough=0.05, cuts=2, ends=("sawn", "broken" if plank in broken else "sawn")))
     for index, z in enumerate(of.bands):
         # Under the arch a band begins only where the leaf is high enough for it.
         start = left + min(across for across in np.linspace(0, of.wide, 33) if height_at(across, of) >= z + 0.2)
-        parts.append(beam((start, 0, z), (left + of.wide, 0, z), 0.32, THICK + 0.12, "iron", seed * 31 + 20 + index, bend=0.002, rough=0.05, cuts=2))
-        parts += [remains.nail((x, side * (THICK / 2 + 0.05), z), (0, side, 0), 0.11, seed + 40).but(paint="bronze") for x in np.arange(start + 0.3, left + of.wide - 0.1, STUDS_APART) for side in (-1, 1)]
+        gap = hole.sides(of) if hole and z < hole.high else None
+        for piece, (begins, ends) in enumerate(((start, gap[0]), (gap[1], left + of.wide)) if gap else ((start, left + of.wide),)):
+            parts.append(beam((begins, 0, z), (ends, 0, z), 0.32, THICK + 0.12, "iron", seed * 31 + 20 + index + 100 * piece, bend=0.002, rough=0.05, cuts=2))
+        parts += [stud(x, side, z, seed + 40) for x in np.arange(start + 0.3, left + of.wide - 0.1, STUDS_APART) if not gap or not gap[0] - JAMB < x < gap[1] + JAMB for side in (-1, 1)]
     return parts
+
+
+def stud(x: float, side: int, z: float, seed: int, large: float = 0.11, off: float = THICK / 2 + 0.05) -> Part:
+    """A bronze nail on an iron band, on this side of a leaf."""
+    return remains.nail((x, side * off, z), (0, side, 0), large, seed).but(paint="bronze")
 
 
 def door_lying() -> Prop:
@@ -80,7 +108,35 @@ def door_leant() -> Prop:
 
 def gate_leaf() -> Prop:
     """Half of the gate as it is shut, the same from both sides, so that turned about it is the other half: with a ring to pull it by, and old blood where people have beaten on it."""
-    parts = leaf(5, of=SHUT)
+    return shut_leaf()
+
+
+def gate_leaf_wicket() -> Prop:
+    """The same with an opening in it for a small door, in an iron frame, so that those behind it needn't open all of the gate to come out."""
+    left, right = WICKET.sides(SHUT)
+    jambs = [beam((x, 0, 0), (x, 0, WICKET.high), JAMB, THICK + 0.1, "iron", 90 + index, bend=0.002, rough=0.05, cuts=1) for index, x in enumerate((left - JAMB / 2, right + JAMB / 2))]
+    return shut_leaf(WICKET, jambs)
+
+
+def gate_wicket() -> Prop:
+    """That small door, its hinges at the right as it is come out of: lighter planks than the gate's, two bands, a ring, and a hole with two bars to look out by."""
+    left, right = WICKET.sides(SHUT)
+    wide, thick, high = right - left - 0.06, 0.16, WICKET.high - 0.05
+    each = wide / WICKET.planks
+    parts = [beam((each * (plank + 0.5) - wide / 2, 0, 0.03), (each * (plank + 0.5) - wide / 2, 0, high), each - 0.03, thick, "wood", 300 + plank, bend=0.003, rough=0.05, cuts=1) for plank in range(WICKET.planks)]
+    for index, z in enumerate(WICKET_BANDS):
+        parts.append(beam((-wide / 2, 0, z), (wide / 2, 0, z), 0.2, thick + 0.08, "iron", 310 + index, bend=0.002, rough=0.05, cuts=1))
+        parts += [stud(x, side, z, 320, 0.08, thick / 2 + 0.03) for x in (-wide / 3, 0, wide / 3) for side in (-1, 1)]
+    for side in (-1, 1):
+        parts.append(beam((-0.2, side * thick / 2, 1.36), (0.2, side * thick / 2, 1.36), 0.3, 0.04, "iron", 330, bend=0, rough=0.02, cuts=0))
+        parts.append(beam((-0.15, side * (thick / 2 + 0.015), 1.36), (0.15, side * (thick / 2 + 0.015), 1.36), 0.2, 0.04, "charred", 331, bend=0, rough=0.02, cuts=0))
+        parts += [beam((x, side * (thick / 2 + 0.04), 1.24), (x, side * (thick / 2 + 0.04), 1.48), 0.045, 0.045, "iron", 332, bend=0, rough=0.02, cuts=0) for x in (-0.06, 0.06)]
+        parts.append(ring((-wide / 2 + 0.2, side * (thick / 2 + 0.07), 0.98), 0.13, 0.04, (90, 0, 0), "bronze", seed=12))
+    return Prop(parts, 512, mud=0.3, moss=0.0, shade_reach=0.3, stains=(Stain("blood", (0.3, -0.1, 0.9), (0.3, 0.2, 0.4)),))
+
+
+def shut_leaf(hole: Hole | None = None, more: Sequence[Part] = ()) -> Prop:
+    parts = [*leaf(5, of=SHUT, hole=hole), *more]
     for side in (-1, 1):
         at = (1.35, side * (THICK / 2 + 0.14), 2.9)
         parts += [ring(at, 0.34, 0.075, (90, 0, 0), "bronze", seed=9), boulder((at[0], side * (THICK / 2 + 0.06), at[2] + 0.34), (0.16, 0.10, 0.16), "bronze", 74)]

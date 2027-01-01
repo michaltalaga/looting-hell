@@ -25,6 +25,8 @@ const FALL_AFTER = 0.55;
 const CRASH_AFTER = 0.2;
 /** And to what they had on their back landing beside them. */
 const DROP_AFTER = 0.7;
+/** And from a small door flying open to its falling shut behind whoever comes out. */
+const SHUT_AFTER = 1.3;
 /** And to the shout of those who heard it, once both are over. */
 const SHOUT_AFTER = 0.9;
 /** Fires on a board that sound as loud together as fires can; fewer are quieter. */
@@ -151,6 +153,10 @@ export class BattleSounds {
       case "battered":
         this.player.play(this.weapon(event.weaponId).hit);
         this.player.play("gate-struck");
+        break;
+      case "cameOut":
+        this.player.play("door-opens");
+        this.player.play("door-shuts", { after: SHUT_AFTER });
         break;
       case "brokenDown":
         this.player.play("gate-falls");

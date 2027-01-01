@@ -76,6 +76,7 @@ export class WhatHappened {
         else told.of(event);
         break;
       case "called":
+      case "cameOut":
       case "brokenDown":
       case "findsSeen":
       case "findTaken":

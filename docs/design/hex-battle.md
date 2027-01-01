@@ -23,6 +23,8 @@ Turn-based like XCOM or Jagged Alliance, but mostly melee, as in Mordheim 2015 (
 - **Cells too small to notice**, in place of no cells at all (Michal's idea), keep the rules the same as on hexes.
 - **Where one can walk and how far weapons reach are two lines**: with one for both Michal took the range for ground to walk on and still shoot from.
 - **What bars the way, as a shut gate does, is broken down only while nobody fights**: to spend one's turns on wood would be a chore, and nobody would do it with an enemy at their back. It is loud, so guards passed by on the way are still to be reckoned with. Once it gives way the band is through, so that ends the battle by itself.
+- **Devils don't all run at once** (Michal, 1 January 2027, who found the first fight dull for it). So a noise brings only whoever is nearest, others follow while it goes on, and where there is something to guard somebody stays by it.
+- **More come out of a gate as it is struck, one at a time** (his pick of three ideas, 1 January), so that the band chooses when the next part of the fight begins and where everybody stands by then. It opens that part for the same reason: whoever stood waiting by the door isn't taken by surprise. The door throws back whoever blocks it, or standing before it would end the fight for nothing.
 - **The ground guards watch shows only on asking**: red all the time was too much (Michal, 28 December).
 - **Light at fighters' feet**, as coloured rings, and greying whoever has moved, broke the immersion (Michal, 26 December). It didn't tell who acts now, so a name tag does.
 - **What concerns a fighter stands by the fighter**, such as their points, damage and Load: at the edge of the screen Michal didn't find it.
@@ -35,9 +37,11 @@ Turn-based like XCOM or Jagged Alliance, but mostly melee, as in Mordheim 2015 (
 - Hexes (Michal, 28 December): houses are awkward on them. They stay in the options until he has played some missions without; then they go, with all that is only for them.
 - A taunt (Michal); a splash screen as the band walks freely again (Michal); titles in the logo's molten gold, "more Diablo, power fantasy" (Michal).
 - Soft shadows, mirrored light and depth of field, as smooth shades don't suit pixel art, and a fighter squashed by a blow, as a cartoon (27 effects he was shown: https://claude.ai/artifact/RqDs4kGRLeCg7xk4zo561L). Mist everywhere: "I wouldn't overdo it".
+- For the first fight (Michal, 1 January 2027): a queue of the dead before the gate, for certain; boulders to go from one to the next behind, for now.
 
 ## Not built, or open
 
+- Three peasants who join Mad Meg's mob for a fight alone and aren't there afterwards: Michal's thought of 1 January 2027, to be looked at once the first fight has been played.
 - Cover; locked doors, climbing in by a window, and walls that a bomb brings down, as in XCOM.
 - Homes for devils: until places have them, what there is to take on a raid lies by the guards.
 - A blow for whoever has points left as an enemy comes near: not talked over yet. Criticals come last.

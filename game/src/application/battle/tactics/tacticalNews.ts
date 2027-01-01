@@ -31,6 +31,8 @@ export function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
       return `Your permit is in order. ${news.who.length > 1 ? "They let" : `${nameOf(news.by)} lets`} you pass.`;
     case "joinedFight":
       return `${nameOf(news.cause.by)} has noticed the fight${news.aware.length > 1 ? ` and brings ${news.aware.length - 1} more` : ""}.`;
+    case "cameOut":
+      return `${snapshot.seen.has(news.fighterId) ? nameOf(news.fighterId) : "Somebody"} comes out of the small door in ${snapshot.state.battle.barrier?.name}.`;
     case "brokenDown":
       return `${capitalised(snapshot.state.battle.barrier?.name ?? "")} gives way to ${nameOf(news.fighterId)}.`;
     case "prizeTaken":

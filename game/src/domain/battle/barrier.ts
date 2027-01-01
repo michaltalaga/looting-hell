@@ -1,4 +1,4 @@
-import type { BattleFighter, BattleState, SideId } from "./battleState";
+import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
 import { facingTo } from "./battleState";
 import type { Footprint } from "./footprint";
 import { distanceTo, nearestOn } from "./footprint";
@@ -11,6 +11,22 @@ export interface BarrierKind {
   readonly name: string;
   /** The damage it takes before it gives way. */
   readonly holds: number;
+  /** The small door in it that those behind it come out through; none: it has none. */
+  readonly door?: BarrierDoor;
+}
+
+/** A small door in something that stands in a side's way, its front turned to where whoever comes through it gets to. */
+export interface BarrierDoor {
+  /** The prop that the part of it with the door in it is drawn as. */
+  readonly in: string;
+  /** The prop that the door itself is drawn as, hung like a house's: its hinges are on the right as seen from its front. */
+  readonly propId: string;
+}
+
+/** Somebody behind what stands in the way, and how much damage that has to take before they come out of it. */
+export interface WaitingBehind<Who> {
+  readonly who: Who;
+  readonly after: number;
 }
 
 /** What one side has come to break down. */
@@ -22,6 +38,12 @@ export interface Barrier extends BarrierKind {
   readonly holdsStill: number;
   /** Where whoever struck it last stood; none: nobody has. */
   readonly struckFrom?: Point;
+  /** The ground of the door in it; none: it has none. */
+  readonly doorway?: Footprint;
+  /** Those behind it who have yet to come out through that, the first to come first; none: nobody. */
+  readonly behind?: readonly WaitingBehind<BattleFighter>[];
+  /** Who came out last, and the cell they went to. */
+  readonly lastOut?: { readonly fighterId: BattleFighterId; readonly at: Point };
 }
 
 /** As far as an arm and a weapon reach, in metres: whoever is no further off strikes it. */

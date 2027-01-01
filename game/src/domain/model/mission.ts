@@ -11,6 +11,8 @@ export interface GuardGroup {
   readonly count: number;
   /** The permit they ask for, by id: a band that has it they let pass, and fight nobody of it. */
   readonly asksFor?: string;
+  /** They are behind what the band has come to break down, and come out of the door in it, one after another, once it has lost this share of what it holds; none: they stand before it from the start. */
+  readonly behindUntil?: number;
 }
 
 /** Who guards a mission's prize: a name a rough word from the road gives, and the groups a scout counts. */

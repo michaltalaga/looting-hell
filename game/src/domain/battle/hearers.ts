@@ -1,5 +1,6 @@
 import type { BattleFighter } from "./battleState";
 import { facingTo, findBattleFighter, isStanding } from "./battleState";
+import { isComingOut } from "./comingOut";
 import { goesByPermit } from "./permit";
 import type { Point } from "./point";
 import type { GridSpace } from "./ports/gridSpace";
@@ -21,11 +22,11 @@ export interface Hearers {
   readonly stay: boolean;
 }
 
-/** Those who keep watch and know of nobody yet who would hear this weapon used on this cell, group by group, the nearest first, but for those on their way there already. */
+/** Those who keep watch and know of nobody yet who would hear this weapon used on this cell, group by group, the nearest first, but for those on their way there already, or still on their way out of a door. */
 export function hearersOf(state: TacticalState, weapon: Weapon, from: Point, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): readonly Hearers[] {
   const far = ({ nearest }: Hearers) => space.distance(nearest.at, from);
   const hearers = state.watches.flatMap((watch): readonly Hearers[] => {
-    const who = unawareOf(state, watch);
+    const who = unawareOf(state, watch).filter((fighter) => !isComingOut(state.battle, fighter));
     const [nearest] = who.toSorted((one, other) => space.distance(one.at, from) - space.distance(other.at, from));
     if (!nearest || space.distance(nearest.at, from) > tactics.loudness(weapon) || isGoingThere(state, nearest, from, space)) return [];
     return [{ nearest, who, stay: who.some(({ id }) => state.keeping?.includes(id)) }];

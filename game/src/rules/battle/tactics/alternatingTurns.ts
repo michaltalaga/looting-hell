@@ -12,11 +12,12 @@ const SHOWN_BY = 2;
 /**
  * The sides take turns to have one fighter each act, until everybody in the fight has acted once; then a new round begins, another
  * side the first to act in it. The first round is opened by whoever was come upon: by the side whose watch noticed the others, or
- * by the one that a free blow was struck at.
+ * by the one that a free blow was struck at; and by those who waited before a door for one who has come out of it to them.
  */
 export class AlternatingTurns implements TurnOrder {
-  opener({ battle, sideToAct }: TacticalState, { by }: FightCause): SideId {
-    return findBattleFighter(battle, by)?.sideId ?? sideToAct;
+  opener({ battle, sideToAct }: TacticalState, { by, whom }: FightCause): SideId {
+    const comeUpon = battle.barrier?.lastOut?.fighterId === by ? whom : by;
+    return findBattleFighter(battle, comeUpon)?.sideId ?? sideToAct;
   }
 
   after(state: TacticalState, fighterId: BattleFighterId): NextTurn {

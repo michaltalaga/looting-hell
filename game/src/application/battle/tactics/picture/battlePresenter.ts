@@ -1,5 +1,6 @@
 import type { BattleFighter, BattleState } from "../../../../domain/battle/battleState";
 import { lyingIn } from "../../../../domain/battle/battleState";
+import { isComingOut } from "../../../../domain/battle/comingOut";
 import { propsOfThings, thingsLying } from "../../../../domain/battle/thingsLying";
 import type { PropDefinition } from "../../../../domain/model/battlefield";
 import type { Unsubscribe } from "../../../../domain/ports/eventBus";
@@ -96,8 +97,16 @@ export class BattlePresenter implements BattleToShow {
   private readonly asShown = (fighter: BattleFighter): FighterShown => this.fighters.of(fighter, this.battle.state.battle, this.battle.state.permit?.shown);
 }
 
-function barrierShown({ barrier }: BattleState): BarrierShown | null {
-  return barrier ? { propId: barrier.propId, left: barrier.holdsStill / barrier.holds, struckFrom: barrier.struckFrom ?? null } : null;
+function barrierShown(battle: BattleState): BarrierShown | null {
+  const { barrier, fighters } = battle;
+  if (!barrier) return null;
+  const { propId, door, holds, holdsStill, struckFrom = null } = barrier;
+  return {
+    propIds: [propId, ...(door ? [door.in] : [])],
+    door: door ? { propId: door.propId, isOpen: fighters.some((fighter) => isComingOut(battle, fighter)) } : null,
+    left: holdsStill / holds,
+    struckFrom,
+  };
 }
 
 function aimShown({ fighterId, odds: { weapon, hitChance, damage: { least, most } }, points, heardFrom, alsoStruck = [] }: Aim, inSight: readonly BattleFighter[]): AimShown {

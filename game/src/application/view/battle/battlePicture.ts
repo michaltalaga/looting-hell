@@ -92,8 +92,10 @@ export interface ThingShown {
 
 /** What stands in the way of the player's side and is to be broken down, or has been. */
 export interface BarrierShown {
-  /** The prop it is drawn as: all of that on the board is one of it. */
-  readonly propId: string;
+  /** The props it is drawn as: all of those on the board are one of it. */
+  readonly propIds: readonly string[];
+  /** The small door in it, by the prop it is drawn as, which opens outwards, and whether it is open now; null where there is none. */
+  readonly door: { readonly propId: string; readonly isOpen: boolean } | null;
   /** The share of it that still holds: with none left it has given way. */
   readonly left: number;
   /** Where whoever struck it last stood, which it gives way from; null while nobody has. */
