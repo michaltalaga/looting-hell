@@ -49,6 +49,17 @@ describe("games screen's composition root", () => {
     }
   });
 
+  it("starts a later game too the way the page's address says, for a player who may not choose it", async () => {
+    const { library } = host();
+    for (const phases of [["camp"], ["camp", "camp"]]) {
+      const games = composeGames({ ...host(), library, start: "grown" });
+      games.start();
+      await games.handle({ type: "newGame" });
+      await games.handle({ type: "pick", warbandTypeId: "mad-megs-mob" });
+      expect([...library.games.values()].map(({ phase }) => phase)).toEqual(phases);
+    }
+  });
+
   it("offers the looting Hell warbands by default, and another theme's when given", async () => {
     for (const [services, theme] of [[host(), LOOTING_HELL], [host(DIVINE), DIVINE]] as const) {
       const games = composeGames(services);

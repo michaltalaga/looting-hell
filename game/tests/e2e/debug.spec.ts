@@ -147,7 +147,7 @@ test("an admin gives the band relics, with which it opens levels of hell, and mi
   const relics = tray.getByRole("group", { name: "Relics" });
   const done = tray.getByRole("group", { name: "Missions done" });
   const save = tray.getByRole("button", { name: "Save" });
-  const lit = tray.getByRole("button", { pressed: true });
+  const lit = relics.or(done).getByRole("button", { pressed: true });
   await expect(save).toBeDisabled();
   await done.getByRole("button", { name: "Silence the cantor" }).click();
   await expect(tray).toContainText("Gone from the missions board");

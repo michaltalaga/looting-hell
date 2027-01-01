@@ -33,6 +33,7 @@ const NO_HEAD_START: CampHeadStart = { begin: () => undefined };
 /** The games screen's composition root. */
 export function composeGames(host: GamesHost): GamesController {
   const { theme = THEME } = host;
+  const usualStart = BAND_STARTS.find(({ id }) => id === host.start) ?? GATE_FIRST;
   return new GamesController({
     view: host.view,
     library: host.library,
@@ -40,8 +41,8 @@ export function composeGames(host: GamesHost): GamesController {
     account: host.account,
     headStart: host.headStart ?? NO_HEAD_START,
     context: campaignContext(theme, host.random),
-    usualStart: BAND_STARTS.find(({ id }) => id === host.start) ?? GATE_FIRST,
-    laterStarts: theme.opening ? LATER_STARTS : [],
+    usualStart,
+    laterStarts: theme.opening ? [...new Set([...LATER_STARTS, usualStart])] : [],
     adminStarts: async () => adminOptions(await host.admin.isAdmin()).starts,
   });
 }

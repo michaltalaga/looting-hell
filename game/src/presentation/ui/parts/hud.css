@@ -81,12 +81,16 @@
 .coffer-tray {
   width: min(340px, calc(100vw - 16px));
 }
-/* What there is to choose stands in as many columns as there is room for, up to three, as fewer of all of it would be taller than a low window. */
+/* What there is to choose stands in as many columns as there is room for, up to four, as fewer of all of it would be taller than a low window. */
 .debug-tray {
   display: block;
-  columns: 3 260px;
+  columns: 4 220px;
   column-gap: 28px;
-  width: min(940px, calc(100vw - 40px - var(--corner-taken)));
+  width: min(1180px, calc(100vw - 40px));
+}
+/* While it is open it may cover a screen's own words, as it needs all of a laptop's width. */
+.hud-tools.trays-left .tray-menu > .debug-tray {
+  left: calc(-1 * var(--corner-taken));
 }
 .debug-tray > * {
   break-inside: avoid;
