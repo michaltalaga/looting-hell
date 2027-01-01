@@ -1,3 +1,4 @@
+import type { GlowingPiece } from "../../battle/stage/scenery/glowingPieces";
 import { Vector3 } from "../../space/vector3";
 import { thingOf } from "../onFoot/inTheWay";
 import type { CampLook } from "../road/campLook";
@@ -8,6 +9,7 @@ import type { RoadPlan } from "../road/roadPlan";
 import { GATE_FOOT } from "../road/roadPlan";
 import { isThereWith, missionBoardOf, namedScenery, tallyBoardOf } from "../road/sceneryNow";
 import type { CampModels } from "./campModels";
+import { glowingAlongTheRoad } from "./glowing";
 import { Notices } from "./notices";
 
 /** Nobody comes nearer to the gate of Hell than on the road through it, this far to either side, in metres. */
@@ -20,12 +22,15 @@ const NOTHING: readonly Vector3[] = [];
 /** What every camp has, by the names it is put down under. */
 const FIXTURES = ["gate", "bridge", "cemetery gate"] as const;
 
+/** What says what stands there, and as what. */
+type FurnishedLook = Pick<CampLook, "gathering" | "roadside" | "sceneryModel" | "noticeAt" | "propLook">;
+
 /** What stands in the camp whoever is there and whatever is built: what every camp has, what stands where this band gathers, what stands along the road, some of it only while a drollery is there, and the notices at the gate of Hell. */
 export class Furnishings {
   private readonly models: CampModels;
   private readonly plan: RoadPlan;
   private readonly faceOutline: readonly Vector3[];
-  private readonly sceneryModel: CampLook["sceneryModel"];
+  private readonly look: FurnishedLook;
   /** By the names it is put down under. */
   private readonly scenery: readonly (readonly [name: string, thing: Scenery])[];
   /** The names that the board of missions, and the one that missions without a death are counted on, are put down under; null where there is none. */
@@ -33,11 +38,11 @@ export class Furnishings {
   readonly tally: string | null;
   readonly notices: Notices;
 
-  constructor(models: CampModels, plan: RoadPlan, look: Pick<CampLook, "gathering" | "roadside" | "sceneryModel" | "noticeAt">) {
+  constructor(models: CampModels, plan: RoadPlan, look: FurnishedLook) {
     this.models = models;
     this.plan = plan;
     this.faceOutline = faceOf(plan);
-    this.sceneryModel = look.sceneryModel;
+    this.look = look;
     this.notices = new Notices(models, plan, look);
     this.scenery = namedScenery(look);
     const nameOf = (one: Scenery | undefined) => this.scenery.find(([, thing]) => thing === one)?.[0] ?? null;
@@ -63,9 +68,14 @@ export class Furnishings {
     this.notices.settle(notices);
     for (const [name, thing] of this.scenery) {
       const { model, x, z, turn, scale, leans } = thing;
-      if (isThereWith(thing, drolleries)) this.models.place(name, { x, z, turn, ...(scale === undefined ? {} : { scale }), ...(leans === undefined ? {} : { leans }), model: this.sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
+      if (isThereWith(thing, drolleries)) this.models.place(name, { x, z, turn, ...(scale === undefined ? {} : { scale }), ...(leans === undefined ? {} : { leans }), model: this.look.sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
       else this.models.remove(name);
     }
+  }
+
+  /** What of it shines by itself with these drolleries, such as lamps. */
+  shining(drolleries: readonly string[]): readonly GlowingPiece[] {
+    return glowingAlongTheRoad(this.look, drolleries, (at) => groundUnderfoot(this.plan, at));
   }
 
   get names(): readonly string[] {
