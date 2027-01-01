@@ -16,21 +16,21 @@
   "feet": [
     {
       "width": 35.9,
-      "depth": 9.5,
+      "depth": 12,
       "right": 0,
-      "front": -3.25
+      "front": -2
     },
     {
       "width": 15.15,
-      "depth": 3.9,
+      "depth": 0.8,
       "right": 10.375,
-      "front": 3.45
+      "front": 5
     },
     {
       "width": 15.05,
-      "depth": 3.9,
+      "depth": 0.8,
       "right": -10.425,
-      "front": 3.45
+      "front": 5
     },
     {
       "width": 13.75,

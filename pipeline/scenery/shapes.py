@@ -55,6 +55,7 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_feather_on_cushion": relics.feather_on_cushion,
     "grim_fence": yard.fence,
     "grim_haystack": yard.haystack,
+    "grim_gate_leaf": gate_doors.gate_leaf,
     "grim_gate_of_hell": gate_doors.gate_of_hell,
     "grim_house": homes.house,
     "grim_iron_fence": yard.iron_fence,

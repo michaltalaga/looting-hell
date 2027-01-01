@@ -41,6 +41,22 @@
         "turn": 180
       },
       {
+        "prop": "gate-leaf",
+        "at": {
+          "x": 16,
+          "z": 40.7
+        },
+        "turn": 180
+      },
+      {
+        "prop": "gate-leaf",
+        "at": {
+          "x": 20,
+          "z": 40.7
+        },
+        "turn": 0
+      },
+      {
         "prop": "skull-lamp",
         "at": {
           "x": 13.8,

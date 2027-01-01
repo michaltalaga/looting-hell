@@ -161,6 +161,9 @@ const HOUSE: Field = {
   ],
 };
 
+/** What another prop has taken the place of: the doors of an older gate of Hell. */
+const OUT_OF_DATE = ["fallen-door", "leant-door"];
+
 /**
  * A thing that stands on a battlefield: a house, a barrel, a dead tree. Its size is what the rules
  * use (the footprint fighters walk round, the height that blocks sight), and its model is scaled to it:
@@ -181,7 +184,7 @@ export const PROPS: Collection = {
     },
   },
   madeElsewhere: (prop, props) => (prop["grimInPixels"] === true && hasGrimTwin(prop, props) ? { words: "How its grim model is made: ", on: grimId(idOf(prop)) } : null),
-  putAway: (prop) => isGrimId(idOf(prop)),
+  putAway: (prop) => isGrimId(idOf(prop)) || OUT_OF_DATE.includes(idOf(prop)),
   drafts: PICTURE_DRAFTS,
   schema: {
     titleKey: "name",

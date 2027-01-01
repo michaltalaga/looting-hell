@@ -1,10 +1,12 @@
 import type { MovementId } from "../application/options/movementChoice";
 import type { TacticalView } from "../application/view/battle/tacticalView";
 import type { Pace } from "../domain/battle/pace";
+import type { BattleObjective } from "../domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
 import { referencesOf } from "../domain/model/abilities";
 import type { TerrainType } from "../domain/model/battlefield";
 import type { Theme } from "../domain/model/theme";
+import { everyMissionOf } from "../domain/model/theme";
 import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { RepeatableRandom } from "../domain/ports/randomSource";
 import type { MoodChoice } from "../presentation/battle/tactics/moodPicker";
@@ -20,8 +22,8 @@ import { THEME, TRIAL_BANDS, TRIAL_TERRAINS, TRIAL_WEAPONS } from "./theme";
 export const TRIAL_BAND_SIZES = [14, 20] as const;
 /** The most a side may bring when the address asks for more than is on offer, as the performance check does. */
 export const MOST_A_SIDE = 50;
-/** What in the address picks the size of the bands, the place and its mood, and who stands first in the player's band. */
-export const TRIAL_CHOICES = { size: "fighters", place: "place", mood: "mood", first: "first" } as const;
+/** What in the address picks the size of the bands, the place and its mood, and who stands first in the player's band and in the enemy's. */
+export const TRIAL_CHOICES = { size: "fighters", place: "place", mood: "mood", first: "first", against: "against" } as const;
 
 /** The moods a place is offered in, the first unless another is asked for. */
 export const TRIAL_MOODS: readonly MoodChoice<Mood>[] = [{ id: "grimdark", name: "Grimdark" }, { id: "bright", name: "Bright" }];
@@ -41,11 +43,21 @@ const themeAt = (place: TerrainType, bands: readonly WarbandType[]): Theme => ({
   battlefield: { props: THEME.battlefield?.props ?? [], terrains: [place] },
 });
 
+/** What is to be broken down in a place, where the theme has a mission about that: a gate that stands shut there is no scenery. */
+function barredBy({ id }: TerrainType): BattleObjective | undefined {
+  return everyMissionOf(THEME).flatMap(({ terrains = [], objective }) => (objective?.type === "break" && terrains.includes(id) ? [objective] : []))[0];
+}
+
+/** The band with this one before the figures picked for it, if somebody is asked for. */
+const ledBy = (first: RecruitType | null, band: WarbandType): WarbandType => (first ? { ...band, recruits: [first, ...band.recruits] } : band);
+
 /** What only the host can give the trial battle: its size and place, how fighters move there, where the panels go, the dice, and what follows it. */
 export interface TrialHost {
   readonly fightersASide: number;
   /** Who stands first in the player's band, before the figures picked for it, if somebody is asked for. */
   readonly first?: RecruitType | null;
+  /** The same for the enemy's. */
+  readonly against?: RecruitType | null;
   readonly place: TerrainType;
   /** Anywhere, unless told otherwise. */
   readonly movement?: MovementId;
@@ -59,11 +71,11 @@ export interface TrialHost {
 }
 
 /** A battle between two bands picked for it, by the game's own rules; nothing of it reaches a campaign. */
-export function composeTrial({ fightersASide, first = null, place, movement = "free", ...host }: TrialHost): ComposedTactics {
+export function composeTrial({ fightersASide, first = null, against = null, place, movement = "free", ...host }: TrialHost): ComposedTactics {
   const [picked, ...rivals] = TRIAL_BANDS as readonly [WarbandType, ...WarbandType[]];
-  const own = first ? { ...picked, recruits: [first, ...picked.recruits] } : picked;
-  const theme = themeAt(place, [own, ...rivals]);
-  return composeTactics({ roster: rosterOf(own, fightersASide), ...host, theme, fields: FIELDS_FOR[movement](theme), leaveLabels: { won: "Fight again", lost: "Fight again" } });
+  const own = ledBy(first, picked);
+  const theme = themeAt(place, [own, ...rivals.map((band) => ledBy(against, band))]);
+  return composeTactics({ roster: rosterOf(own, fightersASide), objective: barredBy(place), ...host, theme, fields: FIELDS_FOR[movement](theme), leaveLabels: { won: "Fight again", lost: "Fight again" } });
 }
 
 /** The band size asked for in the address (`?fighters=12`), if a side may bring that many; else the smallest on offer. */
@@ -72,9 +84,9 @@ export function bandSizeFrom(search: string): number {
   return Number.isInteger(asked) && asked >= 1 && asked <= MOST_A_SIDE ? asked : TRIAL_BAND_SIZES[0];
 }
 
-/** The fighter type asked for in the address (`?first=archer`), any of the game's, to try a weapon or what somebody can do; else nobody. */
-export function firstFrom(search: string): RecruitType | null {
-  const asked = new URLSearchParams(search).get(TRIAL_CHOICES.first);
+/** The fighter type asked for in the address (`?first=archer`, and `?against=looter` for the enemy's), any of the game's, to try a weapon or what somebody can do; else nobody. */
+export function firstFrom(search: string, whose: "first" | "against" = "first"): RecruitType | null {
+  const asked = new URLSearchParams(search).get(TRIAL_CHOICES[whose]);
   return THEME.warbandTypes.flatMap(({ recruits }) => recruits).find(({ id }) => id === asked) ?? null;
 }
 
@@ -85,10 +97,10 @@ export function moodFrom(search: string, remembered: string | null): Mood {
   return (offered(asked) ?? offered(remembered) ?? (TRIAL_MOODS[0] as MoodChoice<Mood>)).id;
 }
 
-/** The place asked for in the address (`?place=farm`), if it is one on offer; else the first. */
+/** The place asked for in the address (`?place=farm`), any of the game's beside those on offer, to try what there is only there; else the first. */
 export function placeFrom(search: string): TerrainType {
   const asked = new URLSearchParams(search).get(TRIAL_CHOICES.place);
-  return TRIAL_TERRAINS.find(({ id }) => id === asked) ?? (TRIAL_TERRAINS[0] as TerrainType);
+  return [...TRIAL_TERRAINS, ...(THEME.battlefield?.terrains ?? [])].find(({ id }) => id === asked) ?? (TRIAL_TERRAINS[0] as TerrainType);
 }
 
 /** A roster of this many fighters, the band's kinds in turn. */

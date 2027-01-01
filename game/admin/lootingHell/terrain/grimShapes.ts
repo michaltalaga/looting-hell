@@ -114,6 +114,7 @@ export const GRIM_SHAPES: readonly Option[] = [
   { id: "grim_frozen_sinner", label: "Frozen sinner, grim" },
   { id: "grim_frying_pan", label: "Giant frying pan, grim" },
   { id: "grim_gallows", label: "Gallows, grim" },
+  { id: "grim_gate_leaf", label: "Half of the gate of Hell, shut" },
   { id: "grim_gate_of_hell", label: "Gate of Hell before a battlefield" },
   { id: "grim_giant_ears", label: "Ears with a knife, grim" },
   { id: "grim_giant_feet", label: "Feet of a colossus, grim" },

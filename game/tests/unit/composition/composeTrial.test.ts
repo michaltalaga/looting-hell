@@ -14,10 +14,10 @@ const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recru
 const CREATURES = ["flayer", "hellhound"];
 const FRAME = 1 / 30;
 
-function trial(fightersASide: number, seed = 3, place = "", first = "") {
+function trial(fightersASide: number, seed = 3, place = "", first = "", against = "") {
   const shown: TacticalViewModel[] = [];
   let finished = 0;
-  const { battle } = composeTrial({ fightersASide, first: firstFrom(`?first=${first}`), place: placeFrom(`?place=${place}`), view: { show: (model) => shown.push(model) }, random: new SeededRandom(seed), finish: () => (finished += 1) });
+  const { battle } = composeTrial({ fightersASide, first: firstFrom(`?first=${first}`), against: firstFrom(`?against=${against}`, "against"), place: placeFrom(`?place=${place}`), view: { show: (model) => shown.push(model) }, random: new SeededRandom(seed), finish: () => (finished += 1) });
   battle.start();
   return { battle, last: () => shown.at(-1) as TacticalViewModel, finished: () => finished };
 }
@@ -42,6 +42,11 @@ describe("the trial battle", () => {
       expect(kinds.size).toBeGreaterThan(2);
       expect(battle.state.battle.fighters).toHaveLength(BIGGEST * 2);
     }
+  });
+
+  it("has the gate of Hell to break down where the address asks for that place, and nothing of the kind elsewhere", () => {
+    expect(trial(1, 3, "before-the-gate").battle.state.battle).toMatchObject({ board: { terrainId: "before-the-gate" }, barrier: { propId: "gate-leaf" } });
+    expect(trial(1).battle.state.battle.barrier).toBeUndefined();
   });
 
   it("has a place far larger than any mission's, to walk about before anybody is met", () => {
@@ -84,10 +89,11 @@ describe("the trial battle", () => {
     expect(finished()).toBe(1);
   });
 
-  it("puts any fighter type of the game that the address asks for before the player's others, with what it holds, and leaves the enemy as it was", () => {
-    const bandsWith = (first: string) => sides(trial(3, 3, "", first).battle.state).map((side) => side.map((fighter) => fighter.recruitId));
+  it("puts any fighter type of the game that the address asks for before the others of the side it is asked for, with what it holds, and leaves the other side as it was", () => {
+    const bandsWith = (first: string, against = "") => sides(trial(3, 3, "", first, against).battle.state).map((side) => side.map((fighter) => fighter.recruitId));
     const [own = [], enemies] = bandsWith("");
     expect(bandsWith("arquebusier")).toEqual([["arquebusier", ...own.slice(0, -1)], enemies]);
+    expect(bandsWith("", "looter")).toEqual([own, ["looter", ...(enemies ?? []).slice(0, -1)]]);
     expect(bandsWith("nobody")).toEqual([own, enemies]);
     const { arms, battle } = trial(1, 3, "", "arquebusier").battle.state;
     const shooter = battle.fighters.find((fighter) => fighter.recruitId === "arquebusier");

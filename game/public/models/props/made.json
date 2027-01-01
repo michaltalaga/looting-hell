@@ -879,6 +879,14 @@
       "height": 3.8
     }
   },
+  "gate-leaf": {
+    "shape": "grim_gate_leaf",
+    "size": {
+      "width": 4.0,
+      "depth": 0.5,
+      "height": 6.35
+    }
+  },
   "gate-of-hell": {
     "shape": "grim_gate_of_hell",
     "size": {

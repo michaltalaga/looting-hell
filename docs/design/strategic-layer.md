@@ -27,7 +27,7 @@ Michal tests by changing bands and playing on, and wants to go back to a moment 
 - **An event says how much and what for**, never from what to what, which would tie it to the order of the others, and holds what came of every rule and roll, so that it replays the same after rules or bands have changed.
 - **The current state is the only snapshot** (his call: a copy at every step would grow to gigabytes). Going back is itself a step, so nothing is lost by it.
 - **Statistics are worked out of the events**, never counted beside them.
-- **A new game begins with a fight before the gate of Hell, not in a camp** (Michal, 30 December, who said go to the whole). Its guards look at the gate, away from the band, which tells the player that nobody walks out of Hell. A bell calling help was dropped: he didn't see what it was for.
+- **A new game begins with a fight before the gate of Hell, not in a camp** (Michal, 30 December, who said go to the whole). Its guards look at the gate, away from the band, which tells the player that nobody walks out of Hell. The gate is shut, and breaking it down is what ends that fight (31 December). It pays nothing, so it costs no wages or upkeep either. A bell calling help was dropped: he didn't see what it was for.
 - **Mad Meg's mob sets out with three named people who clearly differ** (Michal, 30 December), Mad Meg with a sword and a pan as in Bruegel's painting.
 - **Ways to change a game by hand are gated on the screen alone**, as the browser sends the whole save anyway.
 

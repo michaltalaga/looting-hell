@@ -1,0 +1,16 @@
+{
+  "id": "gate-leaf",
+  "name": "Leaf of the gate of Hell, half of it",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_gate_leaf",
+  "size": {
+    "width": 4.0,
+    "depth": 0.5,
+    "height": 6.35
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": false
+}

@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { atRest, type Box } from "./atRest.ts";
-import { boardCursor, chips, endButton, ENEMY_TURN, expectToAim, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeAllTurn } from "./battlePage.ts";
+import { boardCursor, chips, endButton, ENEMY_TURN, expectToAim, FIGHT_LAYOUT_ONLY, followSign, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeAllTurn } from "./battlePage.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
 import { DUEL_WON } from "./dice.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
@@ -23,6 +23,8 @@ const OPENING_BAND = 14;
 const BIGGER_BAND = 20;
 /** Turns the player takes at most until one of two has fallen. */
 const MOST_TURNS = 20;
+/** The place with a gate to break down, and one against one there who are so unequal that it is soon over. */
+const BEFORE_THE_GATE = "&place=before-the-gate&first=leader&against=looter";
 /** How many places it offers. */
 const PLACES = 8;
 const PHONE = { width: 412, height: 839 };
@@ -219,18 +221,19 @@ test("the trial battle opens with its frame rate shown and no choice of looks, i
   await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
 });
 
-/** One against one, until either has fallen: says whether the player's fighter won. Who falls upon whom, and where, is up to the machine's speed, and so is whose the dice are. */
-async function winsTheDuel(page: Page, finish: Locator, dice: number): Promise<boolean> {
-  await openTrial(page, "&fighters=1", `seed=${dice}`);
+/** One against one, until either has fallen: says whether the player's fighter won, whose field it is then. Who falls upon whom, and where, is up to the machine's speed, and so is whose the dice are. */
+async function winsTheDuel(page: Page, dice: number, place = ""): Promise<boolean> {
+  await openTrial(page, `&fighters=1${place}`, `seed=${dice}`);
+  const won = page.getByTestId("round").filter({ hasText: "The field is yours" });
   await moveVeryFast(page);
-  await expect(finish).toHaveCount(0);
+  await expect(won).toHaveCount(0);
   const lost = page.getByRole("dialog", { name: "Defeat" });
   // While a blow is on its way it is nobody's turn, and it may be the last one.
-  const next = page.getByTestId("turn").filter({ hasText: "Your turn" }).or(finish).or(lost);
+  const next = page.getByTestId("turn").filter({ hasText: "Your turn" }).or(won).or(lost);
   await meetTheEnemy(page);
   for (let turn = 0; turn < MOST_TURNS; turn += 1) {
     await expect(next).toBeVisible(ENEMY_TURN);
-    if (await finish.isVisible()) return true;
+    if (await won.isVisible()) return true;
     if (await lost.isVisible()) return false;
     await strikeAllTurn(page);
   }
@@ -246,7 +249,7 @@ test.describe("one against one, in a small window", () => {
     const battle = page.getByTestId("hex-battle");
     const finish = page.getByRole("button", { name: "Finish the mission" });
     let dice = DUEL_WON;
-    while (!(await winsTheDuel(page, finish, dice))) dice += 1;
+    while (!(await winsTheDuel(page, dice))) dice += 1;
     await expect(battle).toHaveAttribute("data-phase", "walking");
     await expect(page.getByTestId("round")).toHaveText("The field is yours");
     for (const name of ["Retreat", "Pause", "End activation"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
@@ -266,6 +269,24 @@ test.describe("one against one, in a small window", () => {
     await expect(page.getByTestId("battle-ending").getByText("Victory", { exact: true })).toBeVisible(DRAWN);
     await expect(finish).toBeHidden();
     await expect(page.getByTestId("banner").getByRole("button", { name: "Fight again" })).toBeVisible(DRAWN);
+  });
+
+  test("the gate of Hell stands shut, and with its guard out of the way is broken down by a click on it, which wins the battle", async ({ page }) => {
+    test.setTimeout(2 * TEST_IN_3D_MS);
+    const battle = page.getByTestId("hex-battle");
+    let dice = DUEL_WON;
+    while (!(await winsTheDuel(page, dice, BEFORE_THE_GATE))) dice += 1;
+    // Nobody is left, and yet there is something to do there.
+    await expect(page.getByTestId("goal")).toContainText("the gate of Hell");
+    await expect(page.getByRole("button", { name: "Finish the mission" })).toHaveCount(0);
+    const sign = page.getByTestId("goal-sign");
+    const stillHolds = () => sign.locator(".wound-fill").evaluateAll(([bar]) => Number((bar as HTMLElement | undefined)?.style.getPropertyValue("--left") ?? 0));
+    expect(await stillHolds()).toBe(1);
+
+    await followSign(page, () => expect.poll(stillHolds, ENEMY_TURN).toBeLessThan(1));
+    await expect(battle).toHaveAttribute("data-phase", "over", ENEMY_TURN);
+    await expect(page.getByTestId("battle-ending").getByText("Victory", { exact: true })).toBeVisible(DRAWN);
+    await expect(page.getByTestId("banner")).toContainText("The gate of Hell is broken down.", DRAWN);
   });
 });
 

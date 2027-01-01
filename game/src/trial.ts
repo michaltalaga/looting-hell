@@ -49,6 +49,7 @@ showIn(mood);
 const trial = composeTrial({
   fightersASide,
   first: firstFrom(search),
+  against: firstFrom(search, "against"),
   place,
   movement,
   view: screen,
