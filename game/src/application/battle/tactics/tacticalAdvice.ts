@@ -1,3 +1,4 @@
+import { barrierBefore } from "../../../domain/battle/barrier";
 import type { BattleFighter } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import { doorsOf } from "../../../domain/battle/doors";
@@ -71,6 +72,8 @@ function waitingHint({ state, outlook = state, ordered, sideId }: TacticalSnapsh
 function walkingHint(snapshot: TacticalSnapshot): string {
   const { state, sideId, picked } = snapshot;
   const { battle } = state;
+  const barrier = barrierBefore(battle, sideId);
+  if (barrier && hasTheField(snapshot)) return `Nobody of the enemy is left. Click ${barrier.name}, and whoever is picked breaks it down.`;
   if (hasTheField(snapshot)) return `Nobody of the enemy is left. ${battle.plunder || battle.prize ? "All that your fighters have on them as you finish the mission is yours." : "Look about as long as you like, then finish the mission."}`;
   if (state.permit?.shown) return "Nobody does anything until they have read it.";
   if (isLetByAll(state, sideId)) return `They let you pass. ${battle.prize ? `Walk by and take ${battle.prize.name}, or finish the mission.` : "Look about as long as you like, then finish the mission."}`;
@@ -82,5 +85,5 @@ function walkingHint(snapshot: TacticalSnapshot): string {
     return `Where they watch they would notice you: point at one to see their ground, or hold Left Alt for all of it. Click an enemy to attack: ${hasShooter ? "a shooter picked alone shoots from afar, others strike first only from behind" : "from behind you strike first, from the front they notice you"}.`;
   }
   if (snapshot.lostSight) return "A red light marks where an enemy was last seen. Click where they are to go.";
-  return `Click where they are to go,${doorsOf(battle.board).length > 0 ? " a door to open," : ""}${knownFinds(lyingFinds(battle)).length > 0 ? " a thing to take" : ""} or an enemy to attack. Shift and drag picks several, Ctrl+A everybody, Tab the next one.`;
+  return `Click where they are to go,${doorsOf(battle.board).length > 0 ? " a door to open," : ""}${knownFinds(lyingFinds(battle)).length > 0 ? " a thing to take," : ""}${barrier ? ` ${barrier.name} to break down,` : ""} or an enemy to attack. Shift and drag picks several, Ctrl+A everybody, Tab the next one.`;
 }

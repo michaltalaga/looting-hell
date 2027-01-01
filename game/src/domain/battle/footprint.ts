@@ -38,6 +38,13 @@ export function distanceTo(footprint: Footprint, spot: Point): number {
   return Math.hypot(Math.max(0, Math.abs(x) - footprint.width / 2), Math.max(0, Math.abs(z) - footprint.depth / 2));
 }
 
+/** The point of the ground covered that is nearest to a spot: that spot itself where it is on it. */
+export function nearestOn(footprint: Footprint, spot: Point): Point {
+  const { x, z } = seenFrom(footprint, spot);
+  const held = (along: number, half: number) => Math.min(half, Math.max(-half, along));
+  return spotOf(footprint, held(x, footprint.width / 2), held(z, footprint.depth / 2));
+}
+
 /** Metres from a spot on the ground covered to the nearest side of that; below 0 beside it. */
 export function roomWithin(footprint: Footprint, spot: Point): number {
   const { x, z } = seenFrom(footprint, spot);

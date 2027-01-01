@@ -19,6 +19,8 @@ export interface GoalSign {
   /** What is there, as it stands within a sentence, such as "the strongbox". */
   readonly name: string;
   readonly fighterId?: BattleFighterId;
+  /** For what is to be broken down: the share of what it holds that is left. */
+  readonly left?: number;
 }
 
 /**
@@ -30,6 +32,8 @@ export interface Goal {
   readonly reached?: (state: TacticalState, space: GridSpace) => Reached | null;
   /** Whether a side has won by it, and may say so whenever it likes. */
   readonly isDone?: (state: TacticalState, sideId: SideId) => boolean;
+  /** Whether a side that could be done here otherwise, as with the field to itself, still has to do this first. */
+  readonly isStillToDo?: (state: TacticalState, sideId: SideId) => boolean;
   /** What there is for the side to do about it now, such as "take the strongbox and get out"; null where there is nothing. */
   readonly task?: (state: TacticalState, sideId: SideId) => string | null;
   /** How a side that has won the battle did it, in a sentence or two, where it was by this; null where it wasn't. */

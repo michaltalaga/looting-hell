@@ -3,7 +3,7 @@ import type { BoardPicture } from "../../../../application/view/battle/boardPict
 import type { Point } from "../../../../domain/battle/point";
 import type { Child } from "../../../ui/piece";
 import type { BoardStage } from "../../boardStage";
-import type { EndingScript } from "../../ending/battleEnding";
+import type { DecidedAt, EndingScript } from "../../ending/battleEnding";
 import { BattleEnding } from "../../ending/battleEnding";
 import type { OpeningScript } from "../../opening/battleOpening";
 import { BattleOpening } from "../../opening/battleOpening";
@@ -24,6 +24,9 @@ interface Fallen {
   readonly at: Point;
 }
 
+/** How much of the field is seen, in metres from top to bottom, as something large gives way: a gate is a house high. */
+const GIVING_WAY_HIGH = 15;
+
 /**
  * What plays over a battle between its moments: its opening, the signs that a fight begins and is over, and its ending.
  * `stages` says how far the first and the last are, by which the screen hides its panels meanwhile.
@@ -39,8 +42,8 @@ export class Interludes {
   private ending: BattleEnding | null = null;
   /** The last fighter to fall, for the ending to show; nobody once a side has left the field, or the band walks about on it again. */
   private lastFallen: Fallen | null = null;
-  /** Where somebody has got away with what they came for, which decides the battle; null while nobody has. */
-  private gotAwayAt: Point | null = null;
+  /** Where somebody has done what they came for, which decides the battle: got away with it, or broken it down; null while nobody has. */
+  private doneAt: DecidedAt | null = null;
   private at: { readonly opening?: string; readonly ending?: string } = {};
 
   constructor(changed: () => void) {
@@ -104,10 +107,11 @@ export class Interludes {
     if (event.type === "battleWon" || event.type === "wentBack" || event.type === "permitHanded") this.fightSign?.takeDown();
     this.hearOfPermit(event);
     if (event.type === "fighterDown") this.lastFallen = { id: event.fighterId, at: event.at };
-    if (event.type === "gotAway") this.gotAwayAt = event.at;
+    if (event.type === "gotAway") this.doneAt = { at: event.at };
+    if (event.type === "gaveWay") this.doneAt = { at: event.at, metresHigh: GIVING_WAY_HIGH };
     if (event.type === "retreated" || event.type === "fightEnded" || event.type === "wentBack") this.lastFallen = null;
     if (event.type !== "wentBack") return;
-    this.gotAwayAt = null;
+    this.doneAt = null;
     this.takeBackEnding();
   }
 
@@ -117,10 +121,10 @@ export class Interludes {
     if (type === "fightBegan" || type === "battleWon" || type === "retreated" || type === "wentBack") this.permitSign.takeDown();
   }
 
-  /** The battle is over: its ending starts, once, and shows whoever decided it, by falling last or by getting away with the prize. */
+  /** The battle is over: its ending starts, once, and shows whoever decided it, by falling last or by doing what they came for. */
   end(won: boolean): void {
     if (this.ending || !this.endingScript) return;
-    this.ending = new BattleEnding(this.endingScript, { won, decidedAt: this.gotAwayAt ?? this.lastFallen?.at ?? null }, this.changed);
+    this.ending = new BattleEnding(this.endingScript, { won, decidedAt: this.doneAt ?? this.lastFallen }, this.changed);
     this.say({ ending: this.ending.stage });
   }
 

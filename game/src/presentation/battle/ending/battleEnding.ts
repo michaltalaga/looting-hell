@@ -10,7 +10,7 @@ import { lettering } from "../splash/lettering";
 import defeat from "../splash/parchments/defeat.webp";
 import victory from "../splash/parchments/victory.webp";
 import { sweep } from "../splash/sweep";
-import { closeOn, CLOSING_SECONDS, DRAWING_BACK_SECONDS, wholeField } from "./endingFlight";
+import { CLOSE_HIGH, closeOn, CLOSING_SECONDS, DRAWING_BACK_SECONDS, wholeField } from "./endingFlight";
 import type { EndingListener, EndingStage } from "./endingTimeline";
 import { EndingTimeline, LEAVING_SECONDS } from "./endingTimeline";
 import "./endingSplash.css";
@@ -34,14 +34,20 @@ interface CameraMove {
   passed: number;
 }
 
-/** How the battle ended: whether the player won, and where that was decided: where the last fighter fell, or they got away with what they came for; nowhere when a side left the field. */
+/** Where a battle was decided, and how many metres of the field to see there from top to bottom; as many as show somebody lying there unless told so. */
+export interface DecidedAt {
+  readonly at: Point;
+  readonly metresHigh?: number;
+}
+
+/** How the battle ended: whether the player won, and where that was decided: where the last fighter fell, or they did what they came for; nowhere when a side left the field. */
 export interface BattleOutcome {
   readonly won: boolean;
-  readonly decidedAt: Point | null;
+  readonly decidedAt: DecidedAt | null;
 }
 
 /**
- * A battle's ending: the camera closes in on the last fighter as it falls, or on whoever got away with what they came for, and rests on it, then draws back over the whole
+ * A battle's ending: the camera closes in on the last fighter as it falls, or on whoever did what they came for, and rests on it, then draws back over the whole
  * field while the outcome slams down over it. A click or a key hurries it on once the fighter lies there; once the outcome
  * is told, the field is the player's to look over until they leave, and it goes dark.
  */
@@ -102,7 +108,7 @@ export class BattleEnding {
     if (!from) return;
     const { decidedAt } = this.outcome;
     const watchesWhere = this.stage === "fall" || this.stage === "lying";
-    if (watchesWhere && decidedAt) this.move ??= { to: "decided", from, sight: closeOn(decidedAt, from, board), seconds: CLOSING_SECONDS, passed: 0 };
+    if (watchesWhere && decidedAt) this.move ??= { to: "decided", from, sight: closeOn(decidedAt.at, from, board, decidedAt.metresHigh ?? CLOSE_HIGH), seconds: CLOSING_SECONDS, passed: 0 };
     else if (this.move?.to !== "field") this.move = { to: "field", from, sight: wholeField(board, from, aspect), seconds: DRAWING_BACK_SECONDS, passed: 0 };
     const { move } = this;
     if (!move || move.passed >= move.seconds) return;

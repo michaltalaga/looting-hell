@@ -1,5 +1,6 @@
 import type { Stats } from "../model/stats";
 import type { Ailment } from "./ailments";
+import type { Barrier } from "./barrier";
 import type { Blow } from "./blow";
 import type { Board, DoorId } from "./board";
 import type { Gait } from "./pace";
@@ -65,6 +66,8 @@ export interface BattleState {
   readonly plunder?: Plunder;
   /** Whom one side has come to kill, if anybody. */
   readonly quarry?: Quarry;
+  /** What one side has come to break down, if anything. */
+  readonly barrier?: Barrier;
   /** Seconds of battle played so far. */
   readonly clock: number;
   /** The side left standing once the other side's fighters are all down, or null. */

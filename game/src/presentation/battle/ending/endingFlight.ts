@@ -8,7 +8,7 @@ import { FALL_SECONDS } from "./endingTimeline";
 
 const FULL_TURN = Math.PI * 2;
 /** How many metres high the picture is round the last fighter to fall: about three fighters. */
-const CLOSE_HIGH = 6.5;
+export const CLOSE_HIGH = 6.5;
 /** How far the camera may turn as it closes in, in radians, the best first: a little, and further only where something stands before the fallen. */
 const CLOSE_TURNS = [0.22, -0.22, 0.6, -0.6, 1, -1, 1.5, -1.5, 2, -2, 2.6, -2.6];
 /** What of the fallen has to be seen, in metres across the picture from where they fell: they may lie any way round. */
@@ -25,8 +25,8 @@ export const CLOSING_SECONDS = FALL_SECONDS;
 export const DRAWING_BACK_SECONDS = 3.6;
 
 /** Close on the last fighter to fall, from as near the side the player was watching as shows them best past what stands on the board. */
-export function closeOn(fallen: Point, from: Sight, board: BoardPicture): Sight {
-  const sights = CLOSE_TURNS.map((turn) => ({ aim: fallen, yaw: from.yaw + turn, pitch: from.pitch, metresHigh: Math.min(from.metresHigh, CLOSE_HIGH) }));
+export function closeOn(fallen: Point, from: Sight, board: BoardPicture, metresHigh = CLOSE_HIGH): Sight {
+  const sights = CLOSE_TURNS.map((turn) => ({ aim: fallen, yaw: from.yaw + turn, pitch: from.pitch, metresHigh: Math.min(from.metresHigh, metresHigh) }));
   return sights.reduce((best, sight) => (hiddenIn(sight, board) < hiddenIn(best, board) ? sight : best));
 }
 

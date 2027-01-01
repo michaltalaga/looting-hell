@@ -290,7 +290,7 @@ export class TacticsScreen implements TacticalView {
     const { highlights, fighter } = pointed;
     viewport.mark("on-thing", pointed.isThing);
     // What a click there does, which the mouse's cursor tells.
-    for (const does of ["walk", "strike", "shoot"] as const) viewport.mark(`would-${does}`, highlights.pointed?.does === does);
+    for (const does of ["walk", "strike", "shoot"] as const) viewport.mark(`would-${does}`, highlights.pointed?.does === does || (does === "strike" && pointed.isBarrier));
     viewport.lightUp(fighter?.id ?? null, fighter ? SIDE_LIGHTS[fighter.side] : "");
     viewport.stage.drawCells(space, highlights);
     const tags = battleTags(picture, pointed, { inView, emit: this.emit });

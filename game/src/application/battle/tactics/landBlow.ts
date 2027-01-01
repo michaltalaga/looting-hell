@@ -28,7 +28,7 @@ export interface LandingContext extends TacticalKnowledge {
  */
 export function landBlow(state: TacticalState, context: LandingContext, by: number = state.battle.clock): TacticalStep {
   // Nobody acts while a blow is on its way, so there is never a second one.
-  const attacker = state.battle.fighters.find((fighter) => blowDue(fighter, by));
+  const attacker = state.battle.fighters.find((fighter) => blowDue(fighter, by) && !fighter.blow?.atBarrier);
   const blow = attacker && blowDue(attacker, by);
   if (!attacker || !blow) return { state, events: [] };
   const landed = struckAll({ ...state, battle: replaceBattleFighter(state.battle, followingThrough(attacker, state.battle.clock)) }, attacker.id, blow, context);

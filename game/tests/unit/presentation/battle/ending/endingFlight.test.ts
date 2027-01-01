@@ -21,6 +21,8 @@ describe("the camera closing in on the last to fall", () => {
     expect(sight.metresHigh).toBeLessThan(watched.metresHigh);
     expect(turnPast()).toBeLessThan(0.3);
     expect(closeOn(fallen, { ...watched, metresHigh: 5 }, shownBoard()).metresHigh).toBe(5);
+    // Something larger than people is seen from further off.
+    expect(closeOn(fallen, { ...watched, metresHigh: 30 }, shownBoard(), 15).metresHigh).toBe(15);
   });
 
   it("goes round what stands before the fallen", () => {

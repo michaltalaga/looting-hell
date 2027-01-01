@@ -64,6 +64,8 @@ export interface TacticalRules {
   loudness(weapon: Weapon): number;
   /** What striking this defender with this weapon may do, with the attacker's edge (from flanking and the like; may be less than 0), which counts as so much more skill. */
   odds(weapon: Weapon, attacker: BattleFighter, defender: BattleFighter, edge: number): StrikeOdds;
+  /** What striking a thing with this weapon may do: it can't be missed, and wears no armour. */
+  oddsAtThing(weapon: Weapon, attacker: BattleFighter): StrikeOdds;
   /** Which of the strikes that a fighter's weapons allow they make, one after the other, at somebody with this many wounds left; null where none is to be had for what they have left. */
   plan(strikes: readonly StrikeOdds[], woundsLeft: number, effort: Effort): StrikePlan | null;
   /** Rolls a strike with the battle's dice: the wounds it takes, or null where it misses. */

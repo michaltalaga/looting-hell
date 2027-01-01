@@ -1,4 +1,5 @@
 import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
+import { barrierBefore } from "../../../domain/battle/barrier";
 import type { BattleFighter, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding, lastSideStanding } from "../../../domain/battle/battleState";
 import type { Door } from "../../../domain/battle/doors";
@@ -12,12 +13,13 @@ import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRul
 import { isSameSpot, metresBetween } from "../../../domain/battle/point";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalFact, Way } from "../../../domain/battle/tacticalEvents";
-import type { DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
+import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { isInFight } from "../../../domain/battle/tacticalState";
 import { takesUp } from "../../../domain/battle/thingsLying";
 import { turnLeft } from "../../../domain/battle/turnLeft";
 import { walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
+import { waysToBatter } from "./batteringDown";
 import { call, load, strike } from "./blows";
 import type { TacticalOutcome } from "./commandOutcome";
 import { accepted, refused, underWay } from "./commandOutcome";
@@ -47,6 +49,8 @@ export function handleTacticalCommand(state: TacticalState, command: TacticalCom
       return attack(state, command, context);
     case "useDoor":
       return useDoor(state, command, context);
+    case "batter":
+      return batter(state, command, context);
     case "takeUp":
       return takeUp(state, command, context);
     case "putDown":
@@ -89,9 +93,11 @@ function attack(state: TacticalState, { sideId, fighterIds, targetId }: Extract<
   if (target.sideId === sideId) return refused({ code: "notAnEnemy", fighterId: targetId });
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: targetId });
   const ways = waysToStrike(state, fighterIds, target, context);
-  const areLaden = ways.length === 0 && fighterIds.every((id) => inBothHands(state.battle, { id }));
-  return areLaden ? refused({ code: "handsFull", fighterId: fighterIds[0] as string }) : setOut(state, ways, targetId);
+  return ways.length === 0 && areLaden(state, fighterIds) ? refused({ code: "handsFull", fighterId: fighterIds[0] as string }) : setOut(state, ways, targetId);
 }
+
+/** Whether all of these have both hands full, so that none of them can strike. */
+const areLaden = ({ battle }: TacticalState, fighterIds: readonly string[]): boolean => fighterIds.every((id) => inBothHands(battle, { id }));
 
 /** Opens or closes a door: at once in a fight, by the one acting beside it; else whoever of these is nearest goes there and does it. */
 function useDoor(state: TacticalState, { sideId, fighterIds, doorId }: Extract<TacticalCommand, { type: "useDoor" }>, context: TacticalContext): TacticalOutcome {
@@ -103,7 +109,7 @@ function useDoor(state: TacticalState, { sideId, fighterIds, doorId }: Extract<T
   const metres = ({ at }: BattleFighter) => metresBetween(door.ground.at, at);
   const [nearest] = state.battle.fighters.filter(({ id }) => fighterIds.includes(id)).toSorted((one, other) => metres(one) - metres(other));
   const ways = nearest ? context.walk.waysWhere(state.battle, [nearest.id], (_, cell) => isAtDoor(door, cell, context.space)) : [];
-  return setOut(state, ways, null, { doorId, opens: !isDoorOpen(state.battle, door) });
+  return setOut(state, ways, null, { errand: { doorId, opens: !isDoorOpen(state.battle, door) } });
 }
 
 function turnDoor(state: TacticalState, sideId: SideId, door: Door, context: TacticalContext): TacticalOutcome {
@@ -112,6 +118,16 @@ function turnDoor(state: TacticalState, sideId: SideId, door: Door, context: Tac
   if (!isAtDoor(door, acting.fighter.at, context.space)) return refused({ code: "notAtDoor" });
   if (isDoorOpen(state.battle, door) && !isDoorwayFree(door, state.battle)) return refused({ code: "doorwayTaken" });
   return accepted(state, turning(door, acting.fighter, state.battle));
+}
+
+/** All of these set out to break down what stands in the way of their side. */
+function batter(state: TacticalState, { sideId, fighterIds }: Extract<TacticalCommand, { type: "batter" }>, context: TacticalContext): TacticalOutcome {
+  const problem = state.phase === "fighting" ? { code: "stillFought" } as const : walkingProblem(state, sideId, fighterIds);
+  if (problem) return refused(problem);
+  const barrier = barrierBefore(state.battle, sideId);
+  if (!barrier) return refused({ code: "nothingToBreakDown" });
+  const ways = waysToBatter(state, fighterIds, barrier, context);
+  return areLaden(state, fighterIds) ? refused({ code: "handsFull", fighterId: fighterIds[0] as string }) : setOut(state, ways, null, { toBatter: true });
 }
 
 /** Whoever of these is nearest to something worth taking goes there for it, of those with room for it; one already on the way to another only where nobody else can. */
@@ -140,9 +156,9 @@ function putDown(state: TacticalState, { sideId, fighterId }: Extract<TacticalCo
 }
 
 /** Those who have a way are on it now; the others stay where they are. */
-function setOut(state: TacticalState, ways: readonly Way[], targetId: string | null, errand?: DoorErrand): TacticalOutcome {
+function setOut(state: TacticalState, ways: readonly Way[], targetId: string | null, todo: Pick<Extract<TacticalFact, { type: "sent" }>, "errand" | "toBatter"> = {}): TacticalOutcome {
   if (ways.length === 0) return refused({ code: "nobodySent" });
-  return { ok: true, ...settingOut(state, { type: "sent", ways, targetId, ...(errand ? { errand } : {}) }) };
+  return { ok: true, ...settingOut(state, { type: "sent", ways, targetId, ...todo }) };
 }
 
 /** Makes one of the side's fighters that hasn't acted this round the one acting: in place of another only while that one has done nothing. */

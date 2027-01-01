@@ -3,7 +3,8 @@ import { wayTo } from "../steps";
 import { afterTheirTurn, comingTo, havingBled, recovered, withAilment } from "./ailments";
 import type { BattleFighter, BattleFighterId, SideId } from "./battleState";
 import { facingMiddle, facingTo, findBattleFighter, replaceBattleFighter, wounded } from "./battleState";
-import { notStriking, turnedTo } from "./blow";
+import { facingBarrier } from "./barrier";
+import { notBattering, notStriking, turnedTo } from "./blow";
 import { watchOf } from "./noticing";
 import type { Find } from "./plunder";
 import type { PermitDue } from "./permit";
@@ -44,7 +45,7 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
     case "cameThisFar":
       return placed(state, event.places);
     case "fightBegan":
-      return { ...placed(aware(state, event), event.places), phase: "fighting", hunts: {}, errands: {}, spent: [], activation: null };
+      return { ...placed(aware(withEverybody(state, notBattering), event), event.places), phase: "fighting", hunts: {}, errands: {}, battering: [], spent: [], activation: null };
     case "joinedFight":
       return aware(state, event);
     case "heard":
@@ -66,6 +67,10 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
     case "doorOpened":
     case "doorClosed":
       return event.facing ? didSo(doorMoved(state, event), event.by, { type: "useDoor" }) : doorMoved(state, event);
+    case "battered":
+      return battered(state, event);
+    case "brokenDown":
+      return { ...state, battering: [] };
     case "prizeTaken":
       return withPrize(state, { carrierId: event.fighterId, on: undefined });
     case "prizeDropped":
@@ -130,16 +135,26 @@ export function battleAfter(steps: readonly Step<TacticalEvent>[], number: numbe
 }
 
 /** The battle with these gone their ways, on to this enemy or this door, if to either; who went for another before no longer does. */
-function sent(state: TacticalState, { ways, targetId, errand }: Extract<TacticalFact, { type: "sent" }>): TacticalState {
+function sent(state: TacticalState, { ways, targetId, errand, toBatter = false }: Extract<TacticalFact, { type: "sent" }>): TacticalState {
   const going = ways.map(({ fighterId }) => fighterId);
-  const bound: TacticalState = { ...state, hunts: goingFor(state.hunts, going, targetId), errands: goingFor(state.errands ?? {}, going, errand ?? null) };
+  const battering = [...(state.battering ?? []).filter((id) => !going.includes(id)), ...(toBatter ? going : [])];
+  const bound: TacticalState = { ...state, hunts: goingFor(state.hunts, going, targetId), errands: goingFor(state.errands ?? {}, going, errand ?? null), ...(state.battle.barrier && { battering }) };
   return ways.reduce((gone, { fighterId, route }) => withFighter(gone, fighterId, (fighter) => arrived(fighter, route)), bound);
+}
+
+/** What stands in the way of a side with this one's blow landed on it. */
+function battered(state: TacticalState, { fighterId, harm }: Extract<TacticalFact, { type: "battered" }>): TacticalState {
+  const { battle } = state;
+  const striker = findBattleFighter(battle, fighterId);
+  const { barrier } = battle;
+  if (!striker || !barrier) return state;
+  return withFighter({ ...state, battle: { ...battle, barrier: { ...barrier, holdsStill: Math.max(0, barrier.holdsStill - harm), struckFrom: striker.at } } }, fighterId, (fighter) => facingBarrier(fighter, barrier));
 }
 
 /** These come up to whoever they are to have the permit from, who goes nowhere any more; nor does anybody else of theirs, after an enemy or to a door. */
 function permitAsked(state: TacticalState, { cause: { by, whom }, who, ways }: Extract<TacticalFact, { type: "permitAsked" }>): TacticalState {
   const known = [...(state.sighted ?? []), ...who];
-  return withPermit({ ...sent(state, { type: "sent", ways, targetId: null }), sighted: known, hunts: {}, errands: {} }, (permit) => ({ ...permit, shown: { by, to: whom, who, stage: "asked", left: COMES_UP_WITHIN } }));
+  return withPermit({ ...sent(state, { type: "sent", ways, targetId: null }), sighted: known, hunts: {}, errands: {}, battering: [] }, (permit) => ({ ...permit, shown: { by, to: whom, who, stage: "asked", left: COMES_UP_WITHIN } }));
 }
 
 /** The one who reads the permit and the one they have it from face each other, wherever they are by then, and so do those who read along. */

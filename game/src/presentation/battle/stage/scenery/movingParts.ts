@@ -9,7 +9,7 @@ export const GONE = Matrix.Scaling(0, 0, 0);
 
 /** What battles need to know to show what moves on a board: the battle as the player sees it, whether to see into all of its houses, and which of them are open to which storey. */
 export interface BoardSeen {
-  readonly field: Pick<FieldPicture, "fighters" | "openDoors" | "things">;
+  readonly field: Pick<FieldPicture, "fighters" | "openDoors" | "things" | "barrier">;
   readonly looksInside: boolean;
   readonly storeys: StoreysInView;
 }

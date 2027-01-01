@@ -62,6 +62,8 @@ function wordsOf(mission: MissionDefinition, { theme }: CampaignContext): Client
   switch (objective.type) {
     case "bring":
       return { terms: `pays once ${name} is brought`, waits: `Waits for ${name}`, served: `Takes ${name} and pays`, refuses: `Without ${name}, no pay` };
+    case "break":
+      return { terms: `pays once ${name} is broken down`, waits: `Waits for word of ${name}`, served: `Hears that ${name} is broken down, and pays`, refuses: `While ${name} stands, no pay` };
     case "kill":
       return { terms: `pays once ${name} is dead`, waits: `Waits for word of ${name}`, served: `Hears that ${name} is dead, and pays`, refuses: `While ${name} lives, no pay` };
   }

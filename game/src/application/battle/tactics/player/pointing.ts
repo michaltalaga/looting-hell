@@ -62,6 +62,11 @@ export class Pointing {
     return this.knownOn(considered.at) !== undefined || this.isPrizeOn(considered.at);
   }
 
+  /** Whether a click where the player points has somebody break down what stands in their way. */
+  get isAtBarrier(): boolean {
+    return this.session.state.phase === "walking" && this.command?.type === "batter";
+  }
+
   /** Whether the player points at this one of the enemy, or at a spot where they would notice somebody. */
   isAtGroundOf(watcher: BattleFighter): boolean {
     const { considered, session: { context: { space, tactics } } } = this;
@@ -81,6 +86,7 @@ export class Pointing {
     const fighterIds = [...picked];
     const isWalking = this.session.state.phase === "walking";
     if (isWalking && picked.size === 0) return null;
+    if (pointing.type === "pointAtBarrier") return { type: "batter", sideId, fighterIds };
     if (pointing.type === "pointAtDoor") return { type: "useDoor", sideId, fighterIds, doorId: pointing.doorId };
     if (pointing.type === "pointAtFind") {
       if (isWalking) return { type: "takeUp", sideId, fighterIds, findId: pointing.findId };

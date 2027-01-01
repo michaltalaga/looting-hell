@@ -83,6 +83,8 @@ const BATTLE = kind("battle", {
   "level-reached": ["A new level", 0.4],
   "door-opens": ["A door opens", 0.45],
   "door-shuts": ["A door shuts", 0.45],
+  "gate-struck": ["A blow on a shut gate", 0.7],
+  "gate-falls": ["A gate is broken down", 0.9],
   slam: ["A word slams down", 0.8],
   bell: ["A fighter died", 0.5],
 });

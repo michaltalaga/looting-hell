@@ -28,15 +28,17 @@ export function momentOf(event: TacticalSessionEvent, battle: BattleState): Batt
       return placed("fighterDown", event.fighterId, battle);
     case "prizeCarriedOut":
       return placed("gotAway", event.fighterId, battle);
+    case "brokenDown":
+      return placed("gaveWay", event.fighterId, battle);
     default:
       return null;
   }
 }
 
 /** What happened to a fighter, where they are, or come to lie once they get there. */
-function placed(type: "fighterDown" | "gotAway", fighterId: string, battle: BattleState): BattleMoment | null {
+function placed(type: "fighterDown" | "gotAway" | "gaveWay", fighterId: string, battle: BattleState): BattleMoment | null {
   const fighter = findBattleFighter(battle, fighterId);
   const at = fighter?.route.at(-1) ?? fighter?.at;
   if (!at) return null;
-  return type === "gotAway" ? { type, at } : { type, fighterId, at };
+  return type === "fighterDown" ? { type, fighterId, at } : { type, at };
 }

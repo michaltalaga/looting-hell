@@ -28,7 +28,7 @@ const A_WHILE = 1;
 const A_MOMENT = 0.05;
 
 const seen = (spots: readonly Point[], openDoors: readonly string[] = [], more: { readonly looksInside?: boolean; readonly storeys?: StoreysInView } = {}) => ({
-  field: { fighters: spots.map((spot, index) => shownFighter(`f${index}`, "south", { at: spot, activity: "idle" })), openDoors, things: [] },
+  field: { fighters: spots.map((spot, index) => shownFighter(`f${index}`, "south", { at: spot, activity: "idle" })), openDoors, things: [], barrier: null },
   looksInside: more.looksInside ?? false,
   storeys: more.storeys ?? GROUND_IN_VIEW,
 });

@@ -1,5 +1,7 @@
+import type { BarrierKind } from "../../../domain/battle/barrier";
 import type { Board } from "../../../domain/battle/board";
-import type { BattleFighter, BattleSide } from "../../../domain/battle/battleState";
+import { groundOfPiece } from "../../../domain/battle/board";
+import type { BattleFighter, BattleSide, BattleState, SideId } from "../../../domain/battle/battleState";
 import type { FighterToField } from "../../../domain/battle/fighterToField";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { OpeningPlan, Post } from "../../../domain/battle/ports/openingPlan";
@@ -69,6 +71,7 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
       ],
       ...(sought && lies ? { prize: { propId: sought.propId, name: sought.name, ...lies, wayOut, sideId: first, carrierId: null } } : {}),
       ...(objective?.type === "kill" && watching.some(({ id }) => id === objective.fighterId) ? { quarry: { sideId: first, fighterId: objective.fighterId, name: objective.name, ...(objective.thenOthers ? { thenOthers: objective.thenOthers } : {}) } } : {}),
+      ...(objective?.type === "break" ? barredBy(board, objective, first) : {}),
       ...(finds.length > 0 ? { plunder: { sideId: first, wayOut, finds } } : {}),
       clock: 0,
       winner: null,
@@ -89,6 +92,12 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
     retreated: null,
     arms: Object.fromEntries([...intruders.fighters, ...guards.fighters].map(({ id, weapons }) => [id, weapons])),
   };
+}
+
+/** What stands in a side's way: all there is of it on the board; nothing where there is none. */
+function barredBy(board: Board, { propId, name, holds }: BarrierKind, sideId: SideId): Pick<BattleState, "barrier"> {
+  const grounds = board.pieces.filter((piece) => piece.propId === propId).flatMap((piece) => groundOfPiece(board, piece) ?? []);
+  return grounds.length > 0 ? { barrier: { sideId, propId, name, holds, grounds, holdsStill: holds } } : {};
 }
 
 /** Who stands at each of these posts: at one kept for a kind of fighter the next of that kind, and at the rest whoever is left, in turn. */

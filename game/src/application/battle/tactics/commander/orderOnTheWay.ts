@@ -14,7 +14,7 @@ import { orderForLoot } from "./orderForLoot";
 
 /**
  * What the band does next while it walks about freely: all together attack whoever is in sight, or else some of them take up what lies
- * about, or all go where the first sign over the board says; nothing while they are on their way there, nor while they are after an enemy,
+ * about, or all go where the first sign over the board says; nothing while they are on their way there, nor while they break something down, or are after an enemy,
  * even one out of sight for a moment: told otherwise then, they turned back and forth on a stair for good. As long as there is an enemy
  * nobody goes about with both hands full. Whoever goes by the band's permit is left alone: they ask for it, and let the band pass. Once their job is done and they have all they can carry, they are done.
  */
@@ -32,9 +32,10 @@ export function orderOnTheWay(state: TacticalState, sideId: SideId, { space, tac
   if (target) return { type: "attack", sideId, fighterIds, targetId: target.id };
   const loot = orderForLoot(state, sideId, tactics);
   if (loot) return loot;
-  if (isUnderWay) return null;
+  if (isUnderWay || (state.battering?.length ?? 0) > 0) return null;
   const [goal] = goalsAhead(state, sideId, seen, goals);
   if (!goal && mayFinish(state, sideId, goals)) return { type: "finish", sideId };
+  if (goal?.left !== undefined) return { type: "batter", sideId, fighterIds };
   const to = goal?.at ?? nearestFirst(enemies, own, space)[0]?.at;
   return to ? { type: "send", sideId, fighterIds, to } : null;
 }

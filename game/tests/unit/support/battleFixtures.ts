@@ -12,6 +12,7 @@ import type { TacticalContext } from "../../../src/application/battle/tactics/ta
 import { METRES_A_STEP } from "../../../src/domain/battle/point";
 import { BandOnFoot } from "../../../src/rules/battle/freeWalk/bandOnFoot";
 import { WalkingRounds } from "../../../src/rules/battle/freeWalk/walkingRounds";
+import { breakingIn } from "../../../src/rules/battle/goals/breakingIn";
 import { bringingOutLoot } from "../../../src/rules/battle/goals/bringingOutLoot";
 import { carryingOutThePrize } from "../../../src/rules/battle/goals/carryingOutThePrize";
 import { holdingTheField } from "../../../src/rules/battle/goals/holdingTheField";
@@ -114,7 +115,7 @@ export const USUAL_STRIKE = USUAL_PLAYBACK.strike(BLADE, 1);
 export const SURE_HANDS: Pick<TacticalContext, "edges"> = { edges: [() => 10] };
 
 /** What a side may win by in the game. */
-export const GOALS = [killingTheQuarry, carryingOutThePrize, bringingOutLoot, holdingTheField];
+export const GOALS = [killingTheQuarry, carryingOutThePrize, bringingOutLoot, breakingIn, holdingTheField];
 
 /** The providers of a turn-based battle on an empty board of hexes, its dice given. */
 export function tacticalContext(random: RandomSource, board: Board = boardOf()): TacticalContext {

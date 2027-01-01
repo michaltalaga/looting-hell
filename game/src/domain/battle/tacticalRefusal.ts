@@ -12,6 +12,10 @@ export type TacticalRefusal =
   | { readonly code: "nobodySent" }
   /** Somebody has the side's permit in their hands, or has asked for it. */
   | { readonly code: "permitShown" }
+  /** There is a fight on, which comes first. */
+  | { readonly code: "stillFought" }
+  /** Nothing stands in the side's way that it could break down. */
+  | { readonly code: "nothingToBreakDown" }
   | { readonly code: "unknownDoor"; readonly doorId: string }
   | { readonly code: "notAtDoor" }
   | { readonly code: "doorwayTaken" }

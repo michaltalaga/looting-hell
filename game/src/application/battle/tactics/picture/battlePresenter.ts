@@ -1,9 +1,9 @@
-import type { BattleFighter } from "../../../../domain/battle/battleState";
+import type { BattleFighter, BattleState } from "../../../../domain/battle/battleState";
 import { lyingIn } from "../../../../domain/battle/battleState";
 import { propsOfThings, thingsLying } from "../../../../domain/battle/thingsLying";
 import type { PropDefinition } from "../../../../domain/model/battlefield";
 import type { Unsubscribe } from "../../../../domain/ports/eventBus";
-import type { BattlePicture, FighterShown } from "../../../view/battle/battlePicture";
+import type { BarrierShown, BattlePicture, FighterShown } from "../../../view/battle/battlePicture";
 import type { AimShown, BattleCast, BattleMoment, BattleToShow, PointedAt } from "../../../view/battle/battleToShow";
 import type { BoardIntent, TacticalIntent } from "../../../view/battle/tacticalIntent";
 import type { Aim } from "../fighterMoves";
@@ -47,6 +47,7 @@ export class BattlePresenter implements BattleToShow {
       fighters: shown.fighters.map(this.asShown),
       fallen: lyingIn(shown).map(this.asShown),
       things: thingsLying(shown),
+      barrier: barrierShown(shown),
       signs,
       picked: battle.pickedNow,
       turn: battle.turn,
@@ -72,9 +73,9 @@ export class BattlePresenter implements BattleToShow {
   pointAt(considered: BoardIntent | null): PointedAt {
     const { battle } = this;
     battle.considers(considered);
-    const { highlights, pointedFighter, pointedFind, isAtThing, whyNot } = battle;
+    const { highlights, pointedFighter, pointedFind, isAtThing, isAtBarrier, whyNot } = battle;
     const spends = pointedFighter ? highlights.aims.find(({ fighterId }) => fighterId === pointedFighter.id)?.points : highlights.way?.points;
-    return { highlights, aims: highlights.aims.map((aim) => aimShown(aim, battle.shown.fighters)), fighter: pointedFighter && this.asShown(pointedFighter), spends: spends ?? 0, refused: whyNot && whyNotTold(whyNot), findId: pointedFind, isThing: isAtThing };
+    return { highlights, aims: highlights.aims.map((aim) => aimShown(aim, battle.shown.fighters)), fighter: pointedFighter && this.asShown(pointedFighter), spends: spends ?? 0, refused: whyNot && whyNotTold(whyNot), findId: pointedFind, isThing: isAtThing, isBarrier: isAtBarrier };
   }
 
   lookOverGround(looking: boolean): void {
@@ -93,6 +94,10 @@ export class BattlePresenter implements BattleToShow {
   }
 
   private readonly asShown = (fighter: BattleFighter): FighterShown => this.fighters.of(fighter, this.battle.state.battle, this.battle.state.permit?.shown);
+}
+
+function barrierShown({ barrier }: BattleState): BarrierShown | null {
+  return barrier ? { propId: barrier.propId, left: barrier.holdsStill / barrier.holds, struckFrom: barrier.struckFrom ?? null } : null;
 }
 
 function aimShown({ fighterId, odds: { weapon, hitChance, damage: { least, most } }, points, heardFrom, alsoStruck = [] }: Aim, inSight: readonly BattleFighter[]): AimShown {

@@ -11,7 +11,10 @@ export interface Shot {
 
 /** A blow a fighter strikes. Its moments are on the battle's clock, in seconds. */
 export interface Blow {
+  /** Whom it is struck at; the one who strikes it where that is nobody. */
   readonly targetId: BattleFighterId;
+  /** Whether it is struck at what stands in the way of their side, and not at anybody. */
+  readonly atBarrier?: boolean;
   readonly weaponId: string;
   /** The trait asked for, by id, where it is no plain blow. */
   readonly traitId?: string;
@@ -47,6 +50,11 @@ export function calling(fighter: BattleFighter, { id: weaponId }: Pick<Weapon, "
   return { ...fighter, route: [], activity: "striking", blow: { targetId: fighter.id, weaponId, traitId, swungAt: clock, landsAt: clock + landsAfter, endsAt: clock + endsAfter, landed: true } };
 }
 
+/** The fighter, turned to what stands in the way of their side, as they start a strike at that. */
+export function battering(fighter: BattleFighter, { id: weaponId }: Pick<Weapon, "id">, clock: number, { landsAfter, endsAfter }: StrikeTiming): BattleFighter {
+  return { ...fighter, activity: "striking", blow: { targetId: fighter.id, atBarrier: true, weaponId, swungAt: clock, landsAt: clock + landsAfter, endsAt: clock + endsAfter, landed: false } };
+}
+
 /** When the fighter's own part of a blow is done: its weapon lands, or what it shoots leaves. */
 export function letGoAt({ shot, landsAt }: Blow): number {
   return shot?.leavesAt ?? landsAt;
@@ -70,6 +78,11 @@ export function followingThrough(fighter: BattleFighter, clock: number): BattleF
 /** The fighter at this moment: standing idle again if its strike is over. */
 export function doneStriking(fighter: BattleFighter, clock: number): BattleFighter {
   return fighter.blow?.landed && fighter.blow.endsAt <= clock ? { ...fighter, blow: null, activity: "idle" } : fighter;
+}
+
+/** The fighter who strikes at nobody any more: with a fight on, what stands in their way can wait. */
+export function notBattering(fighter: BattleFighter): BattleFighter {
+  return fighter.blow?.atBarrier ? notStriking(fighter) : fighter;
 }
 
 /** The fighter with whatever blow it was striking called off. */

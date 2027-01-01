@@ -18,7 +18,8 @@ export function goalsAhead(state: TacticalState, sideId: SideId, seen: ReadonlyS
 /** What is said over each of those. */
 export const goalSigns = (...asked: Parameters<typeof goalsAhead>): readonly BoardSign[] => goalsAhead(...asked).map(signOf);
 
-function signOf({ id, at, over = at, name, fighterId }: GoalSign): BoardSign {
+function signOf({ id, at, over = at, name, fighterId, left }: GoalSign): BoardSign {
+  if (left !== undefined) return { id, at: over, name: capitalised(name), left, on: { type: "pointAtBarrier" } };
   return { id, at: over, name: capitalised(name), on: fighterId === undefined ? { type: "pointAtCell", at } : { type: "pointAtFighter", fighterId } };
 }
 

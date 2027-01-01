@@ -95,7 +95,7 @@ export class BattleStage implements GridStage {
     const onPage = (spot: InScene) => this.seenOnPage(spot, width, height);
     return pickOnBoard({ x, y }, this.storeys.amongFighters(fighters), {
       seenAt: (at, high) => onPage(over(at, high)),
-      house: () => this.scenery.houseAt({ x, y }, onPage),
+      scenery: () => this.scenery.pick({ x, y }, onPage),
       things: this.play.things,
       ground: () => this.storeys.met(this.lookThrough(x, y, width, height)),
       board: this.board,
@@ -161,13 +161,13 @@ export class BattleStage implements GridStage {
     if (this.sight) this.engine.look(this.sight);
   }
 
-  private showBoard(board: BoardPicture, { props, things }: StageFrame): void {
+  private showBoard(board: BoardPicture, { field, props, things }: StageFrame): void {
     // A board in the same place is looked at as the one before was.
     if (!isSamePlace(this.board, board)) this.viewer.show(board, this.sights?.of(board) ?? this.engine.opening(board));
     this.board = board;
     this.engine.prepareFor(board);
     this.boardIsComing = true;
-    this.boardShown = this.scenery.show({ board, props, things }, () => this.engine.lay(board, props)).then((stands) => {
+    this.boardShown = this.scenery.show({ board, props, things, barrier: field.barrier?.propId ?? null }, () => this.engine.lay(board, props)).then((stands) => {
       if (!stands) return;
       const glowing = glowingPieces(board, props);
       this.engine.kindle(board, glowing);

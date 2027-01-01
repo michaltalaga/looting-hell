@@ -176,6 +176,18 @@ describe("theme check", () => {
     expect(check({ ...LOOTING_HELL, opening: crowded })).toEqual([expect.stringContaining(`mission ${crowded.id}: has 24 guards`)]);
   });
 
+  it("finds what is to be broken down where nothing like it stands, or where it falls at a touch", () => {
+    const { opening } = LOOTING_HELL;
+    const gate = opening!.objective as Extract<MissionDefinition["objective"], { type: "break" }>;
+    const about = (objective: Partial<typeof gate>, terrains = opening!.terrains!): Theme => ({ ...LOOTING_HELL, opening: { ...opening!, objective: { ...gate, ...objective }, terrains } });
+    const where = `mission ${opening!.id}`;
+    expect(check(about({}))).toEqual([]);
+    expect(check(about({ holds: 0 }))).toEqual([expect.stringContaining(where)]);
+    expect(check(about({ propId: "drawbridge" }))).toEqual([expect.stringContaining('"drawbridge"'), expect.stringContaining('"drawbridge"')]);
+    expect(check(about({ propId: "rock" }))).toEqual([expect.stringContaining('"rock"')]);
+    expect(check(about({}, []))).toEqual([expect.stringContaining(where)]);
+  });
+
   it("finds what is on a prop that there isn't, and lets nothing but a mission to bring somebody home pay nothing", () => {
     const rescue = LOOTING_HELL.missions.find((mission) => mission.rescue)!;
     const { rescue: _asked, ...unpaid } = rescue;

@@ -31,5 +31,5 @@ export function mayRetreat({ phase, battle }: Pick<TacticalState, "phase" | "bat
 
 /** Whether a side has won whenever it says so. */
 export function mayFinish(state: TacticalState, sideId: SideId, goals: readonly Goal[]): boolean {
-  return state.phase !== "over" && goals.some(({ isDone }) => isDone?.(state, sideId));
+  return state.phase !== "over" && goals.some(({ isDone }) => isDone?.(state, sideId)) && !goals.some(({ isStillToDo }) => isStillToDo?.(state, sideId));
 }

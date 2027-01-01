@@ -13,6 +13,7 @@ import { standsAfter } from "../../../domain/steps";
 import { Chronicle } from "../../chronicle/chronicle";
 import { comesUp, readFor, readingOn } from "./askingForPermit";
 import { atDoors } from "./atDoors";
+import { atTheBarrier, batteringDown } from "./batteringDown";
 import { findsInSight } from "./findsInSight";
 import { gettingHome } from "./gettingHome";
 import { landBlow } from "./landBlow";
@@ -137,9 +138,10 @@ export class TacticalSession {
     // Neither guards on their rounds nor whoever follows them is a step of the chronicle: that notes where all have come to before anything else happens.
     const isStrolling = ({ alarms }: TacticalState) => (id: BattleFighterId) => !alarms?.some(({ who }) => who.includes(id));
     const walkedOn = (going: TacticalState): TacticalState => ({ ...going, battle: this.context.walk.advance(going.battle, seconds, going.unaware.filter(isStrolling(going))) });
-    this.current = guardsStand ? whileGuardsStand(this.current, walkedOn) : walkedOn(following(goingRound(this.current, this.context), this.context));
+    // Nor is anybody's swing at what stands in their way: what comes of it is.
+    this.current = atTheBarrier(guardsStand ? whileGuardsStand(this.current, walkedOn) : walkedOn(following(goingRound(this.current, this.context), this.context)), this.context);
     this.lookToDoors();
-    const step = takingUp(this.current, this.context) ?? winning(this.current, this.context) ?? meeting(this.current, this.context) ?? sighting(this.current, this.context) ?? findingNobody(this.current, this.context) ?? findsInSight(this.current, this.context);
+    const step = takingUp(this.current, this.context) ?? batteringDown(this.current, this.context) ?? winning(this.current, this.context) ?? meeting(this.current, this.context) ?? sighting(this.current, this.context) ?? findingNobody(this.current, this.context) ?? findsInSight(this.current, this.context);
     if (step) this.comesAboutOnTheWay(step);
   }
 

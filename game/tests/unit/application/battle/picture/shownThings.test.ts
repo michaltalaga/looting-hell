@@ -92,6 +92,7 @@ describe("something that happens in a battle", () => {
   it("is shown where it happened, and not at all where it is nothing to see", () => {
     const battle = battleOf([own, enemy]);
     expect(momentOf({ type: "prizeCarriedOut", fighterId: "own" } as never, battle)).toEqual({ type: "gotAway", at: own.at });
+    expect(momentOf({ type: "brokenDown", fighterId: "own" }, battle)).toEqual({ type: "gaveWay", at: own.at });
     expect(momentOf({ type: "wentBack", to: 3 }, battle)).toEqual({ type: "wentBack" });
     expect(momentOf({ type: "fightEnded" } as never, battle)).toEqual({ type: "fightEnded", isFieldClear: false });
     expect(momentOf({ type: "swung", attackerId: "own", defenderId: "enemy", weaponId: "blade" }, battle)).toBeNull();

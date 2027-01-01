@@ -31,6 +31,8 @@ export interface PointedAt {
   readonly findId: string | null;
   /** Whether it is a thing the player's fighters can do something with, such as a door. */
   readonly isThing: boolean;
+  /** Whether it is what stands in their way, and a click has them break it down. */
+  readonly isBarrier: boolean;
 }
 
 /** Everybody and everything that may come into sight in a battle, enemies nobody has seen yet too: only for whatever draws them to be ready, never to be shown. */
@@ -56,6 +58,8 @@ export type BattleMoment =
   | { readonly type: "fighterDown"; readonly fighterId: string; readonly at: Point }
   /** Somebody got away here with what they had come for. */
   | { readonly type: "gotAway"; readonly at: Point }
+  /** What stood in the way has given way to whoever struck it from here. */
+  | { readonly type: "gaveWay"; readonly at: Point }
   | { readonly type: "retreated" }
   | { readonly type: "battleWon" }
   /** The battle is back at an earlier moment. */

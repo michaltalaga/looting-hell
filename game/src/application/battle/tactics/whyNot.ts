@@ -32,6 +32,10 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return "Nobody can get there.";
     case "permitShown":
       return "They want to see your permit first.";
+    case "stillFought":
+      return "Not with the enemy at their backs: first deal with whoever fights you.";
+    case "nothingToBreakDown":
+      return "There is nothing to break down.";
     case "notAtDoor":
       return "Only somebody right beside a door can open or close it.";
     case "doorwayTaken":

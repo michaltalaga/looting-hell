@@ -1,3 +1,4 @@
+import type { BarrierKind } from "../battle/barrier";
 import type { PrizeKind } from "../battle/prize";
 import type { Household } from "./battlefield";
 import type { LootDefinition } from "./loot";
@@ -27,8 +28,8 @@ export interface RewardLine {
   readonly max: number;
 }
 
-/** What the reward of a special mission is promised for, and paid only once it is done: something is brought home, or one of the guards is killed. */
-export type MissionObjective = ({ readonly type: "bring" } & PrizeKind) | {
+/** What a special mission is done for, and its reward promised: something is brought home, something that stands in the way is broken down, or one of the guards is killed. */
+export type MissionObjective = ({ readonly type: "bring" } & PrizeKind) | ({ readonly type: "break" } & BarrierKind) | {
   readonly type: "kill";
   /** The kind of guard; of several, the first. */
   readonly foe: string;

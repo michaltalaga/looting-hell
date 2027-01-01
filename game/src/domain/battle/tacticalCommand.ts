@@ -8,6 +8,8 @@ export type TacticalCommand =
   | { readonly type: "attack"; readonly sideId: string; readonly fighterIds: readonly string[]; readonly targetId: string }
   /** Opens a door, or closes an open one: the nearest of these goes there to do it; in a fight, the one acting does it from where they stand, right beside it. */
   | { readonly type: "useDoor"; readonly sideId: string; readonly fighterIds: readonly string[]; readonly doorId: string }
+  /** All of these go to what stands in the way of their side, and strike it until it is broken down. */
+  | { readonly type: "batter"; readonly sideId: string; readonly fighterIds: readonly string[] }
   /** Whoever of these is nearest to something worth taking and has room for it goes there and takes it up. */
   | { readonly type: "takeUp"; readonly sideId: string; readonly fighterIds: readonly string[]; readonly findId: string }
   /** This one puts down beside them what is in both their hands; in a fight, it has to be the one acting. */

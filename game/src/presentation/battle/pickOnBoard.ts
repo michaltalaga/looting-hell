@@ -20,8 +20,8 @@ export interface SeenSpot {
 /** What a picture of a board shows at the spot of a click, whatever draws it. */
 export interface UnderClick {
   readonly seenAt: SeenAt;
-  /** The door, or the floor under the roof, that is seen there, if any. */
-  readonly house: () => Picked;
+  /** The door, the floor under the roof or what is to be broken down, whichever is seen there, if any. */
+  readonly scenery: () => Picked;
   /** What lies in view to be taken up. */
   readonly things: readonly SeenThing[];
   /** The ground there, beyond the board's edges too, if any. */
@@ -29,13 +29,13 @@ export interface UnderClick {
   readonly board: BoardPicture | null;
 }
 
-/** What a click on the picture of a board means: the fighter seen there or standing there, or else the door or roof there, or where the thing lies that is seen there, or the spot on the board, or nothing. */
-export function pickOnBoard(click: { readonly x: number; readonly y: number }, fighters: readonly FighterShown[], { seenAt, house, things, ground, board }: UnderClick): Picked {
+/** What a click on the picture of a board means: the fighter seen there or standing there, or else the door, roof or barrier there, or where the thing lies that is seen there, or the spot on the board, or nothing. */
+export function pickOnBoard(click: { readonly x: number; readonly y: number }, fighters: readonly FighterShown[], { seenAt, scenery, things, ground, board }: UnderClick): Picked {
   const at = ground();
   const fighterId = fighterUnder(click, at, fighters, seenAt);
   if (fighterId !== null) return { fighterId };
-  const onHouse = house();
-  if (onHouse) return onHouse;
+  const onScenery = scenery();
+  if (onScenery) return onScenery;
   const spot = thingUnder(click, things, seenAt) ?? onBoard(at, board);
   return spot && { ground: spot };
 }

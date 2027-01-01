@@ -112,7 +112,7 @@ export class BoardOrders implements BoardInput {
     return mouse && this.pointingAt(mouse.x, mouse.y);
   }
 
-  /** Whoever points at a fighter of the board picks it, with Shift beside those picked already; at a door that, at a sign what it is over, and anywhere else on the board the spot there. */
+  /** Whoever points at a fighter of the board picks it, with Shift beside those picked already; at a door that, at what is to be broken down that, at a sign what it is over, and anywhere else on the board the spot there. */
   private pointingAt(x: number, y: number, add = false): BoardIntent | null {
     const { viewport } = this.from;
     const battle = this.from.battle();
@@ -123,6 +123,7 @@ export class BoardOrders implements BoardInput {
     if (!picked) return null;
     if ("fighterId" in picked) return { type: "pointAtFighter", fighterId: picked.fighterId, add };
     if ("doorId" in picked) return { type: "pointAtDoor", doorId: picked.doorId };
+    if ("barrier" in picked) return { type: "pointAtBarrier" };
     return { type: "pointAtCell", at: picked.ground };
   }
 

@@ -8,15 +8,15 @@ import { walkTowards } from "../../../domain/battle/approach";
 import type { TacticalContext } from "./tacticalCommands";
 import type { TacticalStep } from "./turns";
 
-/** A blow that has just landed, or a bell just rung, is heard by those who keep watch near enough, group by group, unless they are on their way there already. */
+/** A blow that has just landed, on a shut gate too, or a bell just rung, is heard by those who keep watch near enough, group by group, unless they are on their way there already. */
 export function hearing(state: TacticalState, just: readonly TacticalFact[], { space, tactics }: Pick<TacticalContext, "space" | "tactics">): TacticalStep | null {
   if (state.phase === "over") return null;
   const events = just.flatMap((event, at): readonly TacticalFact[] => {
     // One shot that hits several is one noise.
     if (event.type === "struck" && just.findIndex((other) => other.type === "struck" && other.attackerId === event.attackerId) !== at) return [];
-    const by = event.type === "struck" ? event.attackerId : event.type === "called" ? event.fighterId : null;
-    const striker = by === null ? undefined : findBattleFighter(state.battle, by);
-    if ((event.type !== "struck" && event.type !== "called") || !striker) return [];
+    if (event.type !== "struck" && event.type !== "called" && event.type !== "battered") return [];
+    const striker = findBattleFighter(state.battle, event.type === "struck" ? event.attackerId : event.fighterId);
+    if (!striker) return [];
     const weapon = state.arms[striker.id]?.find(({ id }) => id === event.weaponId) ?? tactics.unarmed;
     const from = space.cellAt(striker.at) ?? striker.at;
     return hearersOf(state, weapon, from, { space, tactics }).map(({ nearest, who }): TacticalFact => ({ type: "heard", by: nearest.id, whom: striker.id, who: who.map(({ id }) => id), from }));

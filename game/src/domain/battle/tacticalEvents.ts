@@ -47,8 +47,8 @@ export type TacticalFact =
   // These two are only in saved games: until 27 December 2026 the player set their fighters down by hand, and then began the battle.
   | { readonly type: "deployed"; readonly fighterId: BattleFighterId; readonly at: Point }
   | { readonly type: "battleStarted" }
-  /** While the side walked about freely, these set out, to attack this enemy, to see to this door, or only to get somewhere. */
-  | { readonly type: "sent"; readonly ways: readonly Way[]; readonly targetId: BattleFighterId | null; readonly errand?: DoorErrand }
+  /** While the side walked about freely, these set out, to attack this enemy, to see to this door, to break down what stands in their way, or only to get somewhere. */
+  | { readonly type: "sent"; readonly ways: readonly Way[]; readonly targetId: BattleFighterId | null; readonly errand?: DoorErrand; readonly toBatter?: boolean }
   /** While the side walked about freely, these of the enemy came in its sight, the first of their group, this one of its own the nearest to see them: those on their way stop, each on a cell near where they are. */
   | { readonly type: "sighted"; readonly by: BattleFighterId; readonly whom: readonly BattleFighterId[]; readonly ways: readonly Way[] }
   /** While the side walked about freely, one who goes by its permit noticed somebody: these come up to have it shown to them, and whoever was on their way stops. */
@@ -81,6 +81,10 @@ export type TacticalFact =
   | { readonly type: "stoppedShort"; readonly by: BattleFighterId; readonly stops: readonly Stop[] }
   /** Somebody opened a door, or closed it: turned to it this way, or only on their way through. */
   | { readonly type: "doorOpened" | "doorClosed"; readonly doorId: DoorId; readonly by: BattleFighterId; readonly facing?: Point }
+  /** This one's blow at what stands in the way of their side has landed, and did it so much harm. */
+  | { readonly type: "battered"; readonly fighterId: BattleFighterId; readonly weaponId: string; readonly harm: number }
+  /** This one's was the blow it gave way to. */
+  | { readonly type: "brokenDown"; readonly fighterId: BattleFighterId }
   /** Somebody who came for the prize has it on their back now. */
   | { readonly type: "prizeTaken"; readonly fighterId: BattleFighterId }
   /** Whoever had the prize has fallen, and it lies on this cell now. */
@@ -138,7 +142,7 @@ export type TacticalEvent = TacticalFact | WentBack;
 export type StrikeRolled = Extract<TacticalFact, { type: "strikeRolled" }>;
 
 /** What the player is told of as it happens. */
-export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "hurt" | "called" | "sighted" | "permitAsked" | "permitAccepted" | "fightBegan" | "joinedFight" | "prizeTaken" | "prizeDropped" | "findsSeen" | "findTaken" | "findsDropped" }>;
+export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "hurt" | "called" | "sighted" | "permitAsked" | "permitAccepted" | "fightBegan" | "joinedFight" | "prizeTaken" | "prizeDropped" | "findsSeen" | "findTaken" | "findsDropped" | "brokenDown" }>;
 
 /** What else came of a blow as it landed, besides its wounds: what it left somebody with, and whom running into something hurt. */
 export type BlowsAftermath = Extract<TacticalFact, { type: "ailed" | "hurt" }>;

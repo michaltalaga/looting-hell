@@ -6,6 +6,7 @@ import { NOTHING_LIT } from "../../../../src/application/view/battle/boardHighli
 import { hexBattlefieldOf, hexesOver } from "../../../../src/composition/battlefieldProviders";
 import type { ComposedTactics, TacticsHost } from "../../../../src/composition/composeTactics";
 import { composeTactics } from "../../../../src/composition/composeTactics";
+import { CLOSE_HIGH } from "../../../../src/presentation/battle/ending/endingFlight";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { Level } from "../../../../src/domain/battle/storeys";
@@ -1101,6 +1102,34 @@ describe("the battle's screen", () => {
     expect(screen.stage.sight?.aim.z).toBeCloseTo(wayOut[0]!.z, 0);
   });
 
+  it("says over what is to be broken down how much of it still holds, and ends by whoever broke it, from far enough to see it fall", async () => {
+    screen.endWith({ ...stillAsh() });
+    const { battle } = tactics;
+    const { session } = battle["deps"];
+    const [first] = own() as [BattleFighter];
+    const gate = { at: { x: first.at.x, z: first.at.z + 0.9 }, turn: 0, width: 4, depth: 0.5 };
+    const barrier = (holdsStill: number) => ({ sideId: "south", propId: "leaf", name: "the gate", holds: 10, holdsStill, grounds: [gate] });
+    const holding = (holdsStill: number) => void (session["current"] = { ...session.state, battle: { ...session.state.battle, barrier: barrier(holdsStill) } });
+    holding(10);
+    await untilReady();
+    const left = () => {
+      screen.frame(0.1);
+      return root.querySelector<HTMLElement>('[data-testid="goal-sign"] .wound-fill')?.style.getPropertyValue("--left");
+    };
+    expect(left()).toBe("1");
+    holding(5);
+    expect(left()).toBe("0.5");
+    holding(0.5);
+    battle.handle({ type: "chooseFighter", fighterId: first.id });
+    battle.handle({ type: "pointAtBarrier" });
+    for (let frame = 0; frame < 60 && battle.state.phase !== "over"; frame += 1) screen.frame(0.1);
+    expect(battle.state.battle.winner).toBe("south");
+    for (let frame = 0; frame < 28; frame += 1) screen.frame(0.1);
+    expect(root.querySelector(".tactics")?.getAttribute("data-ending")).toBe("lying");
+    expect(screen.stage.sight?.aim.x).toBeCloseTo(first.at.x, 0);
+    expect(screen.stage.sight!.metresHigh).toBeGreaterThan(CLOSE_HIGH);
+  });
+
   it("has a battle ended as picked behind a wrench, where the player may, and waits while they pick", () => {
     expect(root.querySelector("[data-testid=end-battle] .admin-tool")).toBeNull();
     close();
@@ -1351,6 +1380,14 @@ describe("the battle's screen", () => {
     for (let frame = 0; frame < 15; frame += 1) screen.frame(0.1);
     const seen = tactics.battle.shown.fighters.find((fighter) => fighter.sideId === "north") as BattleFighter;
     expect(chestOf(seen).y).toBeGreaterThan(LAID_TO);
+  });
+
+  it("points at what is to be broken down that a click is on", async () => {
+    await untilReady();
+    const pointAt = vi.spyOn(tactics.battle, "handle");
+    vi.spyOn(BattleStage.prototype, "pick").mockReturnValueOnce({ barrier: true });
+    click(WIDTH / 2, HEIGHT / 2);
+    expect(pointAt).toHaveBeenLastCalledWith({ type: "pointAtBarrier" });
   });
 
   it("points at the door that a click is on, and shows the houses' insides while left Alt is held", async () => {

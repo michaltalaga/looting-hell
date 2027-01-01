@@ -53,6 +53,13 @@ export function isLoaded({ id }: Pick<Weapon, "id">, { unloaded = [] }: BattleFi
   return !unloaded.includes(id);
 }
 
+/** What a fighter does to a thing that stands in their way, with whatever does the most to it of all they strike with by hand: their bare hands where they only shoot. */
+export function oddsAtThing(state: TacticalState, fighter: BattleFighter, { tactics }: Pick<TacticalKnowledge, "tactics">): StrikeOdds {
+  const byHand = armsOf(state, fighter, { tactics }).filter(({ shoots }) => !shoots);
+  const odds = [...byHand, ...(byHand.length > 0 ? [] : [tactics.unarmed])].map((weapon) => tactics.oddsAtThing(weapon, fighter));
+  return odds.reduce((best, one) => (expectedWounds(one) > expectedWounds(best) ? one : best));
+}
+
 /** The wounds a strike takes on average. */
 export function expectedWounds({ hitChance, damage }: StrikeOdds): number {
   return (hitChance * (damage.least + damage.most)) / 2;

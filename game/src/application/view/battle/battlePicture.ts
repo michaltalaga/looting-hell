@@ -90,6 +90,16 @@ export interface ThingShown {
   readonly on?: PieceShown;
 }
 
+/** What stands in the way of the player's side and is to be broken down, or has been. */
+export interface BarrierShown {
+  /** The prop it is drawn as: all of that on the board is one of it. */
+  readonly propId: string;
+  /** The share of it that still holds: with none left it has given way. */
+  readonly left: number;
+  /** Where whoever struck it last stood, which it gives way from; null while nobody has. */
+  readonly struckFrom: Point | null;
+}
+
 /** A word over a spot of the board where something is for the player's side: what or whom they have come for, the way out with it, or anything else worth taking. */
 export interface BoardSign {
   readonly id: string;
@@ -99,6 +109,8 @@ export interface BoardSign {
   readonly on: BoardIntent;
   /** What it comes to in the funds, for a thing to be sold, such as "120 gold". */
   readonly worth?: string;
+  /** For what is to be broken down: the share of it that still holds. */
+  readonly left?: number;
 }
 
 /** The field of a battle at one moment, as the player may see it: all that is drawn on the board. Nothing in it tells of an enemy out of sight, or of a thing nobody has found. */
@@ -113,6 +125,8 @@ export interface FieldPicture {
   readonly fallen: readonly FighterShown[];
   /** What lies about to be taken up. */
   readonly things: readonly ThingShown[];
+  /** What is to be broken down there; null for nothing. */
+  readonly barrier: BarrierShown | null;
   /** Those whose move it is: who acts now, or goes where the player points next. */
   readonly active: ReadonlySet<string>;
   /** Those of whom nothing more is asked now, such as whoever has acted this round already. */
@@ -124,7 +138,7 @@ export interface FieldPicture {
 }
 
 /** A board with nobody on it. */
-export const emptyField = (board: BoardPicture): FieldPicture => ({ board, openDoors: [], clock: 0, fighters: [], fallen: [], things: [], active: new Set(), atRest: new Set(), bound: [], lastSeen: [] });
+export const emptyField = (board: BoardPicture): FieldPicture => ({ board, openDoors: [], clock: 0, fighters: [], fallen: [], things: [], barrier: null, active: new Set(), atRest: new Set(), bound: [], lastSeen: [] });
 
 /** The action points of whoever the player gives orders to in a fight: what is left of them, and how many a whole turn has. */
 export interface TurnShown {

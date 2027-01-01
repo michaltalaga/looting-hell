@@ -57,6 +57,15 @@ const FIGHT_BEGAN: TacticalSessionEvent = { type: "fightBegan", cause: { type: "
 const blow = (weaponId: string, result: "missed" | "wounded"): TacticalSessionEvent => ({ type: "struck", attackerId: "meg", defenderId: "guard", weaponId, result, wounds: result === "wounded" ? 2 : 0 });
 
 describe("a battle's sounds", () => {
+  it("are a blow on a shut gate, by what it was struck with, and the gate falling", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    tell({ type: "battered", fighterId: "meg", weaponId: "pan", harm: 8 });
+    expect(player.heard()).toEqual([weapons["pan"]!.hit, "gate-struck"]);
+    tell({ type: "brokenDown", fighterId: "meg" });
+    expect(player.heard().at(-1)).toBe("gate-falls");
+  });
+
   it("are those of its place until it is left, the camp's music ending, and nothing after", () => {
     const { player, sounds, tell } = setUp();
     const stop = sounds.start();

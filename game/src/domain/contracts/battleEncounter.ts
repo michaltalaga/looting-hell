@@ -1,9 +1,10 @@
+import type { BarrierKind } from "../battle/barrier";
 import type { PrizeKind } from "../battle/prize";
 import type { Household } from "../model/battlefield";
 import type { BattleOpposition } from "./battleReadyRoster";
 
-/** What a battle is about: a thing to be carried out of it, or one of those who stand there to be killed. */
-export type BattleObjective = ({ readonly type: "bring" } & PrizeKind) | { readonly type: "kill"; readonly fighterId: string; readonly name: string; readonly thenOthers?: string };
+/** What a battle is about: a thing to be carried out of it, one that stands in the way to be broken down, or one of those who stand there to be killed. */
+export type BattleObjective = ({ readonly type: "bring" } & PrizeKind) | ({ readonly type: "break" } & BarrierKind) | { readonly type: "kill"; readonly fighterId: string; readonly name: string; readonly thenOthers?: string };
 
 /** The fight a mission leads to, as the battle receives it: what it is called, who stands against the warband, and where. */
 export interface BattleEncounter {

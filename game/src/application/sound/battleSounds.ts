@@ -148,6 +148,13 @@ export class BattleSounds {
       case "doorClosed":
         this.player.play("door-shuts");
         break;
+      case "battered":
+        this.player.play(this.weapon(event.weaponId).hit);
+        this.player.play("gate-struck");
+        break;
+      case "brokenDown":
+        this.player.play("gate-falls");
+        break;
       case "wentBack":
         // From the end of a battle too, whose music is another.
         this.player.music(this.theme.music.battle);

@@ -308,6 +308,20 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   ],
   "door-opens": [heavyDoor("household/doorOpen_1.ogg"), heavyDoor("household/doorOpen_2.ogg")],
   "door-shuts": [heavyDoor("household/doorClose_1.ogg"), heavyDoor("household/doorClose_2.ogg"), heavyDoor("household/doorClose_4.ogg")],
+  // Iron and bronze on planks as thick as an arm, with the whole gate shaking behind them.
+  "gate-struck": ["wood/wood_hit_01.ogg", "wood/wood_hit_03.ogg", "wood/wood_hit_05.ogg", "wood/wood_hammer_01.ogg"].map((file, take) => fading(0.3, { file, filter: slowed(0.42 + take * 0.03) }, { file: "falls/stomp_01.ogg", at: 0.01, gain: -3, filter: slowed(0.7) }, { file: "household/doorClose_4.ogg", at: 0.03, gain: -7, filter: slowed(0.5) })),
+  // Its hinges give first; as long as it takes to fall (`brokenGate.ts`), and then all of it lands.
+  "gate-falls": [
+    fading(
+      1.4,
+      { file: "household/doorOpen_2.ogg", gain: 1, filter: slowed(0.38) },
+      { file: "wood/wood_hit_05.ogg", gain: -2, filter: slowed(0.4) },
+      { file: "wood/wood_hit_01.ogg", at: 1.1, filter: slowed(0.3) },
+      { file: "wood/wood_hit_03.ogg", at: 1.22, gain: -2, filter: slowed(0.34) },
+      { file: "falls/stomp_01.ogg", at: 1.1, gain: 2, filter: slowed(0.5) },
+      drum(1.1, 0),
+    ),
+  ],
   slam: [fading(0.6, drum(0, 0), { file: DRUMS, from: 0, to: 0.9, gain: 1, filter: slowed(0.55) })],
   "war-cry": [{ ...fading(1.4, { file: "crowd/shouting.ogg", from: 0.1, to: 3.8 }), fadeIn: 0.1 }],
   "far-shout": [fading(0.8, { file: "crowd/shouting.ogg", from: 0.1, to: 1.7, filter: FAR_OFF })],

@@ -8,7 +8,7 @@ import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { TacticalController } from "../domain/battle/ports/tacticalController";
 import type { TacticalFact, TacticalSessionEvent } from "../domain/battle/tacticalEvents";
 import type { TacticalState } from "../domain/battle/tacticalState";
-import type { BattleEncounter } from "../domain/contracts/battleEncounter";
+import type { BattleEncounter, BattleObjective } from "../domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../domain/contracts/battleReport";
 import type { PropDefinition, TerrainType } from "../domain/model/battlefield";
@@ -22,6 +22,7 @@ import { missionGuards } from "../rules/battle/enemies/missionGuards";
 import { RIVAL_WARBAND_ID, rivalBand } from "../rules/battle/enemies/rivalBand";
 import { BandOnFoot } from "../rules/battle/freeWalk/bandOnFoot";
 import { WalkingRounds } from "../rules/battle/freeWalk/walkingRounds";
+import { breakingIn } from "../rules/battle/goals/breakingIn";
 import { bringingOutLoot } from "../rules/battle/goals/bringingOutLoot";
 import { carryingOutThePrize } from "../rules/battle/goals/carryingOutThePrize";
 import { holdingTheField } from "../rules/battle/goals/holdingTheField";
@@ -51,7 +52,7 @@ const RIVAL_SIDE = "north";
 /** Who may stand against the player's, asked in turn. */
 const ENEMIES = [missionGuards, rivalBand];
 /** What a side may win by, the first thing first. */
-const GOALS = [killingTheQuarry, carryingOutThePrize, bringingOutLoot, holdingTheField];
+const GOALS = [killingTheQuarry, carryingOutThePrize, bringingOutLoot, breakingIn, holdingTheField];
 const ID_RADIX = 36;
 const ID_RANGE = 1_000_000_000;
 
@@ -64,6 +65,8 @@ export interface TacticsTerms {
   readonly roster: BattleReadyRoster;
   /** The mission fought: against its guards, on its kinds of battlefield, for what it pays. Without one, a rival band as big as the roster is met anywhere. */
   readonly encounter?: BattleEncounter;
+  /** What they are after there: what the mission fought is about, unless told otherwise. */
+  readonly objective?: BattleObjective | undefined;
   readonly random: RepeatableRandom;
   /** How fast fighters go their ways now, asked all the time; at the usual pace unless told otherwise. */
   readonly pace?: () => Pace;
@@ -85,7 +88,7 @@ export interface OpenedTactics {
 }
 
 /** The one place that picks a turn-based battle's grid, the rules and their edges, where everybody stands as it opens, how moves play out, who the rival is and who plays it. */
-export function openTactics({ theme, roster, encounter, random, pace = () => USUAL_PACE, fields = battlefieldOf(theme) }: TacticsTerms): OpenedTactics {
+export function openTactics({ theme, roster, encounter, objective = encounter?.objective, random, pace = () => USUAL_PACE, fields = battlefieldOf(theme) }: TacticsTerms): OpenedTactics {
   const { battlefield, generator, gridOf } = fields;
   const size = battlefield.sizes?.find(({ id }) => id === encounter?.size);
   const terrain = inSize(pickFrom(random, terrainsFor(encounter, battlefield.terrains)), size);
@@ -107,7 +110,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
       ...(encounter?.hoard ? [new GuardedHoard(encounter.hoard, theme.loot)] : []),
     ),
     ...(encounter?.letBy ? { letBy: encounter.letBy } : {}),
-    ...(encounter?.objective ? { objective: encounter.objective } : {}),
+    ...(objective ? { objective } : {}),
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const walk = new BandOnFoot(board, space, pace, tactics);
@@ -137,10 +140,11 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
   };
 }
 
-/** The mission's own battlefields; any, where it names none that the theme has, but those made for one fight alone. */
+/** The mission's own battlefields; any, where it names none that the theme has, but those made for one fight alone unless there are no others. */
 export function terrainsFor(encounter: BattleEncounter | undefined, terrains: readonly TerrainType[]): readonly TerrainType[] {
   const own = terrains.filter((terrain) => encounter?.terrains.includes(terrain.id));
-  return own.length > 0 ? own : terrains.filter(({ fixed }) => !fixed);
+  const forAnyFight = terrains.filter(({ fixed }) => !fixed);
+  return [own, forAnyFight].find((fitting) => fitting.length > 0) ?? terrains;
 }
 
 /** Who stands against the roster: whoever the first of the kinds of enemy has there. */

@@ -3,20 +3,23 @@ import type { PropLook } from "../../../../domain/model/scenery";
 import type { Matrix } from "../../../space/matrix";
 import type { PropEngine, PropsPut } from "../../boardEngine";
 import type { ModelUrl } from "../../modelCatalogue";
+import type { Picked } from "../../boardStage";
+import { BrokenGate } from "./brokenGate";
 import { HouseParts } from "./houseParts";
-import type { HousePick, OnPage, PageSpot } from "./housePicks";
+import type { OnPage, PageSpot } from "./housePicks";
 import { LyingThings } from "./lyingThings";
 import type { BoardSeen, MovingParts } from "./movingParts";
 import { pieceMatrix } from "./piecePlace";
 
-/** What scenery is of: a board, the props its pieces are, and those that things lying about on it are, one for each thing. */
+/** What scenery is of: a board, the props its pieces are, those that things lying about on it are, one for each thing, and the one that what is to be broken down there is. */
 export interface SceneryOf {
   readonly board: BoardPicture;
   readonly props: readonly PropLook[];
   readonly things?: readonly string[] | undefined;
+  readonly barrier?: string | null;
 }
 
-/** A prop that stands on the board: in which places it always does, and whether some of it moves. */
+/** A prop that stands on the board: in which places it always does, and whether some of it moves, which is then in none of those. */
 interface Put {
   readonly propId: string;
   readonly put: PropsPut;
@@ -26,12 +29,13 @@ interface Put {
   readonly isInCellars: boolean;
 }
 
-/** The board's scenery: each prop in all of its places at once. The parts of houses move, and what lies about is carried off. */
+/** The board's scenery: each prop in all of its places at once. The parts of houses move, what lies about is carried off, and what stands in the way is broken down. */
 export class BoardScenery {
   private readonly engine: PropEngine;
   private readonly modelUrl: ModelUrl;
   private houses = new HouseParts([], []);
-  /** All that moves: the houses among it. */
+  private gate = new BrokenGate([], [], null);
+  /** All that moves: the houses and the gate among it. */
   private moving: readonly MovingParts[] = [];
   private put: readonly Put[] = [];
   private isUnderground = false;
@@ -47,10 +51,11 @@ export class BoardScenery {
    * Puts up this board's scenery in place of the one before, once its models have loaded; `before` runs just ahead
    * of that, for whatever changes with it. Says whether it was put up.
    */
-  async show({ board, props, things = [] }: SceneryOf, before: () => void): Promise<boolean> {
+  async show({ board, props, things = [], barrier = null }: SceneryOf, before: () => void): Promise<boolean> {
     const generation = ++this.generation;
     const houses = new HouseParts(board.houses, props);
-    const moving = [houses, new LyingThings(things, props)];
+    const gate = new BrokenGate(board.pieces, props, barrier);
+    const moving = [houses, gate, new LyingThings(things, props)];
     const moves = ({ id }: PropLook) => moving.some(({ propIds }) => propIds.includes(id));
     const used = props.filter((prop) => moves(prop) || board.pieces.some(({ propId }) => propId === prop.id));
     const models = await Promise.all(used.map(async (prop) => ({ prop, model: await this.engine.propOf(prop, this.modelUrl("props", prop.id)) })));
@@ -58,10 +63,11 @@ export class BoardScenery {
     this.clear();
     before();
     this.houses = houses;
+    this.gate = gate;
     this.moving = moving;
     this.isUnderground = false;
     this.put = models.map(({ prop, model }) => {
-      const standing = board.pieces.filter(({ propId }) => propId === prop.id).map(pieceMatrix);
+      const standing = gate.propIds.includes(prop.id) ? [] : board.pieces.filter(({ propId }) => propId === prop.id).map(pieceMatrix);
       return {
         propId: prop.id,
         put: model.putAll([...standing, ...this.movedNow(prop.id)], moves(prop)),
@@ -83,9 +89,10 @@ export class BoardScenery {
     for (const { propId, put, standing, moves } of this.put) if (moves) put.moveTo([...standing, ...this.movedNow(propId)]);
   }
 
-  /** What of a house is seen at this spot of the picture. */
-  houseAt(spot: PageSpot, onPage: OnPage): HousePick | null {
-    return this.isUnderground ? null : this.houses.pick(spot, onPage);
+  /** What of it that can be pointed at is seen at this spot of the picture: a part of a house, or what is to be broken down. */
+  pick(spot: PageSpot, onPage: OnPage): Picked {
+    if (this.isUnderground) return null;
+    return this.gate.isAt(spot, onPage) ? { barrier: true } : this.houses.pick(spot, onPage);
   }
 
   dispose(): void {

@@ -10,7 +10,7 @@ import type { FighterFigure } from "./fighterFigure";
 import type { StoreysInView } from "./storeysInView";
 
 /** What a click on the board landed on. */
-export type Picked = { readonly fighterId: string } | { readonly doorId: string } | { readonly ground: Point } | null;
+export type Picked = { readonly fighterId: string } | { readonly doorId: string } | { readonly barrier: true } | { readonly ground: Point } | null;
 
 /** What the stage draws each frame. */
 export interface StageFrame {
@@ -54,7 +54,7 @@ export interface BoardStage {
   /** Something happened in the battle just now: the stage shows it its own way, such as blood from a wound, or not at all. */
   announce(event: BattleMoment): void;
   render(): void;
-  /** The fighter a click at these canvas pixels landed on, or else the door, or the spot on the board, or nothing. */
+  /** The fighter a click at these canvas pixels landed on, or else the door, or what is to be broken down, or the spot on the board, or nothing. */
   pick(x: number, y: number, width: number, height: number, fighters: readonly FighterShown[]): Picked;
   /** The spot on the board under these canvas pixels, on the storey shown or on stairs, or null off the board. */
   groundPoint(x: number, y: number, width: number, height: number): Point | null;

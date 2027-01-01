@@ -22,6 +22,7 @@ Turn-based like XCOM or Jagged Alliance, but mostly melee, as in Mordheim 2015 (
 - **What takes skill is the person's, not the weapon's**, as Michal thinks of traits as people's more than weapons'.
 - **Cells too small to notice**, in place of no cells at all (Michal's idea), keep the rules the same as on hexes.
 - **Where one can walk and how far weapons reach are two lines**: with one for both Michal took the range for ground to walk on and still shoot from.
+- **What bars the way, as a shut gate does, is broken down only while nobody fights**: to spend one's turns on wood would be a chore, and nobody would do it with an enemy at their back. It is loud, so guards passed by on the way are still to be reckoned with. Once it gives way the band is through, so that ends the battle by itself.
 - **The ground guards watch shows only on asking**: red all the time was too much (Michal, 28 December).
 - **Light at fighters' feet**, as coloured rings, and greying whoever has moved, broke the immersion (Michal, 26 December). It didn't tell who acts now, so a name tag does.
 - **What concerns a fighter stands by the fighter**, such as their points, damage and Load: at the edge of the screen Michal didn't find it.

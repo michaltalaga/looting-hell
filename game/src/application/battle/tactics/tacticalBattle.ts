@@ -170,6 +170,11 @@ export class TacticalBattle {
     return this.pointing.isAtThing;
   }
 
+  /** Whether a click where the player points has somebody break down what stands in their way. */
+  get isAtBarrier(): boolean {
+    return this.pointing.isAtBarrier;
+  }
+
   /** Shows all the ground that enemies in sight watch, and which cells can be walked on and which are closed, until told to stop. */
   lookOverGround(looking: boolean): void {
     this.lit.isLookedOver = looking;
@@ -255,6 +260,7 @@ export class TacticalBattle {
       case "pointAtFighter":
       case "pointAtDoor":
       case "pointAtFind":
+      case "pointAtBarrier":
         return this.pointAt(intent);
       case "askFor":
         return this.askFor(intent);

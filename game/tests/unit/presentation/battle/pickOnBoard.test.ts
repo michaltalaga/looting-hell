@@ -14,7 +14,7 @@ const METRE = 40;
 const PAINTING = { at: { x: 2, z: 3.8 }, size: { width: 0.6, depth: 0.3, height: 0.8 } };
 
 /** What a click on a spot of the board means, with a door there or none. */
-const clicked = (at: Point, house: typeof DOOR | null = null) => pickOnBoard({ x: at.x * METRE, y: at.z * METRE }, [ANNA, FALLEN], { seenAt: ({ x, z }) => ({ x: x * METRE, y: z * METRE, perMetre: METRE }), house: () => house, things: [PAINTING], ground: () => at, board: BOARD });
+const clicked = (at: Point, house: typeof DOOR | null = null) => pickOnBoard({ x: at.x * METRE, y: at.z * METRE }, [ANNA, FALLEN], { seenAt: ({ x, z }) => ({ x: x * METRE, y: z * METRE, perMetre: METRE }), scenery: () => house, things: [PAINTING], ground: () => at, board: BOARD });
 
 describe("a click on the picture of a board", () => {
   it("means whoever stands there first, then a door, then the ground", () => {
@@ -34,7 +34,7 @@ describe("a click on the picture of a board", () => {
 
   it("means nothing beside the board or where no ground is seen, nor anybody who isn't in the picture", () => {
     expect(clicked({ x: 25, z: 5 })).toBeNull();
-    expect(pickOnBoard({ x: 80, y: 200 }, [ANNA], { seenAt: () => null, house: () => null, things: [PAINTING], ground: () => null, board: BOARD })).toBeNull();
+    expect(pickOnBoard({ x: 80, y: 200 }, [ANNA], { seenAt: () => null, scenery: () => null, things: [PAINTING], ground: () => null, board: BOARD })).toBeNull();
   });
 
   it("knows which ground is the board's", () => {

@@ -12,5 +12,8 @@ const MOST_WOUND_DOTS = 6;
 export function woundMeter(left: number, total: number, name = "wound-dots"): PieceOf<"part"> {
   const about = { name, label: `${left} of ${total} HP` };
   if (total <= MOST_WOUND_DOTS) return mark(about, ...Array.from({ length: total }, (_, index) => line({ name: index < left ? "wound-dot" : "wound-dot lost" })));
-  return mark(about, line({ name: "wound-count" }, String(left)), line({ name: "wound-bar" }, line({ name: "wound-fill", amounts: { left: Math.max(0, left) / total } })));
+  return mark(about, line({ name: "wound-count" }, String(left)), leftBar(Math.max(0, left) / total));
 }
+
+/** A bar filled as far as what is left of something goes: a share from 0 to 1. */
+export const leftBar = (share: number): PieceOf<"part"> => line({ name: "wound-bar" }, line({ name: "wound-fill", amounts: { left: share } }));

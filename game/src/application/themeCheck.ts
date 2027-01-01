@@ -56,7 +56,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...theme.home.improvements.flatMap((improvement) => improvementProblems(improvement, known, effects)),
     ...theme.home.improvements.flatMap((improvement) => prerequisiteReachProblems(improvement, theme)),
     ...theme.foes.flatMap((foe) => foeProblems(foe, known)),
-    ...everyMissionOf(theme).flatMap((mission) => [...missionProblems(mission, known), ...(mission === theme.opening ? [] : offerProblems(mission)), ...postProblems(mission, theme.battlefield?.terrains ?? []), ...keepsakeProblems(mission, theme.loot), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
+    ...everyMissionOf(theme).flatMap((mission) => [...missionProblems(mission, known), ...(mission === theme.opening ? [] : offerProblems(mission)), ...postProblems(mission, theme.battlefield?.terrains ?? []), ...barrierProblems(mission, theme.battlefield?.terrains ?? []), ...keepsakeProblems(mission, theme.loot), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
     ...hellProblems(theme),
     ...permitProblems(theme),
     ...drolleryProblems(theme.drolleries ?? [], OCCASIONS),
@@ -189,9 +189,11 @@ function missionProblems(mission: MissionDefinition, known: KnownIds): string[] 
 }
 
 function objectiveProblems({ objective, guards }: MissionDefinition, known: KnownIds, where: string): string[] {
-  if (objective && !["bring", "kill"].includes(objective.type)) return [`${where}: "${objective.type}" is nothing a mission can be about`];
+  if (objective && !["bring", "break", "kill"].includes(objective.type)) return [`${where}: "${objective.type}" is nothing a mission can be about`];
   if (objective?.type === "bring" && !known.props.has(objective.propId)) return [`${where}: unknown prop "${objective.propId}" to carry out`];
   if (objective?.type === "bring" && objective.restsOn !== undefined && !known.props.has(objective.restsOn)) return [`${where}: unknown prop "${objective.restsOn}" for that to rest on`];
+  if (objective?.type === "break" && !known.props.has(objective.propId)) return [`${where}: unknown prop "${objective.propId}" to break down`];
+  if (objective?.type === "break" && !(objective.holds > 0)) return [`${where}: ${objective.name} gives way before anybody has struck it`];
   if (objective?.type === "kill" && !guards.groups.some(({ foe }) => foe === objective.foe)) return [`${where}: nobody of the kind "${objective.foe}", who is to be killed, is among the guards`];
   return [];
 }
@@ -209,6 +211,14 @@ function postProblems({ id, terrains = [], guards }: MissionDefinition, known: r
   const count = guardCount(guards);
   const least = ({ fixed }: TerrainType) => Math.min(...(fixed?.watches ?? []).map((groups) => groups.reduce((total, { posts }) => total + posts.length, 0)));
   return known.filter((terrain) => terrains.includes(terrain.id) && least(terrain) < count).map((terrain) => `mission ${id}: has ${count} guards, and "${terrain.id}" posts for no more than ${least(terrain)}`);
+}
+
+/** What is to be broken down has to stand on every battlefield of its mission, and that is sure only where it has a place of its own there. */
+function barrierProblems({ id, terrains = [], objective }: MissionDefinition, known: readonly TerrainType[]): string[] {
+  if (objective?.type !== "break") return [];
+  const { propId, name } = objective;
+  const stands = ({ fixed }: TerrainType) => fixed?.landmarks.some(({ prop }) => prop === propId) ?? false;
+  return terrains.length === 0 ? [`mission ${id}: says no battlefield where ${name} stands`] : known.filter((terrain) => terrains.includes(terrain.id) && !stands(terrain)).map((terrain) => `mission ${id}: "${terrain.id}" has no "${propId}" to break down`);
 }
 
 function warbandListProblems(warbands: readonly string[] | undefined, known: KnownIds, where: string): string[] {

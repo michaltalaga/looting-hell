@@ -1,6 +1,6 @@
 import { facingTo } from "../../../domain/battle/battleState";
 import type { Board, SceneryPiece } from "../../../domain/battle/board";
-import type { Footprint } from "../../../domain/battle/footprint";
+import { groundOfPiece } from "../../../domain/battle/board";
 import { spotOf } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
@@ -30,7 +30,7 @@ export function keepingWatchBefore(propId: string, plan: OpeningPlan): OpeningPl
 }
 
 function before(kept: SceneryPiece, guards: number, board: Board, space: GridSpace): Watch {
-  const front = (footprintOf(kept, board)?.depth ?? 0) / 2 + BEFORE_IT;
+  const front = (groundOfPiece(board, kept)?.depth ?? 0) / 2 + BEFORE_IT;
   const ahead = spotOf(kept, 0, front + LOOK_AHEAD);
   const taken: Point[] = [];
   const posts = Array.from({ length: guards }, (_, index) => {
@@ -41,5 +41,3 @@ function before(kept: SceneryPiece, guards: number, board: Board, space: GridSpa
   });
   return { posts, round: posts.slice(0, 1).map(({ at }) => at) };
 }
-
-const footprintOf = ({ at, turn }: SceneryPiece, { obstacles }: Board): Footprint | undefined => obstacles.map(({ footprint }) => footprint).find((footprint) => footprint.at.x === at.x && footprint.at.z === at.z && footprint.turn === turn);

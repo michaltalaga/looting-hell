@@ -69,6 +69,8 @@ export interface TacticalState {
   readonly hunts: Readonly<Record<BattleFighterId, BattleFighterId>>;
   /** Who, while walking about freely, is on the way to a door, to do what there; none: nobody. */
   readonly errands?: Readonly<Record<BattleFighterId, DoorErrand>>;
+  /** Who, while walking about freely, is out to break down what stands in the way of their side, on the way there or at it; none: nobody. */
+  readonly battering?: readonly BattleFighterId[];
   /** Rounds begun, all fights of the battle taken together; 0 before the first. */
   readonly round: number;
   /** The side that opened this round; the next one is another's to open. */

@@ -41,6 +41,13 @@ const BARE_HANDS: Weapon = { id: "bare-hands", name: "Bare hands", stats: { [WEA
 
 const stat = (stats: Stats | undefined, { id }: { readonly id: string }) => stats?.[id] ?? 0;
 
+/** What a weapon does in these hands through so much armour: by hand more for the strong. */
+function damageThrough(armour: number, { stats }: Weapon, attacker: BattleFighter): StrikeOdds["damage"] {
+  const force = isShot(stats) ? 1 : 1 + (stat(attacker.stats, STRENGTH) - stat(ORDINARY_HUMAN, STRENGTH)) * DAMAGE_PER_STRENGTH;
+  const through = (damage: number) => Math.max(LEAST_DAMAGE, Math.round(damage * force) - armour);
+  return { least: through(stat(stats, DAMAGE)), most: through(Math.max(stat(stats, DAMAGE), stat(stats, MOST_DAMAGE))) };
+}
+
 /**
  * Placeholder numbers for a turn-based fight: action points that each take a fighter as far as their Move, sight at night, and
  * blows that hit by one's Fight against the other's, as in Mordheim, or by Shoot alone, for damage within the weapon's range,
@@ -101,16 +108,17 @@ export class StandardTacticalRules implements TacticalRules {
 
   /** Armour helps against what hits, and is in its wearer's way as they ward off blows. */
   odds(weapon: Weapon, attacker: BattleFighter, defender: BattleFighter, edge: number): StrikeOdds {
-    const isByHand = !isShot(weapon.stats);
-    const lead = isByHand ? stat(attacker.stats, FIGHT) - stat(defender.stats, FIGHT) + stat(defender.armour, BURDEN) : stat(attacker.stats, SHOOT) - PASSABLE_SHOT;
-    const force = isByHand ? 1 + (stat(attacker.stats, STRENGTH) - stat(ORDINARY_HUMAN, STRENGTH)) * DAMAGE_PER_STRENGTH : 1;
-    const through = (damage: number) => Math.max(LEAST_DAMAGE, Math.round(damage * force) - stat(defender.armour, ARMOUR));
+    const lead = isShot(weapon.stats) ? stat(attacker.stats, SHOOT) - PASSABLE_SHOT : stat(attacker.stats, FIGHT) - stat(defender.stats, FIGHT) + stat(defender.armour, BURDEN);
     return {
       weapon,
       points: this.cost(weapon),
       hitChance: Math.min(HIGHEST_HIT_CHANCE, Math.max(LOWEST_HIT_CHANCE, EVEN_HIT_CHANCE + (lead + edge) * HIT_CHANCE_PER_POINT)),
-      damage: { least: through(stat(weapon.stats, DAMAGE)), most: through(Math.max(stat(weapon.stats, DAMAGE), stat(weapon.stats, MOST_DAMAGE))) },
+      damage: damageThrough(stat(defender.armour, ARMOUR), weapon, attacker),
     };
+  }
+
+  oddsAtThing(weapon: Weapon, attacker: BattleFighter): StrikeOdds {
+    return { weapon, points: this.cost(weapon), hitChance: 1, damage: damageThrough(0, weapon, attacker) };
   }
 
   plan(strikes: readonly StrikeOdds[], woundsLeft: number, effort: Effort): StrikePlan | null {

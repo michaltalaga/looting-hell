@@ -16,7 +16,7 @@ import { stillAsh } from "../../../support/stillAsh";
 const board = shownBoard();
 /** Where the player was looking from as the last blow landed: turned right round, and then some. */
 const watched: Sight = { ...openingOnBand(1280, 800)(board), yaw: 7 };
-const decidedAt = { x: 5, z: 9 };
+const decidedAt = { at: { x: 5, z: 9 } };
 const ASPECT = 1.6;
 const STEP = 0.05;
 
@@ -81,8 +81,8 @@ describe("a battle's ending", () => {
     play(LYING_SECONDS - 4 * STEP);
     expect(title()).toBeNull();
     expect(stage.sight).toBe(close);
-    expect(stage.sight.aim.x).toBeCloseTo(decidedAt.x, 1);
-    expect(stage.sight.aim.z).toBeCloseTo(decidedAt.z, 1);
+    expect(stage.sight.aim.x).toBeCloseTo(decidedAt.at.x, 1);
+    expect(stage.sight.aim.z).toBeCloseTo(decidedAt.at.z, 1);
     expect(stage.sight.metresHigh).toBeLessThan(watched.metresHigh);
     play(1);
     expect(title()?.textContent).toBe("Victory");

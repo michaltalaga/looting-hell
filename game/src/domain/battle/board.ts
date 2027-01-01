@@ -64,6 +64,11 @@ export interface Board {
   readonly deployment: readonly Area[];
 }
 
+/** The ground a piece of a board takes, where that is one: a house and whatever stands on several feet take none as a whole. */
+export function groundOfPiece({ obstacles }: Pick<Board, "obstacles">, { at, turn }: SceneryPiece): Footprint | undefined {
+  return obstacles.map(({ footprint }) => footprint).find((footprint) => footprint.at.x === at.x && footprint.at.z === at.z && footprint.turn === turn);
+}
+
 /** What a prop standing here means to the rules. `piece`, its place among the board's pieces, names its doors. */
 export function obstaclesOf(prop: PropDefinition, at: Point, turn: number, piece: number): readonly Obstacle[] {
   const { size: { width, depth, height }, footing, feet, house, cover, blocksMovement } = prop;

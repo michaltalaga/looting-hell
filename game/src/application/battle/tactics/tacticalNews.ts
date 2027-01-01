@@ -4,7 +4,7 @@ import { findBattleFighter, isStanding } from "../../../domain/battle/battleStat
 import { findOf } from "../../../domain/battle/plunder";
 import { prizeToGetAwayWith } from "../../../domain/battle/prize";
 import type { BattleNews, BlowsAftermath, StrikeRolled } from "../../../domain/battle/tacticalEvents";
-import { listed } from "../../presenters/words";
+import { capitalised, listed } from "../../presenters/words";
 import type { TacticalSnapshot } from "./tacticalSnapshot";
 import { enemiesInSight } from "./tacticalSnapshot";
 
@@ -31,6 +31,8 @@ export function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
       return `Your permit is in order. ${news.who.length > 1 ? "They let" : `${nameOf(news.by)} lets`} you pass.`;
     case "joinedFight":
       return `${nameOf(news.cause.by)} has noticed the fight${news.aware.length > 1 ? ` and brings ${news.aware.length - 1} more` : ""}.`;
+    case "brokenDown":
+      return `${capitalised(snapshot.state.battle.barrier?.name ?? "")} gives way to ${nameOf(news.fighterId)}.`;
     case "prizeTaken":
       return `${nameOf(news.fighterId)} takes up ${snapshot.state.battle.prize?.name}.${prizeToGetAwayWith(snapshot.state, snapshot.sideId) ? " Now out with it, the way you came in." : ""}`;
     case "prizeDropped":

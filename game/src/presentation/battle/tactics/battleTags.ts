@@ -4,7 +4,7 @@ import type { AimShown, PointedAt } from "../../../application/view/battle/battl
 import type { TacticalIntent } from "../../../application/view/battle/tacticalIntent";
 import type { Point } from "../../../domain/battle/point";
 import { pointsMeter } from "../../ui/parts/pointsMeter";
-import { woundMeter } from "../../ui/parts/woundMeter";
+import { leftBar, woundMeter } from "../../ui/parts/woundMeter";
 import type { PieceOf } from "../../ui/piece";
 import { line } from "../../ui/pieces";
 import type { FighterTags } from "../battleViewport";
@@ -63,14 +63,14 @@ const oddsOf = ({ chance, cost, details }: AimShown): readonly PieceOf<"part">[]
 
 /**
  * What is said over spots of the board, with an arrow where that is on another floor: over where the player's fighters are
- * to go next its name, which points there from afar; over anything else to be taken only what it is worth, and its name once
+ * to go next its name, which points there from afar, and for what is to be broken down how much of it still holds; over anything else to be taken only what it is worth, and its name once
  * the player points at it, as a room may be full of such things; and over where a click would send the one acting, what the way costs and whether they could still attack from there.
  */
 export function battleSigns({ signs }: BattlePicture, { findId, fighter, highlights: { way } }: PointedAt, storeys: StoreysInView): readonly PlacedSign[] {
   const costs: readonly PlacedSign[] = way && !fighter ? [{ id: "way-cost", at: way.to, kind: "cost-sign", pointsThere: false, shown: `${way.cost} ${way.leaves}`, label: () => [way.cost, way.leaves !== null && line({ name: "way-leaves", marks: { testid: "way-leaves" } }, way.leaves)] }] : [];
-  const named = signs.map(({ id, at, name, worth }) => {
+  const named = signs.map(({ id, at, name, worth, left }) => {
     const words = worth === undefined ? name : `${findId === id ? `${name} ` : ""}${worth}`;
-    return { id, at, kind: worth === undefined ? "goal-sign" : "find-sign", pointsThere: worth === undefined, shown: `${words} ${storeys.floorsUp(at)}`, label: () => [...arrowTo(at, storeys), words] };
+    return { id, at, kind: worth === undefined ? "goal-sign" : "find-sign", pointsThere: worth === undefined, shown: `${words} ${left ?? ""} ${storeys.floorsUp(at)}`, label: () => [...arrowTo(at, storeys), words, left !== undefined && leftBar(left)] };
   });
   return [...costs, ...named];
 }
