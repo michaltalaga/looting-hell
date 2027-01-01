@@ -17,7 +17,8 @@ export function homecomingTable(homes: readonly Homecoming[]): HTMLElement {
   return numbers(head, homes.map(({ mission, going, funds, fighters, hurt }) => [whole(mission), percent(going), whole(funds.poor), whole(funds.middle), whole(funds.rich), tenths(fighters), tenths(hurt)]));
 }
 
-function numbers(head: readonly string[], rows: readonly (readonly string[])[], note = ""): HTMLElement {
+/** A table of numbers, each line of it about what its first word names. */
+export function numbers(head: readonly string[], rows: readonly (readonly string[])[], note = ""): HTMLElement {
   const line = ([first = "", ...others]: readonly string[]) => h("tr", {}, h("th", { attrs: { scope: "row" } }, first), ...others.map((word) => h("td", {}, word)));
   const table = h("table", { className: "numbers" }, h("thead", {}, h("tr", {}, ...head.map((word) => h("th", { attrs: { scope: "col" } }, word)))), h("tbody", {}, ...rows.map(line)));
   return h("div", { className: "scrolls" }, table, note !== "" && h("p", { className: "note" }, note));

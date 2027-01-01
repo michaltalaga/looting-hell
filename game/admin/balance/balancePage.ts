@@ -9,9 +9,12 @@ import { tabbed } from "../editor/view/tabs.ts";
 import { goldFlows, homecomingTable, missionTable } from "./details.ts";
 import { fighterRows, FOR_A_MISSION, TO_HIRE } from "./fighterRows.ts";
 import { goldChart } from "./goldChart.ts";
+import type { Tell } from "./playBar.ts";
+import { PlayBar } from "./playBar.ts";
 import { TriedPrices } from "./prices.ts";
 import type { HowLong } from "./settings.ts";
 import { verdictTiles } from "./verdicts.ts";
+import { WarbandChoice } from "./warbandChoice.ts";
 
 /** The dice are the same every time, so that only what was changed makes a difference. */
 const SEED = 1;
@@ -39,73 +42,47 @@ interface Found {
 export class BalancePage {
   private readonly setup: BalanceSetup;
   private readonly content = h("div", { className: "found" });
-  private readonly status = h("p", { className: "run-status", attrs: { role: "status" } });
-  private readonly progress = h("progress", { attrs: { max: "1", "aria-label": "Campaigns played" } });
-  private readonly choices = h("div", { className: "warbands", attrs: { role: "group", "aria-label": "Warband" } });
-  private readonly run = button("Play campaigns", () => void this.play(), { className: "primary" });
-  private readonly halt = button("Stop", () => this.stop());
+  private readonly choice: WarbandChoice;
+  private readonly bar: PlayBar;
   private readonly putBack = button("Back to the real prices", () => this.forget());
   private readonly length = h("select", { attrs: { "aria-label": "How many campaigns" } });
   private readonly prices = new Map<string, TriedPrices>();
   private readonly found = new Map<string, Found>();
   private warband: WarbandType;
-  /** Counts the runs, so that one stopped meanwhile is told from the one under way; null while nobody plays. */
-  private running: number | null = null;
-  private runs = 0;
 
   constructor(setup: BalanceSetup) {
     const [first] = setup.warbands;
     if (!first) throw new Error("There is no warband to play with");
     this.setup = setup;
     this.warband = first;
+    this.choice = new WarbandChoice(setup.warbands, (warband) => this.choose(warband));
+    this.bar = new PlayBar({ counts: "Campaigns played", start: () => void this.play(), stop: setup.stop, onChange: () => this.draw() });
     this.length.append(...setup.howLong.map(({ id, label }) => h("option", { attrs: { value: id } }, label)));
   }
 
   mount(root: HTMLElement): void {
     const bar = h("header", { className: "bar" }, h("h1", {}, this.setup.title), ...pageLinks(this.setup.links));
-    const controls = h("div", { className: "controls" }, this.choices, this.length, this.run, this.halt, this.putBack, this.progress, this.status);
+    const controls = h("div", { className: "controls" }, this.choice.element, this.length, ...this.bar.buttons, this.putBack, ...this.bar.told);
     root.replaceChildren(bar, h("main", { className: "balance" }, controls, this.content));
     this.draw();
   }
 
   /** Plays campaigns with the prices tried, and first with the real ones where that wasn't done yet, to set them beside. */
-  async play(): Promise<void> {
-    const { warband } = this;
-    const running = (this.runs += 1);
-    this.running = running;
+  play(): Promise<void> {
+    const { warband, setup } = this;
     const changes = this.triedOf(warband).changes();
-    const howLong = this.setup.howLong.find(({ id }) => id === this.length.value) as HowLong;
+    const howLong = setup.howLong.find(({ id }) => id === this.length.value) as HowLong;
     const { order } = howLong;
     const before = this.found.get(warband.id);
-    const orderWith = (tried: StudyOrder["changes"]): StudyOrder => ({ ...order, warbandId: warband.id, changes: tried, styleIds: [USUAL.id], without: [], seed: SEED });
-    this.tell("Playing…", 0);
-    this.draw();
-    try {
+    const studyWith = (tried: StudyOrder["changes"], tell: Tell, said: string) => setup.study({ ...order, warbandId: warband.id, changes: tried, styleIds: [USUAL.id], without: [], seed: SEED }, (done, all) => tell(said, done / all));
+    return this.bar.play("Playing…", async (tell): Promise<Found> => {
       const both = changes.length > 0;
-      const asItIs = both && before?.howLong === howLong ? before.asItIs : await this.setup.study(orderWith([]), (done, all) => this.running === running && this.tell(both ? "With the real prices…" : "Playing…", done / all));
-      const tried = both ? await this.setup.study(orderWith(changes), (done, all) => this.running === running && this.tell("With yours…", done / all)) : null;
-      if (this.running !== running) return;
-      this.found.set(warband.id, { howLong, asItIs, tried });
-      this.finish(`${order.campaigns} campaigns of ${order.missions} missions each`);
-    } catch (error) {
-      if (this.running === running) this.finish(`It broke down: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-
-  private stop(): void {
-    this.setup.stop();
-    this.finish("Stopped");
-  }
-
-  private finish(said: string): void {
-    this.running = null;
-    this.tell(said, 1);
-    this.draw();
-  }
-
-  private tell(said: string, share: number): void {
-    this.status.textContent = said;
-    this.progress.value = share;
+      const asItIs = both && before?.howLong === howLong ? before.asItIs : await studyWith([], tell, both ? "With the real prices…" : "Playing…");
+      return { howLong, asItIs, tried: both ? await studyWith(changes, tell, "With yours…") : null };
+    }, (found) => {
+      this.found.set(warband.id, found);
+      return `${order.campaigns} campaigns of ${order.missions} missions each`;
+    });
   }
 
   private forget(): void {
@@ -120,27 +97,20 @@ export class BalancePage {
   }
 
   private draw(): void {
-    const { warband, setup } = this;
-    const isPlaying = this.running !== null;
-    const tried = this.triedOf(warband);
-    this.choices.replaceChildren(...setup.warbands.map((one) => {
-      const choose = button(one.name, () => this.choose(one), { attrs: { "aria-pressed": String(one === warband) } });
-      choose.disabled = isPlaying;
-      return choose;
-    }));
-    this.run.hidden = isPlaying;
-    this.halt.hidden = !isPlaying;
-    this.progress.hidden = !isPlaying;
+    const { warband } = this;
+    const { isPlaying } = this.bar;
+    const isTrying = this.triedOf(warband).changes().length > 0;
+    this.choice.draw(warband, !isPlaying);
+    this.bar.draw(isTrying ? "Try these prices" : "Play campaigns");
     this.length.disabled = isPlaying;
-    this.putBack.hidden = isPlaying || tried.changes().length === 0;
-    this.run.textContent = tried.changes().length > 0 ? "Try these prices" : "Play campaigns";
+    this.putBack.hidden = isPlaying || !isTrying;
     this.content.replaceChildren(...this.panels());
     this.content.inert = isPlaying;
   }
 
   private choose(warband: WarbandType): void {
     this.warband = warband;
-    this.tell("", 0);
+    this.bar.clear();
     this.draw();
   }
 
