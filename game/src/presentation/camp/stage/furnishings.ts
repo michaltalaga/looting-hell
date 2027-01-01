@@ -3,6 +3,8 @@ import { Vector3 } from "../../space/vector3";
 import { thingOf } from "../onFoot/inTheWay";
 import type { CampLook } from "../road/campLook";
 import type { Scenery } from "../road/gathering";
+import type { GroundPoint } from "../road/ground";
+import { wayOf } from "../road/ground";
 import type { TallThing } from "../road/headroom";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
@@ -19,6 +21,8 @@ const FACE = { wide: 21, high: 18, up: 8.6, before: 4 } as const;
 /** So many corners the line round it has. */
 const FACE_CORNERS = 20;
 const NOTHING: readonly Vector3[] = [];
+/** The ground under something heavy is looked at in so many places round it. */
+const BEDDED_AT = 12;
 /** What every camp has, by the names it is put down under. */
 const FIXTURES = ["gate", "bridge", "cemetery gate"] as const;
 
@@ -67,10 +71,16 @@ export class Furnishings {
   settle(drolleries: readonly string[], notices: readonly string[]): void {
     this.notices.settle(notices);
     for (const [name, thing] of this.scenery) {
-      const { model, x, z, turn, scale, leans } = thing;
-      if (isThereWith(thing, drolleries)) this.models.place(name, { x, z, turn, ...(scale === undefined ? {} : { scale }), ...(leans === undefined ? {} : { leans }), model: this.look.sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
+      const { model, x, z, turn, scale, bedded, leans } = thing;
+      if (isThereWith(thing, drolleries)) this.models.place(name, { x, z, turn, ...(scale === undefined ? {} : { scale }), ...(leans === undefined ? {} : { leans }), model: this.look.sceneryModel(model), height: this.groundOf({ x, z }, bedded) });
       else this.models.remove(name);
     }
+  }
+
+  /** How high the ground is where something stands, the lowest of it for what lies on so much. */
+  private groundOf({ x, z }: GroundPoint, bedded = 0): number {
+    const round = bedded > 0 ? Array.from({ length: BEDDED_AT }, (_, index) => wayOf((index * 360) / BEDDED_AT)) : [];
+    return Math.min(...[{ x: 0, z: 0 }, ...round].map((way) => groundUnderfoot(this.plan, { x: x + way.x * bedded, z: z + way.z * bedded })));
   }
 
   /** What of it shines by itself with these drolleries, such as lamps. */

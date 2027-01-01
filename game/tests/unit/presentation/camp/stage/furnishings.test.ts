@@ -1,9 +1,25 @@
 import { expect, it, onTestFinished } from "vitest";
+import { groundUnderfoot } from "../../../../../src/presentation/camp/road/roadLand";
+import { layRoad } from "../../../../../src/presentation/camp/road/roadPlan";
 import { allScenery, isThereWith } from "../../../../../src/presentation/camp/road/sceneryNow";
+import type { Thing } from "../../../../../src/presentation/camp/road/thing";
+import { Furnishings } from "../../../../../src/presentation/camp/stage/furnishings";
 import { campStageOf } from "../../../support/campStages";
 import { sceneOfModels } from "../../../support/sceneOfModels";
 import { PLAYED_WARBANDS } from "../../../support/warbands";
-import { quietCamp } from "../campFixtures";
+import { LOOK, quietCamp } from "../campFixtures";
+
+it("has a rock on a slope lie as deep in it as the ground is at its lowest under it, and any other thing stand on the ground", () => {
+  const plan = layRoad([]);
+  const placed = new Map<string, Thing>();
+  const models = { place: (name: string, thing: Thing) => placed.set(name, thing), remove: () => undefined } as never;
+  const [x, z, bedded] = [18, 50, 2];
+  new Furnishings(models, plan, { ...LOOK, gathering: { ...LOOK.gathering, scenery: [] }, roadside: [{ model: "rock", x, z, turn: 0, bedded }, { model: "post", x, z, turn: 0 }] }).settle([], []);
+  const [rock, post] = ["rock", "post"].map((model) => [...placed.values()].find((thing) => thing.model.includes(model))!.height) as [number, number];
+  expect(post).toBe(groundUnderfoot(plan, { x, z }));
+  expect(rock).toBeLessThan(post);
+  expect(rock).toBeLessThanOrEqual(groundUnderfoot(plan, { x, z: z - bedded }));
+});
 
 /** Two things that have one place between them stand this near to each other, in metres. */
 const SAME_PLACE = 0.5;

@@ -146,9 +146,12 @@
 }
 .camp-figure-button.pointed .plate,
 .camp-figure-button:focus-visible .plate,
-.camp-figure-button.selected .plate,
-.camp-figure-button.board .plate {
+.camp-figure-button.selected .plate {
   opacity: 1;
+}
+/* It goes up out of the way of a plate that comes to hang before it, and down again. */
+.camp-plate {
+  transition: translate 0.15s;
 }
 .camp-plate:focus-visible .plate,
 .camp-figure-button:focus-visible,

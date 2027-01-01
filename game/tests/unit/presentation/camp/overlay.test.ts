@@ -9,15 +9,24 @@ import { box } from "../../../../src/presentation/ui/pieces";
 const EYE = { at: new Vector3(0, 1, -10), turn: 0, down: 0, opening: 0.8, aspect: 4 / 3, near: 0.1, far: 100 };
 
 /** A layer that writes down on which layer of the picture each piece is, by its name. */
-function writtenLayer(): { readonly layer: Layer; readonly orders: ReadonlyMap<string, number> } {
+function writtenLayer(takes = { width: 0, height: 0 }): { readonly layer: Layer; readonly orders: ReadonlyMap<string, number>; readonly lifts: ReadonlyMap<string, number> } {
   const orders = new Map<string, number>();
+  const lifts = new Map<string, number>();
   const nameOf = (piece: Piece) => (piece as { readonly name: string }).name;
   const layer: Layer = {
-    lay: (piece) => ({ takes: { width: 0, height: 0 }, put: (at: LaidAt | null) => orders.set(nameOf(piece), at?.order ?? Number.NaN), show: () => undefined, take: () => undefined }),
+    lay: (piece) => ({
+      takes,
+      put: (at: LaidAt | null) => {
+        orders.set(nameOf(piece), at?.order ?? Number.NaN);
+        lifts.set(nameOf(piece), at?.lift ?? 0);
+      },
+      show: () => undefined,
+      take: () => undefined,
+    }),
     cover: (piece) => ({ over: (_outline, _light, order) => orders.set(nameOf(piece), order), show: () => undefined, take: () => undefined }),
     lightAll: () => undefined,
   };
-  return { layer, orders };
+  return { layer, orders, lifts };
 }
 
 describe("what is laid over a picture", () => {
@@ -31,6 +40,18 @@ describe("what is laid over a picture", () => {
     const seen = metres.map((behind) => orders.get(`${behind}`)!);
     expect(new Set(seen).size).toBe(metres.length);
     expect(seen).toEqual(seen.toSorted((one, other) => other - one));
+  });
+
+  it("has a plate that another hangs before go up over that one, and leaves those that are clear of each other, and whatever is no plate, where they are", () => {
+    const { layer, lifts } = writtenLayer({ width: 100, height: 30 });
+    const overlay = new Overlay(layer);
+    overlay.hang(box({ name: "behind" }), new Vector3(0.1, 0, 2));
+    overlay.hang(box({ name: "before" }), new Vector3(0, 0, 0));
+    overlay.hang(box({ name: "aside" }), new Vector3(3, 0, 1));
+    overlay.lay(box({ name: "somebody" }), new Vector3(0, 0, 1), 0);
+    overlay.arrange(EYE, 800, 600);
+    expect(lifts.get("behind")).toBeGreaterThan(0);
+    for (const name of ["before", "aside", "somebody"]) expect(lifts.get(name)).toBe(0);
   });
 
   it("has a part of a thing over the whole of it, also where its middle lies further off, but under whatever stands before both", () => {

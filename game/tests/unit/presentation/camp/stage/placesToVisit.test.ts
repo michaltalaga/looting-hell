@@ -24,6 +24,12 @@ describe("what the viewer comes up to in a camp", () => {
     expect(places.topOf("smithy")).toBe(TOP);
   });
 
+  it("has whoever waits for a building seen with its plot, once there is any of it to be seen", () => {
+    const waiting = new PlacesToVisit(buildings, [], () => [new Vector3(5, 0, 5)]);
+    expect(waiting.cornersOf("smithy")).toHaveLength(3);
+    expect(waiting.cornersOf("still loading")).toEqual([]);
+  });
+
   it("never waits for work on the board, as it does for that on a building", () => {
     expect([places.isBusy("smithy"), places.isBusy(MISSION_BOARD)]).toEqual([true, false]);
   });

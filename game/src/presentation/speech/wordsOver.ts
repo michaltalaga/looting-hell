@@ -1,9 +1,9 @@
 import type { Spot } from "../space/spot";
 import { LaidTags } from "../ui/laidTags";
 import type { Layer } from "../ui/layer";
+import { oneOverAnother } from "../ui/oneOverAnother";
 import type { PieceOf } from "../ui/piece";
 import { line, status } from "../ui/pieces";
-import { oneOverAnother } from "./oneOverAnother";
 import type { Spoken } from "./speech";
 import "./words.css";
 
@@ -32,6 +32,7 @@ export class WordsOver {
         if (!head || !isIn(picture, head.spot)) return [];
         return [{ id: said.key, at: { spot: head.spot, within: picture, order: ON_TOP }, shown: `${head.isNamed} ${said.isEnding}`, piece: () => wordsOf(said, head) }];
       }),
+      // What was said last stands right over its speaker.
       (all) => (all.length > 1 ? oneOverAnother(all) : all.map(({ at }) => at)),
     );
   }

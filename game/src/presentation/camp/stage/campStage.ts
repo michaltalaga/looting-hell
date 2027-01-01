@@ -134,7 +134,7 @@ export class CampStage implements Curtained {
     const models = this.models = new CampModels(engine.things, restood, (at) => groundBy(plan, at));
     this.sites = this.sitesFor(rested);
     const board = missionBoardOf(look);
-    this.onlooker = new Onlooker(this.camera, new PlacesToVisit(this.sites, board ? planksOf(board, groundUnderfoot(plan, board)) : []), whereabouts, clear);
+    this.onlooker = new Onlooker(this.camera, new PlacesToVisit(this.sites, board ? planksOf(board, groundUnderfoot(plan, board)) : [], (id) => this.buildings.whoWaits(id)), whereabouts, clear);
     this.band = new CampBand(engine.figures, borneAs(look));
     this.figures = new CampFigures(look);
     this.helpers = new HelpersThere(look, this.figures);

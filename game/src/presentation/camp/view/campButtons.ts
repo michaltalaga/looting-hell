@@ -112,7 +112,7 @@ export class CampButtons {
       const button = this.pickables.buttonOf(`building ${plot.id}`);
       const top = sites.topOf(plot.id);
       const least = this.isWaitedFor(plot.id) ? plan.heightAt(plot) + OVER_WHO_WAITS : -Infinity;
-      if (button && top !== null) this.overlay.lay(button, new Vector3(plot.x, Math.max(least, top + PLATE_ABOVE), plot.z), 0);
+      if (button && top !== null) this.overlay.hang(button, new Vector3(plot.x, Math.max(least, top + PLATE_ABOVE), plot.z));
     }
   }
 
@@ -126,7 +126,7 @@ export class CampButtons {
       if (!plot) continue;
       const at = pointAt(plot, plan.heightAt(plot));
       const button = this.pickables.put(`building ${id}`, { target: { kind: "building", id }, look: `camp-plate status-${status}`, key: `plot:${id}`, label: waiting ? `${name}. ${waiting.needs}` : name, at, ring: RING.building * plot.scale, marks: { plot: id }, face: [plate(name, waiting ? trade(waiting.needs) : level > 0 && levelPips(level, maxLevel))] });
-      this.overlay.lay(button, at, 0);
+      this.overlay.hang(button, at);
     }
   }
 
@@ -208,8 +208,8 @@ export class CampButtons {
     const at = pointAt(board, groundUnderfoot(plan, board));
     const planks = planksOf(board, at.y);
     const outline = (stage: CampStage) => (stage.isVisited(target) ? planks : stage.outlines.of(target));
-    const button = this.pickables.put("missions", { target, look: "camp-figure-button board", key: "board", label: "Mission board", at, ring: RING.board * scale, face: [plate("Missions")], outline });
-    this.overlay.lay(button, at, BOARD.high * scale, BOARD.wide / BOARD.high);
+    const button = this.pickables.put("missions", { target, look: "camp-plate", key: "board", label: "Mission board", at, ring: RING.board * scale, face: [plate("Missions")], outline });
+    this.overlay.hang(button, at.add(new Vector3(0, BOARD.high * scale, 0)));
   }
 
   /** What hangs at the gate is read by a click on it. */
@@ -235,6 +235,6 @@ export class CampButtons {
   private showGate(plan: RoadPlan, { name, leadsTo }: NonNullable<CampSceneModel["gate"]>): void {
     const at = pointAt(plan.gate, plan.heightAt(plan.gate));
     const button = this.pickables.put("hell", { target: { kind: "hell" }, look: "camp-plate", key: "hell", label: name, at, ring: RING.board, face: [plate(leadsTo)] });
-    this.overlay.lay(button, at.add(new Vector3(0, GATE_PLATE, 0)), 0);
+    this.overlay.hang(button, at.add(new Vector3(0, GATE_PLATE, 0)));
   }
 }

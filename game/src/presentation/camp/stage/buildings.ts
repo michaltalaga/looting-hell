@@ -1,3 +1,4 @@
+import { Vector3 } from "../../space/vector3";
 import { apart } from "../../battle/room/lines";
 import type { Room } from "../../battle/room/room";
 import type { SceneBuilding } from "../campScene";
@@ -9,6 +10,7 @@ import { worksOf } from "../road/buildingWorks";
 import type { CampLook } from "../road/campLook";
 import type { Ladder } from "../road/gathering";
 import type { GroundPoint } from "../road/ground";
+import { besideOf } from "../road/ground";
 import type { TallThing } from "../road/headroom";
 import { groundUnderfoot } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
@@ -20,6 +22,8 @@ import { WALKED_INTO } from "./thingRooms";
 
 /** A building's ladders are no further from its middle than this, in metres. */
 const ITS_LADDERS = 4;
+/** The room that somebody takes in a picture: so far to either side of their middle, and so high, in metres. */
+const SOMEBODY = { aside: 0.5, tall: 1.9 } as const;
 
 /** A building that stands, and what goes on at it. */
 type Lively = Parameters<typeof arrangeBand>[2][number];
@@ -30,6 +34,8 @@ export class Buildings {
   private readonly plan: RoadPlan;
   private readonly look: CampLook;
   private readonly sites: BuildingSites;
+  /** Those somebody waits for on their plot. */
+  private waitedFor: ReadonlySet<string> = new Set();
 
   constructor(models: CampModels, plan: RoadPlan, look: CampLook, sites: BuildingSites) {
     this.models = models;
@@ -48,13 +54,23 @@ export class Buildings {
 
   /** Those of them that stand, at least in part, and the plots where somebody waits for one, until it does. */
   lively(buildings: readonly SceneBuilding[]): readonly Lively[] {
+    this.waitedFor = new Set(buildings.filter(({ id, comer }) => comer !== null && this.sites.levelOf(id) === 0).map(({ id }) => id));
     return buildings.flatMap(({ id, comer }) => {
       const plot = this.plotOf(id);
       const level = this.sites.levelOf(id);
       const life = this.look.lifeAt(id);
       if (!plot || (level === 0 && comer === null)) return [];
-      return [level > 0 || comer === null ? { plot, level, life, isWhole: this.sites.isWhole(id) } : { plot, level: 1, life: waitingLife(this.look.waiting, { id, comer, life }), isWhole: true }];
+      return [comer === null || !this.waitedFor.has(id) ? { plot, level, life, isWhole: this.sites.isWhole(id) } : { plot, level: 1, life: waitingLife(this.look.waiting, { id, comer, life }), isWhole: true }];
     });
+  }
+
+  /** The corners of the room somebody takes who waits on a plot for what they want built there; none where nobody does. */
+  whoWaits(building: string): readonly Vector3[] {
+    const plot = this.plotOf(building);
+    if (!plot || !this.waitedFor.has(building)) return [];
+    const at = besideOf(plot, this.look.waiting.keeper, plot.scale);
+    const ground = this.plan.heightAt(at);
+    return [-SOMEBODY.aside, SOMEBODY.aside].flatMap((aside) => [0, SOMEBODY.tall].map((up) => new Vector3(at.x + aside, ground + up, at.z)));
   }
 
   /** The places for things in a building, and which way it faces: none until all of it stands. */

@@ -22,15 +22,19 @@ export function planksOf(board: StandingBoard, ground: number): readonly Vector3
 export class PlacesToVisit implements Standing {
   private readonly buildings: Standing;
   private readonly planks: readonly Vector3[];
+  private readonly whoWaits: (building: string) => readonly Vector3[];
 
-  /** `planks`: the corners of the board's; none where there is no board. */
-  constructor(buildings: Standing, planks: readonly Vector3[]) {
+  /** `planks`: the corners of the board's; none where there is no board. `whoWaits`: those of whoever waits for a building where it is to be, to be seen with its plot. */
+  constructor(buildings: Standing, planks: readonly Vector3[], whoWaits: (building: string) => readonly Vector3[] = () => []) {
     this.buildings = buildings;
     this.planks = planks;
+    this.whoWaits = whoWaits;
   }
 
   cornersOf(id: string): readonly Vector3[] {
-    return id === MISSION_BOARD ? this.planks : this.buildings.cornersOf(id);
+    if (id === MISSION_BOARD) return this.planks;
+    const corners = this.buildings.cornersOf(id);
+    return corners.length > 0 ? [...corners, ...this.whoWaits(id)] : corners;
   }
 
   topOf(id: string): number | null {

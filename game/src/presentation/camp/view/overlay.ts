@@ -7,6 +7,7 @@ import type { Spoken } from "../../speech/speech";
 import type { HeadSeen } from "../../speech/wordsOver";
 import { WordsOver } from "../../speech/wordsOver";
 import type { Covering, LaidAt, LaidPiece, Layer } from "../../ui/layer";
+import { oneOverAnother } from "../../ui/oneOverAnother";
 import type { Piece } from "../../ui/piece";
 
 /** A piece laid over the 3D picture where the thing it stands for is seen. */
@@ -18,6 +19,8 @@ interface Laid {
   readonly tall: number;
   /** How wide it is, as a share of its height. */
   readonly wide: number;
+  /** Whether it goes up out of the way of others that hang before it. */
+  readonly givesWay: boolean;
   /** For a sign, which way it points; it is shown only while what it stands for is off that side. */
   readonly sign: SignSide | null;
 }
@@ -82,13 +85,18 @@ export class Overlay {
   }
 
   lay(piece: Piece, foot: Vector3, tall: number, wide: number = WIDE): void {
-    this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot, tall, wide, sign: null });
+    this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot, tall, wide, givesWay: false, sign: null });
+  }
+
+  /** Hangs a plate over a spot, in its own size: where others hang right before it, it goes up over those, so that all of them can be read. */
+  hang(piece: Piece, spot: Vector3): void {
+    this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot: spot, tall: 0, wide: WIDE, givesWay: true, sign: null });
   }
 
   /** Hangs a sign at an edge of the picture, which points the way to a place while that is off that side; null for a place that isn't there. */
   point(piece: Piece, foot: Vector3 | null, sign: SignSide): void {
     if (!foot) return this.take(piece);
-    this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot, tall: 0, wide: WIDE, sign });
+    this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot, tall: 0, wide: WIDE, givesWay: false, sign });
   }
 
   /** Has a piece cover all of a thing in the picture, under everything that is laid. `lit`: the points of what alone lights up of it, where that isn't all. `whole`: what covers the thing that this one is a part of, which it always lies over. */
@@ -119,11 +127,17 @@ export class Overlay {
   arrange(eye: Eye, width: number, height: number): void {
     const seen = seenBy(lookOf(eye), width, height);
     const sizeSeen = ({ foot, tall, wide }: Laid, at: Spot) => sizeOf(at.y - (seen(foot.add(new Vector3(0, tall, 0)))?.y ?? at.y), wide);
+    const plates: { readonly piece: LaidPiece; readonly at: LaidAt }[] = [];
     for (const each of this.laid.values()) {
-      const { piece, foot, tall, sign } = each;
+      const { piece, foot, tall, givesWay, sign } = each;
       const at = seen(foot);
+      if (at && givesWay) {
+        plates.push({ piece, at: { spot: at, order: orderOf(ON_TOP.buttons, foot, eye) } });
+        continue;
+      }
       piece.put(sign ? hung(sign, at, width, height) : at && { spot: at, order: orderOf(ON_TOP.buttons, foot, eye), ...(tall > 0 && { size: sizeSeen(each, at) }) });
     }
+    putClear(plates);
     const allSeen = (points: readonly Vector3[]) => points.flatMap((point) => seen(point) ?? []);
     for (const { piece, points, lit, whole, middle } of this.covered.values()) {
       const at = seen(middle);
@@ -146,6 +160,13 @@ export class Overlay {
     const order = orderOf(ON_TOP.coverings, middle, eye);
     return under ? Math.max(order, orderOf(ON_TOP.coverings, under.middle, eye) + 1) : order;
   }
+}
+
+/** Puts plates where they hang, those further off over the nearer ones they would be hidden by. */
+function putClear(plates: readonly { readonly piece: LaidPiece; readonly at: LaidAt }[]): void {
+  const fromFarOff = plates.toSorted((one, other) => one.at.order - other.at.order);
+  const places = oneOverAnother(fromFarOff.map(({ piece, at }) => ({ at, takes: piece.takes })));
+  fromFarOff.forEach(({ piece }, index) => piece.put(places[index] ?? null));
 }
 
 const headSeen = (spot: Spot | null, isNamed: boolean): HeadSeen | null => spot && { spot, isNamed };

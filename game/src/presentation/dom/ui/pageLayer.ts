@@ -12,6 +12,9 @@ export class PageLayer implements Layer {
   readonly element: HTMLElement;
   /** All that covers a thing, under everything laid and drawn as one: where two things are lit, one before the other, the light is no stronger. */
   private readonly coverings = el("div", { className: "coverings" });
+  /** What becomes of the size a piece was measured at once it has another, as one that goes on changing by itself may. */
+  private readonly measured = new Map<Element, () => void>();
+  private readonly sizes = "ResizeObserver" in window ? new ResizeObserver((resized) => resized.forEach(({ target }) => this.measured.get(target)?.())) : null;
 
   constructor() {
     this.element = el("div", { className: "view-overlay" }, this.coverings);
@@ -20,7 +23,12 @@ export class PageLayer implements Layer {
   lay(piece: Piece): LaidPiece {
     const { element, show, take } = on(this.element, piece);
     let size: Size | null = null;
-    const takes = () => (size ??= { width: element.offsetWidth, height: element.offsetHeight });
+    const measure = () => {
+      this.measured.set(element, () => (size = null));
+      this.sizes?.observe(element);
+      return { width: element.offsetWidth, height: element.offsetHeight };
+    };
+    const takes = () => (size ??= measure());
     return {
       get takes() {
         return takes();
@@ -33,7 +41,11 @@ export class PageLayer implements Layer {
         show(now);
         size = null;
       },
-      take,
+      take: () => {
+        this.measured.delete(element);
+        this.sizes?.unobserve(element);
+        take();
+      },
     };
   }
 

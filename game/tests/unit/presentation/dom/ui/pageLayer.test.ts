@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PageLayer } from "../../../../../src/presentation/dom/ui/pageLayer";
 import { Changes } from "../../../../../src/presentation/ui/changes";
 import type { LaidAt } from "../../../../../src/presentation/ui/layer";
@@ -55,6 +55,33 @@ describe("what lies over a picture on a page", () => {
     wide = 100;
     words.show(box({ name: "words" }));
     expect(put(795, 300)[0]).toBe(800 - left + 50);
+  });
+
+  it("is measured anew once what goes on changing in it has another size", () => {
+    let resized: (entries: readonly { readonly target: Element }[]) => void = () => undefined;
+    const observed = new Set<Element>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(tell: typeof resized) {
+          resized = tell;
+        }
+        observe = (element: Element) => observed.add(element);
+        unobserve = (element: Element) => observed.delete(element);
+      },
+    );
+    layer = new PageLayer();
+    const plate = layer.lay(box({ name: "plate" }));
+    const element = find(".plate")!;
+    let wide = 80;
+    Object.defineProperties(element, { offsetWidth: { get: () => wide }, offsetHeight: { get: () => 20 } });
+    expect(plate.takes).toEqual({ width: 80, height: 20 });
+    wide = 120;
+    resized([...observed].map((target) => ({ target })));
+    expect(plate.takes).toEqual({ width: 120, height: 20 });
+    plate.take();
+    expect(observed.size).toBe(0);
+    vi.unstubAllGlobals();
   });
 
   it("covers a thing in its own outline, under all that is laid, with the light it is given, and nothing while the thing can't be seen", () => {

@@ -28,6 +28,7 @@ export class NullStage {
         observe(): void {
           watchers.add(this.tell);
         }
+        unobserve(): void {}
         disconnect(): void {
           watchers.delete(this.tell);
         }

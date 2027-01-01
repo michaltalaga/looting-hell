@@ -1,7 +1,7 @@
 import type { Box } from "../space/spot";
-import type { LaidAt } from "../ui/layer";
-import type { Size } from "../ui/wholeIn";
-import { wholeIn } from "../ui/wholeIn";
+import type { LaidAt } from "./layer";
+import type { Size } from "./wholeIn";
+import { wholeIn } from "./wholeIn";
 
 /** What is laid over a picture somewhere, and how much room it takes there. */
 export interface Taking {
@@ -9,10 +9,10 @@ export interface Taking {
   readonly takes: Size;
 }
 
-/** Whoever stands close together and speaks at once: what was said last stands right over its speaker, and what was said before that goes up out of its way, so that they are read from the top down. Given in the order they were said. */
-export function oneOverAnother(said: readonly Taking[]): readonly LaidAt[] {
+/** Things to be read that would hide one another: the last of them stays right over where it belongs, and those before it go up out of its way, so that they are read from the top down. */
+export function oneOverAnother(all: readonly Taking[]): readonly LaidAt[] {
   const clear: Box[] = [];
-  return said.toReversed().map(({ at, takes }) => {
+  return all.toReversed().map(({ at, takes }) => {
     const box = boxOf(at, takes);
     const raised = raisedClearOf(clear, box);
     clear.push(raised);

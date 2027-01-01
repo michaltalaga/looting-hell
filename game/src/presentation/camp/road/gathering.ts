@@ -29,6 +29,8 @@ export interface Spot extends Standing, Since {
 /** A model standing in the camp, by its address under the site's `models/`, without its ending. */
 export interface Scenery extends Spot {
   readonly model: string;
+  /** How far from its middle it lies on the ground, in metres, for something heavy on a slope, such as a rock: it is as deep in the hill there as it takes to hang over the slope nowhere. Any other thing stands on the ground under its middle. */
+  readonly bedded?: number;
   /** How it leans, as what is propped against something does; upright when left out. */
   readonly leans?: Leaning;
   /** What a click on it opens; without it, nobody clicks it. */

@@ -236,7 +236,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     at('[data-fighter="c"]').click();
     at('[data-villager="smith"]').click();
     at(".camp-hire").click();
-    at(".board").click();
+    at('[data-focus="board"]').click();
     expect(picks).toEqual([{ kind: "building", id: "smithy" }, { kind: "fighter", id: "c" }, { kind: "villager", id: "smith" }, { kind: "hire" }, { kind: "missions" }]);
     expect(rings()).toBe(0);
     scene.show({ ...CAMP, selected: { kind: "fighter", id: "c" } });
@@ -250,7 +250,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   it("lights up whatever the pointer is on, whether on its button or on the thing itself, and nothing else", async () => {
     scene.show({ ...CAMP, dead: [fighter("x"), fighter("y")] });
     await draw();
-    const things = [["building smithy", '[data-plot="smithy"]'], ["fighter a", '[data-fighter="a"]'], ["villager porter", '[data-villager="porter"]'], ["grave x", '[data-grave="x"]'], ["missions", ".board"]] as const;
+    const things = [["building smithy", '[data-plot="smithy"]'], ["fighter a", '[data-fighter="a"]'], ["villager porter", '[data-villager="porter"]'], ["grave x", '[data-grave="x"]'], ["missions", '[data-focus="board"]']] as const;
     for (const [thing, button] of things) {
       for (const pointedAt of [button, `[data-covers="${thing}"]`]) {
         at(pointedAt).dispatchEvent(new Event("pointerenter"));
@@ -360,7 +360,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(foot, thing).toBeGreaterThan(y);
       expect(Number(at(`[data-covers="${thing}"]`).style.zIndex), thing).toBeLessThan(Math.min(...layersOfButtons()));
     };
-    expectCovered("missions", ".board");
+    expectCovered("missions", '[data-focus="board"]');
     for (const id of ["a", "b", "c"]) expectCovered(`fighter ${id}`, `[data-fighter="${id}"]`);
     expectCovered("villager porter", '[data-villager="porter"]');
     // Somebody in bed is longer than they are tall, somebody on their feet is not.
