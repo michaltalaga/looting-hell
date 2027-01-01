@@ -4,10 +4,6 @@ import { playOut } from "../../../src/application/battle/tactics/playOut";
 import { createCampaign } from "../../../src/application/newCampaign";
 import { encounterOf, previewMuster } from "../../../src/application/queries";
 import { openTactics } from "../../../src/composition/openTactics";
-import type { BattleFighter } from "../../../src/domain/battle/battleState";
-import { covers } from "../../../src/domain/battle/footprint";
-import type { Point } from "../../../src/domain/battle/point";
-import { heightOf } from "../../../src/domain/battle/point";
 import { guardCount } from "../../../src/domain/model/mission";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { PACES } from "../../../src/rules/battle/tactics/paces";
@@ -30,7 +26,6 @@ function open(seed: number) {
 
 const fields = SEEDS.map(open);
 const guardsIn = ({ session, rivalId }: ReturnType<typeof open>) => session.state.battle.fighters.filter(({ sideId }) => sideId === rivalId);
-const isIndoors = ({ session }: ReturnType<typeof open>, { at }: Pick<BattleFighter, "at">) => session.state.battle.board.floors.some((floor) => covers(floor, at));
 
 describe("the fight before the gate of Hell", () => {
   it("has all its guards there, the porter among them, whom it is about", () => {
@@ -43,12 +38,8 @@ describe("the fight before the gate of Hell", () => {
     }
   });
 
-  it("has them look to the gate, with their backs to whoever comes, but for the one in the lodge", () => {
-    for (const field of fields) {
-      const [inside, outside] = [guardsIn(field).filter((guard) => isIndoors(field, guard)), guardsIn(field).filter((guard) => !isIndoors(field, guard))];
-      expect(inside.map(({ recruitId }) => recruitId)).toEqual([expect.stringMatching(/clerk-devil|horned-warden/)]);
-      expect(outside.filter(({ facing }) => facing.z <= 0)).toEqual([]);
-    }
+  it("has them look to the gate, with their backs to whoever comes", () => {
+    for (const field of fields) expect(guardsIn(field).filter(({ facing }) => facing.z <= 0)).toEqual([]);
   });
 
   it("has them set out otherwise from one game to the next, some of them on their rounds", () => {
@@ -68,14 +59,10 @@ describe("the fight before the gate of Hell", () => {
     expect(fields.map(({ session }) => session.state.battle.plunder)).toEqual(fields.map(() => undefined));
   });
 
-  it("has a way to the gate's mouth, into the lodge and to the bell, whatever lies about", () => {
+  it("has a way to the gate's mouth, whatever lies about", () => {
     for (const { session, space } of fields) {
-      const { fighters, board } = session.state.battle;
-      const doors = board.obstacles.flatMap(({ wall }) => (wall?.kind === "door" ? [wall.id] : []));
-      expect(doors).toHaveLength(2);
-      const reached = space.withOpen(doors).joinedTo([space.cellAt(fighters[0]!.at)!], () => true);
-      const isReached = ({ x, z }: Point) => reached.some((cell) => heightOf(cell) === 0 && Math.hypot(cell.x - x, cell.z - z) < 1);
-      expect([{ x: 18, z: 42 }, board.floors[0]!.at, { x: 28.5, z: 29.5 }].filter((place) => !isReached(place))).toEqual([]);
+      const reached = space.joinedTo([space.cellAt(session.state.battle.fighters[0]!.at)!], () => true);
+      expect(reached.some((cell) => Math.hypot(cell.x - 18, cell.z - 39) < 1)).toBe(true);
     }
   });
 

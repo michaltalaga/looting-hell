@@ -4,9 +4,11 @@ import { HELL_BEYOND } from "../../battle/babylon/pixel/pixelBeyond";
 import { PixelBlood } from "../../battle/babylon/pixel/pixelBlood";
 import { PixelCanvas } from "../../battle/babylon/pixel/pixelCanvas";
 import { faceInPose } from "../../battle/babylon/pixel/pixelFace";
+import type { PixelGlow } from "../../battle/babylon/pixel/pixelFires";
 import { PixelFires } from "../../battle/babylon/pixel/pixelFires";
 import { perspectiveFrom } from "../../battle/babylon/pixel/pixelLens";
 import { PixelMarks } from "../../battle/babylon/pixel/pixelMarks";
+import type { GlowingPiece } from "../../battle/stage/scenery/glowingPieces";
 import type { Eye } from "../../space/eye";
 import { Vector3 } from "../../space/vector3";
 import type { CampPlace, Opening, Ringed, Shaft, Spotlight, Vapour } from "../campEngine";
@@ -56,6 +58,10 @@ class PixelCamp implements CampDrawing {
   private readonly dusk: number;
   private standing: readonly AbstractMesh[] = [];
   private sheets: readonly AbstractMesh[] = [];
+  /** What shines there by itself, but for the lamp and the gate. */
+  private glowing: readonly GlowingPiece[] = [];
+  /** The lamp where the band gathers, or the light held over somebody in its stead. */
+  private lamp: PixelGlow;
   /** What is in the picture has changed though there may be as much of it. */
   private changed = true;
 
@@ -69,8 +75,9 @@ class PixelCamp implements CampDrawing {
     this.ground = new PixelRoadGround(scene, plan, materials);
     this.fires = new PixelFires(scene, materials);
     this.place = { lamp, throat };
-    this.dusk = 1 - (1 - DUSK) * daylight;
-    this.spotlight(null);
+    this.dusk = this.canvas.light.night = 1 - (1 - DUSK) * daylight;
+    this.lamp = { ...LAMP, light: lamp, fires: [] };
+    this.light();
     this.falling = new LightShafts(scene, viewer, pixelShaft(materials));
     this.rising = new VapourSheet(scene, viewer, pixelVapour(materials));
     this.marks = new PixelMarks(scene, materials);
@@ -91,17 +98,21 @@ class PixelCamp implements CampDrawing {
     this.ground.open(openings);
   }
 
+  shine(glowing: readonly GlowingPiece[]): void {
+    this.glowing = glowing;
+    this.light();
+  }
+
   ring(picked: Ringed | null): void {
     this.marks.ring(picked ? [{ at: picked.at.add(new Vector3(0, RING_LIFT, 0)), radius: picked.ring / 2, colour: picked.colour ?? RING_COLOURS.picked }] : []);
   }
 
   spotlight(light: Spotlight | null, share = 1): void {
-    const { lamp, throat } = this.place;
+    const { lamp } = this.place;
     const isHeld = light !== null && share > HELD_LIGHT.from;
     this.canvas.light.night = this.dusk + (HELD_LIGHT.dark - this.dusk) * (light?.dark ?? 0) * share;
-    const glow = { colour: LAMP.colour, light: isHeld ? light.on : lamp, reach: isHeld ? HELD_LIGHT.reach * Math.sqrt(light.strength) : LAMP.reach, fires: [] };
-    this.fires.show([{ colour: GATE_GLOW.colour, light: throat.add(GATE_GLOW.from), reach: GATE_GLOW.reach, fires: [] }, glow]);
-    this.canvas.light.shine(this.fires.lamps);
+    this.lamp = { colour: LAMP.colour, light: isHeld ? light.on : lamp, reach: isHeld ? HELD_LIGHT.reach * Math.sqrt(light.strength) : LAMP.reach, fires: [] };
+    this.light();
   }
 
   shafts(shafts: readonly Shaft[]): void {
@@ -135,5 +146,11 @@ class PixelCamp implements CampDrawing {
     canvas.list([...this.ground.drawn, ...casters, ...this.sheets, ...this.marks.drawn, this.falling.mesh, this.rising.mesh, ...canvas.eyes.drawn, ...this.flying.drawn, ...this.fires.drawn], casters, this.changed);
     this.changed = false;
     canvas.render();
+  }
+
+  /** Has everything shine that does now. */
+  private light(): void {
+    this.fires.show([{ colour: GATE_GLOW.colour, light: this.place.throat.add(GATE_GLOW.from), reach: GATE_GLOW.reach, fires: [] }, this.lamp, ...this.glowing]);
+    this.canvas.light.shine(this.fires.lamps);
   }
 }

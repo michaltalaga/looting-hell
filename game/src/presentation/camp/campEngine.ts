@@ -1,3 +1,4 @@
+import type { GlowingPiece } from "../battle/stage/scenery/glowingPieces";
 import type { EngineCanvas } from "../engine/engineCanvas";
 import type { FigureEngine } from "../engine/figureEngine";
 import type { ThingEngine } from "../engine/thingEngine";
@@ -76,6 +77,8 @@ export interface CampShow {
   isReady(): boolean;
   /** Has the ground beside the road be open here, such as over a grave, and nowhere else. */
   openGround(openings: readonly Opening[]): void;
+  /** Lights the things that stand there and shine by themselves, such as lamps, and puts out all others; the lamp where the band gathers, and the gate, always shine. */
+  shine(glowing: readonly GlowingPiece[]): void;
   /** Draws a ring round what is picked, and no others: what is only pointed at lights up. */
   ring(picked: Ringed | null): void;
   /** Holds a light over somebody, or is on the way there from how the place is always lit, from 0 to 1; null has it lit as always. */

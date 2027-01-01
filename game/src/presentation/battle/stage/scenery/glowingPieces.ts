@@ -1,5 +1,6 @@
-import type { BoardPicture, PieceShown } from "../../../../application/view/battle/boardPicture";
+import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { PropLook } from "../../../../domain/model/scenery";
+import type { Matrix } from "../../../space/matrix";
 import { spotIn } from "../../../space/matrix";
 import { Vector3 } from "../../../space/vector3";
 import { pieceMatrix } from "./piecePlace";
@@ -37,17 +38,19 @@ export const isAblaze = ({ width }: BoardFire): boolean => width >= LEAST_FIRE;
 export function glowingPieces(board: BoardPicture, props: readonly PropLook[]): GlowingPiece[] {
   return board.pieces.flatMap((piece) => {
     const prop = props.find((candidate) => candidate.id === piece.propId);
-    return prop?.glow ? [glowing(piece, prop, prop.glow)] : [];
+    return prop ? glowOf(prop, pieceMatrix(piece)) : [];
   });
 }
 
-function glowing(piece: PieceShown, prop: PropLook, colour: string): GlowingPiece {
-  const place = pieceMatrix(piece);
+/** How a prop shines that stands in this place, wherever that is; nothing for one that casts no light. */
+export function glowOf(prop: PropLook, place: Matrix): GlowingPiece[] {
+  const { glow: colour } = prop;
+  if (!colour) return [];
   // Seen from its front, a model's right is toward -x: Babylon's axes are left-handed.
   const fires = (prop.fires ?? []).map(({ right, front, height, width }) => ({ at: spotIn(new Vector3(-right, height, front), place), width }));
-  const light = fires.length > 0 ? Vector3.Middle(fires.map(({ at }) => at)) : new Vector3(piece.at.x, prop.size.height * LIGHT_HEIGHT, piece.at.z);
+  const light = fires.length > 0 ? Vector3.Middle(fires.map(({ at }) => at)) : spotIn(new Vector3(0, prop.size.height * LIGHT_HEIGHT, 0), place);
   const burns = fires.some(isAblaze);
-  return { prop, colour, light, fires, reach: burns ? REACH.fire : reachOf(prop, fires), halo: burns ? HALO.fire : HALO.lantern };
+  return [{ prop, colour, light, fires, reach: burns ? REACH.fire : reachOf(prop, fires), halo: burns ? HALO.fire : HALO.lantern }];
 }
 
 const reachOf = ({ size: { width, depth } }: PropLook, fires: readonly BoardFire[]): number => (fires.length > 0 ? REACH.lantern : Math.max(REACH.lantern, Math.max(width, depth) / 2 + REACH.pastEdge));

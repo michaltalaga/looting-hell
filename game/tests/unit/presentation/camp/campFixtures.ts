@@ -63,6 +63,7 @@ export const LOOK: CampLook = {
   relicModel: (lootId) => `/${lootId}-on-cushion.glb`,
   weaponModel: (equipmentId) => (equipmentId === "bare hands" ? null : `/${equipmentId}.glb`),
   sceneryModel: (model) => `/${model}.glb`,
+  propLook: () => null,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
   lifeAt: (id) => LIVES[id] ?? {},
   cemeteryLife: { gate: [{ villager: "priest", x: -2, out: 1, turn: 0, doing: "stand", atFunerals: "bless", atGraves: { x: 0, out: 1.45, turn: 180, doing: "nod" } }], graveside: [{ villager: "undertaker", x: -1, out: 1.5, turn: 135, doing: "stand", atFunerals: "shovel" }], stock: STOCK },

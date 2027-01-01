@@ -2,6 +2,7 @@ import type { AbstractEngine } from "@babylonjs/core";
 import { PBRMaterial, Scene } from "@babylonjs/core";
 import type { EngineFactory } from "../../battle/babylon/babylonCanvas";
 import { BabylonCanvas } from "../../battle/babylon/babylonCanvas";
+import type { GlowingPiece } from "../../battle/stage/scenery/glowingPieces";
 import type { FighterDress } from "../../battle/babylon/babylonFigures";
 import { BabylonFigures } from "../../battle/babylon/babylonFigures";
 import { BabylonThings } from "../../battle/babylon/babylonThings";
@@ -75,6 +76,10 @@ export class BabylonCamp implements CampEngine {
 
   openGround(openings: readonly Opening[]): void {
     this.drawing.openGround(openings);
+  }
+
+  shine(glowing: readonly GlowingPiece[]): void {
+    this.drawing.shine(glowing);
   }
 
   ring(picked: Ringed | null): void {

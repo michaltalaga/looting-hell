@@ -38,6 +38,7 @@ import { CampPaths } from "./campPaths";
 import type { GravePlace } from "./cemetery";
 import { Cemetery } from "./cemetery";
 import { Furnishings } from "./furnishings";
+import { glowingAlongTheRoad } from "./glowing";
 import { GoodsHome } from "./goodsHome";
 import { HelpersThere } from "./helpersThere";
 import { Outlines } from "./outlines";
@@ -192,6 +193,7 @@ export class CampStage implements Curtained {
     const { look, whereabouts, goings, returns } = this;
     this.furnishings.settle(model.drolleries, model.notices.map(({ id }) => id));
     this.drolleries = model.drolleries;
+    this.engine.shine(glowingAlongTheRoad(look, model.drolleries, (at) => groundUnderfoot(this.plan, at)));
     this.relics.settle(model.buildings);
     const lively = this.buildings.lively(model.buildings);
     const band = whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, whereabouts.band);

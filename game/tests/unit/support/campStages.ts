@@ -19,7 +19,7 @@ import { thingsIn } from "./thingsThere";
 
 const NOTHING = (): void => undefined;
 /** Draws nothing: neither light nor paint. */
-const UNDRAWN: CampDrawing = { fighters: { body: NOTHING, held: NOTHING }, footSpot: null, still: NOTHING, paper: NOTHING, isReady: () => true, openGround: NOTHING, ring: NOTHING, spotlight: NOTHING, shafts: NOTHING, vapour: NOTHING, strike: NOTHING, stir: NOTHING, update: NOTHING, stand: NOTHING, draw: NOTHING };
+const UNDRAWN: CampDrawing = { fighters: { body: NOTHING, held: NOTHING }, footSpot: null, still: NOTHING, paper: NOTHING, isReady: () => true, openGround: NOTHING, shine: NOTHING, ring: NOTHING, spotlight: NOTHING, shafts: NOTHING, vapour: NOTHING, strike: NOTHING, stir: NOTHING, update: NOTHING, stand: NOTHING, draw: NOTHING };
 const ALL_OF_IT: PicturePart = { right: 0, up: 0, wide: 1, high: 1 };
 const ASPECT = 1;
 
@@ -40,18 +40,20 @@ interface Setting {
   readonly clear?: PicturePart;
   /** Told whenever something of a building moves. */
   readonly stir?: () => void;
+  /** Told what shines there by itself. */
+  readonly shine?: CampDrawing["shine"];
   /** Whoever has recorded how its people move; recorded in the scene itself, a little in each picture, unless told otherwise. */
   readonly moves?: MoveSource;
 }
 
 /** A warband's camp as the game sets it up, only never drawn, and what may be built there. */
-export function campStageOf(warbandId: string, { scene, library }: ReturnType<typeof sceneOfModels>, { still = () => true, seen, chance, figures, figureOf, changed = () => ({}), clear = ALL_OF_IT, stir = NOTHING, moves }: Setting = {}) {
+export function campStageOf(warbandId: string, { scene, library }: ReturnType<typeof sceneOfModels>, { still = () => true, seen, chance, figures, figureOf, changed = () => ({}), clear = ALL_OF_IT, stir = NOTHING, shine = NOTHING, moves }: Setting = {}) {
   const usual = campLooks(figures).lookFor(warbandId);
   const look: CampLook = { ...usual, ...changed(usual), ...(figureOf && { figureOf }) };
   const { improvements } = homeForWarband(LOOTING_HELL.home, warbandId);
   const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
   const whereabouts = new Whereabouts(seen && { buildings: new Map(), seen: { band: { ...NOTHING_SEEN, fallen: { dead: new Set(seen.dead), hurt: new Set(seen.hurt) } } } }, chance);
-  const camp = new BabylonCamp(scene, library, { ...UNDRAWN, stir }, moves);
+  const camp = new BabylonCamp(scene, library, { ...UNDRAWN, stir, shine }, moves);
   const stage = new CampStage(() => camp, plan, look, whereabouts, { changed: NOTHING, rested: NOTHING, hear: NOTHING, clear: () => clear, still });
   let [cast, litters]: Parameters<CampBand["show"]> = [[], []];
   const show = stage.band.show.bind(stage.band);

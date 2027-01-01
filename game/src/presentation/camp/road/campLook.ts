@@ -1,4 +1,5 @@
 import type { PartFit } from "../../../domain/model/look";
+import type { PropLook } from "../../../domain/model/scenery";
 import type { FighterFigure, HeldPart } from "../../battle/fighterFigure";
 import { bearing, inBothArms } from "../../battle/fighterFigure";
 import type { Components } from "../components/components";
@@ -111,6 +112,8 @@ export interface CampLook {
   weaponModel(equipmentId: string): string | null;
   /** Where a piece of scenery's model is. */
   readonly sceneryModel: (model: string) => string;
+  /** What a piece of scenery is that battlefields have too, by its model: what burns on it, and in which colour; null for what was made for the camp. */
+  propLook(model: string): PropLook | null;
   /** A building's model at a level, or null where none was made. */
   buildingModel(buildingId: string, level: number): string | null;
   /** What goes on at a building. */

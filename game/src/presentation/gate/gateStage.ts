@@ -10,6 +10,7 @@ import { isScenery } from "../camp/road/gathering";
 import { isThereWith } from "../camp/road/sceneryNow";
 import { pointAt } from "../camp/road/thing";
 import { CampModels } from "../camp/stage/campModels";
+import { glowingAlongTheRoad } from "../camp/stage/glowing";
 import { Curtain } from "../camp/view/curtain";
 import { Overlay } from "../camp/view/overlay";
 import type { CampDrawnWith } from "../camp/view/roadCampScene";
@@ -23,7 +24,7 @@ import { FieldCamera } from "./fieldCamera";
 import { FIRST_ROW, gateGround } from "./gateGround";
 import type { Picture } from "./picture";
 
-/** What stands along the camp's road from here on up stands before the gate too, in metres: only the rocks at its foot, as nothing should draw the eye from it. */
+/** What stands along the camp's road from here on up stands before the gate too, in metres: only what is at its foot, as nothing should draw the eye from it. */
 const SCENERY_FROM = FIRST_ROW + 20;
 const MS = 1000;
 
@@ -95,7 +96,9 @@ export class GateStage {
     this.engine = this.canvas.camp(campPlaceOf(this.ground, lamp, () => this.viewer.eye, daylight));
     this.models = new CampModels(this.engine.things, () => undefined, (at) => this.heightAt(at));
     this.models.place("gate", { ...gate, model: look.models.gate, height: this.ground.heightAt(gate) });
-    for (const [index, { model, ...at }] of look.roadside.filter(isScenery).entries()) if (at.z > SCENERY_FROM && isThereWith(at, [])) this.models.place(`roadside ${index}`, { ...at, model: look.sceneryModel(model), height: this.ground.heightAt(at) });
+    const roadside = look.roadside.filter(({ z }) => z > SCENERY_FROM);
+    for (const [index, { model, ...at }] of roadside.filter(isScenery).entries()) if (isThereWith(at, [])) this.models.place(`roadside ${index}`, { ...at, model: look.sceneryModel(model), height: this.ground.heightAt(at) });
+    this.engine.shine(glowingAlongTheRoad({ ...look, roadside }, [], (at) => this.ground.heightAt(at)));
     this.band = new CampBand(this.engine.figures);
   }
 

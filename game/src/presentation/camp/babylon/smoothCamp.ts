@@ -125,6 +125,9 @@ class SmoothCamp implements CampDrawing {
     for (const layer of this.ground) layer.open(openings);
   }
 
+  /** Only pixel art is still worked on: here such things don't shine. */
+  shine(): void {}
+
   ring(picked: Ringed | null): void {
     this.picked.show(picked);
   }

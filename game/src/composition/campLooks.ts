@@ -95,6 +95,7 @@ function lookOf(warband: WarbandType, figures: FigureSource, weaponModel: CampLo
     relicModel: (lootId) => carriedModel(lootId) ?? lootModel(lootId),
     weaponModel,
     sceneryModel: modelAt,
+    propLook: (model) => THEME.battlefield?.props.find(({ id }) => `props/${id}` === model) ?? null,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
     lifeAt: (id) => BUILDINGS[id] ?? {},
     cemeteryLife: CEMETERY,
