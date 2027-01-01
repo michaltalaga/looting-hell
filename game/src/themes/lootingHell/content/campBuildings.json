@@ -191,7 +191,8 @@
       }
     ],
     "posts": [
-      { "x": 1.22, "out": 2.0, "turn": -147, "doing": "talk", "suits": ["looter", "rioter", "mariken"] }
+      { "x": 1.22, "out": 2.0, "turn": -147, "doing": "talk", "levels": [1], "suits": ["looter", "rioter", "mariken"] },
+      { "x": 0.95, "out": 2.6, "turn": -150, "doing": "talk", "levels": [2], "suits": ["looter", "rioter", "mariken"] }
     ]
   },
   "reliquary": {

@@ -625,21 +625,23 @@ describe("DOM strategic view: debug mode", () => {
     const lit = () => [...(tray()?.querySelectorAll('.debug-choice[aria-pressed="true"]') ?? [])].map(({ textContent }) => textContent);
     await show(withDebug(camp));
     toggle().click();
+    const before = lit();
     expect(button("Save").disabled).toBe(true);
     button("Toe of St. Servatius").click();
     button("Silence the cantor").click();
     view.render(withDebug(run(camp, { type: "grantFunds", amount: 100 }, ctx)));
-    expect(lit()).toEqual(["Toe of St. Servatius", "Silence the cantor"]);
+    expect(lit()).toEqual([...before, "Toe of St. Servatius", "Silence the cantor"]);
     expect(intents).toEqual([]);
     button("Save").click();
-    const saved = { type: "setMilestones", milestoneIds: ["relic toe-of-st-servatius", "mission burning-chapel"] } as const;
+    const hasAlready = withDebug(camp).debug!.milestones!.groups.flatMap(({ choices }) => choices.filter(({ isOn }) => isOn).map(({ id }) => id));
+    const saved = { type: "setMilestones", milestoneIds: [...hasAlready, "relic toe-of-st-servatius", "mission burning-chapel"] } as const;
     expect(intents).toEqual([saved]);
 
     view.render(withDebug(run(camp, saved, ctx)));
     button("Toe of St. Servatius").click();
-    expect(lit()).toEqual(["Silence the cantor"]);
+    expect(lit()).toEqual([...before, "Silence the cantor"]);
     button("Discard").click();
-    expect(lit()).toEqual(["Toe of St. Servatius", "Silence the cantor"]);
+    expect(lit()).toEqual([...before, "Toe of St. Servatius", "Silence the cantor"]);
     expect(button("Save").disabled).toBe(true);
   });
 
