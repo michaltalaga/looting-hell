@@ -5,6 +5,7 @@
   "premise": "The gate of Hell is shut. The devils before it are there so that nobody walks out, and they look the other way. Hammering at it brings more of them out by its small door, one at a time, so place your people before you begin.",
   "untilWon": true,
   "unpaid": true,
+  "fallenRecover": true,
   "terrains": ["before-the-gate"],
   "guards": {
     "name": "the keepers of the gate",

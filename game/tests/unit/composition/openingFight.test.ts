@@ -77,6 +77,16 @@ describe("a new game", () => {
     expect(fights).toHaveLength(1);
   });
 
+  it("has everybody fit for the next mission, whoever fell before the gate", async () => {
+    const { fights, game, view } = opened(newGame());
+    const { fighters } = game.session.state.warband;
+    await fights[0]!.end(report(game.session.state, { winner: "us", takenOut: fighters.map(({ id }) => id) }));
+    const { screen } = view.last;
+    expect(screen.kind === "aftermath" && screen.fallen.map(({ fate }) => fate)).toEqual(fighters.map(() => "recovered"));
+    await game.controller.handle({ type: "enterCamp" });
+    expect(game.session.state.warband.fighters.map(({ id, condition }) => [id, condition.kind])).toEqual(fighters.map(({ id }) => [id, "ready"]));
+  });
+
   it("has nobody to pay for that fight as the camp is pitched, and says nothing of it, but for the next", async () => {
     const { fights, game, view } = opened(newGame());
     await fights[0]!.end(report(game.session.state, { winner: "us" }));

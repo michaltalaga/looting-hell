@@ -100,6 +100,14 @@ describe("injury step", () => {
     expect(result.campaign.warband.fighters.find((f) => f.id === matriarch.id)?.lastingInjuries).toEqual(["smashed-leg"]);
   });
 
+  it("has everybody fit again after a mission that is to be got over, whatever the dice would have said, and only after one like that", () => {
+    const fought = report(base, { fighters: [matriarch.id, trui.id], takenOut: [matriarch.id, trui.id] });
+    const after = (fallenRecover: boolean) => step.apply({ ...stepContext(ctx, base, fought, new ScriptedRandom([d100(1), d100(1)])), mission: { ...ctx.theme.opening!, fallenRecover } });
+    expect(after(true).campaign.warband.fighters).toEqual(base.warband.fighters);
+    expect(after(true).aftermath.fighters.map(({ injuryId, died }) => [injuryId, died])).toEqual([["full-recovery", false], ["full-recovery", false]]);
+    expect(after(false).aftermath.fighters.map(({ died }) => died)).toEqual([true, true]);
+  });
+
   it("lets a lucky fighter walk it off, and rolls only for fighters taken out", () => {
     const result = injure(99, base);
     expect(result.campaign.warband.fighters.find((f) => f.id === matriarch.id)).toEqual(matriarch);

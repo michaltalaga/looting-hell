@@ -56,6 +56,8 @@ export interface MissionDefinition {
   readonly untilWon?: boolean;
   /** Nobody is paid for it, nor are the buildings kept: it was fought before there was a camp to keep, for the band's own sake. */
   readonly unpaid?: boolean;
+  /** Whoever of the band falls there is fit to fight again right after it: nobody dies of it, and nobody is laid up. */
+  readonly fallenRecover?: boolean;
   readonly guards: MissionGuards;
   /** What the warband goes there for. None: only beating the guards wins the battle, and the reward. */
   readonly objective?: MissionObjective;
