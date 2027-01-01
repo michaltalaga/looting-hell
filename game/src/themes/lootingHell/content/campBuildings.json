@@ -111,7 +111,7 @@
         "levels": [1],
         "round": [
           { "x": -2.5, "out": 0.9, "turn": 10, "doing": "fold-arms" },
-          { "x": 1.45, "out": 1.89, "turn": 180, "doing": "rummage" }
+          { "x": 1.45, "out": 1.94, "turn": 180, "doing": "rummage" }
         ]
       },
       {
